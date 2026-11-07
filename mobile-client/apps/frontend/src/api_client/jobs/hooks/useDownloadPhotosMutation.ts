@@ -1,0 +1,99 @@
+import { endpoints, POLL_ARCHIVE_MS, pollUntil } from "@librephotos/api-client";
+import type { BulkPhotoQuery } from "@librephotos/api-client";
+import { useMutation } from "@tanstack/react-query";
+import { notification } from "../../../service/notifications";
+import { apiClient } from "../../api";
+import { fetchMedia, mediaUrl } from "../../media/mediaUrl";
+
+// Downloads still waiting on their archive job or on the file; cancelPhotoDownloads() aborts them.
+const activeDownloads = new Set<AbortController>();
+
+/** Stops following every photo download that is still running. The archive job itself is not cancelled. */
+export function cancelPhotoDownloads() {
+  for (const controller of activeDownloads) {
+    controller.abort();
+  }
+}
+
+async function downloadFile(fileUuid: string, signal: AbortSignal) {
+  // Served by the backend (UnifiedMediaAccessView), which appends the
+  // requester's user id and ".zip" itself. It works behind the proxy (X-Accel)
+  // and without it; the old nginx-only /api/downloads/ route 404ed on the
+  // unified image, the Windows build and native dev.
+  const response = await fetchMedia(mediaUrl.zip(fileUuid), { signal });
+  const blob = await response.blob();
+  const downloadUrl = window.URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = downloadUrl;
+  link.setAttribute("download", "photos.zip");
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(downloadUrl);
+}
+
+type IndividualMutationArgs = {
+  select_all?: false;
+  image_hashes: string[];
+  userId: number | null;
+  includeStackedPhotos?: boolean;
+};
+
+type SelectAllMutationArgs = {
+  select_all: true;
+  query: BulkPhotoQuery;
+  excluded_hashes?: string[];
+  userId: number | null;
+  includeStackedPhotos?: boolean;
+};
+
+type DownloadMutationArgs = IndividualMutationArgs | SelectAllMutationArgs;
+
+// Download photos. The mutation is pending until the archive is saved, so isPending covers the
+// whole download. A cancelled download rejects without a failure toast.
+export const useDownloadPhotosMutation = () =>
+  useMutation({
+    mutationFn: async (args: DownloadMutationArgs) => {
+      const { userId, includeStackedPhotos = false } = args;
+      notification.downloadStarting();
+
+      if (!userId) {
+        notification.downloadFailed();
+        throw new Error("User ID is required for download");
+      }
+
+      const selection = args.select_all
+        ? { imageHashes: [], selectAll: { query: args.query, excludedHashes: args.excluded_hashes } }
+        : { imageHashes: args.image_hashes, selectAll: undefined };
+
+      const controller = new AbortController();
+      activeDownloads.add(controller);
+      try {
+        const { job_id: jobId, url: filename } = await endpoints.startPhotoDownload(apiClient, selection.imageHashes, {
+          selectAll: selection.selectAll,
+          includeStackedPhotos,
+        });
+
+        const archive = await pollUntil(() => endpoints.fetchPhotoDownloadStatus(apiClient, jobId), {
+          isDone: ({ status }) => status === "SUCCESS" || status === "FAILURE",
+          intervalMs: POLL_ARCHIVE_MS,
+          signal: controller.signal,
+        });
+        if (archive.status === "FAILURE") {
+          throw new Error(`Archive job ${jobId} failed`);
+        }
+
+        await downloadFile(filename, controller.signal);
+        await endpoints.deletePhotoDownload(apiClient, filename);
+        notification.downloadCompleted();
+        return { success: true };
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          notification.downloadFailed();
+        }
+        throw err;
+      } finally {
+        activeDownloads.delete(controller);
+      }
+    },
+  });

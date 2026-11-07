@@ -1,0 +1,5 @@
+# Optional: add only the chosen LAN address, without publishing every interface.
+services:
+  immich-server:
+    ports:
+      - '${IMMICH_LAN_IP:?Set IMMICH_LAN_IP in .env}:${IMMICH_PORT:-2283}:2283'

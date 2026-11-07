@@ -1,0 +1,41 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Photo Fusion resumable upload adapter", "version": "0.28.0" },
+  "paths": {
+    "/api/fusion-upload-resume/": {
+      "post": {
+        "summary": "Recover or create an exact-file upload in the current authorized upload library",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["md5", "size"], "properties": { "md5": { "type": "string", "pattern": "^[a-f0-9]{32}$" }, "size": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 } } } } } },
+        "responses": { "200": { "description": "Persistent identity and authoritative offset", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PhotoFusionUploadSession" } } } } }
+      }
+    },
+    "/api/fusion-upload-resume/{upload_id}/": {
+      "get": {
+        "summary": "Inspect the current user's staged upload in the unchanged upload library",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "in": "path", "name": "upload_id", "required": true, "schema": { "type": "string", "pattern": "^[a-f0-9]{32}$" } }],
+        "responses": { "200": { "description": "Authoritative offset; native chunks use the existing multipart upload endpoint", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PhotoFusionUploadSession" } } } }, "410": { "description": "Expired or unavailable staging; begin again to obtain a valid identity" } }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": { "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" } },
+    "schemas": {
+      "PhotoFusionUploadSession": {
+        "type": "object",
+        "required": ["protocol", "upload_id", "md5", "size", "offset", "state", "chunk_bytes"],
+        "properties": {
+          "protocol": { "type": "string", "enum": ["photo-fusion-upload-v1"] },
+          "upload_id": { "type": "string", "pattern": "^[a-f0-9]{32}$" },
+          "md5": { "type": "string", "pattern": "^[a-f0-9]{32}$" },
+          "size": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+          "offset": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "state": { "type": "string", "enum": ["uploading", "done"] },
+          "chunk_bytes": { "type": "integer", "minimum": 1, "maximum": 2097152 }
+        },
+        "description": "Offset never exceeds size. A done session has offset equal to size. It is scoped to authenticated owner, current upload library and resolved target paths. Receipts do not import a second original. This adapter uses the pinned multipart protocol; it does not advertise TUS compatibility."
+      }
+    }
+  }
+}

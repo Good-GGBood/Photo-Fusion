@@ -1,0 +1,498 @@
+import { describe, expect, it, vi } from "vitest";
+import * as endpoints from "../endpoints";
+import { createApiClient } from "../transport";
+import type { TokenSupplier } from "../transport";
+import { ResponseParseError } from "../util/parse";
+import { defined } from "./defined";
+import userAlbumCards from "./fixtures/userAlbumCards.json";
+
+const FUTURE_JWT =
+  "eyJhbGciOiJIUzI1NiJ9." +
+  Buffer.from(JSON.stringify({ exp: 9999999999, user_id: 1 })).toString(
+    "base64url",
+  ) +
+  ".sig";
+
+describe("Photo Fusion field preconditions", () => {
+  it("keeps original values in flag and caption requests, including unknown legacy history", async () => {
+    const { client, calls } = harness({
+      status: true,
+      count: 1,
+      updated_hashes: ["h"],
+    });
+    await endpoints.setPhotosFavorite(client, ["h"], true, undefined, {
+      h: false,
+    });
+    await endpoints.setPhotosHidden(client, ["h"], true, undefined, {
+      h: false,
+    });
+    await endpoints.setPhotosDeleted(client, ["h"], false, undefined, {
+      h: true,
+    });
+    await endpoints.savePhotoCaption(client, "h", "phone", { h: "original" });
+    await endpoints.savePhotoCaption(client, "h", "legacy", null);
+    const bodies: unknown[] = calls.map((c) => {
+      const body: unknown = JSON.parse(String(c.init?.body));
+      return body;
+    });
+    expect(bodies).toEqual([
+      {
+        image_hashes: ["h"],
+        favorite: true,
+        fusion_preconditions: { h: false },
+      },
+      { image_hashes: ["h"], hidden: true, fusion_preconditions: { h: false } },
+      {
+        image_hashes: ["h"],
+        deleted: false,
+        fusion_preconditions: { h: true },
+      },
+      {
+        image_hash: "h",
+        caption: "phone",
+        fusion_preconditions: { h: "original" },
+      },
+      { image_hash: "h", caption: "legacy", fusion_preconditions: null },
+    ]);
+  });
+  it("retains the original wire shape for callers that have not opted into guards", async () => {
+    const { client, calls } = harness({ status: true });
+    await endpoints.savePhotoCaption(client, "h", "caption");
+    const body: unknown = JSON.parse(String(defined(calls[0]).init?.body));
+    expect(body).toEqual({ image_hash: "h", caption: "caption" });
+  });
+});
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+function tokens(): TokenSupplier {
+  return {
+    getAccessToken: () => FUTURE_JWT,
+    getRefreshToken: () => "r",
+    setAccessToken: () => {},
+    clearTokens: () => {},
+  };
+}
+
+/** Capture the (url, init) of the last data request and return a canned body. */
+function harness(body: unknown, status = 200) {
+  const calls: { url: string; init?: RequestInit }[] = [];
+  const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+    calls.push({ url: String(input), init });
+    return Promise.resolve(jsonResponse(body, status));
+  });
+  const client = createApiClient({
+    baseUrl: "https://demo.example.com",
+    tokens: tokens(),
+    fetch: fetchMock,
+  });
+  return { client, calls };
+}
+
+describe("album detail endpoints", () => {
+  it("fetches thing album detail and unwraps results", async () => {
+    const { client, calls } = harness({
+      results: { id: "5", title: "Dog", grouped_photos: [] },
+    });
+    const album = await endpoints.fetchThingAlbum(client, 5);
+    expect(defined(calls[0]).url).toBe(
+      "https://demo.example.com/api/albums/thing/5/",
+    );
+    expect(album.title).toBe("Dog");
+  });
+
+  it("fetches place album detail", async () => {
+    const { client, calls } = harness({
+      results: { id: "3", title: "Berlin", grouped_photos: [] },
+    });
+    await endpoints.fetchPlaceAlbum(client, 3);
+    expect(defined(calls[0]).url).toBe(
+      "https://demo.example.com/api/albums/place/3/",
+    );
+  });
+
+  it("fetches tag album detail via /tags/", async () => {
+    const { client, calls } = harness({
+      results: { id: 7, name: "sunset", grouped_photos: [] },
+    });
+    await endpoints.fetchTagAlbum(client, 7);
+    expect(defined(calls[0]).url).toBe("https://demo.example.com/api/tags/7/");
+  });
+});
+
+describe("date album endpoints", () => {
+  // Without the slash the router answers each day page with a 301 first.
+  it("fetches a day page with a trailing slash before the query", async () => {
+    const { client, calls } = harness({
+      results: {
+        id: "12",
+        date: "2024-04-02",
+        location: "",
+        items: [],
+        incomplete: false,
+        numberOfItems: 0,
+      },
+    });
+    await endpoints.fetchDateAlbum(client, 12, 2, { video: true });
+    expect(defined(calls[0]).url).toBe(
+      "https://demo.example.com/api/albums/date/12/?video=true&page=2",
+    );
+  });
+});
+
+describe("album media filters", () => {
+  it("passes the media-type filter to thing and place albums", async () => {
+    const { client, calls } = harness({
+      results: { id: "5", title: "Dog", grouped_photos: [] },
+    });
+    await endpoints.fetchThingAlbum(client, 5, { video: true });
+    await endpoints.fetchPlaceAlbum(client, 5, { is_screenshot: true });
+    expect(defined(calls[0]).url).toBe(
+      "https://demo.example.com/api/albums/thing/5/?video=true",
+    );
+    expect(defined(calls[1]).url).toBe(
+      "https://demo.example.com/api/albums/place/5/?is_screenshot=true",
+    );
+  });
+
+  it("reads a user album through its public link", async () => {
+    const owner = { id: 1, username: "ann", first_name: "", last_name: "" };
+    const { client, calls } = harness({
+      id: "9",
+      title: "T",
+      owner,
+      date: "2024",
+      location: null,
+      grouped_photos: [],
+    });
+    await endpoints.fetchUserAlbum(client, 9, {
+      photo: true,
+      public: true,
+      username: "ann",
+    });
+    await endpoints.fetchUserAlbum(client, 9);
+    expect(defined(calls[0]).url).toBe(
+      "https://demo.example.com/api/albums/user/9/?photo=true&public=true&username=ann",
+    );
+    expect(defined(calls[1]).url).toBe(
+      "https://demo.example.com/api/albums/user/9/",
+    );
+  });
+});
+
+describe("photo list media filters", () => {
+  it("passes the media-type filter to Recently added", async () => {
+    const { client, calls } = harness({ date: null, results: [] });
+    await endpoints.fetchRecentlyAddedPhotos(client);
+    await endpoints.fetchRecentlyAddedPhotos(client, { is_document: true });
+    expect(defined(calls[0]).url).toBe(
+      "https://demo.example.com/api/photos/recentlyadded/",
+    );
+    expect(defined(calls[1]).url).toBe(
+      "https://demo.example.com/api/photos/recentlyadded/?is_document=true",
+    );
+  });
+
+  it("passes the media-type filter to No timestamp after the page", async () => {
+    const { client, calls } = harness({
+      count: 0,
+      next: null,
+      previous: null,
+      results: [],
+    });
+    await endpoints.fetchPhotosWithoutTimestamp(client, 2, { video: true });
+    expect(defined(calls[0]).url).toBe(
+      "https://demo.example.com/api/photos/notimestamp/?page=2&video=true",
+    );
+  });
+
+  it("passes the media-type filter to No location after the page", async () => {
+    const { client, calls } = harness({
+      count: 0,
+      next: null,
+      previous: null,
+      results: [],
+    });
+    await endpoints.fetchPhotosWithoutLocation(client, 2, {
+      is_screenshot: true,
+    });
+    expect(defined(calls[0]).url).toBe(
+      "https://demo.example.com/api/photos/nolocation/?page=2&is_screenshot=true",
+    );
+  });
+
+  it("passes the media-type filter to Not in an album after the page", async () => {
+    const { client, calls } = harness({
+      count: 0,
+      next: null,
+      previous: null,
+      results: [],
+    });
+    await endpoints.fetchPhotosNotInAlbum(client, 1);
+    await endpoints.fetchPhotosNotInAlbum(client, 3, { is_screenshot: true });
+    expect(defined(calls[0]).url).toBe(
+      "https://demo.example.com/api/photos/no-album/?page=1",
+    );
+    expect(defined(calls[1]).url).toBe(
+      "https://demo.example.com/api/photos/no-album/?page=3&is_screenshot=true",
+    );
+  });
+
+  it("asks for the first page of my public photos with a page size", async () => {
+    const { client, calls } = harness({
+      count: 9,
+      next: null,
+      previous: null,
+      results: [],
+    });
+    const page = await endpoints.fetchMyPublicPhotos(client, 6);
+    expect(defined(calls[0]).url).toBe(
+      "https://demo.example.com/api/photos/public/?page_size=6",
+    );
+    expect(page.count).toBe(9);
+  });
+
+  it("asks a date-album list for documents only", async () => {
+    const { client, calls } = harness({ results: [] });
+    await endpoints.fetchDateAlbumsList(client, {
+      in_trashcan: true,
+      is_document: true,
+    });
+    expect(defined(calls[0]).url).toBe(
+      "https://demo.example.com/api/albums/date/list/?in_trashcan=true&is_document=true",
+    );
+  });
+});
+
+describe("sharing endpoints", () => {
+  it("sends share photos payload", async () => {
+    const { client, calls } = harness({ status: true, count: 1 });
+    await endpoints.setPhotosShared(client, ["h1", "h2"], 42, true);
+    expect(defined(calls[0]).url).toBe(
+      "https://demo.example.com/api/photosedit/share/",
+    );
+    expect(JSON.parse(String(defined(defined(calls[0]).init).body))).toEqual({
+      image_hashes: ["h1", "h2"],
+      target_user_id: 42,
+      val_shared: true,
+    });
+  });
+
+  it("sends album share payload with string ids", async () => {
+    const { client, calls } = harness(userAlbumCards[0]);
+    await endpoints.setUserAlbumShared(client, 9, 3, false);
+    expect(JSON.parse(String(defined(defined(calls[0]).init).body))).toEqual({
+      album_id: "9",
+      target_user_id: "3",
+      shared: false,
+    });
+  });
+
+  it("unwraps shared-with-me photos", async () => {
+    const { client } = harness({
+      results: [
+        {
+          id: "00000000-0000-4000-8000-000000000001",
+          image_hash: "h",
+          aspectRatio: 1,
+        },
+      ],
+    });
+    const photos = await endpoints.fetchSharedPhotosWithMe(client);
+    expect(photos).toHaveLength(1);
+  });
+});
+
+describe("public link endpoints", () => {
+  it("sends makepublic payload", async () => {
+    const { client, calls } = harness({ status: true });
+    await endpoints.setPhotosPublic(client, ["h1"], true);
+    expect(defined(calls[0]).url).toBe(
+      "https://demo.example.com/api/photosedit/makepublic/",
+    );
+    expect(JSON.parse(String(defined(defined(calls[0]).init).body))).toEqual({
+      image_hashes: ["h1"],
+      val_public: true,
+    });
+  });
+});
+
+describe("photo rating endpoint", () => {
+  // PATCH /photos/edit/{hash}/ ignores `rating` and still answers 200.
+  it("posts the rating to /photosedit/rating/ for one hash", async () => {
+    const { client, calls } = harness({
+      status: true,
+      count: 1,
+      updated_hashes: ["h1"],
+      not_updated_hashes: [],
+    });
+    const res = await endpoints.setPhotoRating(client, "h1", 3);
+    const call = defined(calls[0]);
+    expect(call.url).toBe("https://demo.example.com/api/photosedit/rating/");
+    expect(defined(call.init).method).toBe("POST");
+    expect(JSON.parse(String(defined(call.init).body))).toEqual({
+      image_hashes: ["h1"],
+      rating: 3,
+    });
+    expect(res.updated_hashes).toEqual(["h1"]);
+  });
+
+  it("sends 0 to clear the rating", async () => {
+    const { client, calls } = harness({ status: true, count: 1 });
+    await endpoints.setPhotoRating(client, "h1", 0);
+    expect(JSON.parse(String(defined(defined(calls[0]).init).body))).toEqual({
+      image_hashes: ["h1"],
+      rating: 0,
+    });
+  });
+  it("posts one rating for several hashes", async () => {
+    const { client, calls } = harness({ status: true, count: 2 });
+    await endpoints.setPhotosRating(client, ["h1", "h2"], 4);
+    expect(JSON.parse(String(defined(defined(calls[0]).init).body))).toEqual({
+      image_hashes: ["h1", "h2"],
+      rating: 4,
+    });
+  });
+});
+
+describe("faces endpoints", () => {
+  it("builds the faces list query with defaults", async () => {
+    const { client, calls } = harness({
+      count: 0,
+      next: null,
+      previous: null,
+      results: [],
+    });
+    await endpoints.fetchFaces(client, { person: 4, inferred: true });
+    expect(defined(calls[0]).url).toContain("/api/faces/?");
+    expect(defined(calls[0]).url).toContain("person=4");
+    expect(defined(calls[0]).url).toContain("inferred=true");
+    expect(defined(calls[0]).url).toContain("order_by=confidence");
+  });
+
+  it("labels faces with a person name", async () => {
+    const { client, calls } = harness({
+      status: true,
+      results: [],
+      updated: [],
+      not_updated: [],
+    });
+    await endpoints.labelFaces(client, [1, 2], "Alice");
+    expect(defined(calls[0]).url).toBe(
+      "https://demo.example.com/api/labelfaces",
+    );
+    expect(JSON.parse(String(defined(defined(calls[0]).init).body))).toEqual({
+      face_ids: [1, 2],
+      person_name: "Alice",
+    });
+  });
+
+  it("deletes faces", async () => {
+    const { client, calls } = harness({
+      status: true,
+      results: [],
+      deleted: [],
+      not_deleted: [],
+    });
+    await endpoints.deleteFaces(client, [5]);
+    expect(defined(calls[0]).url).toBe(
+      "https://demo.example.com/api/deletefaces",
+    );
+    expect(JSON.parse(String(defined(defined(calls[0]).init).body))).toEqual({
+      face_ids: [5],
+    });
+  });
+
+  it("fetches the incomplete-faces bare array", async () => {
+    const { client, calls } = harness([
+      { id: 1, name: "Bob", kind: "USER", face_count: 3 },
+    ]);
+    const rows = await endpoints.fetchIncompleteFaces(client, {
+      inferred: false,
+    });
+    expect(defined(calls[0]).url).toContain("/api/faces/incomplete/?");
+    expect(rows).toHaveLength(1);
+  });
+});
+
+describe("admin/jobs endpoints", () => {
+  it("triggers a library scan", async () => {
+    const { client, calls } = harness({ status: true, job_id: "job-1" });
+    const res = await endpoints.scanPhotos(client);
+    expect(defined(calls[0]).url).toBe(
+      "https://demo.example.com/api/scanphotos/",
+    );
+    expect(res.job_id).toBe("job-1");
+  });
+
+  it("follows the job already running instead of failing on a 409", async () => {
+    const running = {
+      errors: [
+        {
+          field: "detail",
+          message: "Scan Photos is already running.",
+          code: "job_already_running",
+          job_id: "running-1",
+        },
+      ],
+    };
+    for (const trigger of [
+      endpoints.scanPhotos,
+      endpoints.fullScanPhotos,
+      endpoints.trainFaces,
+      endpoints.deleteMissingPhotos,
+    ]) {
+      const { client } = harness(running, 409);
+      await expect(trigger(client)).resolves.toEqual({
+        status: true,
+        job_id: "running-1",
+        already_running: true,
+      });
+    }
+  });
+
+  it("still rejects a job that could not be started", async () => {
+    const { client } = harness(
+      { errors: [{ field: "detail", message: "x", code: "job_start_failed" }] },
+      500,
+    );
+    await expect(endpoints.scanPhotos(client)).rejects.toMatchObject({
+      status: 500,
+      serverCode: "job_start_failed",
+    });
+  });
+
+  it("reads worker availability", async () => {
+    const { client, calls } = harness({
+      status: true,
+      queue_can_accept_job: true,
+    });
+    const res = await endpoints.fetchWorkerAvailability(client);
+    expect(defined(calls[0]).url).toBe(
+      "https://demo.example.com/api/rqavailable/",
+    );
+    expect(res.queue_can_accept_job).toBe(true);
+  });
+});
+
+describe("response parsing", () => {
+  it("rejects a drifted response with a ResponseParseError naming the endpoint and the issue", async () => {
+    const { client } = harness({
+      results: [{ id: "not-a-number", title: "Dog" }],
+    });
+    const error = await endpoints
+      .fetchThingAlbumsList(client)
+      .catch((e: unknown) => e);
+    if (!(error instanceof ResponseParseError))
+      throw new Error(`expected a ResponseParseError, got ${String(error)}`);
+    const { context, issues, message } = error;
+    expect(context).toBe("thing albums");
+    expect(issues).toContain("results.0.id");
+    expect(message).toBe(`Failed to parse thing albums: ${issues}`);
+  });
+});

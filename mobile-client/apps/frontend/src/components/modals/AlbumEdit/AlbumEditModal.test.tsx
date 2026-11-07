@@ -1,0 +1,182 @@
+/**
+ * The server refuses a blank album title with a 400, and the dialog closes
+ * before the request settles, so Create must not be clickable without a name
+ * (it only checked for duplicates and failed silently). The parent keeps the
+ * modal mounted, so a typed title must not survive into the next opening.
+ * A locked album (#867) is listed but cannot take new photos.
+ */
+import type { UserAlbumInfo } from "@librephotos/api-client";
+import { Media } from "@librephotos/api-client";
+import { MantineProvider } from "@mantine/core";
+import React, { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { useAddPhotoToUserAlbumMutation, useCreateUserAlbumMutation } from "../../../api_client/albums/hooks";
+import i18n from "../../../i18n";
+import { defined } from "../../../util/defined.test-utils";
+import { AlbumEditModal } from "./AlbumEditModal";
+
+const stubs = vi.hoisted(() => ({
+  create: vi.fn<ReturnType<typeof useCreateUserAlbumMutation>["mutate"]>(),
+  add: vi.fn<ReturnType<typeof useAddPhotoToUserAlbumMutation>["mutate"]>(),
+  close: vi.fn<() => void>(),
+  albums: [] as UserAlbumInfo[],
+}));
+
+vi.mock("../../../api_client/albums/hooks", () => ({
+  useFetchUserAlbumsQuery: () => ({ data: stubs.albums }),
+  useCreateUserAlbumMutation: () => ({ mutate: stubs.create }),
+  useAddPhotoToUserAlbumMutation: () => ({ mutate: stubs.add }),
+}));
+vi.mock("../../album/AlbumListItem", () => ({
+  AlbumListItem: ({ album }: { album: { title: string } }) => <span className="album">{album.title}</span>,
+}));
+vi.mock("../../Tile", () => ({ Tile: () => null }));
+
+const album = (id: number, title: string, locked = false): UserAlbumInfo => ({
+  id,
+  title,
+  collection_ids: [],
+  cover_photo: null,
+  photo_count: 3,
+  owner: { id: 1, username: "owner", first_name: "", last_name: "" },
+  shared_to: [],
+  created_on: "2026-10-01T00:00:00Z",
+  favorited: false,
+  locked,
+});
+
+beforeAll(async () => {
+  // jsdom has no matchMedia, MantineProvider needs it
+  window.matchMedia = (query: string): MediaQueryList => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  });
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  await i18n.changeLanguage("en");
+});
+
+let root: Root;
+
+function renderModal(isOpen: boolean) {
+  act(() => {
+    root.render(
+      <MantineProvider>
+        <AlbumEditModal
+          isOpen={isOpen}
+          onRequestClose={stubs.close}
+          selectedImages={[{ id: "a1", image_hash: "a1", type: Media.IMAGE }]}
+        />
+      </MantineProvider>
+    );
+  });
+}
+
+function mount(albums: UserAlbumInfo[]) {
+  stubs.albums = albums;
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+  renderModal(true);
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  document.body.innerHTML = "";
+});
+
+function found<E extends Element>(element: E | null | undefined, what: string): E {
+  if (!element) throw new Error(`${what} is not rendered`);
+  return element;
+}
+
+const titleInput = () =>
+  found(document.querySelector<HTMLInputElement>(".mantine-Modal-body input"), "the title input");
+const createButton = () =>
+  found(document.querySelector<HTMLButtonElement>('.mantine-Modal-body button[type="submit"]'), "the Create button");
+// React tracks the previous value on the node itself, so a plain assignment is swallowed.
+const setInputValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+const listedAlbums = () => Array.from(document.querySelectorAll(".mantine-Modal-body .album"), el => el.textContent);
+
+function type(value: string) {
+  const input = titleInput();
+  act(() => {
+    setInputValue?.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+describe("AlbumEditModal", () => {
+  beforeEach(() => mount([album(1, "Trip"), album(2, "Home")]));
+
+  it("keeps Create disabled until there is a new, non-blank title", () => {
+    expect(createButton().disabled).toBe(true);
+    type("   ");
+    expect(createButton().disabled).toBe(true);
+    type(" trip ");
+    expect(createButton().disabled).toBe(true);
+    type(" New ");
+    expect(createButton().disabled).toBe(false);
+  });
+
+  it("says a title is taken, trimmed and in any case", () => {
+    type(" trip ");
+
+    expect(document.body.textContent).toContain("Album trip already exists.");
+    type("New");
+    expect(document.body.textContent).not.toContain("already exists");
+  });
+
+  it("sends the trimmed title", () => {
+    type(" New ");
+    act(() => createButton().click());
+
+    expect(stubs.create).toHaveBeenCalledWith(expect.objectContaining({ title: "New", photos: ["a1"] }));
+  });
+
+  it("forgets the typed filter after adding to an existing album", () => {
+    type("Tr");
+    expect(listedAlbums()).toEqual(["Trip"]);
+    const firstAlbum = found(
+      document.querySelector(".mantine-Modal-body .album")?.closest("button"),
+      "the first album"
+    );
+    act(() => firstAlbum.click());
+    expect(stubs.add).toHaveBeenCalledWith(expect.objectContaining({ id: "1", photos: ["a1"] }));
+    expect(stubs.close).toHaveBeenCalled();
+
+    renderModal(false);
+    renderModal(true);
+
+    expect(titleInput().value).toBe("");
+    expect(createButton().disabled).toBe(true);
+    expect(listedAlbums()).toEqual(["Trip", "Home"]);
+  });
+});
+
+describe("AlbumEditModal locked albums", () => {
+  beforeEach(() => mount([album(867, "Finished trip", true)]));
+
+  it("shows the locked state and prevents adding photos", () => {
+    const lockedAlbum = document.body.querySelector<HTMLButtonElement>(
+      'button[aria-label="Finished trip is locked. Unlock it to add photos."]'
+    );
+    expect(lockedAlbum).not.toBeNull();
+    expect(defined(lockedAlbum).disabled).toBe(true);
+    expect(document.body.textContent).toContain("Locked");
+
+    act(() => defined(lockedAlbum).click());
+    expect(stubs.add).not.toHaveBeenCalled();
+    expect(stubs.close).not.toHaveBeenCalled();
+  });
+});

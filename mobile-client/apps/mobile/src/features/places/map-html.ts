@@ -1,0 +1,55 @@
+import type {MapPhoto} from '@librephotos/api-client';
+import type {ThemeColors} from '@/theme';
+import {LEAFLET_JS,LEAFLET_CSS,CLUSTER_JS,CLUSTER_CSS} from './map-assets.generated';
+
+export type PhotoMapGroup={key:string;latitude:number;longitude:number;title:string;ids:string[]};
+export function mapGroups(photos:readonly MapPhoto[]):PhotoMapGroup[]{
+ const groups=new Map<string,PhotoMapGroup>();
+ for(const p of photos){
+  if(!Number.isFinite(p.latitude)||!Number.isFinite(p.longitude)||Math.abs(p.latitude)>90||Math.abs(p.longitude)>180)continue;
+  const coordinate=`${p.latitude.toFixed(6)},${p.longitude.toFixed(6)}`;
+  const group=groups.get(coordinate)??{key:coordinate,latitude:p.latitude,longitude:p.longitude,title:p.location||'',ids:[]};
+  if(!group.ids.includes(p.id))group.ids.push(p.id);
+  groups.set(coordinate,group);
+ }
+ return [...groups.values()];
+}
+const safeJson=(value:unknown)=>JSON.stringify(value).replace(/</g,'\\u003c');
+
+export function displayMapGroups(groups:readonly PhotoMapGroup[]):PhotoMapGroup[]{
+ const longitudes=[...new Set(groups.map(g=>(g.longitude+360)%360))].sort((a,b)=>a-b);
+ if(!longitudes.length)return [];
+ let largest=-1,start=longitudes[0];
+ for(let i=0;i<longitudes.length;i++){
+  const next=longitudes[(i+1)%longitudes.length],gap=(i===longitudes.length-1?next+360:next)-longitudes[i];
+  if(gap>largest){largest=gap;start=next;}
+ }
+ return groups.map(g=>{const lon=(g.longitude+360)%360;return {...g,longitude:lon<start?lon+360:lon};});
+}
+
+export function mapHtml(groups:readonly PhotoMapGroup[],theme:ThemeColors,photoLabel:string):string {
+ const data=safeJson(displayMapGroups(groups)),label=safeJson(photoLabel);
+ return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+ <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src https://tile.openstreetmap.org data:; connect-src 'none'; font-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'" />
+ <style>${LEAFLET_CSS}\n${CLUSTER_CSS}\nhtml,body,#map{width:100%;height:100%;padding:0;margin:0;background:${theme.background};font-family:system-ui,sans-serif}
+ .leaflet-container{background:${theme.card}}.leaflet-bar a,.leaflet-control-attribution{background:${theme.card}!important;color:${theme.text}!important}
+ .fusion-pin{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:${theme.brand};color:white;border:3px solid white;font-size:15px;font-weight:700;box-shadow:0 2px 7px #0006}
+ .fusion-cluster{border-color:${theme.brand};background:${theme.card};color:${theme.text}}
+ .leaflet-control-attribution a{color:${theme.brand}}
+ </style></head><body><div id="map" aria-label="Photo map"></div><script>${LEAFLET_JS}\n${CLUSTER_JS}\n
+ const groups=${data},photoLabel=${label};
+ function send(data){window.ReactNativeWebView?.postMessage(JSON.stringify(data));}
+ const map=L.map('map',{attributionControl:false,zoomControl:true});window.fusionMap=map;
+ L.control.attribution({prefix:false}).addAttribution('&copy; <a href="#copyright">OpenStreetMap</a> contributors').addTo(map);
+ document.addEventListener('click',event=>{if(event.target.closest('a[href="#copyright"]')){event.preventDefault();send({type:'attribution'});}});
+ const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,keepBuffer:1,updateWhenIdle:true,crossOrigin:false}).addTo(map);
+ let warned=false;tiles.on('tileerror',()=>{if(!warned){warned=true;send({type:'tileerror'});}});
+ function icon(count,cluster=false){const e=document.createElement('div');e.className='fusion-pin'+(cluster?' fusion-cluster':'');e.textContent=String(count);return L.divIcon({html:e,iconSize:[40,40],iconAnchor:[20,20],className:''});}
+ const cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:55,animate:false,iconCreateFunction:c=>icon(c.getAllChildMarkers().reduce((n,m)=>n+m.options.photoCount,0),true)});
+ const markers=[];
+ for(const group of groups){const marker=L.marker([group.latitude,group.longitude],{icon:icon(group.ids.length),photoCount:group.ids.length,title:(group.title?group.title+' · ':'')+group.ids.length+' '+photoLabel});marker.on('click',()=>send({type:'select',key:group.key}));cluster.addLayer(marker);markers.push(marker);}
+ map.addLayer(cluster);
+ if(markers.length===1)map.setView(markers[0].getLatLng(),13);else if(markers.length)map.fitBounds(L.latLngBounds(markers.map(m=>m.getLatLng())),{padding:[35,35],maxZoom:14});else map.setView([25,105],4);
+ send({type:'ready'});
+ </script></body></html>`;
+}

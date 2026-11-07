@@ -1,0 +1,147 @@
+import { act, fireEvent, waitFor } from "@testing-library/react-native";
+import { AppState, View } from "react-native";
+import { useVideoPlayer } from "expo-video";
+import { LivePhotoSlide } from "./LivePhotoSlide";
+import { renderWithProviders, makeMockClient, jsonResponse } from "@/test/test-utils";
+import { tokenStorage } from "@/lib/tokenStorage";
+import { useSettingsStore } from "@/stores/settings";
+import i18n from "@/i18n";
+import { createApiClient } from "@librephotos/api-client";
+import photoFixture from "../../../../../packages/api-client/src/__tests__/fixtures/photoDetail.json";
+
+const BASE = "https://test.local";
+function subject() {
+  return <LivePhotoSlide uri={BASE + "/media/embedded_media/actual_resource_motion"} base={BASE} photoHash="hashA" width={390} height={844} top={99}>
+    <View testID="still-photo" />
+  </LivePhotoSlide>;
+}
+const detail = { ...photoFixture, image_hash: "hashA", video: false, embedded_media: [{ id: "actual_resource_motion", type: "video" }] };
+function renderLive() { return renderWithProviders(subject(), makeMockClient(async () => jsonResponse(detail))); }
+function lastPlayer() {
+  const results = jest.mocked(useVideoPlayer).mock.results;
+  const result = results[results.length - 1];
+  if (!result || result.type !== "return") throw new Error("No player created");
+  return result.value as ReturnType<typeof useVideoPlayer>;
+}
+beforeEach(async () => {
+  jest.mocked(useVideoPlayer).mockClear();
+  useSettingsStore.setState({ serverUrl: BASE });
+  AppState.currentState = "active";
+  await tokenStorage.setAccessToken("access-before-refresh");
+});
+afterEach(() => jest.restoreAllMocks());
+
+it("shows the photo without allocating a decoder until explicitly played, using the latest JWT and returned resource", async () => {
+  const ui = renderLive();
+  expect(ui.getByTestId("still-photo")).toBeTruthy();
+  expect(useVideoPlayer).not.toHaveBeenCalled();
+  await tokenStorage.setAccessToken("fresh-access");
+  fireEvent.press(ui.getByTestId("viewer-live-toggle"));
+  await waitFor(() => expect(ui.getByTestId("viewer-live-video")).toBeTruthy());
+  expect(jest.mocked(useVideoPlayer).mock.lastCall?.[0]).toEqual({ uri: BASE + "/media/embedded_media/actual_resource_motion", headers: { Authorization: "Bearer fresh-access" } });
+  expect(ui.getByTestId("viewer-live-video").props.fullscreenOptions).toEqual({ enable: false });
+  expect(lastPlayer().play).toHaveBeenCalledTimes(1);
+});
+
+it("returns to the still photo and releases the player at natural end, with explicit replay", async () => {
+  const ui = renderLive();
+  fireEvent.press(ui.getByTestId("viewer-live-toggle"));
+  await waitFor(() => expect(ui.getByTestId("viewer-live-video")).toBeTruthy());
+  const player = lastPlayer();
+  act(() => player.emit("playToEnd"));
+  expect(ui.getByTestId("still-photo")).toBeTruthy();
+  expect(ui.queryByTestId("viewer-live-video")).toBeNull();
+  expect(player.release).toHaveBeenCalledTimes(1);
+  fireEvent.press(ui.getByTestId("viewer-live-toggle"));
+  await waitFor(() => expect(ui.getByTestId("viewer-live-video")).toBeTruthy());
+  expect(lastPlayer()).not.toBe(player);
+});
+
+it("offers the photo and a retry after a native load failure, without an automatic retry loop", async () => {
+  const ui = renderLive();
+  fireEvent.press(ui.getByTestId("viewer-live-toggle"));
+  await waitFor(() => expect(ui.getByTestId("viewer-live-video")).toBeTruthy());
+  act(() => lastPlayer().emit("statusChange", { status: "error" }));
+  expect(ui.getByTestId("still-photo")).toBeTruthy();
+  expect(ui.getByTestId("viewer-live-error")).toBeTruthy();
+  const count = jest.mocked(useVideoPlayer).mock.calls.length;
+  await act(async () => { await Promise.resolve(); });
+  expect(jest.mocked(useVideoPlayer).mock.calls.length).toBe(count);
+  await tokenStorage.setAccessToken("retry-access");
+  fireEvent.press(ui.getByTestId("viewer-live-toggle"));
+  await waitFor(() => expect(ui.getByTestId("viewer-live-video")).toBeTruthy());
+  expect(ui.queryByTestId("viewer-live-error")).toBeNull();
+  expect(jest.mocked(useVideoPlayer).mock.lastCall?.[0]).toMatchObject({ headers: { Authorization: "Bearer retry-access" } });
+});
+
+it("pauses and releases playback in background and stays on the photo when resumed", async () => {
+  const app = jest.spyOn(AppState, "addEventListener");
+  const ui = renderLive();
+  fireEvent.press(ui.getByTestId("viewer-live-toggle"));
+  await waitFor(() => expect(ui.getByTestId("viewer-live-video")).toBeTruthy());
+  const player = lastPlayer();
+  const change = app.mock.calls.filter(call => call[0] === "change").slice(-1)[0]?.[1];
+  if (!change) throw new Error("No lifecycle listener");
+  act(() => change("background"));
+  expect(player.pause).toHaveBeenCalledTimes(1);
+  expect(player.release).toHaveBeenCalledTimes(1);
+  expect(ui.queryByTestId("viewer-live-video")).toBeNull();
+  expect(ui.getByTestId("still-photo")).toBeTruthy();
+});
+
+it("allows stopping while credentials load and ignores the late async result", async () => {
+  let resolve!: (value: string) => void;
+  jest.spyOn(tokenStorage, "getAccessToken").mockImplementationOnce(() => new Promise(r => { resolve = r; }));
+  const ui = renderLive();
+  fireEvent.press(ui.getByTestId("viewer-live-toggle"));
+  await waitFor(() => expect(typeof resolve).toBe("function"));
+  fireEvent.press(ui.getByTestId("viewer-live-toggle"));
+  await act(async () => resolve("late-access"));
+  expect(useVideoPlayer).not.toHaveBeenCalled();
+  expect(ui.getByTestId("still-photo")).toBeTruthy();
+});
+
+it("does not send credentials to an old computer after the connection changes", async () => {
+  const ui = renderLive();
+  useSettingsStore.setState({ serverUrl: "https://other.local" });
+  fireEvent.press(ui.getByTestId("viewer-live-toggle"));
+  await waitFor(() => expect(ui.getByTestId("viewer-live-error")).toBeTruthy());
+  expect(useVideoPlayer).not.toHaveBeenCalled();
+});
+
+it("ignores pending credentials after the viewer closes", async () => {
+  let resolve!: (value: string) => void;
+  jest.spyOn(tokenStorage, "getAccessToken").mockImplementationOnce(() => new Promise(r => { resolve = r; }));
+  const ui = renderLive();
+  fireEvent.press(ui.getByTestId("viewer-live-toggle"));
+  await waitFor(() => expect(typeof resolve).toBe("function"));
+  ui.unmount();
+  await act(async () => resolve("late-access"));
+  expect(useVideoPlayer).not.toHaveBeenCalled();
+});
+
+it("switches the new controls between the bundled Chinese and English UI", async () => {
+  const ui = renderLive();
+  expect(ui.getByText("Play Live Photo")).toBeTruthy();
+  await act(async () => { await i18n.changeLanguage("zh-Hans"); });
+  expect(ui.getByText("播放实况")).toBeTruthy();
+  fireEvent.press(ui.getByTestId("viewer-live-toggle"));
+  await waitFor(() => expect(ui.getByText("返回照片")).toBeTruthy());
+});
+
+it("refreshes an expired access token through the real API transport before constructing the native media source", async () => {
+  const jwt = (exp: number) => `e30.${Buffer.from(JSON.stringify({ exp, user_id: 1 })).toString("base64url")}.signature`;
+  const fresh = jwt(Math.floor(Date.now() / 1000) + 600);
+  await tokenStorage.setTokens(jwt(1), "current-refresh-token");
+  const seen: string[] = [];
+  const client = createApiClient({ baseUrl: BASE, tokens: tokenStorage, fetch: (async input => {
+    const url = String(input); seen.push(url);
+    return jsonResponse(url.includes("/auth/token/refresh/") ? { access: fresh } : detail);
+  }) as typeof fetch });
+  const ui = renderWithProviders(subject(), client);
+  fireEvent.press(ui.getByTestId("viewer-live-toggle"));
+  await waitFor(() => expect(ui.getByTestId("viewer-live-video")).toBeTruthy());
+  expect(seen.filter(url => url.includes("/auth/token/refresh/"))).toHaveLength(1);
+  expect(seen.some(url => url.includes("/photos/hashA/"))).toBe(true);
+  expect(jest.mocked(useVideoPlayer).mock.lastCall?.[0]).toMatchObject({ headers: { Authorization: `Bearer ${fresh}` } });
+});

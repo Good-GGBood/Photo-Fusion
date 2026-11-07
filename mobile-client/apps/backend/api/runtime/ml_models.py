@@ -1,0 +1,700 @@
+from __future__ import annotations
+
+import hashlib
+import logging
+import math
+import os
+import tarfile
+import zipfile
+from collections.abc import Iterator
+from pathlib import Path
+from typing import TypedDict
+
+import requests
+from constance import config as site_config
+from django.conf import settings
+
+from api.drf.exceptions import JobAlreadyRunning
+from api.jobs.queue import Task, enqueue_job
+from api.models.long_running_job import LongRunningJob
+from api.models.user import User
+from api.runtime.features import Feature, feature_enabled
+from api.runtime.http_timeouts import MODEL_DOWNLOAD
+from librephotos.env import data_models_root
+
+logger = logging.getLogger(__name__)
+
+
+class MlTypes:
+    CAPTIONING = "captioning"
+    FACE_RECOGNITION = "face_recognition"
+    CLIP = "clip"
+    OCR = "ocr"
+
+
+class ModelChecksumError(Exception):
+    """A downloaded file's sha256 did not match the pinned value.
+
+    Treated exactly like any other failed download: the partial file is
+    cleaned up by ``_download_file`` and nothing ever reaches the model dir.
+    """
+
+
+class AdditionalModelFile(TypedDict, total=False):
+    url: str
+    target: str
+    sha256: str
+
+
+# Keys are read by the download code below; "unpack-command" and "target-dir"
+# are not identifiers, hence the functional form.
+MlModel = TypedDict(
+    "MlModel",
+    {
+        "id": int,
+        "name": str,
+        "url": str,
+        "type": str,
+        "unpack-command": str | None,
+        "target-dir": str,
+        "sha256": str,
+        "additional_files": list[AdditionalModelFile],
+    },
+    total=False,
+)
+
+
+ML_MODELS: list[MlModel] = [
+    {
+        # OpenCLIP ViT-B/32 trained by LAION on DataComp-XL (MIT licence):
+        # the one image-text model, for tags, semantic search and similar
+        # photos alike. Exported to ONNX by scripts/build_openclip_onnx.py
+        # (image tower fp32, text tower as its README says) and mirrored to
+        # the LibrePhotos Hugging Face repository; preprocess.json carries the
+        # preprocessing and logit scale the runtime reads.
+        "id": 19,
+        "name": "openclip_vitb32",
+        "url": "https://huggingface.co/derneuere/librephotos_models/resolve/main/openclip_vitb32/visual.onnx",
+        "type": MlTypes.CLIP,
+        "unpack-command": None,
+        "target-dir": "openclip_vitb32/visual.onnx",
+        "sha256": "c9d49b8b6977dfae6a8fb1a97737ef1584438d3c35a1dbde639cbfc4c7d49041",
+        "additional_files": [
+            {
+                "url": "https://huggingface.co/derneuere/librephotos_models/resolve/main/openclip_vitb32/textual.onnx",
+                "target": "openclip_vitb32/textual.onnx",
+                "sha256": "4cfa3147fdae9f0b5254fe54e85e523f91650059f04f5236ddd1449f3632e306",
+            },
+            {
+                "url": "https://huggingface.co/derneuere/librephotos_models/resolve/main/openclip_vitb32/tokenizer.json",
+                "target": "openclip_vitb32/tokenizer.json",
+                "sha256": "d8b124290bc4bcd18cd3f72747f525e2a1d8c266cf3089e52da38ee417564ac5",
+            },
+            {
+                "url": "https://huggingface.co/derneuere/librephotos_models/resolve/main/openclip_vitb32/preprocess.json",
+                "target": "openclip_vitb32/preprocess.json",
+                "sha256": "7e9f33c6d9036d44b4642ea97ca172a681a01e34dbbb48f3bcda9b94b4b3c2cc",
+            },
+            {
+                "url": "https://huggingface.co/derneuere/librephotos_models/resolve/main/openclip_vitb32/LICENSE",
+                "target": "openclip_vitb32/LICENSE",
+                "sha256": "a1e0d3617ef5ee0da38a319f086f8c8a3a9e919a0d0e4a061226b4858bb10029",
+            },
+        ],
+    },
+    {
+        # InsightFace buffalo_* and antelopev2 bundles are licensed for
+        # NON-COMMERCIAL RESEARCH USE ONLY, so they deliberately stay on their
+        # upstream github.com/deepinsight release URLs and are NOT mirrored to
+        # the LibrePhotos Hugging Face mirror.
+        "id": 5,
+        "name": "buffalo_sc",
+        "url": "https://github.com/deepinsight/insightface/releases/download/v0.7/buffalo_sc.zip",
+        "type": MlTypes.FACE_RECOGNITION,
+        "unpack-command": "zip",
+        "target-dir": "face_recognition/models/buffalo_sc",
+        "sha256": "57d31b56b6ffa911c8a73cfc1707c73cab76efe7f13b675a05223bf42de47c72",
+    },
+    {
+        "id": 7,
+        "name": "buffalo_s",
+        "url": "https://github.com/deepinsight/insightface/releases/download/v0.7/buffalo_s.zip",
+        "type": MlTypes.FACE_RECOGNITION,
+        "unpack-command": "zip",
+        "target-dir": "face_recognition/models/buffalo_s",
+        "sha256": "d85a87f503f691807cd8bb97128bdf7a0660326cd9cd02657127fa978bab8b5e",
+    },
+    {
+        # Liquid AI's LFM2.5-VL-450M (ONNX export by onnx-community, 4-bit
+        # weights, fp32 activations): the captioner. A vision-language model,
+        # so the caption prompt can carry a person's name and the place. About
+        # 0.9 GB of RAM while it captions. Always kept available, so turning
+        # captioning on never waits for a download. The .onnx_data files are
+        # the weights the small .onnx graphs point at and must keep their
+        # names. Not the q4f16 export: its FastGelu nodes run in float16,
+        # and not every ONNX Runtime CPU build has a float16 kernel for that
+        # (NOT_IMPLEMENTED at session creation; seen on an ARM64 host).
+        "id": 18,
+        "name": "lfm2_vl_450m",
+        "url": "https://huggingface.co/onnx-community/LFM2.5-VL-450M-ONNX/resolve/main/onnx/vision_encoder_q4.onnx",
+        "type": MlTypes.CAPTIONING,
+        "unpack-command": None,
+        "target-dir": "lfm2_vl_450m/vision_encoder_q4.onnx",
+        "sha256": "3457fe118939ecd52183660abafbbd32c810f41a0e8d1119a1f07ca2d4d9dcfc",
+        "additional_files": [
+            {
+                "url": "https://huggingface.co/onnx-community/LFM2.5-VL-450M-ONNX/resolve/main/onnx/vision_encoder_q4.onnx_data",
+                "target": "lfm2_vl_450m/vision_encoder_q4.onnx_data",
+                "sha256": "03171ff302af006d2e5f55f9c09531d7938565626334809c94e6de54afc840b5",
+            },
+            {
+                "url": "https://huggingface.co/onnx-community/LFM2.5-VL-450M-ONNX/resolve/main/onnx/embed_tokens_q4.onnx",
+                "target": "lfm2_vl_450m/embed_tokens_q4.onnx",
+                "sha256": "f0d663cbf75fc6a0c7b9669177335139b0c5a63575c6413037d48501eea0c4a5",
+            },
+            {
+                "url": "https://huggingface.co/onnx-community/LFM2.5-VL-450M-ONNX/resolve/main/onnx/embed_tokens_q4.onnx_data",
+                "target": "lfm2_vl_450m/embed_tokens_q4.onnx_data",
+                "sha256": "255994cbb7269ea24b43d3d57a7e64dcb54da69c77ea612f9c32af3dbb95158e",
+            },
+            {
+                "url": "https://huggingface.co/onnx-community/LFM2.5-VL-450M-ONNX/resolve/main/onnx/decoder_model_merged_q4.onnx",
+                "target": "lfm2_vl_450m/decoder_model_merged_q4.onnx",
+                "sha256": "00b4c0ed1008194b6ed813e5d17724db122ef71e963197424022aaf93966515a",
+            },
+            {
+                "url": "https://huggingface.co/onnx-community/LFM2.5-VL-450M-ONNX/resolve/main/onnx/decoder_model_merged_q4.onnx_data",
+                "target": "lfm2_vl_450m/decoder_model_merged_q4.onnx_data",
+                "sha256": "0440e6e97953a70705ef1901cb1267bc80cb69ae7d4ca25010891c5770e989d5",
+            },
+            {
+                "url": "https://huggingface.co/onnx-community/LFM2.5-VL-450M-ONNX/resolve/main/tokenizer.json",
+                "target": "lfm2_vl_450m/tokenizer.json",
+                "sha256": "d3f7877aa8c9ce603604f2cf78c280c24d8b6087c24669610f3391bcd3f703cf",
+            },
+        ],
+    },
+    {
+        "id": 10,
+        "name": "buffalo_m",
+        "url": "https://github.com/deepinsight/insightface/releases/download/v0.7/buffalo_m.zip",
+        "type": MlTypes.FACE_RECOGNITION,
+        "unpack-command": "zip",
+        "target-dir": "face_recognition/models/buffalo_m",
+        "sha256": "d98264bd8f2dc75cbc2ddce2a14e636e02bb857b3051c234b737bf3b614edca9",
+    },
+    {
+        "id": 12,
+        "name": "buffalo_l",
+        "url": "https://github.com/deepinsight/insightface/releases/download/v0.7/buffalo_l.zip",
+        "type": MlTypes.FACE_RECOGNITION,
+        "unpack-command": "zip",
+        "target-dir": "face_recognition/models/buffalo_l",
+        "sha256": "80ffe37d8a5940d59a7384c201a2a38d4741f2f3c51eef46ebb28218a7b0ca2f",
+    },
+    {
+        "id": 13,
+        "name": "antelopev2",
+        "url": "https://github.com/deepinsight/insightface/releases/download/v0.7/antelopev2.zip",
+        "type": MlTypes.FACE_RECOGNITION,
+        "unpack-command": "zip",
+        "target-dir": "face_recognition/models/antelopev2",
+        "sha256": "8e182f14fc6e80b3bfa375b33eb6cff7ee05d8ef7633e738d1c89021dcf0c5c5",
+    },
+    {
+        "id": 14,
+        "name": "ppocrv6_tiny",
+        "url": "https://huggingface.co/derneuere/librephotos_models/resolve/main/ppocrv6_tiny.tar.gz?download=true",
+        "type": MlTypes.OCR,
+        "unpack-command": "tar -zxC",
+        "target-dir": "ocr/ppocrv6_tiny",
+        "sha256": "7e534d86a0cb6335c769993f6fd9a29f752b6ed98e93f60808649870baa5440b",
+    },
+    {
+        "id": 15,
+        "name": "ppocrv6_small",
+        "url": "https://huggingface.co/derneuere/librephotos_models/resolve/main/ppocrv6_small.tar.gz?download=true",
+        "type": MlTypes.OCR,
+        "unpack-command": "tar -zxC",
+        "target-dir": "ocr/ppocrv6_small",
+        "sha256": "241769eb7750b4a43141a509bee8ac6893517c8b41ec3b5e5c45bdd4fde47c21",
+    },
+    {
+        "id": 16,
+        "name": "ppocrv6_medium",
+        "url": "https://huggingface.co/derneuere/librephotos_models/resolve/main/ppocrv6_medium.tar.gz?download=true",
+        "type": MlTypes.OCR,
+        "unpack-command": "tar -zxC",
+        "target-dir": "ocr/ppocrv6_medium",
+        "sha256": "21232b79847cd56d5cae801d3364f95e508b40bb0ce159f31687e63c63959a0b",
+    },
+]
+
+
+def _is_model_not_selected(value: object) -> bool:
+    return not value or str(value).strip().lower() == "none"
+
+
+def captioning_model_selected(value: object | None = None) -> bool:
+    """Whether an admin picked a captioning model; "None" turns captioning off.
+
+    ``value`` is a ``CAPTIONING_MODEL`` the caller has read already; without
+    it the setting is read here.
+    """
+    if value is None:
+        value = site_config.CAPTIONING_MODEL
+    return not _is_model_not_selected(value)
+
+
+def _is_model_selected(model: MlModel) -> bool:
+    """Whether the deployment needs the model on disk (#2218).
+
+    A feature that is turned off (environment flag or site setting) needs no
+    model, so a small or offline install never fetches it. Turning it back on
+    fetches it then: saving the site settings and the caption endpoint start
+    the download, and the next scan chains it. Files already on disk stay.
+    """
+    model_type = model["type"]
+    if model_type == MlTypes.CAPTIONING:
+        return feature_enabled("IMAGE_CAPTIONING") and captioning_model_selected()
+    if model_type == MlTypes.CLIP:
+        # Tags, semantic search and similar photos: always needed.
+        return True
+    if model_type == MlTypes.FACE_RECOGNITION:
+        return (
+            feature_enabled("FACE_DETECTION")
+            and model["name"] == site_config.FACE_RECOGNITION_MODEL
+        )
+    if model_type == MlTypes.OCR:
+        return not _is_model_not_selected(site_config.OCR_MODEL) and (
+            model["name"] == site_config.OCR_MODEL
+        )
+    return True
+
+
+def _iter_required_models() -> Iterator[MlModel]:
+    for model in ML_MODELS:
+        if _is_model_selected(model):
+            yield model
+
+
+def _get_download_target(model_folder: Path, model: MlModel) -> Path:
+    if model["unpack-command"] == "tar -zxC":
+        return model_folder / (model["target-dir"] + ".tar.gz")
+    if model["unpack-command"] == "tar -xvf":
+        return model_folder / (model["target-dir"] + ".tar")
+    if model["unpack-command"] == "zip":
+        return model_folder / (model["target-dir"] + ".zip")
+    return model_folder / model["target-dir"]
+
+
+def _model_target_exists(model_folder: Path, model: MlModel) -> bool:
+    target_dir = model_folder / model["target-dir"]
+    if not target_dir.exists():
+        return False
+
+    if model["type"] == MlTypes.FACE_RECOGNITION and not any(target_dir.glob("*.onnx")):
+        return False
+
+    # A tar bundle is unpacked file-by-file, so a crash mid-extraction can leave
+    # target_dir present but incomplete. Require the four core OCR members so a
+    # half-extracted bundle is not mistaken for a finished install.
+    if model["type"] == MlTypes.OCR:
+        required_files = ("det.onnx", "rec.onnx", "charset.txt", "config.json")
+        if not all((target_dir / name).exists() for name in required_files):
+            return False
+
+    if model.get("additional_files"):
+        for additional_file in model["additional_files"]:
+            additional_target = model_folder / additional_file["target"]
+            if not additional_target.exists():
+                return False
+    return True
+
+
+def _unpack_archive(archive_path: Path, model_folder: Path, model: MlModel) -> None:
+    unpack_command = model["unpack-command"]
+    if unpack_command == "tar -zxC":
+        with tarfile.open(archive_path, mode="r:gz") as tar:
+            tar.extractall(path=model_folder)
+    elif unpack_command == "tar -xvf":
+        with tarfile.open(archive_path, mode="r:") as tar:
+            tar.extractall(path=model_folder)
+    elif unpack_command == "zip":
+        target_dir = model_folder / model["target-dir"]
+        target_dir.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(archive_path) as archive:
+            archive.extractall(path=target_dir)
+        _flatten_wrapper_dir(target_dir)
+
+
+def _flatten_wrapper_dir(target_dir: Path | str) -> None:
+    """Lift the files out of a zip's lone top-level folder into target_dir.
+
+    Most InsightFace bundles are flat, but antelopev2.zip and buffalo_m.zip
+    wrap their .onnx files in a folder named after the model, so they land in
+    face_recognition/models/<name>/<name>/ where FaceAnalysis never looks.
+    """
+    target_dir = Path(target_dir)
+    if not target_dir.is_dir():
+        return
+    entries = list(target_dir.iterdir())
+    if len(entries) != 1 or not entries[0].is_dir():
+        return
+    # Move the wrapper aside first so a member sharing its name cannot collide.
+    wrapper = entries[0].rename(target_dir / f".{entries[0].name}.unwrap")
+    for child in wrapper.iterdir():
+        child.rename(target_dir / child.name)
+    wrapper.rmdir()
+
+
+def _models_folder() -> Path:
+    """Where every model is downloaded; the sidecars load them from the same place.
+
+    Read from ``settings.MEDIA_ROOT`` on each call, so an overridden media root
+    moves the models with it.
+    """
+    return Path(data_models_root(settings.MEDIA_ROOT))
+
+
+def download_model(model: MlModel) -> None:
+    model = model.copy()
+    if not _is_model_selected(model):
+        logger.info("Skipping unselected model %s", model["name"])
+        return
+
+    model_folder = _models_folder()
+
+    if model["unpack-command"] == "zip":
+        # Repairs installs unpacked before the wrapper folder was flattened,
+        # which would otherwise fail the .onnx check and download again.
+        _flatten_wrapper_dir(model_folder / model["target-dir"])
+
+    if _model_target_exists(model_folder, model):
+        logger.info("Model %s already downloaded", model["name"])
+        return
+
+    logger.info("Downloading model %s", model["name"])
+    target_path = _get_download_target(model_folder, model)
+
+    _download_file(model["url"], target_path, model["name"], model.get("sha256"))
+
+    if model["unpack-command"]:
+        try:
+            _unpack_archive(target_path, model_folder, model)
+        finally:
+            # Drop the archive whether or not extraction worked: a corrupt one
+            # left behind is never useful and would only be re-read next run.
+            Path(target_path).unlink(missing_ok=True)
+
+    _download_missing_additional_files(model_folder, model)
+
+
+def _download_missing_additional_files(model_folder: Path, model: MlModel) -> None:
+    for additional_file in model.get("additional_files") or []:
+        additional_target = model_folder / additional_file["target"]
+        if additional_target.exists():
+            continue
+        _download_file(
+            additional_file["url"],
+            additional_target,
+            f"{model['name']} ({additional_file['target']})",
+            additional_file.get("sha256"),
+        )
+
+
+def _log_download_progress(
+    model_name: str, current_progress: int, total_size: int, previous_percentage: int
+) -> int:
+    if total_size <= 0:
+        return previous_percentage
+    percentage = math.floor((current_progress / total_size) * 100)
+    if percentage != previous_percentage:
+        logger.info(
+            "Downloading %s: %s/%s (%s%%)",
+            model_name,
+            current_progress,
+            total_size,
+            percentage,
+        )
+    return percentage
+
+
+def _stream_to_partial(
+    response: requests.Response,
+    partial_path: Path,
+    model_name: str,
+    hasher: hashlib._Hash | None,
+) -> tuple[int, int]:
+    total_size = int(response.headers.get("content-length", 0))
+    block_size = 1024
+    current_progress = 0
+    previous_percentage = -1
+
+    with open(partial_path, "wb") as target_file:
+        for chunk in response.iter_content(chunk_size=block_size):
+            if not chunk:
+                continue
+            target_file.write(chunk)
+            if hasher is not None:
+                hasher.update(chunk)
+            current_progress += len(chunk)
+            previous_percentage = _log_download_progress(
+                model_name, current_progress, total_size, previous_percentage
+            )
+
+    return current_progress, total_size
+
+
+def _verify_checksum(
+    hasher: hashlib._Hash | None,
+    expected_sha256: str | None,
+    model_name: str,
+    url: str,
+) -> None:
+    if hasher is None:
+        logger.debug("No sha256 pin for %s; skipping verification", model_name)
+        return
+    # A hasher only exists when a digest is pinned (see _download_file).
+    assert expected_sha256 is not None
+
+    actual_sha256 = hasher.hexdigest()
+    expected = expected_sha256.lower()
+    if actual_sha256 == expected:
+        return
+
+    # Named file plus both digests so the operator can tell a corrupted
+    # download from a stale pin at a glance.
+    message = (
+        f"Checksum mismatch for {model_name} from {url}: "
+        f"expected sha256 {expected}, got {actual_sha256}"
+    )
+    logger.error(message)
+    raise ModelChecksumError(message)
+
+
+def _download_file(
+    url: str,
+    target_path: Path | str,
+    model_name: str,
+    expected_sha256: str | None = None,
+) -> None:
+    """Download a single file with progress tracking.
+
+    The download is streamed to a temporary sibling and only moved into place
+    once it completed successfully. Nothing that is not a fully downloaded file
+    ever reaches ``target_path``, so a failed transfer cannot leave behind a
+    corrupt archive or - worse, for models that are stored unpacked - a file
+    that later checks happily accept as an installed model.
+
+    When ``expected_sha256`` is given, the digest is computed over the streamed
+    bytes and compared before the file is moved into place (so archives are
+    verified before they are unpacked and plain files before they land at their
+    final path). A mismatch is treated exactly like any other failed download:
+    the partial file is removed and nothing reaches ``target_path``. Entries
+    without a pin skip verification so a future hashless entry cannot crash the
+    download.
+    """
+    target_path = Path(target_path)
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+    partial_path = target_path.with_name(target_path.name + ".part")
+
+    hasher = hashlib.sha256() if expected_sha256 else None
+
+    try:
+        with requests.get(
+            url, stream=True, allow_redirects=True, timeout=MODEL_DOWNLOAD
+        ) as response:
+            # Error responses have a body too. Without this check a "404: Entry
+            # not found" page gets written out as if it were the model.
+            response.raise_for_status()
+
+            current_progress, total_size = _stream_to_partial(
+                response, partial_path, model_name, hasher
+            )
+
+            # content-length describes the encoded body, so it only bounds the
+            # bytes we wrote when requests did not decompress on the fly.
+            content_encoding = response.headers.get(
+                "content-encoding", "identity"
+            ).lower()
+            is_decoded = content_encoding not in ("", "identity")
+
+        if total_size > 0 and not is_decoded and current_progress != total_size:
+            raise OSError(
+                f"Incomplete download for {model_name}: got {current_progress} of "
+                f"{total_size} bytes from {url}"
+            )
+
+        _verify_checksum(hasher, expected_sha256, model_name, url)
+
+        if total_size == 0:
+            logger.info(
+                "Downloaded %s: %s bytes (size unknown during transfer)",
+                model_name,
+                current_progress,
+            )
+
+        os.replace(partial_path, target_path)
+    except Exception:
+        partial_path.unlink(missing_ok=True)
+        raise
+
+
+def download_models(user: User, job_id: str | None = None) -> None:
+    """Download the selected models, reporting on the job ``job_id``.
+
+    Without ``job_id`` (chained in front of a scan or another job, see
+    ``missing_models_prerequisites``) it writes its own row as it starts.
+    """
+    lrj = LongRunningJob.claim(user, LongRunningJob.JOB_DOWNLOAD_MODELS, job_id)
+    if lrj is None:
+        return
+    lrj.update_progress(current=0, target=len(ML_MODELS))
+
+    model_folder = _models_folder()
+    model_folder.mkdir(parents=True, exist_ok=True)
+
+    failures: list[str] = []
+    passed_over: list[MlModel] = []
+    for idx, model in enumerate(ML_MODELS):
+        if not _is_model_selected(model):
+            passed_over.append(model)
+        else:
+            try:
+                download_model(model)
+            except Exception as error:
+                # download_models is chained ahead of scans and setup steps, so
+                # a single unavailable model must not take the rest of the
+                # chain - or the job status - down with it.
+                logger.exception("Failed to download model %s", model["name"])
+                failures.append(f"{model['name']}: {error}")
+        lrj.update_progress(current=idx + 1)
+
+    # A model picked in Site Settings while this ran, after the loop had passed
+    # its entry, was skipped above. No second job is queued while this one runs
+    # (start_model_download), so this one fetches it.
+    for model in passed_over:
+        if not _is_model_selected(model):
+            continue
+        try:
+            download_model(model)
+        except Exception as error:
+            logger.exception("Failed to download model %s", model["name"])
+            failures.append(f"{model['name']}: {error}")
+
+    if failures:
+        lrj.fail("Failed to download " + ", ".join(failures))
+        return
+
+    lrj.complete()
+
+
+def do_all_models_exist() -> bool:
+    model_folder = _models_folder()
+    for model in _iter_required_models():
+        if not _model_target_exists(model_folder, model):
+            return False
+    return True
+
+
+def captioning_model_exists() -> bool:
+    """Whether every file of the captioner is on disk.
+
+    A caption request that reaches the sidecar without them fails inside
+    ONNX Runtime; the caller checks here first and starts the download.
+    """
+    model_folder = _models_folder()
+    return all(
+        _model_target_exists(model_folder, model)
+        for model in ML_MODELS
+        if model["type"] == MlTypes.CAPTIONING
+    )
+
+
+# The features that run on a downloaded model, and that model's type. Face
+# clustering, reverse geocoding and video import need none.
+FEATURE_MODEL_TYPES: dict[Feature, str] = {
+    "FACE_DETECTION": MlTypes.FACE_RECOGNITION,
+    "IMAGE_CAPTIONING": MlTypes.CAPTIONING,
+    "SCENE_CLASSIFICATION": MlTypes.CLIP,
+}
+
+
+def feature_model_ready(
+    feature: Feature, face_recognition_model: str, captioning_model: str
+) -> bool | None:
+    """Whether the model a feature runs on is on disk; None when it needs none.
+
+    The two model settings are read by the caller with the others: of the
+    face models only the selected one counts, and captioning with the model
+    "None" runs on no model.
+    """
+    model_type = FEATURE_MODEL_TYPES.get(feature)
+    if model_type is None:
+        return None
+    if model_type == MlTypes.CAPTIONING and _is_model_not_selected(captioning_model):
+        return None
+    model_folder = _models_folder()
+    return all(
+        _model_target_exists(model_folder, model)
+        for model in ML_MODELS
+        if model["type"] == model_type
+        and (
+            model_type != MlTypes.FACE_RECOGNITION
+            or model["name"] == face_recognition_model
+        )
+    )
+
+
+def latest_model_download() -> LongRunningJob | None:
+    """The newest Download Models job, finished or not."""
+    return (
+        LongRunningJob.objects.filter(job_type=LongRunningJob.JOB_DOWNLOAD_MODELS)
+        .order_by("-queued_at")
+        .first()
+    )
+
+
+def missing_models_prerequisites(user: User) -> list[Task]:
+    """The model download to chain in front of a job, when models are missing."""
+    if do_all_models_exist():
+        return []
+    return [Task(download_models, (user,))]
+
+
+def captioning_model_prerequisites(user: User) -> list[Task]:
+    """The model download to chain in front of a caption job, when it is needed.
+
+    A fresh install, or captioning turned on again after #2218 skipped the
+    files, has no captioner on disk yet.
+    """
+    if captioning_model_exists():
+        return []
+    return [Task(download_models, (user,))]
+
+
+def model_download_running() -> bool:
+    return (
+        LongRunningJob.objects.running()
+        .filter(job_type=LongRunningJob.JOB_DOWNLOAD_MODELS)
+        .exists()
+    )
+
+
+def start_model_download(user: User) -> bool:
+    """Queue a Download Models job unless one is already queued or running.
+
+    Returns True when a download is now running (just queued or already
+    underway), False when it could not be queued.
+    """
+    if model_download_running():
+        return True
+    try:
+        enqueue_job(user, LongRunningJob.JOB_DOWNLOAD_MODELS, download_models, user)
+        return True
+    except JobAlreadyRunning:
+        return True
+    except Exception:
+        logger.exception("Failed to queue the model download")
+        return False

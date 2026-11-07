@@ -1,0 +1,8 @@
+FROM node:24-slim
+
+RUN mkdir -p /usr/src/app/apps/frontend
+WORKDIR /usr/src/app/apps/frontend
+RUN apt-get update && apt-get install git curl -y
+EXPOSE 3000
+COPY deploy/docker/frontend/entrypoint.sh /entrypoint.sh
+CMD ["/entrypoint.sh"]

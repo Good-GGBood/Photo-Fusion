@@ -1,0 +1,104 @@
+{
+  "version": "v3.3.4",
+  "checks": {
+    "http://localhost:2283": {
+      "ping": "pong",
+      "webStatus": 200
+    },
+    "http://192.0.2.11:2283": {
+      "ping": "pong",
+      "webStatus": 200
+    },
+    "initialized": false,
+    "invalidKeyStatus": 401,
+    "externalMount": {
+      "source": "C:/Users/Example/Desktop/1",
+      "destination": "/external/photos",
+      "readOnly": true
+    },
+    "uploadMount": {
+      "source": "C:/Users/Example/Pictures/PhotoFusion-Immich/uploads",
+      "destination": "/data",
+      "writable": true
+    },
+    "ports": [
+      {
+        "HostIp": "127.0.0.1",
+        "HostPort": "2283"
+      },
+      {
+        "HostIp": "192.0.2.11",
+        "HostPort": "2283"
+      }
+    ]
+  },
+  "containers": [
+    {
+      "name": "photo_fusion_immich_server",
+      "image": "ghcr.io/immich-app/immich-server:v3.3.4",
+      "imageId": "sha256:f6475c58b07a8d89ec845aa8782731d36656c3c17d943e0a101dc6ed99a2e53f",
+      "health": "healthy"
+    },
+    {
+      "name": "photo_fusion_immich_machine_learning",
+      "image": "ghcr.io/immich-app/immich-machine-learning:v3.3.4",
+      "imageId": "sha256:1ab8674e7cec41009abb3812de62a16cc1917e73d486233a5471b048d26fc14d",
+      "health": "healthy"
+    },
+    {
+      "name": "photo_fusion_immich_postgres",
+      "image": "ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23",
+      "imageId": "sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23",
+      "health": "healthy"
+    },
+    {
+      "name": "photo_fusion_immich_redis",
+      "image": "docker.io/valkey/valkey:9@sha256:c123e3715db63d06d4ad6964884037aa0d5d4d703939b9929954112889708e1d",
+      "imageId": "sha256:c123e3715db63d06d4ad6964884037aa0d5d4d703939b9929954112889708e1d",
+      "health": "healthy"
+    }
+  ],
+  "images": [
+    {
+      "image": "ghcr.io/immich-app/immich-server:v3.3.4",
+      "id": "sha256:f6475c58b07a8d89ec845aa8782731d36656c3c17d943e0a101dc6ed99a2e53f",
+      "digests": [
+        "ghcr.io/immich-app/immich-server@sha256:f6475c58b07a8d89ec845aa8782731d36656c3c17d943e0a101dc6ed99a2e53f"
+      ]
+    },
+    {
+      "image": "ghcr.io/immich-app/immich-machine-learning:v3.3.4",
+      "id": "sha256:1ab8674e7cec41009abb3812de62a16cc1917e73d486233a5471b048d26fc14d",
+      "digests": [
+        "ghcr.io/immich-app/immich-machine-learning@sha256:1ab8674e7cec41009abb3812de62a16cc1917e73d486233a5471b048d26fc14d"
+      ]
+    },
+    {
+      "image": "ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23",
+      "id": "sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23",
+      "digests": [
+        "ghcr.io/immich-app/postgres@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23"
+      ]
+    },
+    {
+      "image": "docker.io/valkey/valkey:9@sha256:c123e3715db63d06d4ad6964884037aa0d5d4d703939b9929954112889708e1d",
+      "id": "sha256:c123e3715db63d06d4ad6964884037aa0d5d4d703939b9929954112889708e1d",
+      "digests": [
+        "valkey/valkey@sha256:c123e3715db63d06d4ad6964884037aa0d5d4d703939b9929954112889708e1d"
+      ]
+    }
+  ],
+  "scope": "Real local Docker containers, HTTP endpoints, mount metadata and directory accessibility. No admin registration, personal upload, external-library scan or real mobile backup performed.",
+  "checkedAt": "2026-10-20T15:11:37.379677+00:00",
+  "officialCompose": {
+    "url": "https://github.com/immich-app/immich/releases/download/v3.3.4/docker-compose.yml",
+    "sha256": "2601c893aa3217d3c0c7284c23aaa1699aac75b533c84c0315fd16b7889fd552"
+  },
+  "runtime": {
+    "dockerDesktop": "4.80.0",
+    "engine": "29.6.1",
+    "backend": "Hyper-V Linux",
+    "memoryGiB": 6,
+    "vCPU": 4
+  }
+}

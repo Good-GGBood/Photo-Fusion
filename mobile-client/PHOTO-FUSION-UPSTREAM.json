@@ -1,0 +1,13 @@
+{
+  "sha": "3735817d309579eb17cd2051f8c353197f62857c",
+  "branch": "dev",
+  "archived": false,
+  "license": {
+    "key": "mit",
+    "name": "MIT License",
+    "spdx_id": "MIT",
+    "url": "https://api.github.com/licenses/mit",
+    "node_id": "MDc6TGljZW5zZTEz"
+  },
+  "sourceArchiveSha256": "1f7be5f445984ca47e7dc463da57ed7156aff82da4302487337563ef458f8d01"
+}

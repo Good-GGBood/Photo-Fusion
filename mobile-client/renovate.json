@@ -1,0 +1,227 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "packageRules": [
+    {
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+      "automerge": true
+    },
+    {
+      "description": "Never bump PyExifTool. Pinned to 0.4.9; 0.5.x breaks metadata extraction.",
+      "matchPackageNames": ["PyExifTool", "pyexiftool"],
+      "enabled": false
+    },
+    {
+      "description": "Never auto-bump these. hdbscan and timezonefinder also have arm64 wheels pinned by URL in requirements.txt. The backend-gpu image runs Python 3.10, but newer releases of these packages drop py3.10, so apps/backend/requirements.txt (and requirements.dev.txt for ipython) carries a python_version split (newest on >=3.11, last py3.10-compatible on <3.11). Renovate applies one version to every matching line and collapses the split, breaking the GPU build. Bump manually and keep the <3.11 pin on a py3.10-compatible version: django-filter<=26.1, scikit-learn<=1.7.2, timezonefinder<=8.2.0, onnxruntime<=1.23.2, ipython<=8.39.0 (8.x).",
+      "matchPackageNames": ["django-filter", "django_filter", "scikit-learn", "scikit_learn", "timezonefinder", "hdbscan", "onnxruntime", "onnxruntime-gpu", "ipython"],
+      "enabled": false
+    },
+    {
+      "description": "ruff is pinned in four places that must move together: required-version in apps/backend/pyproject.toml, requirements.dev.txt, .pre-commit-config.yaml and .github/workflows/lint-backend.yml (not seen by Renovate). A minor ruff release can change the default rules and the formatter: 0.16.3 reports 687 findings on a tree 0.15.22 passes and reformats Markdown code blocks. Bump it by hand together with the fixes and a regenerated apps/backend/ruff-baseline.toml (scripts/ruff_baseline.py --update); api/tests/infra/test_ruff_pins.py fails while the four pins differ.",
+      "matchPackageNames": ["ruff", "astral-sh/ruff-pre-commit"],
+      "enabled": false
+    },
+    {
+      "description": "The standalone Windows build pins lazy_loader 0.5: lazy_loader 0.6 moved _StubVisitor, which Nuitka (4.2.2 included) reads to follow scikit-image's lazy imports, and the build crashes. #2161 bumped it back once already. Lift the pin by hand after a standalone build passes with a newer Nuitka.",
+      "matchPackageNames": ["lazy_loader", "lazy-loader"],
+      "enabled": false
+    },
+    {
+      "description": "insightface has no wheels on PyPI; requirements.txt pins wheels built by the prebuilt-wheels workflow next to the PyPI pin. Bump them together by hand and re-run the workflow.",
+      "matchPackageNames": ["insightface"],
+      "enabled": false
+    },
+    {
+      "description": "Never bump requires-python in apps/backend/pyproject.toml. It is the supported range (floor = backend-gpu's Python 3.10, ceiling = newest Python CI runs), not a dependency; api/tests/infra/test_python_versions.py keeps it in sync with the images and workflows. Renovate once proposed >=3.15,<3.16, which moved ruff's target version to 3.15 and failed the lint.",
+      "matchDepTypes": ["requires-python"],
+      "enabled": false
+    },
+    {
+      "description": "Freeze the python_version < \"3.11\" fallback lines in apps/backend/requirements.dev.txt: they pin the last release that supports Python 3.10 (backend-gpu image, DEBUG=1), so a newer version can never install there. The >= \"3.11\" line of the same package keeps updating. Update matchCurrentValue if a fallback pin is ever changed by hand.",
+      "matchPackageNames": ["pre-commit"],
+      "matchCurrentValue": "==4.6.2",
+      "enabled": false
+    },
+    {
+      "description": "See the pre-commit rule above: IPython 8.39.0 is the last release supporting Python 3.10.",
+      "matchPackageNames": ["ipython"],
+      "matchCurrentValue": "==8.39.0",
+      "enabled": false
+    },
+    {
+      "matchFileNames": ["apps/backend/**"],
+      "groupName": "backend dependencies",
+      "addLabels": ["backend"]
+    },
+    {
+      "description": "Type checking (apps/backend/scripts/typecheck.py). A mypy or stub release changes the reported errors, so the PR has to fix them (or regenerate mypy-baseline.txt with --update) before it can merge: one group, never automerged. djangorestframework-stubs 3.18.1 declares mypy<2.4.",
+      "matchFileNames": ["apps/backend/**"],
+      "matchPackageNames": ["mypy", "django-stubs", "django-stubs-ext", "djangorestframework-stubs", "/^types-/"],
+      "groupName": "backend type checking",
+      "automerge": false
+    },
+    {
+      "matchPackageNames": ["mypy"],
+      "allowedVersions": "<2.4"
+    },
+    {
+      "matchFileNames": ["apps/frontend/**"],
+      "groupName": "frontend dependencies",
+      "addLabels": ["frontend"]
+    },
+    {
+      "matchFileNames": ["apps/mobile/**"],
+      "groupName": "mobile dependencies",
+      "addLabels": ["mobile"]
+    },
+    {
+      "description": "The root package.json is the npm workspace for apps/mobile and packages/*, and pins Expo, expo-router, React and zod to move in lockstep with apps/mobile. packages/api-client is installed through this workspace, so its tooling updates land here too, although the web app also compiles it (its zod and React Query move with the shared client runtime group below). Exact root paths, so apps/frontend and apps/docs manifests are not caught.",
+      "matchFileNames": ["package.json", "package-lock.json", "packages/**"],
+      "groupName": "mobile dependencies",
+      "addLabels": ["mobile"]
+    },
+    {
+      "description": "Expo SDK 57 pins these: expo's bundledNativeModules.json names the exact version (or patch range) of every native module it was built and tested with, and react, react-dom, react-test-renderer, @types/react, jest-expo and react-native must match each other exactly (jest-expo hard-fails otherwise, and its peer ranges break the lockfile update). Minor and patch bumps inside an SDK are not ours to pick. Move them only when moving to a new SDK, with `npx expo install --fix` in apps/mobile (then mirror expo, expo-router, react, react-dom and the overrides in the root package.json). SDK majors still come through as major PRs.",
+      "matchFileNames": ["apps/mobile/package.json", "package.json"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchPackageNames": ["expo", "/^expo-/", "/^@expo\\//", "react", "react-dom", "react-test-renderer", "@types/react", "react-native", "/^react-native-/", "/^@react-native\\//", "/^@react-native-[a-z-]+\\//", "@shopify/flash-list", "@shopify/react-native-skia", "jest-expo", "babel-preset-expo", "eslint-config-expo", "lottie-react-native", "react-server-dom-webpack", "@sentry/react-native", "@stripe/stripe-react-native"],
+      "enabled": false
+    },
+    {
+      "description": "Majors of the mobile test, styling and lint tooling are tied to the Expo SDK, not to their own release cycle, so they wait for the next SDK upgrade (#2148 bundled them and could not merge). jest-expo 57 runs on Jest 29 (jest 30 and @types/jest 30 do not fit), Testing Library for React Native 14 needs React >= 19.3 while SDK 57 ships 19.2.3 (and its async API is a test rewrite), Tailwind CSS 4 needs NativeWind 5 (react-native-css-interop accepts Tailwind 3 only), eslint-config-expo 57's plugins support ESLint 9 only, and SDK 57 bundles react-native-gesture-handler ~2.32 (the root overrides pin it too). They are listed on the Dependency Dashboard and come as one PR only when ticked there: tick it during an Expo SDK upgrade. SDK-versioned packages (expo, jest-expo, eslint-config-expo, babel-preset-expo) are left out on purpose, their majors are the SDK upgrade itself. packages/api-client is not matched: it has its own ESLint 10 setup.",
+      "matchFileNames": ["apps/mobile/package.json", "package.json"],
+      "matchUpdateTypes": ["major"],
+      "matchPackageNames": ["jest", "@types/jest", "babel-jest", "/^@jest\\//", "/^jest-environment-/", "/^@testing-library\\//", "tailwindcss", "nativewind", "react-native-css-interop", "react-native-gesture-handler", "eslint", "@eslint/js", "/^eslint-plugin-/", "/^@typescript-eslint\\//", "typescript-eslint"],
+      "groupName": "mobile expo sdk coupled majors",
+      "dependencyDashboardApproval": true
+    },
+    {
+      "matchFileNames": ["apps/docs/**"],
+      "groupName": "docs dependencies",
+      "addLabels": ["docs"]
+    },
+    {
+      "matchFileNames": ["deploy/**"],
+      "groupName": "deploy dependencies",
+      "addLabels": ["deploy"]
+    },
+    {
+      "matchFileNames": [".github/workflows/**"],
+      "groupName": "github-actions",
+      "addLabels": ["ci"]
+    },
+    {
+      "description": "Deploy updates are never built by PR CI (the image workflows run on push to dev only), so they must not automerge.",
+      "matchFileNames": ["deploy/**"],
+      "automerge": false
+    },
+    {
+      "description": "The k8s manifests pin release tags and a Postgres major by hand; a Postgres major refuses to start on an existing data volume. Update them manually with a documented migration.",
+      "matchFileNames": ["deploy/k8s/**"],
+      "enabled": false
+    },
+    {
+      "description": "The GPU image stays on CUDA 12.1.1 / ubuntu22.04 / Python 3.10. Bump by hand only.",
+      "matchPackageNames": ["nvidia/cuda"],
+      "enabled": false
+    },
+    {
+      "description": "A new Ubuntu release swaps the distro Python under the backend base image. Move between LTS releases by hand after a test build.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ubuntu"],
+      "enabled": false
+    },
+    {
+      "description": "The proxy stays on nginx's stable branch, whose minor versions are even (1.30, 1.32). Odd minors are mainline: the 1.31 tag is the same image as mainline.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["nginx"],
+      "allowedVersions": "/^[0-9]+\\.[0-9]*[02468](\\.|$)/"
+    },
+    {
+      "description": "The Python a workflow sets up is a target, not a tool to keep current: the Windows standalone build and the prebuilt win_amd64 wheels are cp311, pinned by URL in apps/backend/requirements.txt. Renovate counts 3.11 -> 3.14 as a minor update, which the github-actions group automerges. Move it by hand together with the wheels.",
+      "matchManagers": ["github-actions"],
+      "matchDepNames": ["python"],
+      "enabled": false
+    },
+    {
+      "description": "Both compose files pin pgautoupgrade to a Postgres major (18-alpine). A new major upgrades every compose install's database on its next pull, so it comes as its own pull request, never grouped and never automerged, and ships with release-note instructions (back up first).",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["pgautoupgrade/pgautoupgrade"],
+      "matchUpdateTypes": ["major"],
+      "groupName": "pgautoupgrade major",
+      "automerge": false
+    },
+    {
+      "description": "A Postgres major needs pg_upgrade or dump/restore on existing volumes. Never bump it automatically.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["postgres"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "Django 6 requires Python >= 3.12, which the Python 3.10 GPU image cannot install. Stay on the 5.2 LTS until the GPU image moves off 3.10.",
+      "matchPackageNames": ["Django", "django"],
+      "allowedVersions": "<6"
+    },
+    {
+      "description": "nwsapi is pinned to 2.2.13 through resolutions in apps/frontend/package.json: 2.2.28 makes jsdom's selector matching 4-6x slower, and the ModalTagEdit tests time out at vitest's 5 s default. Check a newer release's test timings by hand before moving the pin.",
+      "matchPackageNames": ["nwsapi"],
+      "enabled": false
+    },
+    {
+      "description": "typescript-eslint 8 supports TypeScript < 6.1 only; a newer TypeScript fails lint before anything else runs.",
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<6.1"
+    },
+    {
+      "description": "Docusaurus, React and MDX majors in the docs site have to move together (Docusaurus pins its React and @mdx-js/react peer ranges), so keep them in one separate PR instead of the docs group.",
+      "matchFileNames": ["apps/docs/**"],
+      "matchUpdateTypes": ["major"],
+      "matchPackageNames": ["/^@docusaurus\\//", "react", "react-dom", "@mdx-js/react", "prism-react-renderer"],
+      "groupName": "docs docusaurus major"
+    },
+    {
+      "description": "Frontend majors are split so the safe ones can merge alone. React 19 and Mantine 9 have to ship together (with recharts, which only @mantine/charts uses). Both landed in #2171.",
+      "matchFileNames": ["apps/frontend/**"],
+      "matchUpdateTypes": ["major"],
+      "matchPackageNames": ["react", "react-dom", "@types/react", "@types/react-dom", "/^@mantine\\//", "recharts", "@welldone-software/why-did-you-render"],
+      "groupName": "frontend react and mantine"
+    },
+    {
+      "matchFileNames": ["apps/frontend/**"],
+      "matchUpdateTypes": ["major"],
+      "matchPackageNames": ["eslint", "@eslint/js", "/^eslint-/", "/^@typescript-eslint\\//", "typescript-eslint", "typescript"],
+      "groupName": "frontend lint tooling"
+    },
+    {
+      "matchFileNames": ["apps/frontend/**"],
+      "matchUpdateTypes": ["major"],
+      "matchPackageNames": ["vite", "/^@vitejs\\//", "vitest", "/^@vitest\\//", "jsdom"],
+      "groupName": "frontend vite and vitest"
+    },
+    {
+      "matchFileNames": ["apps/frontend/**"],
+      "matchUpdateTypes": ["major"],
+      "matchPackageNames": ["/^@tiptap\\//", "tippy.js"],
+      "groupName": "frontend tiptap"
+    },
+    {
+      "matchFileNames": ["apps/frontend/**"],
+      "matchUpdateTypes": ["major"],
+      "matchPackageNames": ["maplibre-gl", "react-map-gl"],
+      "groupName": "frontend maps"
+    },
+    {
+      "description": "packages/api-client's zod schemas and React Query hooks run inside both apps, on each app's copy, so zod and React Query move in one PR across the web app, the mobile app, the package and the root workspace pin; scripts/check-shared-deps.mjs (run by lint-frontend.yml and api-client.yml) fails while a consumer is outside the package's peer range or the apps' zod majors differ. React is left out: the Expo SDK pins the mobile app's React (rule above).",
+      "matchFileNames": ["apps/frontend/package.json", "apps/mobile/package.json", "packages/api-client/package.json", "package.json"],
+      "matchPackageNames": ["zod", "@tanstack/react-query"],
+      "groupName": "shared client runtime",
+      "addLabels": ["frontend", "mobile"]
+    },
+    {
+      "description": "PR CI does not run the Playwright suite, so keep its updates apart from the app's.",
+      "matchFileNames": ["apps/frontend/e2e/**"],
+      "groupName": "frontend e2e dependencies"
+    }
+  ]
+}

@@ -1,0 +1,179 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Photo Fusion shared task history optional wire extensions",
+    "version": "0.49.0"
+  },
+  "paths": {
+    "/api/jobs/": {
+      "get": {
+        "parameters": [
+          {
+            "name": "errors_limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "description": "Omit for legacy full errors; new lists request0, detail requests25 (maximum100)."
+          },
+          {
+            "name": "task_anchor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Maximum visible task ID from the first response; preserves list membership across newly appended jobs."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Existing LibrePhotos paginated job response plus optional anchor and task metadata."
+          }
+        }
+      }
+    },
+    "/api/jobs/{id}/": {
+      "get": {
+        "parameters": [
+          {
+            "name": "errors_limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "description": "Omit for legacy full errors; new lists request0, detail requests25 (maximum100)."
+          },
+          {
+            "name": "errors_offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Zero-based error offset; requires errors_limit; only detail accepts nonzero offset."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Existing LibrePhotos job with optionally paged result.errors."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "FusionJobInfo": {
+        "type": "object",
+        "required": [
+          "kind",
+          "state",
+          "phase",
+          "planning",
+          "library_name",
+          "detail",
+          "error_count",
+          "errors_page"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "preparing",
+              "queued",
+              "processing",
+              "waiting",
+              "done",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "planning": {
+            "type": "boolean"
+          },
+          "library_name": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "error_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "errors_page": {
+            "type": "object",
+            "required": [
+              "offset",
+              "limit",
+              "returned",
+              "total",
+              "has_more",
+              "next_offset"
+            ],
+            "properties": {
+              "offset": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 0,
+                "nullable": true
+              },
+              "returned": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "has_more": {
+                "type": "boolean"
+              },
+              "next_offset": {
+                "type": "integer",
+                "minimum": 0,
+                "nullable": true
+              }
+            }
+          }
+        }
+      },
+      "FusionJobExtension": {
+        "type": "object",
+        "properties": {
+          "fusion_job": {
+            "$ref": "#/components/schemas/FusionJobInfo"
+          }
+        }
+      },
+      "FusionJobListExtension": {
+        "type": "object",
+        "properties": {
+          "fusion_task_anchor": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

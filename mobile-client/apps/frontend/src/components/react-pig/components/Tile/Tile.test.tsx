@@ -1,0 +1,245 @@
+import { Settings } from "luxon";
+import React, { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import i18n from "../../../../i18n";
+import { defined } from "../../../../util/defined.test-utils";
+import type { ImageItem } from "../../types";
+import Tile from "./Tile";
+
+const settings = { gridGap: 8, bgColor: "#fff", thumbnailSize: 20, expandedSize: 1000 };
+
+type PhotoItem = ReturnType<typeof photoItem>;
+
+function photoItem(overrides: Partial<Pick<ImageItem, "type" | "date" | "is_hdr" | "animated_preview">> = {}) {
+  return {
+    id: "photo-1",
+    image_hash: "hash1",
+    type: "image",
+    date: "2024-03-12T14:02:00Z",
+    aspectRatio: 1.5,
+    dominantColor: "#123456",
+    isTemp: false,
+    style: { width: 200, height: 133, translateX: 0, translateY: 0 },
+    ...overrides,
+  };
+}
+
+let container: HTMLDivElement | null = null;
+let root: ReturnType<typeof createRoot> | null = null;
+
+function renderTile(
+  item: PhotoItem,
+  {
+    selectable = true,
+    handleClick = vi.fn<(event: React.MouseEvent<HTMLButtonElement>, clicked: PhotoItem) => void>(),
+    handleSelection = vi.fn<(selected: PhotoItem) => void>(),
+    activeTileId = null as ImageItem["id"] | null,
+  } = {}
+) {
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+  act(() => {
+    defined(root).render(
+      <Tile
+        item={item}
+        useLqip
+        containerWidth={1200}
+        containerOffsetTop={0}
+        getUrl={(imageHash: string, size: number) => `/media/${imageHash}?h=${size}`}
+        activeTileId={activeTileId}
+        handleClick={handleClick}
+        handleSelection={handleSelection}
+        selected={false}
+        selectable={selectable}
+        windowHeight={900}
+        scrollSpeed="slow"
+        settings={settings}
+      />
+    );
+  });
+  return {
+    button: defined(container.querySelector("button")),
+    checkbox: container.querySelector<HTMLInputElement>('input[type="checkbox"]'),
+    handleClick,
+    handleSelection,
+  };
+}
+
+beforeAll(async () => {
+  HTMLMediaElement.prototype.pause = () => {};
+  HTMLMediaElement.prototype.load = () => {};
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  await i18n.changeLanguage("en");
+});
+
+afterEach(() => {
+  if (root && container) {
+    act(() => defined(root).unmount());
+    container.remove();
+  }
+  root = null;
+  container = null;
+});
+
+describe("react-pig Tile accessibility", () => {
+  it("names the photo button after the media type and capture date", () => {
+    const { button } = renderTile(photoItem());
+
+    const label = button.getAttribute("aria-label") ?? "";
+    expect(label).toMatch(/^Photo taken /);
+    expect(label).toContain("2024");
+    // The images stay decorative; the name comes from the button alone.
+    expect(Array.from(button.querySelectorAll("img")).every(img => img.getAttribute("alt") === "")).toBe(true);
+  });
+
+  it("reads the capture time as the camera's wall clock, whatever the viewer's zone", () => {
+    // exif_timestamp is tagged UTC but means local time where the photo was taken.
+    const previousZone = Settings.defaultZone;
+    Settings.defaultZone = "America/New_York";
+    try {
+      expect(renderTile(photoItem()).button.getAttribute("aria-label")).toContain("2:02");
+    } finally {
+      Settings.defaultZone = previousZone;
+    }
+  });
+
+  it("falls back to the media type when there is no date", () => {
+    expect(renderTile(photoItem({ date: null })).button.getAttribute("aria-label")).toBe("Photo");
+  });
+
+  it("names videos as videos and ignores an unparseable date", () => {
+    const { button } = renderTile(photoItem({ type: "video", date: "not a date" }));
+    expect(button.getAttribute("aria-label")).toBe("Video");
+  });
+
+  it("says when a video is HDR: the badge on the tile is hidden from assistive tech", () => {
+    expect(renderTile(photoItem({ type: "video", is_hdr: true })).button.getAttribute("aria-label")).toMatch(
+      /^HDR video taken /
+    );
+  });
+
+  it("names an undated HDR video, and leaves SDR videos alone", () => {
+    expect(renderTile(photoItem({ type: "video", is_hdr: true, date: null })).button.getAttribute("aria-label")).toBe(
+      "HDR video"
+    );
+    act(() => defined(root).unmount());
+    defined(container).remove();
+    root = null;
+    expect(renderTile(photoItem({ type: "video", is_hdr: false })).button.getAttribute("aria-label")).toMatch(
+      /^Video taken /
+    );
+  });
+
+  it("keeps the selection checkbox out of the button and names it", () => {
+    const { button, checkbox } = renderTile(photoItem());
+
+    expect(checkbox).not.toBeNull();
+    expect(button.contains(checkbox)).toBe(false);
+    expect(defined(checkbox).closest("button")).toBeNull();
+    expect(defined(checkbox).getAttribute("aria-label")).toBe(`Select ${button.getAttribute("aria-label")}`);
+  });
+
+  it("selects through the checkbox without also opening the photo", () => {
+    const { checkbox, handleClick, handleSelection } = renderTile(photoItem());
+
+    act(() => defined(checkbox).click());
+
+    expect(handleSelection).toHaveBeenCalledTimes(1);
+    expect(handleSelection).toHaveBeenCalledWith(expect.objectContaining({ id: "photo-1" }));
+    expect(handleClick).not.toHaveBeenCalled();
+  });
+
+  it("passes shift-clicks on the photo through for range selection", () => {
+    const { button, handleClick, handleSelection } = renderTile(photoItem());
+
+    act(() => {
+      button.dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: true }));
+    });
+
+    expect(handleClick).toHaveBeenCalledTimes(1);
+    expect(defined(handleClick.mock.calls[0], "the click call")[0].shiftKey).toBe(true);
+    expect(defined(handleClick.mock.calls[0], "the click call")[1]).toEqual(expect.objectContaining({ id: "photo-1" }));
+    expect(handleSelection).not.toHaveBeenCalled();
+  });
+
+  it("renders no checkbox when the grid is not selectable", () => {
+    expect(renderTile(photoItem(), { selectable: false }).checkbox).toBeNull();
+  });
+});
+
+describe("react-pig Tile media", () => {
+  it("builds every image address from the image hash", () => {
+    const { button } = renderTile(photoItem());
+
+    const sources = Array.from(button.querySelectorAll("img")).map(img => img.getAttribute("src"));
+    expect(sources).toEqual(["/media/hash1?h=20", "/media/hash1?h=400"]);
+  });
+
+  it("expands the tile whose id is active, and loads its full size image", () => {
+    const { button } = renderTile(photoItem(), { activeTileId: "photo-1" });
+
+    expect(Array.from(button.querySelectorAll("img")).map(img => img.getAttribute("src"))).toContain(
+      "/media/hash1?h=1000"
+    );
+  });
+
+  it("gives an expanded tile's button only real class names", () => {
+    const { button } = renderTile(photoItem(), { activeTileId: "photo-1" });
+
+    expect(button.className.split(" ")).not.toContain("undefined");
+  });
+
+  it("leaves a tile alone when another tile is active", () => {
+    const { button } = renderTile(photoItem(), { activeTileId: "photo-2" });
+
+    expect(Array.from(button.querySelectorAll("img")).map(img => img.getAttribute("src"))).not.toContain(
+      "/media/hash1?h=1000"
+    );
+  });
+
+  it("expands a video tile by its id into a second, full size video", () => {
+    const { button } = renderTile(photoItem({ type: "video" }), { activeTileId: "photo-1" });
+
+    const videos = Array.from(button.querySelectorAll("video")).map(video => video.getAttribute("src"));
+    expect(videos).toEqual(["/media/hash1?h=400", "/media/hash1?h=1000"]);
+  });
+
+  it("shows a video with a still square as an image with a play icon (#649)", () => {
+    const { button } = renderTile(photoItem({ type: "video", animated_preview: false }), { activeTileId: "photo-1" });
+
+    expect(button.querySelector("video")).toBeNull();
+    expect(Array.from(button.querySelectorAll("img")).map(img => img.getAttribute("src"))).toEqual([
+      "/media/hash1?h=20",
+      "/media/hash1?h=400",
+      "/media/hash1?h=1000",
+    ]);
+    expect(button.querySelector('[aria-hidden="true"] svg')).not.toBeNull();
+    expect(button.getAttribute("aria-label")).toMatch(/^Video taken /);
+  });
+
+  it("plays a video whose square is a clip, or whose backend predates the flag", () => {
+    for (const animated_preview of [true, undefined]) {
+      const { button } = renderTile(photoItem({ type: "video", animated_preview }));
+      expect(button.querySelectorAll("video")).toHaveLength(1);
+      act(() => defined(root).unmount());
+      defined(container).remove();
+      root = null;
+      container = null;
+    }
+  });
+
+  it("shows the square as an image when the clip fails to load", () => {
+    const { button } = renderTile(photoItem({ type: "video" }));
+
+    act(() => {
+      defined(button.querySelector("video")).dispatchEvent(new Event("error"));
+    });
+
+    expect(button.querySelector("video")).toBeNull();
+    expect(Array.from(button.querySelectorAll("img")).map(img => img.getAttribute("src"))).toContain(
+      "/media/hash1?h=400"
+    );
+  });
+});

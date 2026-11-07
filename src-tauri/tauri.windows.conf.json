@@ -1,0 +1,24 @@
+{
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Photo Fusion · 电脑主图库",
+        "minWidth": 800,
+        "minHeight": 600,
+        "decorations": false,
+        "transparent": true,
+        "dragDropEnabled": false,
+        "zoomHotkeysEnabled": true
+      }
+    ]
+  },
+  "bundle": {
+    "resources": {
+      "resources/models/*": "models",
+      "resources/ffmpeg/*": "ffmpeg",
+      "resources/mobile/": "mobile/",
+      "../work/librephotos-build/": "librephotos/"
+    }
+  }
+}

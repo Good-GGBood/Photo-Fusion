@@ -1,0 +1,79 @@
+/**
+ * Global styles. Infima is bundled by the classic preset; the variables
+ * below retint it to match the LibrePhotos app (Mantine blue) and logo (ink).
+ */
+
+:root {
+  --ifm-color-primary: #1c7ed6;
+  --ifm-color-primary-dark: #1971c2;
+  --ifm-color-primary-darker: #1864ab;
+  --ifm-color-primary-darkest: #145a99;
+  --ifm-color-primary-light: #228be6;
+  --ifm-color-primary-lighter: #339af0;
+  --ifm-color-primary-lightest: #4dabf7;
+  --ifm-code-font-size: 95%;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.1);
+
+  /* Landing page tokens */
+  --lp-display-font: "Bricolage Grotesque", var(--ifm-font-family-base);
+  --lp-ink: #1f1f24;
+  --lp-on-ink: #f7f7f9;
+  --lp-on-ink-soft: #c5c6cf;
+  --lp-on-ink-muted: #9a9ba8;
+  --lp-on-ink-line: rgba(255, 255, 255, 0.22);
+  --lp-accent: #228be6;
+  --lp-accent-strong: #1971c2;
+  --lp-surface: #f3f4f7;
+  --lp-line: #dfe1e8;
+}
+
+[data-theme='dark'] {
+  --ifm-color-primary: #4dabf7;
+  --ifm-color-primary-dark: #339af0;
+  --ifm-color-primary-darker: #228be6;
+  --ifm-color-primary-darkest: #1c7ed6;
+  --ifm-color-primary-light: #74c0fc;
+  --ifm-color-primary-lighter: #a5d8ff;
+  --ifm-color-primary-lightest: #d0ebff;
+  --ifm-background-color: #1f1f24;
+  --ifm-background-surface-color: #26262c;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
+
+  --lp-ink: #151518;
+  --lp-accent: #4dabf7;
+  --lp-accent-strong: #74c0fc;
+  --lp-surface: #26262c;
+  --lp-line: #3a3a42;
+}
+
+/* Navbar sponsor button */
+.navbar__sponsor {
+  border: 1px solid var(--ifm-color-primary);
+  border-radius: 999px;
+  padding: 0.25rem 0.85rem;
+  margin-left: 0.25rem;
+  font-weight: 600;
+  color: var(--ifm-color-primary);
+}
+
+.navbar__sponsor::before {
+  content: "♥";
+  margin-right: 0.4rem;
+}
+
+.navbar__sponsor:hover {
+  background: var(--ifm-color-primary);
+  color: #fff;
+}
+
+.navbar__sponsor svg {
+  display: none;
+}
+
+/* MDX 3 wraps multi-line text inside raw HTML table cells in <p>, which
+   MDX 1 did not. Drop the paragraph margin so those cells keep the same
+   height as before (e.g. the feature toggles table). */
+.markdown td > p:last-child,
+.markdown th > p:last-child {
+  margin-bottom: 0;
+}

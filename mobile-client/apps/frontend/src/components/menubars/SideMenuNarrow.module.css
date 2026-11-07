@@ -1,0 +1,78 @@
+.nav {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  /* Fill the fixed navbar, and scroll inside it when the viewport is too short
+     (landscape phones), instead of pushing the bottom links off-screen. */
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.links {
+  margin-top: var(--mantine-spacing-sm);
+  margin-bottom: var(--mantine-spacing-sm);
+  align-items: start;
+}
+
+.bottom_links {
+  padding-top: var(--mantine-spacing-xs);
+  padding-bottom: var(--mantine-spacing-sm);
+  /* Same token as the navbar's own edge, so the divider reads as part of the
+     shell. A light-dark() colour fell back to black (currentColor) wherever
+     the browser does not support light-dark(). */
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+  font-weight: 500;
+  font-size: var(--mantine-font-size-sm);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-sm);
+  color: light-dark(var(--mantine-color-dark-9), var(--mantine-color-gray-3));
+  background-color: transparent;
+  &[data-active="true"] {
+    background-color: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-5));
+  }
+  &:not([data-hover="no"]):hover {
+    background-color: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-6));
+  }
+  .nav-item-link-action {
+    margin-right: var(--mantine-spacing-sm);
+  }
+}
+
+.link_icon {
+  margin-right: var(--mantine-spacing-sm);
+}
+
+.link_text {
+  flex-grow: 2;
+}
+
+.progress {
+  /* Line up with the link rows (icon edge) instead of a fixed 10px inset. */
+  margin: 0 var(--mantine-spacing-sm) var(--mantine-spacing-xs);
+}
+
+.cleanup {
+  display: block;
+  text-decoration: none;
+  margin: 0 var(--mantine-spacing-xs) var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-md);
+  color: var(--mantine-color-yellow-light-color);
+  background-color: var(--mantine-color-yellow-light);
+  &:hover {
+    background-color: var(--mantine-color-yellow-light-hover);
+  }
+}
+
+.cleanup_title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

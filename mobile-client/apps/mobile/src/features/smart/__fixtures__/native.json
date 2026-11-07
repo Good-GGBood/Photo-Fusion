@@ -1,0 +1,437 @@
+{
+  "list": {
+    "results": [
+      {
+        "id": 1,
+        "title": "收藏的照片",
+        "description": "Generated integration fixture",
+        "match": "all",
+        "rule_count": 1,
+        "definition_revision": "96070635addbc819b84a0044c3f156d74af5eaf5f1e434ff030ff8a87e6b17dc",
+        "library_name": "规则测试图库",
+        "photo_count": 67,
+        "error": null,
+        "cover_photos": [
+          {
+            "id": "8c776975-7db2-5bed-ae8f-fe6f1ab90d1c",
+            "image_hash": "pf_c73002b911675b3088bdc10654642be6_2",
+            "url": "pf_c73002b911675b3088bdc10654642be6_2",
+            "aspectRatio": 1.3333333333333333,
+            "type": "image",
+            "date": "2023-11-15T00:13:20+00:00",
+            "rating": 1,
+            "video_length": "",
+            "location": "",
+            "owner": {
+              "id": 2,
+              "username": "Photo Fusion",
+              "first_name": "",
+              "last_name": ""
+            },
+            "shared_to": [],
+            "exif_gps_lat": null,
+            "exif_gps_lon": null
+          },
+          {
+            "id": "2222933c-0365-5ee2-8734-f6dd1dc01e58",
+            "image_hash": "pf_c73002b911675b3088bdc10654642be6_4",
+            "url": "pf_c73002b911675b3088bdc10654642be6_4",
+            "aspectRatio": 1.3333333333333333,
+            "type": "image",
+            "date": "2023-11-15T02:13:20+00:00",
+            "rating": 1,
+            "video_length": "",
+            "location": "",
+            "owner": {
+              "id": 2,
+              "username": "Photo Fusion",
+              "first_name": "",
+              "last_name": ""
+            },
+            "shared_to": [],
+            "exif_gps_lat": null,
+            "exif_gps_lon": null
+          },
+          {
+            "id": "77d6de03-051c-5b89-8a2f-d357e7b632dd",
+            "image_hash": "pf_c73002b911675b3088bdc10654642be6_6",
+            "url": "pf_c73002b911675b3088bdc10654642be6_6",
+            "aspectRatio": 1.3333333333333333,
+            "type": "image",
+            "date": "2023-11-15T04:13:20+00:00",
+            "rating": 1,
+            "video_length": "",
+            "location": "",
+            "owner": {
+              "id": 2,
+              "username": "Photo Fusion",
+              "first_name": "",
+              "last_name": ""
+            },
+            "shared_to": [],
+            "exif_gps_lat": null,
+            "exif_gps_lon": null
+          },
+          {
+            "id": "c1f37c0d-5b9e-5726-83f5-5e36f0b77a57",
+            "image_hash": "pf_c73002b911675b3088bdc10654642be6_8",
+            "url": "pf_c73002b911675b3088bdc10654642be6_8",
+            "aspectRatio": 1.3333333333333333,
+            "type": "image",
+            "date": "2023-11-15T06:13:20+00:00",
+            "rating": 1,
+            "video_length": "",
+            "location": "",
+            "owner": {
+              "id": 2,
+              "username": "Photo Fusion",
+              "first_name": "",
+              "last_name": ""
+            },
+            "shared_to": [],
+            "exif_gps_lat": null,
+            "exif_gps_lon": null
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "旅行标签",
+        "description": "Generated integration fixture",
+        "match": "all",
+        "rule_count": 1,
+        "definition_revision": "8272966b3cceb015f6d74a66d8d3b91ab59d6462d08463e524deeaecc2491e6e",
+        "library_name": "规则测试图库",
+        "photo_count": 3,
+        "error": null,
+        "cover_photos": [
+          {
+            "id": "65b51eee-b0f5-585b-842f-882815a42576",
+            "image_hash": "pf_c73002b911675b3088bdc10654642be6_1",
+            "url": "pf_c73002b911675b3088bdc10654642be6_1",
+            "aspectRatio": 1.3333333333333333,
+            "type": "image",
+            "date": "2023-11-14T23:13:20+00:00",
+            "rating": 0,
+            "video_length": "",
+            "location": "",
+            "owner": {
+              "id": 2,
+              "username": "Photo Fusion",
+              "first_name": "",
+              "last_name": ""
+            },
+            "shared_to": [],
+            "exif_gps_lat": null,
+            "exif_gps_lon": null
+          },
+          {
+            "id": "8c776975-7db2-5bed-ae8f-fe6f1ab90d1c",
+            "image_hash": "pf_c73002b911675b3088bdc10654642be6_2",
+            "url": "pf_c73002b911675b3088bdc10654642be6_2",
+            "aspectRatio": 1.3333333333333333,
+            "type": "image",
+            "date": "2023-11-15T00:13:20+00:00",
+            "rating": 1,
+            "video_length": "",
+            "location": "",
+            "owner": {
+              "id": 2,
+              "username": "Photo Fusion",
+              "first_name": "",
+              "last_name": ""
+            },
+            "shared_to": [],
+            "exif_gps_lat": null,
+            "exif_gps_lon": null
+          },
+          {
+            "id": "32ad5759-7e0f-59d0-8f47-e4f37e7623cf",
+            "image_hash": "pf_c73002b911675b3088bdc10654642be6_3",
+            "url": "pf_c73002b911675b3088bdc10654642be6_3",
+            "aspectRatio": 1.3333333333333333,
+            "type": "image",
+            "date": "2023-11-15T01:13:20+00:00",
+            "rating": 0,
+            "video_length": "",
+            "location": "",
+            "owner": {
+              "id": 2,
+              "username": "Photo Fusion",
+              "first_name": "",
+              "last_name": ""
+            },
+            "shared_to": [],
+            "exif_gps_lat": null,
+            "exif_gps_lon": null
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "失效规则示例",
+        "description": "Generated integration fixture",
+        "match": "all",
+        "rule_count": 1,
+        "definition_revision": "ea39733956e9cdc545d7306a4c7656d97665fca914ea0b27f7844f17d064e881",
+        "library_name": "规则测试图库",
+        "photo_count": null,
+        "error": "规则暂不可用，请在电脑检查条件或图库版本",
+        "cover_photos": []
+      },
+      {
+        "id": 4,
+        "title": "测试规则 04",
+        "description": "Generated integration fixture",
+        "match": "all",
+        "rule_count": 1,
+        "definition_revision": "c245d9fad02fa370485e9b49063f00858f9f2070408a9253c8402a9bda208962",
+        "library_name": "规则测试图库",
+        "photo_count": 67,
+        "error": null,
+        "cover_photos": [
+          {
+            "id": "8c776975-7db2-5bed-ae8f-fe6f1ab90d1c",
+            "image_hash": "pf_c73002b911675b3088bdc10654642be6_2",
+            "url": "pf_c73002b911675b3088bdc10654642be6_2",
+            "aspectRatio": 1.3333333333333333,
+            "type": "image",
+            "date": "2023-11-15T00:13:20+00:00",
+            "rating": 1,
+            "video_length": "",
+            "location": "",
+            "owner": {
+              "id": 2,
+              "username": "Photo Fusion",
+              "first_name": "",
+              "last_name": ""
+            },
+            "shared_to": [],
+            "exif_gps_lat": null,
+            "exif_gps_lon": null
+          },
+          {
+            "id": "2222933c-0365-5ee2-8734-f6dd1dc01e58",
+            "image_hash": "pf_c73002b911675b3088bdc10654642be6_4",
+            "url": "pf_c73002b911675b3088bdc10654642be6_4",
+            "aspectRatio": 1.3333333333333333,
+            "type": "image",
+            "date": "2023-11-15T02:13:20+00:00",
+            "rating": 1,
+            "video_length": "",
+            "location": "",
+            "owner": {
+              "id": 2,
+              "username": "Photo Fusion",
+              "first_name": "",
+              "last_name": ""
+            },
+            "shared_to": [],
+            "exif_gps_lat": null,
+            "exif_gps_lon": null
+          },
+          {
+            "id": "77d6de03-051c-5b89-8a2f-d357e7b632dd",
+            "image_hash": "pf_c73002b911675b3088bdc10654642be6_6",
+            "url": "pf_c73002b911675b3088bdc10654642be6_6",
+            "aspectRatio": 1.3333333333333333,
+            "type": "image",
+            "date": "2023-11-15T04:13:20+00:00",
+            "rating": 1,
+            "video_length": "",
+            "location": "",
+            "owner": {
+              "id": 2,
+              "username": "Photo Fusion",
+              "first_name": "",
+              "last_name": ""
+            },
+            "shared_to": [],
+            "exif_gps_lat": null,
+            "exif_gps_lon": null
+          },
+          {
+            "id": "c1f37c0d-5b9e-5726-83f5-5e36f0b77a57",
+            "image_hash": "pf_c73002b911675b3088bdc10654642be6_8",
+            "url": "pf_c73002b911675b3088bdc10654642be6_8",
+            "aspectRatio": 1.3333333333333333,
+            "type": "image",
+            "date": "2023-11-15T06:13:20+00:00",
+            "rating": 1,
+            "video_length": "",
+            "location": "",
+            "owner": {
+              "id": 2,
+              "username": "Photo Fusion",
+              "first_name": "",
+              "last_name": ""
+            },
+            "shared_to": [],
+            "exif_gps_lat": null,
+            "exif_gps_lon": null
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "测试规则 05",
+        "description": "Generated integration fixture",
+        "match": "all",
+        "rule_count": 1,
+        "definition_revision": "7267d49739dd88b27f0d9c58117fa14a19d4d68eb5ac9a0e748e010a0590ef28",
+        "library_name": "规则测试图库",
+        "photo_count": 67,
+        "error": null,
+        "cover_photos": [
+          {
+            "id": "8c776975-7db2-5bed-ae8f-fe6f1ab90d1c",
+            "image_hash": "pf_c73002b911675b3088bdc10654642be6_2",
+            "url": "pf_c73002b911675b3088bdc10654642be6_2",
+            "aspectRatio": 1.3333333333333333,
+            "type": "image",
+            "date": "2023-11-15T00:13:20+00:00",
+            "rating": 1,
+            "video_length": "",
+            "location": "",
+            "owner": {
+              "id": 2,
+              "username": "Photo Fusion",
+              "first_name": "",
+              "last_name": ""
+            },
+            "shared_to": [],
+            "exif_gps_lat": null,
+            "exif_gps_lon": null
+          },
+          {
+            "id": "2222933c-0365-5ee2-8734-f6dd1dc01e58",
+            "image_hash": "pf_c73002b911675b3088bdc10654642be6_4",
+            "url": "pf_c73002b911675b3088bdc10654642be6_4",
+            "aspectRatio": 1.3333333333333333,
+            "type": "image",
+            "date": "2023-11-15T02:13:20+00:00",
+            "rating": 1,
+            "video_length": "",
+            "location": "",
+            "owner": {
+              "id": 2,
+              "username": "Photo Fusion",
+              "first_name": "",
+              "last_name": ""
+            },
+            "shared_to": [],
+            "exif_gps_lat": null,
+            "exif_gps_lon": null
+          },
+          {
+            "id": "77d6de03-051c-5b89-8a2f-d357e7b632dd",
+            "image_hash": "pf_c73002b911675b3088bdc10654642be6_6",
+            "url": "pf_c73002b911675b3088bdc10654642be6_6",
+            "aspectRatio": 1.3333333333333333,
+            "type": "image",
+            "date": "2023-11-15T04:13:20+00:00",
+            "rating": 1,
+            "video_length": "",
+            "location": "",
+            "owner": {
+              "id": 2,
+              "username": "Photo Fusion",
+              "first_name": "",
+              "last_name": ""
+            },
+            "shared_to": [],
+            "exif_gps_lat": null,
+            "exif_gps_lon": null
+          },
+          {
+            "id": "c1f37c0d-5b9e-5726-83f5-5e36f0b77a57",
+            "image_hash": "pf_c73002b911675b3088bdc10654642be6_8",
+            "url": "pf_c73002b911675b3088bdc10654642be6_8",
+            "aspectRatio": 1.3333333333333333,
+            "type": "image",
+            "date": "2023-11-15T06:13:20+00:00",
+            "rating": 1,
+            "video_length": "",
+            "location": "",
+            "owner": {
+              "id": 2,
+              "username": "Photo Fusion",
+              "first_name": "",
+              "last_name": ""
+            },
+            "shared_to": [],
+            "exif_gps_lat": null,
+            "exif_gps_lon": null
+          }
+        ]
+      }
+    ],
+    "count": 12,
+    "next_cursor": "eyJhc19vZiI6MTc5Mjg0MzgwNywia2luZCI6Imxpc3QiLCJvZmZzZXQiOjUsInBvc2l0aW9uIjowLCJzY29wZSI6IjRiMWUzNmEwNTc1OGQ2ZTQxZTQ5ZTBkZDUyOGI0MGJlYjM1MzFlZjNkNWJhNGEyZmUzMTE5MDJkNGI5OTZjODYiLCJzdGFtcCI6ImJlZjczM2FkOGY3NWYzZWUyOTVkYTIwNGJjYTM2YmMwMjgxNTQ0ZjJjMjZkY2UzYTliYzcwNmU3YzIxZWVlNDMifQ.44cf051ba3a690df8831c5e79a048f817cb1ae38c2594238075a5cfbc6d43f93",
+    "evaluated_at": 1792843807
+  },
+  "photos": {
+    "album": {
+      "id": 1,
+      "title": "收藏的照片",
+      "description": "Generated integration fixture",
+      "match": "all",
+      "rule_count": 1,
+      "definition_revision": "96070635addbc819b84a0044c3f156d74af5eaf5f1e434ff030ff8a87e6b17dc",
+      "library_name": "规则测试图库",
+      "rules": [
+        {
+          "field": "favorite",
+          "operator": "is",
+          "value": true,
+          "value_label": null
+        }
+      ]
+    },
+    "results": [
+      {
+        "id": "8c776975-7db2-5bed-ae8f-fe6f1ab90d1c",
+        "image_hash": "pf_c73002b911675b3088bdc10654642be6_2",
+        "url": "pf_c73002b911675b3088bdc10654642be6_2",
+        "aspectRatio": 1.3333333333333333,
+        "type": "image",
+        "date": "2023-11-15T00:13:20+00:00",
+        "rating": 1,
+        "video_length": "",
+        "location": "",
+        "owner": {
+          "id": 2,
+          "username": "Photo Fusion",
+          "first_name": "",
+          "last_name": ""
+        },
+        "shared_to": [],
+        "exif_gps_lat": null,
+        "exif_gps_lon": null
+      },
+      {
+        "id": "2222933c-0365-5ee2-8734-f6dd1dc01e58",
+        "image_hash": "pf_c73002b911675b3088bdc10654642be6_4",
+        "url": "pf_c73002b911675b3088bdc10654642be6_4",
+        "aspectRatio": 1.3333333333333333,
+        "type": "image",
+        "date": "2023-11-15T02:13:20+00:00",
+        "rating": 1,
+        "video_length": "",
+        "location": "",
+        "owner": {
+          "id": 2,
+          "username": "Photo Fusion",
+          "first_name": "",
+          "last_name": ""
+        },
+        "shared_to": [],
+        "exif_gps_lat": null,
+        "exif_gps_lon": null
+      }
+    ],
+    "photo_count": 67,
+    "next_cursor": null,
+    "evaluated_at": 1792843808
+  }
+}

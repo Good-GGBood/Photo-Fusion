@@ -1,0 +1,15 @@
+[package]
+name = "photo-fusion-catalog-contract-tests"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "lib.rs"
+
+[[bin]]
+name = "catalog-contract"
+path = "main.rs"
+
+[dependencies]
+serde_json = "=1.0.149"

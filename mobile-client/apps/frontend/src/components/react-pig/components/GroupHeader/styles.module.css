@@ -1,0 +1,148 @@
+/* Breakpoints are the theme's em values (xs 36em, md 62em), so they follow the browser font size. */
+.headerPositioner {
+  width: 100%;
+  position: absolute;
+}
+
+.headerInner {
+  position: -webkit-sticky;
+  position: sticky;
+  top: 0;
+  width: 100%;
+  line-height: 1.5;
+  display: flex;
+  align-items: baseline;
+}
+
+/* Both stay on one line: the space above each group is fixed (see
+   computeLayoutGroups), so a wrapped date or place ran into the photos on
+   phones. The place gives way first and is cut with an ellipsis. */
+.location {
+  margin-right: 1rem;
+  flex: 1;
+  opacity: 0.5;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.date {
+  font-weight: bold;
+  text-align: right;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Header sizes: every date and location carries one of these (GroupHeader's headerSize), and they
+   are the only rules that set its font size. */
+.large.date {
+  font-size: 18px;
+}
+
+.large.location {
+  font-size: 15px;
+}
+
+.normal.date {
+  font-size: 16px;
+}
+
+.normal.location {
+  font-size: 15px;
+}
+
+.small.date {
+  font-size: 15px;
+}
+
+.small.location {
+  font-size: 14px;
+}
+
+@media (min-width: 36em) {
+  .large.date {
+    font-size: 32px;
+  }
+
+  .large.location {
+    font-size: 16px;
+  }
+
+  .normal.date {
+    font-size: 20px;
+  }
+
+  .normal.location {
+    font-size: 16px;
+  }
+
+  .small.date {
+    font-size: 16px;
+  }
+
+  .small.location {
+    font-size: 15px;
+  }
+}
+
+/* Left alignment styles - Location first, then Date */
+.leftAligned {
+  justify-content: flex-start;
+}
+
+.leftAligned .location {
+  text-align: left;
+}
+
+.leftAligned .date {
+  margin-right: 1rem;
+  text-align: left;
+}
+
+/* Right alignment styles - Date first, then Location */
+.rightAligned {
+  justify-content: flex-end;
+}
+
+.rightAligned .date {
+  text-align: right;
+  margin-left: 1rem;
+}
+
+.rightAligned .location {
+  text-align: right;
+  flex: 1;
+}
+
+@media (min-width: 62em) {
+  .leftAligned.headerInner {
+    justify-content: flex-start;
+  }
+
+  .rightAligned.headerInner {
+    justify-content: flex-end;
+  }
+
+  .date {
+    flex: inherit;
+  }
+
+  .location {
+    flex: inherit;
+  }
+
+  .leftAligned .date,
+  .leftAligned .location,
+  .rightAligned .date,
+  .rightAligned .location {
+    flex: inherit;
+  }
+
+  /* For right alignment on large screens, adjust margins */
+  .rightAligned .date {
+    margin-left: 1rem;
+  }
+}

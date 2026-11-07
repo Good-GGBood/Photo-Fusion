@@ -1,0 +1,10 @@
+.topMenuGroup {
+  justify-content: center;
+  align-items: center;
+}
+
+@media (min-width: 48em) {
+  .topMenuGroup {
+    justify-content: space-between;
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "package": "expo-background-task",
+  "version": "57.0.19",
+  "license": "MIT",
+  "source": "https://github.com/expo/expo/tree/main/packages/expo-background-task",
+  "relatedIssue": "https://github.com/expo/expo/issues/44581",
+  "file": "android/src/main/java/expo/modules/backgroundtask/BackgroundTaskScheduler.kt",
+  "beforeSha256": "f152dd5493cc59f5caab119fa14418a968cd051ef2f96514934b324c930b749c",
+  "afterSha256": "d60129aae87c753035af1e205248d379965219359d2370e0e4b1e588892212b1",
+  "search": "return workInfos.firstOrNull()",
+  "replacement": "// Completed ancestors remain in APPEND chains. The restoring worker must\n      // be found before an old completed entry, or it would cancel itself.\n      val activeWorker = workInfos.firstOrNull { it.state == WorkInfo.State.RUNNING }\n        ?: workInfos.firstOrNull { it.state == WorkInfo.State.ENQUEUED }\n      if (activeWorker != null) {\n        if (activeWorker.id != workInfos.firstOrNull()?.id) {\n          Log.d(TAG, \"Photo Fusion: active WorkManager chain restored\")\n        }\n        return activeWorker\n      }\n      return workInfos.firstOrNull()",
+  "reason": "Prefer RUNNING/ENQUEUED work over completed ancestors returned in the same unique APPEND chain.",
+  "revision": 2
+}

@@ -1,0 +1,179 @@
+/* Positioned, animated box for one tile. Holds the photo button and, as a
+   sibling (never a child), the selection checkbox. */
+.pigTile {
+  contain: strict;
+  position: absolute;
+  left: 0;
+  top: 0;
+  outline-style: solid;
+  outline: 0;
+  will-change: transform, width, height, outline-color;
+}
+
+.pigBtn {
+  /* overflow: hidden; */
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  outline: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: normal;
+  cursor: pointer;
+  -webkit-font-smoothing: inherit;
+  -moz-osx-font-smoothing: inherit;
+  -webkit-appearance: none;
+}
+
+/* Keyboard focus ring. The tile's images are positioned layers that paint over
+   an outline on the button, so the ring is its own layer on top; it is inset
+   because the tile has contain: strict. The white inner line keeps it visible
+   on blue photos. */
+.pigBtn:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 3px var(--mantine-primary-color-filled),
+    inset 0 0 0 4px var(--app-scrim-white-80);
+}
+
+.pigBtn:hover .caption,
+.pigBtn:focus .caption {
+  transform: none;
+}
+
+.pigImg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pigFull {
+  opacity: 0;
+  transition: opacity 150ms linear;
+  will-change: opacity;
+}
+
+.pigThumbnail {
+  -webkit-filter: blur(8px);
+  filter: blur(8px);
+  transition:
+    filter 150ms linear,
+    -webkit-filter 150ms linear;
+}
+
+.pigThumbnailLoaded {
+  /* just in case it might help performance */
+  -webkit-filter: blur(0);
+  filter: blur(0);
+}
+
+.pigFullLoaded {
+  opacity: 1;
+}
+
+/* .caption {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  color: #fff;
+  pointer-events: none;
+  width: 100%;
+  padding: 8px;
+} */
+/*
+.caption::after {
+  content: '';
+  background-image: linear-gradient(transparent,rgba(0,0,0,.105),rgba(0,0,0,.4));
+  top: 0;
+  left: 0;
+  bottom: -10px;
+  right: 0;
+  position: absolute;
+  z-index: -1;
+} */
+
+.pigTile:hover .checkbox {
+  opacity: 0.5;
+  transition: all 200ms linear;
+}
+
+.pigTile:hover .checkbox:checked,
+.checkbox:focus-visible {
+  opacity: 1;
+}
+
+.checkbox {
+  opacity: 0;
+}
+
+.checkbox:checked {
+  opacity: 1;
+}
+
+.overlaysTopLeft {
+  position: absolute;
+  top: 0px;
+  left: 0px;
+}
+
+/* Inset like the bottom overlays' 5px padding; display: flex drops the gap
+   an inline SVG leaves below itself. */
+.overlaysTopRight {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: flex;
+}
+
+.overlaysBottomLeft {
+  position: absolute;
+  bottom: 0px;
+  left: 0px;
+}
+
+.overlaysBottomRight {
+  position: absolute;
+  bottom: 0px;
+  right: 0px;
+}
+
+/* The overlay icons and text are white (the star gold): a soft shadow keeps
+   them visible on bright photos and video frames. */
+.overlaysTopRight,
+.overlaysBottomLeft,
+.overlaysBottomRight {
+  filter: drop-shadow(0 0 2px var(--app-scrim-black-75));
+}
+
+/* The centred play icon on a video whose grid square is a still frame (#649). */
+.stillPlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: white;
+  background: var(--app-scrim-black-50);
+  border: 1.5px solid var(--app-scrim-white-80);
+  pointer-events: none;
+}

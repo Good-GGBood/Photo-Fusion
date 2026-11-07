@@ -1,0 +1,9 @@
+{
+  "profile": "Photo Fusion AFC only",
+  "python": "3.13.16",
+  "pymobiledevice3": "11.40.1",
+  "upstreamResolvedDistributions": 93,
+  "shippedDistributions": 92,
+  "omittedDistributions": ["av"],
+  "reason": "AFC/Lockdown/usbmux do not import PyAV; screen recording and other pymobiledevice3 CLI services are not exposed. Existing Photo Fusion FFmpeg is used for imported Live Photo metadata checks."
+}

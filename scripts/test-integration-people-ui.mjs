@@ -1,0 +1,42 @@
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {createRequire} from 'node:module';
+import {execFileSync} from 'node:child_process';
+import {readFile,writeFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const root=path.resolve(import.meta.dirname,'..'),work=path.join(root,'work/integration-phase13');
+const qa=JSON.parse(await readFile(path.join(work,'qa-private.json'),'utf8')),cfg=JSON.parse(await readFile(qa.manifest,'utf8'));
+assert.ok(qa.url.startsWith('http://127.0.0.1:')&&!qa.url.endsWith(':8000'));
+const {createServer}=await import(pathToFileURL(path.join(root,'src-vite/node_modules/vite/dist/node/index.js')));
+const {chromium}=createRequire(import.meta.url)('playwright');
+const server=await createServer({configFile:path.join(root,'src-vite/vite.config.js'),root:path.join(root,'src-vite'),mode:'test',plugins:[{name:'people-qa',configureServer(s){s.middlewares.use('/people-qa',async(_req,res)=>{res.setHeader('Content-Type','text/html');res.end(await s.transformIndexHtml('/people-qa',`<html data-theme="light"><div id="app" class="fusion"></div><script type="module">import {createApp,h} from 'vue';import Review from '/src/fusion/cloud/CloudFaceReview.vue';import '/src/assets/app.css';import '/src/fusion/workspace.css';createApp({setup:()=>()=>h(Review,{userId:1,api:(action,payload)=>window.__qaCatalog(action,payload)})}).mount('#app');</script></html>`));});}}],server:{port:3598,host:'127.0.0.1',strictPort:true}});await server.listen();
+const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
+const context=await browser.newContext({viewport:{width:1400,height:1000}}),page=await context.newPage(),errors=[],checks=[];
+const contract='C:/PhotoFusion/work/catalog-contract-target/debug/catalog-contract.exe';
+async function api(method,endpoint,body){const res=await fetch(qa.url+'/api/'+endpoint,{method,headers:{'X-Photo-Fusion-Desktop':cfg.secret,...body?{'Content-Type':'application/json'}:{}},body:body?JSON.stringify(body):undefined});const value=await res.json();if(!res.ok)throw Error(value.detail||'HTTP '+res.status);return value;}
+await page.exposeFunction('__qaCatalog',async(action,payload={})=>{const [method,url,body]=JSON.parse(execFileSync(contract,{input:JSON.stringify({action,payload,user:1}),encoding:'utf8'}));return api(method,url,body);});
+await page.addInitScript(()=>{window.__TAURI_INTERNALS__={convertFileSrc:(file,protocol)=>`http://${protocol}.localhost/${file}`};});
+await page.route('http://cloudmedia.localhost/**',async route=>{const [,uid,kind,hash]=new URL(route.request().url()).pathname.split('/');assert.equal(uid,'1');const res=await fetch(`${qa.url}/media/${kind}/${hash}`,{headers:{'X-Photo-Fusion-Desktop':cfg.secret}});await route.fulfill({status:res.status,body:Buffer.from(await res.arrayBuffer()),headers:{'Content-Type':res.headers.get('content-type')||'image/jpeg','Access-Control-Allow-Origin':'*'}});});
+page.on('pageerror',e=>errors.push(e.message));
+const passed=s=>{checks.push(s);console.log('PASS '+s);};
+try{
+ const originalPeople=(await api('GET','persons/')).results;
+ await page.goto('http://127.0.0.1:3598/people-qa');await page.getByRole('heading',{name:'人物整理',exact:true}).waitFor();
+ await page.locator('.face-cards article').first().waitFor({timeout:60000});await page.waitForFunction(()=>[...document.querySelectorAll('.face-cards img')].every(img=>img.complete&&img.naturalWidth>0));
+ const first=page.locator('.face-cards article').first(),firstId=Number((await first.locator('strong').innerText()).split('#')[1]);
+ const before=(await api('GET','faces/?inferred=true')).results.find(f=>f.id===firstId);assert.ok(before);
+ await first.getByRole('button',{name:'确认',exact:true}).click();await page.getByRole('status').filter({hasText:'人物归属已保存'}).waitFor();
+ passed('Actual themed Vue review loads native cropped faces and confirms a suggested native identity through the real Rust route builder and service');
+ const second=page.locator('.face-cards article').first(),secondId=Number((await second.locator('strong').innerText()).split('#')[1]);
+ const original=(await api('GET','faces/?inferred=true')).results.find(f=>f.id===secondId);assert.ok(original);
+ await second.getByRole('button',{name:'移回未识别',exact:true}).click();await page.getByRole('status').filter({hasText:'已移回未识别'}).waitFor();
+ await page.getByRole('button',{name:'未识别人脸',exact:true}).click();await page.locator('.face-cards article').filter({hasText:'#'+secondId}).waitFor();
+ await page.getByLabel('新人物姓名').fill('桌面 UI 验收人物');await page.locator('.face-cards article').filter({hasText:'#'+secondId}).getByRole('button',{name:'归类',exact:true}).click();await page.getByRole('status').filter({hasText:'人物归属已保存'}).waitFor();
+ const created=(await api('GET','persons/')).results.find(p=>p.name==='桌面 UI 验收人物');assert.ok(created);
+ await page.getByLabel('要归入的人物').selectOption(String(created.id));await page.getByLabel('保留的人物').selectOption(String(original.person));
+ await page.getByRole('button',{name:'预览合并',exact:true}).click();await page.getByRole('button',{name:'确认合并',exact:true}).waitFor();await page.getByRole('button',{name:'确认合并',exact:true}).click();await page.getByRole('status').filter({hasText:'人物已合并'}).waitFor();
+ assert.equal((await api('GET','persons/')).results.length,originalPeople.length);
+ passed('Actual reject, unknown-face naming and previewed merge retain the selected native target and restore the QA membership');
+ await page.evaluate(()=>document.documentElement.setAttribute('data-theme','dark'));await page.screenshot({path:path.join(work,'desktop-people-dark.png')});
+ assert.deepEqual(errors,[]);await writeFile(path.join(work,'desktop-people-ui-report.json'),JSON.stringify({passed:true,checks,errors,scope:'Actual Vue controls + current Rust route builder + real isolated standalone/native model catalogs. Chromium simulates Tauri media mapping; not full Windows GUI E2E.'},null,2));
+}finally{await context.close();await browser.close();await server.close();}

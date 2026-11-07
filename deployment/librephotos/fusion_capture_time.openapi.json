@@ -1,0 +1,59 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Photo Fusion native capture-time extension",
+    "version": "0.36.0"
+  },
+  "paths": {
+    "/api/photos/{photo_id}/capture-time/": {
+      "get": {
+        "summary": "Authenticated scoped native time snapshot",
+        "responses": {
+          "200": {
+            "description": "UTC epoch ms, computer wall clock, offset, manual/source state, field revision and lossless catalog revision"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Edit or reset canonical native time with edit grant, durable operation id and base_revision",
+        "responses": {
+          "200": {
+            "description": "Current time and sync photo; replay never reverts a later edit"
+          },
+          "400": {
+            "description": "Invalid date, offset, unsupported range, DST gap or ambiguous unzoned fold"
+          },
+          "403": {
+            "description": "No edit grant or unavailable library"
+          },
+          "409": {
+            "description": "Field or incarnation changed, or reused operation identifier"
+          },
+          "410": {
+            "description": "Original photo no longer exists"
+          }
+        }
+      }
+    }
+  },
+  "x-storage": {
+    "canonical": "afiles.taken_date, UTC seconds",
+    "manual": "fusion_capture_time, latest source seconds preserved across scans",
+    "receipts": "fusion_capture_time_receipts, committed with native update",
+    "originalFileBytesChanged": false
+  },
+  "x-request": {
+    "operation_id": "20..128 ASCII identifier, unchanged for retries",
+    "base_revision": "64 lower-case hex",
+    "action": "set or reset",
+    "wall_clock": "set only: YYYY-MM-DDTHH:mm:ss, computer timezone",
+    "utc_offset": "set only, optional: -14:00..+14:00; required to resolve a repeated DST hour"
+  },
+  "x-response": {
+    "operation_id": "original id",
+    "replayed": "boolean",
+    "capture_time": "epoch_ms, wall_clock, utc_offset, manual, source_epoch_ms, revision, catalog_revision decimal string",
+    "photo": "SyncPhotoItem plus fusion_bucket_day, fusion_capture_time"
+  },
+  "x-safety": "No image/video EXIF writeback, file move, filesystem date update, or second photo database"
+}

@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "match": "all",
+  "rules": [{ "id": "fusion-all", "field": "size", "operator": "gte", "value": 0 }],
+  "sortType": 0,
+  "sortOrder": 0
+}

@@ -1,0 +1,419 @@
+"""Finding the faces in a photo and saving them as ``Face`` rows.
+
+``api.faces.extractor`` locates faces (XMP regions and the face service);
+this module crops and persists them for a photo, reconciling XMP names and
+detected encodings with faces already found. Moved out of ``Photo``; every function taking a photo takes it
+as its first argument.
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Iterable
+from dataclasses import dataclass
+from http import HTTPStatus
+from io import BytesIO
+from typing import TYPE_CHECKING
+
+import PIL.Image
+import requests
+from django.core.files.base import ContentFile
+from django.db.models import Q
+from django.db.utils import IntegrityError
+from django.utils import timezone
+
+import api.models
+from api.faces import extractor
+from api.faces.geometry import FACE_OVERLAP_IOU_THRESHOLD, calculate_iou
+from api.faces.recognition import get_face_encodings
+from api.lazy_import import LazyModule
+from api.metadata.reader import sidecar_files_for_photo
+from api.runtime.features import feature_enabled
+
+if TYPE_CHECKING:
+    import numpy.typing as npt
+    from numpy import float64
+
+    from api.models import Photo, User
+
+if TYPE_CHECKING:
+    import numpy as np
+else:
+    np = LazyModule("numpy")
+
+logger = logging.getLogger(__name__)
+
+
+def overlaps_existing_face(
+    existing_face_locations: Iterable[tuple[int, int, int, int]],
+    top: int,
+    right: int,
+    bottom: int,
+    left: int,
+) -> bool:
+    """Return True if a new face region overlaps significantly with any
+    existing face (IoU >= FACE_OVERLAP_IOU_THRESHOLD).
+
+    *existing_face_locations* is an iterable of (top, right, bottom, left) tuples.
+    """
+    for existing in existing_face_locations:
+        if calculate_iou((top, right, bottom, left), existing) >= (
+            FACE_OVERLAP_IOU_THRESHOLD
+        ):
+            return True
+    return False
+
+
+def extract_faces(photo: Photo, second_try: bool = False) -> None:
+    """Detect the photo's faces and save the new ones.
+
+    An ``IntegrityError`` (two workers saving at once) is retried exactly once
+    and then swallowed; every other exception is re-raised.
+    """
+    if not feature_enabled("FACE_DETECTION"):
+        logger.info("Face detection is disabled")
+        return
+
+    unknown_cluster: api.models.cluster.Cluster = (
+        api.models.cluster.get_unknown_cluster(user=photo.owner)
+    )
+    try:
+        _detect_and_save_faces(photo, unknown_cluster)
+    except IntegrityError:
+        _retry_face_extraction(photo, second_try)
+        return
+    except Exception as e:
+        logger.error("image %s: scan face failed", photo)
+        if _fails_for_good(e):
+            _mark_faces_scanned(photo)
+        raise e
+    _mark_faces_scanned(photo)
+
+
+def _fails_for_good(error: Exception) -> bool:
+    """Whether detecting faces again would fail the same way (#2199).
+
+    The big thumbnail is not a picture, or the face service answered 422:
+    it could not read the picture. A connection error, a timeout or any
+    other status (a sidecar restarting or out of memory answers 500) may
+    pass next time, so the photo stays unscanned and the next incremental
+    Scan Faces tries it again.
+    """
+    if isinstance(
+        error, (PIL.UnidentifiedImageError, PIL.Image.DecompressionBombError)
+    ):
+        return True
+    if isinstance(error, requests.HTTPError) and error.response is not None:
+        return error.response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+    return False
+
+
+def _mark_faces_scanned(photo: Photo) -> None:
+    """Record that face detection ran on the photo's picture as it is now."""
+    photo.faces_scanned_at = timezone.now()
+    api.models.Photo.objects.filter(pk=photo.pk).update(
+        faces_scanned_at=photo.faces_scanned_at
+    )
+
+
+def _detect_and_save_faces(
+    photo: Photo, unknown_cluster: api.models.cluster.Cluster
+) -> None:
+    """Save the photo's face regions from XMP, then the faces the service finds.
+
+    Both, always (#2260): a desktop photo manager stores regions only for
+    the faces someone tagged there. Regions go first, since they carry the
+    names, and are saved before the face service is asked, so a service
+    error (re-raised, the photo is scanned again) does not lose them. A
+    detection overlapping a saved face is that face: it is not saved again,
+    and gives the face its encoding if it has none.
+    """
+    thumbnail_path = photo.thumbnail.thumbnail_big.path
+    scan = _FaceScan(
+        photo,
+        np.array(PIL.Image.open(thumbnail_path)),
+        unknown_cluster,
+        # Fetched once to avoid repeated DB queries; grows with every saved face.
+        list(
+            api.models.face.Face.objects.filter(photo=photo).values_list(
+                "location_top", "location_right", "location_bottom", "location_left"
+            )
+        ),
+    )
+
+    assert photo.main_file is not None
+    regions = extractor.extract_from_exif(
+        photo.main_file.path,
+        thumbnail_path,
+        sidecar_files_for_photo(photo),
+        local_orientation=photo.local_orientation,
+    )
+    _save_new_faces(scan, regions or [])
+    _save_new_faces(scan, extractor.extract_from_face_service(thumbnail_path))
+    logger.info("image %s: %s face(s) saved", photo.image_hash, scan.saved)
+
+
+@dataclass
+class _FaceScan:
+    """One photo's face detection: its big thumbnail and the faces it has."""
+
+    photo: Photo
+    big_thumbnail_image: npt.NDArray[np.uint8]
+    unknown_cluster: api.models.cluster.Cluster
+    # (top, right, bottom, left) of every face of the photo.
+    face_locations: list[tuple[int, int, int, int]]
+    # Faces saved by this scan; also numbers the crops' file names.
+    saved: int = 0
+
+
+def _save_new_faces(
+    scan: _FaceScan, face_locations: list[extractor.FaceLocation]
+) -> None:
+    """Save each face that overlaps no face of the photo yet."""
+    photo = scan.photo
+    for face_location in face_locations:
+        # Faces from the face service carry their encoding; XMP regions
+        # get one from an overlapping detection or generate_face_embeddings.
+        top, right, bottom, left, person_name, *encoding = face_location
+        location = (top, right, bottom, left)
+        person = _get_or_create_named_person(photo, person_name)
+        encoding_array = encoding[0] if encoding else None
+        # The face service sends each encoding as a numpy array (face_recognition.detect_faces).
+        assert encoding_array is None or isinstance(encoding_array, np.ndarray)
+
+        if overlaps_existing_face(scan.face_locations, *location):
+            if person is not None:
+                _reconcile_xmp_face_name(photo, person, person_name, location)
+            if encoding_array is not None:
+                _give_encoding_to_overlapping_face(photo, location, encoding_array)
+            continue
+
+        face_image = PIL.Image.fromarray(
+            scan.big_thumbnail_image[top:bottom, left:right]
+        )
+        save_detected_face(
+            photo,
+            DetectedFace(face_image, location, encoding_array),
+            photo.image_hash + "_" + str(scan.saved) + ".jpg",
+            person,
+            scan.unknown_cluster,
+        )
+        scan.saved += 1
+        if person is not None:
+            person._calculate_face_count()
+            person._set_default_cover_photo()
+        scan.face_locations.append(location)
+
+
+def _give_encoding_to_overlapping_face(
+    photo: Photo,
+    location: tuple[int, int, int, int],
+    encoding: npt.NDArray[float64],
+) -> None:
+    """Store a detection's encoding on the face it overlaps most, if it has none.
+
+    That face came from an XMP region, which has no encoding of its own.
+    """
+    best_face = None
+    best_iou = FACE_OVERLAP_IOU_THRESHOLD
+    for face in api.models.face.Face.objects.filter(photo=photo):
+        iou = calculate_iou(
+            location,
+            (
+                face.location_top,
+                face.location_right,
+                face.location_bottom,
+                face.location_left,
+            ),
+        )
+        if iou >= best_iou:
+            best_face, best_iou = face, iou
+    if best_face is None or best_face.encoding:
+        return
+    # As save_detected_face and generate_face_encoding store it.
+    best_face.encoding = encoding.tobytes().hex()
+    best_face.save(update_fields=["encoding"])
+
+
+def _get_or_create_named_person(
+    photo: Photo, person_name: str | None
+) -> api.models.person.Person | None:
+    if not person_name:
+        return None
+    person = api.models.person.get_or_create_person(
+        name=person_name,
+        owner=photo.owner,
+        kind=api.models.person.Person.KIND_USER,
+    )
+    person.save()
+    return person
+
+
+def _reconcile_xmp_face_name(
+    photo: Photo,
+    person: api.models.person.Person,
+    person_name: str | None,
+    location: tuple[int, int, int, int],
+) -> None:
+    top, right, bottom, left = location
+    for existing_face in api.models.face.Face.objects.filter(photo=photo):
+        existing_location = (
+            existing_face.location_top,
+            existing_face.location_right,
+            existing_face.location_bottom,
+            existing_face.location_left,
+        )
+        if not overlaps_existing_face([existing_location], top, right, bottom, left):
+            continue
+        if existing_face.person_id is None:
+            existing_face.person = person
+            existing_face.save(update_fields=["person"])
+            person._calculate_face_count()
+            person._set_default_cover_photo()
+            logger.warning(
+                "XMP face reconciliation: assigned %s to existing face %s",
+                person_name,
+                existing_face.id,
+            )
+        break
+
+
+@dataclass
+class DetectedFace:
+    """A face found in a photo: its crop, where it is, and its encoding."""
+
+    image: PIL.Image.Image
+    # (top, right, bottom, left) in the big thumbnail.
+    location: tuple[int, int, int, int]
+    # None until the face service encodes it (generate_face_encoding).
+    encoding: npt.NDArray[float64] | None = None
+
+
+def save_detected_face(
+    photo: Photo,
+    detected: DetectedFace,
+    image_path: str,
+    person: api.models.person.Person | None,
+    cluster: api.models.cluster.Cluster | None,
+) -> api.models.face.Face:
+    """Save the crop of ``detected`` as a new ``Face`` of ``photo``."""
+    top, right, bottom, left = detected.location
+    encoding = detected.encoding
+    face_image = detected.image
+    face = api.models.face.Face(
+        photo=photo,
+        location_top=top,
+        location_right=right,
+        location_bottom=bottom,
+        location_left=left,
+        # As generate_face_encoding stores it.
+        encoding="" if encoding is None else encoding.tobytes().hex(),
+        person=person,
+        cluster=cluster,
+    )
+    face.image.save(image_path, _jpeg(face_image))
+    face.save()
+    return face
+
+
+def _jpeg(image: PIL.Image.Image) -> ContentFile[bytes]:
+    """A face crop as the JPEG file stored for it."""
+    if image.mode in ("RGBA", "P"):
+        image = image.convert("RGB")
+    with BytesIO() as face_io:
+        image.save(face_io, format="JPEG")
+        return ContentFile(face_io.getvalue())
+
+
+def restore_missing_crops(user: User) -> int:
+    """Cut the crop of every face of ``user`` that has none again (#2642).
+
+    ``Face.image`` is empty for legacy rows and for a crop that failed to
+    save. The face's box is in big-thumbnail pixels (as ``_save_new_faces``
+    and ``AddFace`` cut it), so its crop comes from the big thumbnail again,
+    without the face service. A face that cannot be cut (no thumbnail, an
+    unreadable one, a box outside it) keeps no crop and is tried again on the
+    next run. Deleted faces are left alone. Returns how many crops were saved.
+    """
+    faces = (
+        api.models.face.Face.objects.owned_by(user)
+        .filter(Q(image="") | Q(image__isnull=True), deleted=False)
+        .select_related("photo__thumbnail")
+    )
+    restored = 0
+    for face in faces:
+        if _restore_crop(face):
+            restored += 1
+    if restored:
+        logger.info("restored the crop of %d face(s) of %s", restored, user)
+    return restored
+
+
+def _restore_crop(face: api.models.face.Face) -> bool:
+    """Cut and save the crop of one face; whether it worked."""
+    photo = face.photo
+    thumbnail = getattr(photo, "thumbnail", None) if photo else None
+    if photo is None or thumbnail is None or not thumbnail.thumbnail_big:
+        logger.warning("face %s: no big thumbnail to cut its crop from", face.id)
+        return False
+    try:
+        with PIL.Image.open(thumbnail.thumbnail_big.path) as big_thumbnail:
+            # Clamped to the thumbnail, as the detection's array slice is
+            left = max(face.location_left, 0)
+            top = max(face.location_top, 0)
+            right = min(face.location_right, big_thumbnail.width)
+            bottom = min(face.location_bottom, big_thumbnail.height)
+            if right <= left or bottom <= top:
+                logger.warning("face %s: its box is outside the big thumbnail", face.id)
+                return False
+            crop = big_thumbnail.crop((left, top, right, bottom))
+            content = _jpeg(crop)
+    except (OSError, PIL.Image.DecompressionBombError):
+        logger.warning("face %s: cannot cut its crop", face.id, exc_info=True)
+        return False
+    face.image.save(f"{photo.image_hash}_{face.id}.jpg", content, save=False)
+    face.save(update_fields=["image"])
+    return True
+
+
+def _retry_face_extraction(photo: Photo, second_try: bool) -> None:
+    # When using multiple processes, then we can save at the same time, which leads to this error
+    if photo.files.exists():
+        # print out the location of the image only if we have a path
+        assert photo.main_file is not None
+        logger.info("image %s: rescan face failed", photo.main_file.path)
+    if not second_try:
+        extract_faces(photo, True)
+    elif photo.files.exists():
+        assert photo.main_file is not None
+        logger.error("image %s: rescan face failed", photo.main_file.path)
+    else:
+        logger.error("image %s: rescan face failed", photo)
+
+
+def generate_face_encoding(face: api.models.face.Face) -> None:
+    """Ask the face service for the encoding of ``face``'s region and save it.
+
+    Moved out of ``Face`` so the model makes no sidecar calls (#2336).
+    """
+    photo = face.photo
+    assert photo is not None
+    encodings = get_face_encodings(
+        photo.thumbnail.thumbnail_big.path,
+        [
+            (
+                face.location_top,
+                face.location_right,
+                face.location_bottom,
+                face.location_left,
+            )
+        ],
+    )
+    if not encodings:
+        raise ValueError(f"Face service returned no encoding for face {face.id}")
+    if encodings[0] is None:
+        # Another face's embedding would file this one under a stranger,
+        # so the face keeps no encoding and stays out of clustering.
+        raise ValueError(f"The face service detected no face in face {face.id}")
+    face.encoding = encodings[0].tobytes().hex()
+    face.save()

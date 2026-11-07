@@ -1,0 +1,32 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Photo Fusion desktop account extensions", "version": "1" },
+  "paths": {},
+  "components": {
+    "schemas": {
+      "FusionAccountPermissions": {
+        "type": "object",
+        "required": ["upload", "edit", "delete", "share"],
+        "properties": {
+          "upload": { "type": "boolean" },
+          "edit": { "type": "boolean" },
+          "delete": { "type": "boolean" },
+          "share": { "type": "boolean" }
+        }
+      },
+      "FusionUserExtension": {
+        "type": "object",
+        "description": "Optional for older servers. Photo Fusion returns the actual authenticated desktop-managed grant, never credentials. A revision change invalidates prior phone sessions.",
+        "properties": {
+          "fusion_permissions": { "$ref": "#/components/schemas/FusionAccountPermissions" },
+          "fusion_permissions_revision": { "type": "string" }
+        }
+      },
+      "FusionAlbumExtension": {
+        "type": "object",
+        "description": "Optional for older servers. A native directory album is locked for name and membership changes. A sharing grant is independent of this lock.",
+        "properties": { "locked": { "type": "boolean" } }
+      }
+    }
+  }
+}

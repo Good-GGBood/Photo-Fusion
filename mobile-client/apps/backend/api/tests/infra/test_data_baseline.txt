@@ -1,0 +1,5 @@
+# do not edit by hand: regenerate with `python scripts/factory_baseline.py --update`.
+# Raw `<Model>.objects.create(...)` calls in backend test modules, per file, for the models that
+# have a factory in api/tests/utils.py (FACTORIES in scripts/factory_baseline.py). Sorted by path.
+# It only shrinks: move a file to its factories, then regenerate. A raw create that must stay raw
+# carries `# raw-create: <reason>` on its line and is not listed here.

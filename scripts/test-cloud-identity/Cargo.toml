@@ -1,0 +1,12 @@
+[package]
+name = "photo-fusion-cloud-identity-tests"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "../../src-tauri/src/t_cloud/identity.rs"
+
+[dependencies]
+base64 = "=0.22.1"
+serde_json = "=1.0.149"

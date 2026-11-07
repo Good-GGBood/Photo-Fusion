@@ -1,0 +1,46 @@
+.folderButton {
+  width: 100%;
+  display: block;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  transition:
+    background-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
+  cursor: pointer;
+}
+
+.folderButton:hover {
+  /* light-dark(): a light-only hover made the light text of dark mode unreadable */
+  background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-5));
+  border-color: var(--mantine-color-default-border);
+  box-shadow:
+    0 1px 3px var(--app-scrim-black-6),
+    0 1px 2px var(--app-scrim-black-4);
+}
+
+.folderButton:active {
+  transform: translateY(0.5px);
+}
+
+.folderButton:focus-visible {
+  outline: 2px solid var(--mantine-color-blue-5);
+  outline-offset: 2px;
+}
+
+/* A folder's cover, the size and corners of the icon Avatar (lg) it replaces */
+.coverBox {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--mantine-radius-md);
+  overflow: hidden;
+}
+
+.cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

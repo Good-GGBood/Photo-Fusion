@@ -1,0 +1,9 @@
+.container {
+  flex-grow: 1;
+  /* PAGE_GUTTER (uiConstants.ts), as above and below the dashboard */
+  padding: 0 10px;
+}
+
+.grid {
+  overflow-x: hidden;
+}

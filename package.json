@@ -1,0 +1,11 @@
+{
+  "name": "photo-fusion-desktop",
+  "version": "0.53.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "desktop:dev": "node src-vite/node_modules/@tauri-apps/cli/tauri.js dev",
+    "desktop:build": "node src-vite/node_modules/@tauri-apps/cli/tauri.js build",
+    "test": "pnpm --dir src-vite test:fusion && pnpm --dir src-vite test:startup && pnpm --dir src-vite test:views && pnpm --dir src-vite test:cloud"
+  }
+}

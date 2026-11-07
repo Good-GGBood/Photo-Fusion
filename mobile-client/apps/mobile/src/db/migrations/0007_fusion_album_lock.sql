@@ -1,0 +1,1 @@
+ALTER TABLE `user_album` ADD `locked` integer DEFAULT true NOT NULL;

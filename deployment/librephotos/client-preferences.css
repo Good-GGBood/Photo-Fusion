@@ -1,0 +1,8 @@
+/* Existing Photo Fusion preferences apply to the integrated full client too. */
+.mantine-Rating-root,
+[class*="ratingTile"],
+.mantine-InputWrapper-root:has(input[value="stars"]),
+.mantine-InputWrapper-root:has(input[value="stars"]) + [role="radiogroup"],
+a[href*="github.com/sponsors"],
+a[href*="opencollective"],
+a[href*="ko-fi"] { display: none !important; }

@@ -1,0 +1,50 @@
+// Kotlin publishes the same signed artifacts to Maven Central. Prefer its
+// canonical repository to the Plugin Portal's extra CDN redirect on local builds.
+gradle.beforeSettings { settings ->
+    settings.pluginManagement.repositories {
+        mavenCentral()
+        google()
+        gradlePluginPortal()
+    }
+}
+allprojects {
+    if (project.name == 'react-native-webview') {
+        // The library's standalone fallback still declares AGP 7.0.4. This
+        // application already owns the RN/Expo toolchain: use its pinned AGP,
+        // without downloading/loading a second Android build plugin.
+        def rnVersions = new File(rootProject.rootDir, '../../../node_modules/@react-native/gradle-plugin/gradle/libs.versions.toml')
+        def versionMatch = rnVersions.text =~ /(?m)^agp\s*=\s*"([0-9.]+)"/
+        if (!versionMatch.find()) throw new GradleException('Cannot resolve the pinned React Native Android plugin')
+        def appAgpVersion = versionMatch.group(1)
+        buildscript.configurations.configureEach {
+            resolutionStrategy.eachDependency { dependency ->
+                if (dependency.requested.group == 'com.android.tools.build' && dependency.requested.name == 'gradle') {
+                    dependency.useVersion(appAgpVersion)
+                    dependency.because('Reuse the application-owned React Native Android toolchain')
+                }
+            }
+        }
+    }
+    // Optional local cache of byte-verified Google Maven artifacts for hosts
+    // where Java's HTTPS handshake fails. Normal builds keep official repos.
+    def verifiedCache = System.getenv('PHOTO_FUSION_ANDROID_MAVEN')
+    if (verifiedCache) {
+        repositories {
+            exclusiveContent {
+                forRepository {
+                    maven { name = 'PhotoFusionVerifiedGoogleCache'; url = uri(verifiedCache) }
+                }
+                filter {
+                    includeVersion('androidx.lifecycle', 'lifecycle-livedata', '2.6.2')
+                    includeVersion('androidx.lifecycle', 'lifecycle-service', '2.6.2')
+                    includeVersion('androidx.webkit', 'webkit', '1.14.0')
+                }
+            }
+        }
+    }
+    buildscript.repositories {
+        mavenCentral()
+        google()
+        gradlePluginPortal()
+    }
+}

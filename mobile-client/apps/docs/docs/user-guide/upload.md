@@ -1,0 +1,114 @@
+---
+title: " ⬆ Upload"
+description: "How to upload photos to LibrePhotos"
+sidebar_position: 13
+---
+
+![](../../static/img/upload-image.png)
+In the top right corner of the web interface, there is an upload button. Clicking it will open a file picker. You can select multiple files and upload them.
+
+You can also drag photos and videos from your computer onto any page of the app. <Since version="1.4.0" /> Up to 1.3.0 only the upload button took dropped files. While you drag, the whole window shows where the files will go: *Drop photos and videos to upload*, or *Add to the running upload* when an upload is already in progress, in which case the new files join the end of the queue. On the profile page, dropping an image on your avatar still sets your avatar instead.
+
+### Uploading into an album
+
+<Since version="1.4.0" /> You can upload straight into one of your own albums, so new photos land in the album without being added to it afterwards:
+
+- On the album's page, open the **⋮** at the right of its header and choose **Upload to this album…**, then pick the files.
+- Or drag files onto the album's page. The overlay then says *Drop to add to* and the album's name.
+- An empty album shows a drop zone with an **Upload photos** button. Use **New album** on **My Albums** to make an empty album to upload into (see [Albums](./albums.md#creating-user-albums)).
+
+The files go to your upload folder and your library as usual, and are added to the album as soon as each one is imported. The upload card names the album (*Adding to Porto 2025*) and, when it is done, says how many files were added, with an **Open album** link. A file that is already in your library is not uploaded again but is added to the album; its row says *Already in your library: added to the album*.
+
+A locked album takes no uploads: its menu item says why, and files dropped on its page go to your library only. If an album is locked or deleted while its upload runs, the remaining files go to your library only and their rows say so. Only your own albums take uploads, not albums others share with you.
+
+### What kinds of files are supported?
+
+We accept all files that have a mime type of image or video, plus HEIC, HEIF, JPEG XL, AVIF and camera RAW files (`.arw`, `.cr3`, `.dng`, `.nef`, ...), which some browsers hand over without a mime type. If you drag other files along (a PDF, for example), the overlay says *Only photos and videos can be uploaded*, and only the photos and videos are uploaded.
+
+### Following, cancelling and leaving an upload
+
+While files upload, a card in the bottom right corner lists them with their status. Uploads run one file at a time, and the card stays while you browse other pages.
+
+<Since version="1.4.0" />
+
+- **Cancel** in the card stops the upload. The file being sent stops after its current 1 MB chunk, and every file that was not uploaded yet is marked *Cancelled*. Files that already finished stay in your library. **Retry** in the card uploads the cancelled and failed files again, as long as the tab is open.
+- Closing or reloading the tab while an upload runs asks first, with your browser's own *Leave site?* dialog. Moving to another page inside LibrePhotos does not stop the upload.
+- Logging out while an upload runs asks first too: **Stop and log out** cancels the upload, **Keep uploading** keeps it going.
+- A cancelled or abandoned upload leaves a partial file on the server. A daily cleanup on the server deletes them once they are more than a day old. `python manage.py delete_expired_uploads` does the same by hand.
+
+### How does it work?
+
+The upload process works in the following way:
+
+- Check if file is on the server by comparing the hash `md5 + user_id`
+- If it is, don't upload it (when uploading into an album, the photo you already have is added to the album instead)
+- If it isn't, upload it
+- We upload files in 1MB chunks
+- When each file finishes uploading, the backend registers that one photo and queues a background job chain for it (metadata and thumbnails, then adding it to the album it was uploaded into, caption, geolocation, album dates, face extraction). No directory scan is triggered.
+- An upload into an album sends the album's id with the last request (`album_id` on `/api/upload/complete/`). The server checks that the album is yours and not locked before it saves the file; otherwise it answers 400 with the code `album_not_found` or `album_locked`, and the web app completes the same upload again without the album.
+
+### Where are the files saved?
+
+The upload behavior depends on whether the user has a scan directory configured:
+
+#### When scan directory is properly configured:
+- Files are saved to: `{scan_directory}/uploads/web/{filename}`, also when the mobile app backs them up
+- This is the normal and expected behavior
+- Files are stored in the mounted host directory and are persistent
+- An admin can point a user's uploads at a different folder with the **Upload folder** field in the user edit dialog (see [Managing users](./managing-users.md#upload-folder)). Files then go to `{upload folder}/web/{filename}` instead.
+
+#### When scan directory is NOT configured:
+Uploads are blocked and nothing is written to disk.
+
+- If your account has no scan directory set, the upload button is disabled and shows the tooltip *"Scan directory not configured - contact administrator"*. Files dragged onto the app are not uploaded; the overlay says *Uploading is not set up yet*.
+- If a scan directory is set but the path does not exist on the server, the button stays active, but the upload is rejected once the final chunk is submitted.
+- In both cases the API responds with HTTP 400 — `"Upload failed: No scan directory configured…"` or `"Upload failed: Scan directory '<path>' does not exist…"` — and no file is saved.
+
+### Prerequisites for upload
+
+To use the upload feature properly, you **must** have:
+
+1. **Upload feature enabled**: Turn on `Allow uploads` in the admin area. Docker Compose users can pre-enable it by adding `allowUpload=true` to their `.env` before the first start — Compose passes it to the backend as `ALLOW_UPLOAD` (note the variable in `.env` is `allowUpload`, not `ALLOW_UPLOAD`)
+2. **Scan directory configured**: Every user must have a scan directory set up by an admin
+
+### How to configure scan directory
+
+1. **Admin users only**: Only admins can set scan directories for users
+2. **Access admin panel**: Click on your avatar (top right) → `Admin Area`
+3. **Set scan directory**: Manually set the `Scan Directory` for each user
+4. **Verify path**: The directory must exist and be accessible to the container
+
+### Activate / Deactivate the upload feature
+
+![](../../static/img/allow-uploading.png)
+
+You can activate / deactivate by navigating as an admin to the admin area and clicking on the `Allow uploads` switch. This switch is the authoritative setting. The `ALLOW_UPLOAD` environment variable (set through `allowUpload` in your `.env` for the Docker Compose deployment) only supplies the initial default: once a value has been saved to the database — by toggling the switch, or by the first-time setup wizard — the stored setting wins and the environment variable is ignored.
+
+### Scanning uploaded photos
+
+After upload, you can scan the uploaded photos in two ways:
+
+1. **Automatic scanning**: The upload process automatically triggers processing for the uploaded photo
+2. **Manual scanning**: You can manually scan all uploaded photos by going to the Library page and clicking the scan button. That scan covers your scan directory, so it does not reach an upload folder an admin set outside it.
+
+### Troubleshooting
+
+#### Upload button is greyed out
+**Cause**: Your account has no scan directory configured. Hovering the button shows *"Scan directory not configured - contact administrator"*.
+**Solution**: Ask an admin to set your scan directory (see [How to configure scan directory](#how-to-configure-scan-directory)).
+
+#### Upload fails with "Scan directory does not exist"
+**Cause**: The configured scan directory path is not present inside the backend container.
+**Solution**: Check that the path matches the `${scanDirectory}:/data` bind mount in your compose file, and that the directory exists on the host.
+
+#### Uploaded files disappear after container restart
+**Cause**: The data root is not backed by a host directory. A scan directory has to live inside the backend's data root (`/data` by default) — anything outside it is rejected with *"Scan directory must be inside the data root."* — so the upload itself succeeds, but if `/data` is not bind-mounted, everything written there lives only in the container's filesystem and is lost when the container is recreated.
+**Solution**: Make sure your compose file mounts a host directory at `/data` (the `${scanDirectory}:/data` line on the `backend` service) and that `scanDirectory` in your `.env` points at a real, persistent path on the host.
+
+#### Upload fails with permission errors
+**Cause**: The container doesn't have write permissions to the scan directory.
+**Solution**: Check the directory permissions and ensure the container can write to the mounted directory.
+
+#### Upload button not visible
+**Cause**: Upload feature is disabled.
+**Solution**: Toggle `Allow uploads` on in the admin area. Note that the `allowUpload` environment variable only supplies the *default* value: once the setting has been saved from the admin area or the first-run setup wizard, the value lives in the database and changing the env var has no effect.
