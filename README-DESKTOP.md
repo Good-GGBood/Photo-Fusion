@@ -1,4 +1,6 @@
-# Photo Fusion 0.55.0 · 电脑主图库
+# Photo Fusion · 电脑主图库
+
+0.56.0：改进已登记照片的索引通知轮转，持续产生新通知时旧提示也能得到检查；仍使用原有任务和主图库。新文件自动登记尚未接入，测试范围及未完成项目见 docs/fusion/INDEX-NOTIFICATION-FAIRNESS.md。
 
 0.55.0：改进包含 Unicode 大小写字符的目录和文件通知匹配；候选过多时继续使用分批补查，避免遗漏已登记照片的共享 AI 索引更新。见 docs/fusion/UNICODE-DISCOVERY.md。
 

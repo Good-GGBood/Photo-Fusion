@@ -99,7 +99,12 @@ class Hints:
 
     def snapshot(self,lib,limit=16):
         with self.lock:
-            rows=[(spelling,seq,stamp) for (owner,_),(seq,stamp,spelling) in reversed(self.pending.items()) if owner==lib][:limit]
+            # Rotate selected hints even if they are not yet eligible for ack.
+            # Otherwise a stream of newer events can indefinitely hide older
+            # entries, while an unmatched oldest entry can block a FIFO queue.
+            selected=[k for k in self.pending if k[0]==lib][:max(0,limit)]
+            rows=[(self.pending[k][2],self.pending[k][0],self.pending[k][1]) for k in selected]
+            for k in selected:self.pending.move_to_end(k)
             covered=all(any(inside(root,parent) for parent in self.watched) for root in self.roots.get(lib,()))
             return rows,self.overflow.get(lib),self.ready and self.error is None and covered and lib not in self.ambiguous
 

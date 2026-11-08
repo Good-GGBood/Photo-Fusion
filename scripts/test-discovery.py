@@ -90,6 +90,7 @@ def main():
     observer=Hints();root=key(work/'originals');observer.roots={'one':(root,)};observer.watched=(root,)
     observer.changed([(2,str(work/'originals'/f'Hint-{n}.jpg')) for n in range(4200)])
     assert len(observer.pending)==4096 and observer.overflow.get('one')
+    observer=Hints();observer.roots={'one':(root,)};observer.watched=(root,)
     path=str(work/'originals'/photos[0]['name']);observer.changed([(2,path)]);hints,overflow,_=observer.snapshot('one');assert key(hints[0][0])==key(path)
     observer.changed([(2,path)]);observer.ack('one',hints,overflow);assert ('one',key(path)) in observer.pending
     assert inside(key(work/'originals'/'file.jpg'),root) and not inside(key(work/'originals-other'/'file.jpg'),root)
