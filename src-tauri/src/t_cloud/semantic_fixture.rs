@@ -13,7 +13,7 @@ fn serve(mut stream:TcpStream,token:&str,manifest:&Value,engine:&mut AiEngine)->
     let mut bytes=vec![0;size];stream.read_exact(&mut bytes).map_err(|e|e.to_string())?;let request:Value=serde_json::from_slice(&bytes).map_err(|e|e.to_string())?;
     let data=&request["payload"];let action=request["action"].as_str().unwrap_or("");
     let result=if !native::authorized(token,request["token"].as_str().unwrap_or("")){Err("本机凭据无效".into())}
-        else if action=="discovery_fixture_candidate"{super::discovery_candidate::register(&t_config::load_app_config()?,manifest,data)}
+        else if matches!(action,"discovery_register"|"discovery_fixture_candidate"){super::discovery_candidate::register(&t_config::load_app_config()?,manifest,data)}
         else if action=="discovery_fixture_identity"{
             let path=fs::canonicalize(data["path"].as_str().ok_or("fixture path")?).map_err(|e|e.to_string())?;
             let work=fs::canonicalize(manifest["work"].as_str().ok_or("fixture root")?).map_err(|e|e.to_string())?;

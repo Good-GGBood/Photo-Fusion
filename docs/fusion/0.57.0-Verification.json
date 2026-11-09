@@ -1,0 +1,26 @@
+{
+  "version": "0.57.0",
+  "scope": "Durable, bounded, add-only registration and semantic indexing of newly created files from Windows notifications, with overflow and unhealthy-watcher recovery.",
+  "productionExeSha256": null,
+  "productionBuild": "Pending final Windows x64 release/LTO build.",
+  "tests": {
+    "durableRegistration": "9 generated-files/SQLite checks passed",
+    "rustTargeted": "2 discovery candidate tests and 1 discovery policy/index test passed",
+    "nativeSemanticHttp": "7 real Windows notification/native ONNX/authenticated HTTP checks passed without a manual scan",
+    "frontend": "24 passed; Vite production build passed",
+    "watchFairness": "3 passed",
+    "nativeWatcher": "watchfiles 1.3.0 delivered a generated-file notification",
+    "fullRust": "Final isolated single-thread run: 153 passed, 9 ignored, 2 failed. Failures are the pre-existing storage checkpoint-error assumption and a stale v17 tag migration fixture missing the later v19 afiles table; the suite is not claimed as fully passing",
+    "isolatedWindow": "Pending final isolated-identifier launch",
+    "package": "Pending final package and GitHub readback"
+  },
+  "notVerified": [
+    "network shares",
+    "large real libraries",
+    "case-sensitive Windows directory edge cases",
+    "automatic rename/move/hard-link reconciliation",
+    "complete visual GUI",
+    "physical phone"
+  ],
+  "personalLibraryWrites": false
+}

@@ -122,24 +122,29 @@ def main(binary):
         assert len(phone.json('GET','/api/sync/photos/')['items'])==3
         passed('Actual process exit after inference plus refused bridge preserves the cursor; native/frozen HTTP restart resumes the same job and phone token')
         incoming=Path(cfg['libraries'][0]['uploadPath'])/'新进入原图库.jpg';Image.new('RGB',(420,300),'yellow').save(incoming)
-        call(cfg,'semantic_fixture_scan',dict(library='one'))
         def new_indexed():
             items=[p for p in Catalog(cfg).photos() if p['name']==incoming.name]
             return items[0] if items and vector(items[0]) else None
         added=wait(new_indexed,'new native local import automatically indexed')
         assert incoming.read_bytes() and len(phone.json('GET','/api/sync/photos/')['items'])==4
-        with cat.state() as c:assert c.execute('SELECT provenance FROM analysis_seen WHERE library=? AND file_id=?',('one',added['id'])).fetchone()[0]=='native-original'
-        passed('A newly scanned local original is automatically indexed by the real running subscription and appears through authenticated phone sync without another manual scan')
+        with cat.state() as c:
+            assert c.execute('SELECT provenance FROM analysis_seen WHERE library=? AND file_id=?',('one',added['id'])).fetchone()[0]=='native-original'
+            assert c.execute('SELECT count(*) FROM discovery_candidates').fetchone()[0]==0
+        passed('A native Windows notification is durably stabilized, registered and indexed by the running subscription, then appears through authenticated phone sync without a manual scan')
         # Model output and index values are real; this checks ranking/mapping,
         # not semantic-quality accuracy of these generated solid-colour images.
         query=call(cfg,'text',dict(text='a blue photograph'))['embedding'];visible=Catalog(cfg).photos();scores=[]
         for p in visible:
-            blob=vector(p);values=struct.unpack('<'+'f'*(len(blob)//4),blob);score=math.fsum(a*b for a,b in zip(values,query))/(math.sqrt(math.fsum(a*a for a in values))*math.sqrt(math.fsum(a*a for a in query)));scores.append((score,p['uuid']))
-        expected=[identity for _,identity in sorted(scores,key=lambda pair:(-pair[0],pair[1]))]
+            blob=vector(p);values=struct.unpack('<'+'f'*(len(blob)//4),blob);score=math.fsum(a*b for a,b in zip(values,query))/(math.sqrt(math.fsum(a*a for a in values))*math.sqrt(math.fsum(a*a for a in query)));scores.append((score,p['library'],p['id'],p['uuid']))
+        expected=[identity for _,_,_,identity in sorted(scores,key=lambda row:(-row[0],row[1],row[2]))]
         owner=desktop.json('GET','/api/fusion/desktop/')['user']
         for api,uid in [(desktop,owner['id']),(phone,user['id'])]:api.json('PATCH',f'/api/user/{uid}/',json=dict(semantic_search_topk=100))
         a=desktop.json('GET','/api/photos/searchlist/',params=dict(search='a blue photograph'));b=phone.json('GET','/api/photos/searchlist/',params=dict(search='a blue photograph'))
-        assert [p['id'] for p in a['results']]==[p['id'] for p in b['results']]==expected
+        actual_desktop=[p['id'] for p in a['results']];actual_phone=[p['id'] for p in b['results']]
+        assert actual_desktop==actual_phone==expected,dict(
+            expected=expected,desktop=actual_desktop,phone=actual_phone,
+            desktop_status=a.get('semantic_status'),phone_status=b.get('semantic_status'),
+            scores=sorted(scores,key=lambda row:(-row[0],row[1],row[2])))
         other=Catalog(cfg).photos({'libraries':'["two"]'});assert not {p['uuid'] for p in other}&set(expected)
         passed('Desktop and phone semantic results match an independent cosine calculation over the same actual native vectors, with unauthorized-library IDs excluded')
         report=dict(passed=True,checks=checks,nativeBinary=str(binary),nativeBinarySha256=sha(binary),actualNativeDecoder=True,actualOnnx=True,actualFrozenHttp=True,actualProcessExitAfterInference=1,actualNativeAndHttpRestart=True,dimensions=512,visionKey=key,nativeWindowIpc=False,physicalPhone=False,personalWrites=False,semanticQualityBenchmark=False,work=str(work),scope=__doc__)

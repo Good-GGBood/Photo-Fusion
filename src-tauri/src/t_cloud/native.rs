@@ -102,6 +102,11 @@ fn execute(app:&tauri::AppHandle,request:&Value)->Result<Value,String>{
         let manifest:Value=serde_json::from_slice(&std::fs::read(super::host::path()?).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?;
         return super::media::execute(&config,&manifest,action,data);
     }
+    if action=="discovery_register" {
+        let config=crate::t_config::load_app_config()?;
+        let manifest:Value=serde_json::from_slice(&std::fs::read(super::host::path()?).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?;
+        return super::discovery_candidate::register(&config,&manifest,data);
+    }
     if action=="face_crop" {return super::faces::crop(data);}
     if action=="face_index_photo" {return super::faces::index(app,data);}
     if matches!(action,"face_cluster"|"face_cluster_cancel") {return super::faces::cluster(app,data,action=="face_cluster_cancel");}

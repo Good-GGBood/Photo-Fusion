@@ -1,5 +1,4 @@
-//! Experimental add-only registration primitive. It is deliberately compiled
-//! only for isolated tests until durable discovery and recovery are wired in.
+//! Add-only registration primitive for durable notification candidates.
 //! It never removes files, replaces existing photo rows, or selects a library;
 //! Live Photo pair fields remain derived state of the existing scanner.
 use crate::{t_config::AppConfig, t_sqlite::{AFile, AFolder, Album}, t_storage, t_utils};
@@ -16,37 +15,24 @@ struct StableIdentity { volume: u64, file_id: u128, full: bool }
 // This avoids the 64-bit-only same-file key on filesystems such as ReFS.
 #[cfg(windows)]
 fn stable_identity(file: &fs::File) -> Result<StableIdentity, String> {
-    use std::{ffi::c_void, os::windows::io::AsRawHandle};
-    #[repr(C)]
-    struct FileIdInfo { volume: u64, id: [u8; 16] }
-    #[repr(C)]
-    #[derive(Default)]
-    struct FileTime { low: u32, high: u32 }
-    #[repr(C)]
-    #[derive(Default)]
-    struct LegacyInfo {
-        attributes: u32, created: FileTime, accessed: FileTime, written: FileTime,
-        volume: u32, size_high: u32, size_low: u32, links: u32, index_high: u32, index_low: u32,
-    }
-    #[link(name = "kernel32")]
-    unsafe extern "system" {
-        fn GetFileInformationByHandleEx(handle: *mut c_void, kind: i32, info: *mut c_void, size: u32) -> i32;
-        fn GetFileInformationByHandle(handle: *mut c_void, info: *mut LegacyInfo) -> i32;
-    }
-    let mut info = FileIdInfo { volume: 0, id: [0; 16] };
-    let ok = unsafe { GetFileInformationByHandleEx(file.as_raw_handle(), 18,
-        (&mut info as *mut FileIdInfo).cast(), std::mem::size_of::<FileIdInfo>() as u32) };
-    let result = if ok != 0 {
-        StableIdentity { volume: info.volume, file_id: u128::from_le_bytes(info.id), full: true }
+    use std::os::windows::io::AsRawHandle;
+    use windows::Win32::{Foundation::HANDLE, Storage::FileSystem::{
+        BY_HANDLE_FILE_INFORMATION, FILE_ID_INFO, FileIdInfo,
+        GetFileInformationByHandle, GetFileInformationByHandleEx,
+    }};
+    let handle=HANDLE(file.as_raw_handle());
+    let mut info=FILE_ID_INFO::default();
+    let result = if unsafe { GetFileInformationByHandleEx(handle, FileIdInfo,
+        (&mut info as *mut FILE_ID_INFO).cast(), std::mem::size_of::<FILE_ID_INFO>() as u32) }.is_ok() {
+        StableIdentity { volume: info.VolumeSerialNumber,
+            file_id: u128::from_le_bytes(info.FileId.Identifier), full: true }
     } else {
         let error = io::Error::last_os_error();
         if !matches!(error.raw_os_error(), Some(1 | 50 | 87)) { return Err(error.to_string()); }
-        let mut old = LegacyInfo::default();
-        if unsafe { GetFileInformationByHandle(file.as_raw_handle(), &mut old) } == 0 {
-            return Err(io::Error::last_os_error().to_string());
-        }
-        StableIdentity { volume: old.volume as u64,
-            file_id: ((old.index_high as u128) << 32) | old.index_low as u128, full: false }
+        let mut old=BY_HANDLE_FILE_INFORMATION::default();
+        unsafe { GetFileInformationByHandle(handle,&mut old) }.map_err(|e|e.to_string())?;
+        StableIdentity { volume: old.dwVolumeSerialNumber as u64,
+            file_id: ((old.nFileIndexHigh as u128) << 32) | old.nFileIndexLow as u128, full: false }
     };
     if result.file_id == 0 { return Err("无法确认文件身份".into()); }
     Ok(result)
@@ -63,6 +49,7 @@ fn stable_identity(file: &fs::File) -> Result<StableIdentity, String> {
 #[cfg(not(any(windows, unix)))]
 fn stable_identity(_: &fs::File) -> Result<StableIdentity, String> { Err("此平台暂不支持文件身份验证".into()) }
 
+#[cfg(test)]
 pub(super) fn identity_report(path: &Path) -> Result<Value, String> {
     let handle=same_file::Handle::from_path(path).map_err(|e|e.to_string())?;
     let value=stable_identity(handle.as_file())?;
@@ -227,12 +214,24 @@ pub(super) fn register(config: &AppConfig, manifest: &Value, data: &Value) -> Re
     // An external move can retain the identity across folders. Until volume-
     // aware rename/hard-link reconciliation is implemented, conservatively
     // defer any matching legacy inode instead of stranding organization on an
-    // old record. A real rollout must add a suitable bounded/indexed lookup.
+    // old record. fusion_discovery.sql provides the bounded lookup index.
     if let Some(inode) = photo.inode.filter(|id| *id != 0) {
-        let prior: Option<i64> = tx.query_row(
-            "SELECT id FROM afiles WHERE inode=?1 LIMIT 1", [inode], |r| r.get(0),
-        ).optional().map_err(|e| e.to_string())?;
-        if prior.is_some() { return Err("检测到可能的重命名或硬链接，等待安全协调".into()); }
+        let mut query=tx.prepare("SELECT a.id,f.path,a.name FROM afiles a
+            JOIN afolders f ON f.id=a.folder_id WHERE a.inode=?1
+            ORDER BY a.id LIMIT 17").map_err(|e|e.to_string())?;
+        let candidates=query.query_map([inode],|row|Ok((row.get::<_,i64>(0)?,
+            row.get::<_,String>(1)?,row.get::<_,String>(2)?)))
+            .map_err(|e|e.to_string())?.collect::<Result<Vec<_>,_>>().map_err(|e|e.to_string())?;
+        if candidates.len()>16 { return Err("文件身份候选过多，等待安全协调".into()); }
+        let mut uncertain=false;
+        for (id,folder,name) in candidates {
+            match same_file::Handle::from_path(Path::new(&folder).join(name)) {
+                Ok(existing) if existing==source_identity => return Ok(json!({"state":"existing","id":id})),
+                Ok(_) => {},
+                Err(_) => uncertain=true,
+            }
+        }
+        if uncertain { return Err("检测到可能的重命名或硬链接，等待安全协调".into()); }
     }
     verify_tree(&root, relative, &root_canonical, root_id, &root_identity, stable_root)?;
     let opened=same_file::Handle::from_path(&current).map_err(|_| "原片暂不可用")?;
@@ -243,4 +242,32 @@ pub(super) fn register(config: &AppConfig, manifest: &Value, data: &Value) -> Re
     AFile::pair_live_photos_on_connection(&tx, photo.folder_id, &HashSet::from([photo.name]), false)?;
     tx.commit().map_err(|e| e.to_string())?;
     Ok(json!({"state":"inserted","id":id}))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn discovery_candidate_rejects_non_relative_paths() {
+        assert!(relative_path("folder/photo.jpg").is_ok());
+        for value in ["","../photo.jpg","folder/../photo.jpg","/photo.jpg",
+                      "C:\\photo.jpg","folder\0photo.jpg"] {
+            assert!(relative_path(value).is_err(),"accepted {value:?}");
+        }
+    }
+
+    #[test]
+    fn discovery_candidate_identity_survives_a_hard_link() {
+        let dir=std::env::temp_dir().join(format!("photo-fusion-discovery-{}",uuid::Uuid::new_v4()));
+        fs::create_dir(&dir).unwrap();
+        let source=dir.join("source.jpg");let linked=dir.join("linked.jpg");
+        fs::write(&source,b"generated identity fixture").unwrap();
+        fs::hard_link(&source,&linked).unwrap();
+        let source=same_file::Handle::from_path(source).unwrap();
+        let linked=same_file::Handle::from_path(linked).unwrap();
+        assert_eq!(source,linked);
+        assert_eq!(stable_identity(source.as_file()).unwrap(),stable_identity(linked.as_file()).unwrap());
+        drop((source,linked));fs::remove_dir_all(dir).unwrap();
+    }
 }

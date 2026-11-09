@@ -108,6 +108,15 @@ def automatic(cat,user_id):
     allowed={lib['id'] for lib in cat.config['libraries'] if enabled.get(lib['id'])}
     observer=configure(cat,allowed)
     if not allowed:return
+    # Persist and safely register new notification candidates before checking
+    # semantic-job occupancy. A long manual analysis must not lose new files.
+    try:
+        from fusion_discovery_registration import automatic as register_candidates
+        register_candidates(cat,observer,allowed)
+    except (OSError,sqlite3.Error,ValueError):
+        # The existing semantic queue remains available; a later bounded pass
+        # retries durable candidates after database or source recovery.
+        pass
     with cat.state() as c:
         busy={row[0] for row in c.execute("SELECT DISTINCT library FROM analysis_jobs WHERE kind='semantic' AND state IN ('pending','running') AND cancel=0")}
     allowed-=busy

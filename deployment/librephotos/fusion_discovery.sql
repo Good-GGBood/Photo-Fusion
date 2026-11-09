@@ -7,6 +7,8 @@ CREATE INDEX IF NOT EXISTS fusion_discovery_folder_path
  ON afolders(path COLLATE NOCASE);
 CREATE INDEX IF NOT EXISTS fusion_discovery_photo_path
  ON afiles(folder_id,name COLLATE NOCASE);
+CREATE INDEX IF NOT EXISTS fusion_discovery_file_inode
+ ON afiles(inode) WHERE inode IS NOT NULL AND inode<>0;
 CREATE TABLE IF NOT EXISTS fusion_discovery_policy (
  id INTEGER PRIMARY KEY CHECK(id=1),
  generation TEXT NOT NULL,

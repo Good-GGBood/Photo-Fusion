@@ -4379,25 +4379,32 @@ impl AFile {
             candidate_names.insert(format!("{}_hevc.mov", stem));
         }
 
-        {
-            let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
-            tx.execute_batch(
+        let populate_candidate_names = |db: &Connection| -> Result<(), String> {
+            db.execute_batch(
                 "CREATE TEMP TABLE IF NOT EXISTS live_photo_candidate_names (
                     name TEXT PRIMARY KEY
                 );
                 DELETE FROM live_photo_candidate_names;",
             )
             .map_err(|e| e.to_string())?;
-            let mut stmt = tx
+            let mut stmt = db
                 .prepare_cached(
                     "INSERT OR IGNORE INTO live_photo_candidate_names (name) VALUES (?1)",
                 )
                 .map_err(|e| e.to_string())?;
-            for name in candidate_names {
+            for name in &candidate_names {
                 stmt.execute(params![name]).map_err(|e| e.to_string())?;
             }
-            drop(stmt);
+            Ok(())
+        };
+        if conn.is_autocommit() {
+            let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
+            populate_candidate_names(&tx)?;
             tx.commit().map_err(|e| e.to_string())?;
+        } else {
+            // Callers such as add-only notification registration already own
+            // a transaction that must atomically publish the file and pairing.
+            populate_candidate_names(conn)?;
         }
 
         let folder_path: String = conn
@@ -4592,9 +4599,8 @@ impl AFile {
             return Ok(0);
         }
 
-        let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
-        {
-            let mut update_identifier = tx
+        let apply_updates = |db: &Connection| -> Result<(), String> {
+            let mut update_identifier = db
                 .prepare_cached("UPDATE afiles SET content_identifier = ?1 WHERE id = ?2")
                 .map_err(|e| e.to_string())?;
             for (file_id, identifier) in &identifier_updates {
@@ -4602,10 +4608,10 @@ impl AFile {
                     .execute(params![identifier, file_id])
                     .map_err(|e| e.to_string())?;
             }
-        }
+            drop(update_identifier);
         for (image_id, video_id) in &changed_candidates {
             match video_id {
-                Some(video_id) => tx
+                Some(video_id) => db
                     .execute(
                         "UPDATE afiles
                          SET media_subtype = 'live_photo', live_photo_video_id = ?1
@@ -4613,7 +4619,7 @@ impl AFile {
                         params![video_id, image_id],
                     )
                     .map_err(|e| e.to_string())?,
-                None => tx
+                None => db
                     .execute(
                         "UPDATE afiles
                          SET media_subtype = NULL, live_photo_video_id = NULL
@@ -4623,7 +4629,15 @@ impl AFile {
                     .map_err(|e| e.to_string())?,
             };
         }
-        tx.commit().map_err(|e| e.to_string())?;
+            Ok(())
+        };
+        if conn.is_autocommit() {
+            let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
+            apply_updates(&tx)?;
+            tx.commit().map_err(|e| e.to_string())?;
+        } else {
+            apply_updates(conn)?;
+        }
         Ok(changed_candidates.len())
     }
 
@@ -10339,7 +10353,8 @@ mod album_filter_tests {
     fn discovery_policy_is_scoped_and_revision_delta_uses_covering_index() {
         let conn=fixture();
         conn.execute_batch("ALTER TABLE afolders ADD COLUMN is_excluded_from_search INTEGER DEFAULT 0;
-            ALTER TABLE afiles ADD COLUMN name TEXT DEFAULT 'original.jpg';").unwrap();
+            ALTER TABLE afiles ADD COLUMN name TEXT DEFAULT 'original.jpg';
+            ALTER TABLE afiles ADD COLUMN inode INTEGER;").unwrap();
         let before=conn.query_row("SELECT COUNT(*) FROM afiles",[],|r|r.get::<_,i64>(0)).unwrap();
         conn.execute_batch(include_str!("../../deployment/librephotos/fusion_discovery.sql")).unwrap();
         let policy=||conn.query_row("SELECT value FROM fusion_discovery_policy WHERE id=1",[],|r|r.get::<_,i64>(0)).unwrap();
