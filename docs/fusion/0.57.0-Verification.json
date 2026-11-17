@@ -1,8 +1,9 @@
 {
   "version": "0.57.0",
   "scope": "Durable, bounded, add-only registration and semantic indexing of newly created files from Windows notifications, with overflow and unhealthy-watcher recovery.",
-  "productionExeSha256": null,
-  "productionBuild": "Pending final Windows x64 release/LTO build.",
+  "sourceCommit": "3156093e2f894c7ff194e035870280de8f33c7f4",
+  "productionExeSha256": "3bd29e0a42faa398b8ae5e706a72adf677d21827df17b59c9dfc358153cee4a6",
+  "productionBuild": "Windows x64 optimized release, full LTO and embedded frontend. Runtime resources staged into the portable package separately.",
   "tests": {
     "durableRegistration": "9 generated-files/SQLite checks passed",
     "rustTargeted": "2 discovery candidate tests and 1 discovery policy/index test passed",
@@ -11,14 +12,20 @@
     "watchFairness": "3 passed",
     "nativeWatcher": "watchfiles 1.3.0 delivered a generated-file notification",
     "fullRust": "Final isolated single-thread run: 153 passed, 9 ignored, 2 failed. Failures are the pre-existing storage checkpoint-error assumption and a stale v17 tag migration fixture missing the later v19 afiles table; the suite is not claimed as fully passing",
-    "isolatedWindow": "Pending final isolated-identifier launch",
-    "package": "Pending final package and GitHub readback"
+    "isolatedWindow": "Same-source dev build with embedded frontend and isolated identifier local.photofusion.qa.isolated057. Windows accessibility showed Photo Fusion 0.57.0 and No albums found. Screenshot capture timed out twice.",
+    "package": "Local Windows ZIP verified against all 17,715 manifest rows. The shipped production executable and new registration module matched their source artifacts."
+  },
+  "windowsZip": {
+    "name": "Photo-Fusion-0.57.0-Windows-x64.zip",
+    "bytes": 777578159,
+    "sha256": "be13b399a4c6f9c6123dcef011051f9ca523f6eb9da50220de7fa6bf2eac91e2"
   },
   "notVerified": [
     "network shares",
     "large real libraries",
     "case-sensitive Windows directory edge cases",
     "automatic rename/move/hard-link reconciliation",
+    "production GUI with a personal library",
     "complete visual GUI",
     "physical phone"
   ],
