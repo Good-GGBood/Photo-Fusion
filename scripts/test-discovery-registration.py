@@ -1,6 +1,7 @@
 """Generated-files-only checks for the durable notification registration queue."""
 from pathlib import Path
 import argparse
+import hashlib
 import importlib.util
 import json
 import os
@@ -216,6 +217,114 @@ def main():
     assert registration.automatic(cat, observer, {'one'}, native, now=700) == ['observed']
     assert registration.process(cat, {'one'}, native, now=701) == ['inserted']
     passed('An unhealthy watcher requests the same persistent bounded recovery without requiring an in-memory hint')
+
+    # Drive the real page boundary and verify the exact pending set at each cursor.
+    cat, _, work = fixture.setup()
+    root = work / 'originals'
+    hidden_directory = root / '.hidden'
+    hidden_directory.mkdir()
+    (hidden_directory / 'excluded.jpg').write_bytes(b'hidden generated fixture')
+    expected_hashes = {}
+    for index in range(260):
+        name = f'recovery-{index:03d}.jpg'
+        data = f'generated recovery fixture {index}'.encode()
+        (root / name).write_bytes(data)
+        expected_hashes[name] = hashlib.sha256(data).hexdigest()
+    with cat.db('one') as db:
+        original_rows = [tuple(row) for row in db.execute('SELECT * FROM afiles ORDER BY id')]
+    observer = observer_for(root)
+    hinted = str(root / 'recovery-000.jpg')
+    observer.changed([(1, hinted), (1, hinted)])
+    observer._overflow('one')
+    assert registration.capture(cat, observer, {'one'}, now=800) == 1
+    entries = sorted((entry.name for entry in root.iterdir()), key=os.path.normcase)
+    for turn, boundary in enumerate((128, 256, len(entries))):
+        resumed = cat if turn == 0 else Catalog(cat.config)
+        complete = boundary == len(entries)
+        result = registration.recover(resumed, {'one'}, now=800 + turn)
+        expected_result = ['complete' if complete else 'partial']
+        if turn == 0:
+            expected_result.append('complete')  # The fixture also has an empty upload album.
+        assert sorted(result) == sorted(expected_result), (turn, result)
+        with resumed.state() as db:
+            cursor = db.execute('''SELECT cursor_key,cursor_name FROM discovery_scan_dirs
+                WHERE library=? AND path_key=?''', ('one', key(root))).fetchone()
+            pending = list(db.execute('''SELECT album_id,relative_path FROM discovery_candidates
+                WHERE library=?''', ('one',)))
+            overflow = db.execute('''SELECT overflow FROM discovery_candidate_state
+                WHERE library=?''', ('one',)).fetchone()[0]
+        name = entries[boundary - 1]
+        expected_cursor = None if complete else (os.path.normcase(name), name)
+        assert (None if cursor is None else tuple(cursor)) == expected_cursor
+        assert overflow == int(not complete)
+        expected_page = {(1, name) for name in entries[:boundary] if name in expected_hashes}
+        assert len(pending) == len(expected_page)
+        assert {tuple(row) for row in pending} == expected_page
+
+    native_calls = {}
+
+    def recording_native(_config, action, payload):
+        assert action == 'discovery_register'
+        assert (payload['library'], payload['album_id']) == ('one', 1)
+        name = payload['relative_path']
+        assert name not in native_calls, name
+        native_calls[name] = payload['sha256']
+        return {'state': 'inserted', 'id': len(native_calls)}
+
+    budget = registration.PROCESS_BUDGET
+    worker_rounds = 2 * ((len(expected_hashes) + budget - 1) // budget)
+    for turn in range(worker_rounds):
+        results = registration.process(
+            resumed, {'one'}, recording_native, now=900 + turn)
+        assert len(results) <= budget
+        assert set(results) <= {'observed', 'inserted'}
+    assert candidate_count(resumed) == 0
+    assert native_calls == expected_hashes
+    with resumed.db('one') as db:
+        assert [tuple(row) for row in db.execute('SELECT * FROM afiles ORDER BY id')] == original_rows
+    passed('A 260-file overflow recovery resumes at both 128-entry page boundaries, drains within per-round limits, preserves original rows, and registers each new file once with the correct hash')
+
+    cat, _, work = fixture.setup()
+    root = work / 'originals'
+    nested = root / 'nested'
+    nested.mkdir()
+    nested_photo = nested / 'nested-new.jpg'
+    nested_photo.write_bytes(b'generated nested album fixture')
+    with cat.db('one', True) as db:
+        db.execute('''INSERT INTO albums(name,path,created_at,modified_at)
+            VALUES (?,?,1,1)''', ('Nested originals', str(nested)))
+        nested_album_id = db.execute('SELECT last_insert_rowid()').fetchone()[0]
+    observer = observer_for(root)
+    observer._overflow('one')
+    registration.capture(cat, observer, {'one'}, now=1199)
+    assert registration.recover(cat, {'one'}, now=1200) == ['complete'] * 3
+    with cat.state() as db:
+        assert not db.execute('SELECT 1 FROM discovery_scan_dirs LIMIT 1').fetchone()
+        row = dict(db.execute('SELECT * FROM discovery_candidates').fetchone())
+    assert row['album_id'] == nested_album_id
+    assert row['relative_path'] == nested_photo.name
+    observer.changed([(1, str(nested_photo)), (1, str(nested_photo))])
+    assert registration.capture(cat, observer, {'one'}, now=1201) == 0
+    assert registration.capture(cat, observer, {'one'}, now=1202) == 0
+    assert candidate_count(cat) == 1
+    nested_calls = []
+
+    def nested_native(_config, action, payload):
+        assert action == 'discovery_register'
+        nested_calls.append(payload)
+        return {'state': 'inserted', 'id': 99}
+
+    assert registration.process(cat, {'one'}, nested_native, now=1203) == ['observed']
+    assert registration.process(Catalog(cat.config), {'one'}, nested_native,
+                                now=1204) == ['inserted']
+    assert len(nested_calls) == 1
+    assert (nested_calls[0]['library'], nested_calls[0]['album_id']) == ('one', nested_album_id)
+    assert nested_calls[0]['relative_path'] == nested_photo.name
+    assert candidate_count(cat) == 0
+    with cat.db('one') as db:
+        assert db.execute('SELECT count(*) FROM afiles WHERE name LIKE ?',
+                          ('fixture-%',)).fetchone()[0] == 3
+    passed('An overflow walk skips the nested root from its parent, assigns a nested photo only to the deepest album, and duplicate hints do not repeat registration')
 
     report = {
         'passed': True,

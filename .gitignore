@@ -25,6 +25,9 @@ mobile-client/apps/mobile/.expo/
 mobile-client/apps/mobile/android/
 mobile-client/apps/mobile/ios/
 
+__pycache__/
+*.py[cod]
+
 # Local build output and private material
 **/__pycache__/
 *.pyc

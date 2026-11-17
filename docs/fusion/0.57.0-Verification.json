@@ -6,6 +6,7 @@
   "productionBuild": "Windows x64 optimized release, full LTO and embedded frontend. Runtime resources staged into the portable package separately.",
   "tests": {
     "durableRegistration": "9 generated-files/SQLite checks passed",
+    "durableRegistrationFollowUp": "11 generated-files/isolated-SQLite checks passed on the 0.57.0 source, including recovery of 260 new files across fresh Catalog instances, deepest nested-album ownership, duplicate hints, hidden-directory exclusion, and unchanged existing rows; the Python harness uses a native registration stub",
     "rustTargeted": "2 discovery candidate tests and 1 discovery policy/index test passed",
     "nativeSemanticHttp": "7 real Windows notification/native ONNX/authenticated HTTP checks passed without a manual scan",
     "frontend": "24 passed; Vite production build passed",
