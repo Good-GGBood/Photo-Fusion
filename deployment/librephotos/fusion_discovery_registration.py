@@ -133,19 +133,20 @@ def _observer_token(observer, library, values, unhealthy=False):
     if values:
         observer.registration_loss[library] = max(
             max(values), observer.registration_loss.get(library, 0))
-        suffix = str(observer.registration_loss[library])
-    else:
-        suffix = 'unhealthy' if unhealthy else 'unknown'
+    # Keep the last loss receipt while unhealthy even after semantic discovery
+    # acknowledges its notification. A genuinely newer loss still gets a token.
+    sequence = observer.registration_loss.get(library) if values or unhealthy else None
+    suffix = str(sequence) if sequence is not None else 'unhealthy' if unhealthy else 'unknown'
     return ':'.join((observer.registration_session,
                      str(getattr(observer, 'revision', 0)), suffix))
 
 
-def _request_recovery(db, library, token, now, *, unhealthy=False, closing_gap=False):
+def _request_recovery(db, library, token, now, *, unhealthy=False, coverage_changed=False):
     row = db.execute('''SELECT overflow,updated,watch_token
         FROM discovery_candidate_state WHERE library=?''', (library,)).fetchone()
     if token is None and row:
         token = row['watch_token']
-    if row and row['watch_token'] == token and not closing_gap:
+    if row and row['watch_token'] == token and not coverage_changed:
         # Repeated unhealthy snapshots are common; only schedule another
         # bounded pass after the previous one completed and its interval elapsed.
         if (not unhealthy or row['overflow']
@@ -204,21 +205,23 @@ def capture(cat, observer, enabled, now=None):
                 added += 1
             gap = db.execute('SELECT 1 FROM discovery_watch_gaps WHERE library=?',
                              (library,)).fetchone()
-            closing_gap = False
+            coverage_changed = False
             if not healthy and not gap:
-                db.execute('INSERT OR IGNORE INTO discovery_watch_gaps VALUES (?)',
-                           (library,))
+                coverage_changed = db.execute(
+                    'INSERT OR IGNORE INTO discovery_watch_gaps VALUES (?)', (library,)
+                ).rowcount == 1
             elif healthy and gap:
                 # New files may have arrived without hints after the last sweep
                 # or before its cursor. Queue a fresh epoch without resetting it.
-                closing_gap = db.execute('DELETE FROM discovery_watch_gaps WHERE library=?',
-                                         (library,)).rowcount == 1
-            if lost or not healthy or closing_gap:
+                coverage_changed = db.execute(
+                    'DELETE FROM discovery_watch_gaps WHERE library=?', (library,)
+                ).rowcount == 1
+            if lost or not healthy or coverage_changed:
                 token = _observer_token(observer, library, [
                     value for value in lost if type(value) is int], not healthy
                 ) if lost or not healthy else None
                 _request_recovery(db, library, token, now,
-                                  unhealthy=not healthy, closing_gap=closing_gap)
+                                  unhealthy=not healthy, coverage_changed=coverage_changed)
     return added
 
 

@@ -525,8 +525,12 @@ def main():
             # The semantic consumer can already have acknowledged the old loss.
             rows, overflow, _ = observer.snapshot('one')
             observer.ack('one', rows, overflow)
-            observer.ready = True
             resumed = Catalog(cat.config)
+            registration.capture(resumed, observer, {'one'}, now=4001)
+            assert scan_state(resumed, root) == (initial, cursor), (
+                'acknowledging the old overflow must not queue another scan during the same outage'
+            )
+            observer.ready = True
             registration.capture(resumed, observer, {'one'}, now=4001)
             assert scan_state(resumed, root) == ((2, 1, 1), cursor), (
                 'watcher recovery must queue one catch-up without rewinding the cursor'
@@ -548,6 +552,12 @@ def main():
                 assert registration.automatic(Catalog(cat.config), observer, {'one'},
                                               record_native, now=now) == []
                 assert scan_state(resumed, root) == ((2, 2, 0), None)
+
+            observer.ready = False
+            registration.capture(Catalog(cat.config), observer, {'one'}, now=4801)
+            assert scan_state(resumed, root) == ((3, 2, 1), None), (
+                'a separate outage must start recovery without requiring an explicit overflow'
+            )
 
     finish_outage(128)
     passed('Watcher recovery after a completed outage scan catches unannounced files before the next interval and stops periodic scans')

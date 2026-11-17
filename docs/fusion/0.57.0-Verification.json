@@ -8,6 +8,7 @@
     "durableRegistration": "9 generated-files/SQLite checks passed",
     "durableRegistrationFollowUp": "11 generated-files/isolated-SQLite checks passed on the 0.57.0 source, including recovery of 260 new files across fresh Catalog instances, deepest nested-album ownership, duplicate hints, hidden-directory exclusion, and unchanged existing rows; the Python harness uses a native registration stub",
     "watcherRecoveryFollowUp": "15 generated-file/isolated-SQLite discovery checks and 3 watcher fairness checks passed on the follow-up source. Covers periodic outage recovery, subsequent overflow, and a final catch-up on watcher recovery without rewinding an active cursor. Native registration is stubbed; the original 0.57.0 Windows package is unchanged.",
+    "watcherOutageEndToEnd": "2026-11-18 follow-up source, 4 passed. Controlled interruption and restoration of the real Windows watcher stream, native Rust registration, 512-dimensional ONNX indexing and authenticated frozen HTTP search all ran against generated albums. The pre-recovery file had no notification and appeared once in the recovered results.",
     "rustTargeted": "2 discovery candidate tests and 1 discovery policy/index test passed",
     "nativeSemanticHttp": "7 real Windows notification/native ONNX/authenticated HTTP checks passed without a manual scan",
     "frontend": "24 passed; Vite production build passed",
