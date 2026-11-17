@@ -24,6 +24,7 @@ PROCESS_BUDGET = 2
 MAX_CANDIDATES = 4096
 RECOVERY_DIR_BUDGET = 4
 RECOVERY_ENTRY_BUDGET = 128
+RECOVERY_INTERVAL = 300
 MAX_RECOVERY_DIRS = 16384
 
 
@@ -56,6 +57,9 @@ def schema(cat):
           watch_token TEXT,
           scan_token TEXT,
           updated INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS discovery_watch_gaps(
+          library TEXT PRIMARY KEY
         );
         CREATE TABLE IF NOT EXISTS discovery_scan_dirs(
           library TEXT NOT NULL,
@@ -136,11 +140,17 @@ def _observer_token(observer, library, values, unhealthy=False):
                      str(getattr(observer, 'revision', 0)), suffix))
 
 
-def _request_recovery(db, library, token, now):
-    row = db.execute('''SELECT watch_token FROM discovery_candidate_state
-        WHERE library=?''', (library,)).fetchone()
-    if row and row['watch_token'] == token:
-        return
+def _request_recovery(db, library, token, now, *, unhealthy=False, closing_gap=False):
+    row = db.execute('''SELECT overflow,updated,watch_token
+        FROM discovery_candidate_state WHERE library=?''', (library,)).fetchone()
+    if token is None and row:
+        token = row['watch_token']
+    if row and row['watch_token'] == token and not closing_gap:
+        # Repeated unhealthy snapshots are common; only schedule another
+        # bounded pass after the previous one completed and its interval elapsed.
+        if (not unhealthy or row['overflow']
+                or now - row['updated'] < RECOVERY_INTERVAL):
+            return
     db.execute('''INSERT INTO discovery_candidate_state(
         library,overflow,epoch,scan_epoch,watch_token,updated)
         VALUES (?,1,1,0,?,?) ON CONFLICT(library) DO UPDATE SET
@@ -192,10 +202,23 @@ def capture(cat, observer, enabled, now=None):
                     (library, album_id, path_key, spelling, relative, now, now))
                 count += 1
                 added += 1
-            if lost or not healthy:
-                _request_recovery(db, library, _observer_token(
-                    observer, library, [value for value in lost
-                                        if type(value) is int], not healthy), now)
+            gap = db.execute('SELECT 1 FROM discovery_watch_gaps WHERE library=?',
+                             (library,)).fetchone()
+            closing_gap = False
+            if not healthy and not gap:
+                db.execute('INSERT OR IGNORE INTO discovery_watch_gaps VALUES (?)',
+                           (library,))
+            elif healthy and gap:
+                # New files may have arrived without hints after the last sweep
+                # or before its cursor. Queue a fresh epoch without resetting it.
+                closing_gap = db.execute('DELETE FROM discovery_watch_gaps WHERE library=?',
+                                         (library,)).rowcount == 1
+            if lost or not healthy or closing_gap:
+                token = _observer_token(observer, library, [
+                    value for value in lost if type(value) is int], not healthy
+                ) if lost or not healthy else None
+                _request_recovery(db, library, token, now,
+                                  unhealthy=not healthy, closing_gap=closing_gap)
     return added
 
 

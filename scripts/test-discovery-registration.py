@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 import uuid
+from unittest.mock import patch
 
 from PIL import Image
 
@@ -325,6 +326,233 @@ def main():
         assert db.execute('SELECT count(*) FROM afiles WHERE name LIKE ?',
                           ('fixture-%',)).fetchone()[0] == 3
     passed('An overflow walk skips the nested root from its parent, assigns a nested photo only to the deepest album, and duplicate hints do not repeat registration')
+
+    # A new overflow during a partial walk must remain pending after the old
+    # cursor finishes, then force a fresh pass that sees entries before it.
+    cat, _, work = fixture.setup()
+    root = work / 'originals'
+    late = root / '00-created-before-second-overflow.jpg'
+    observer = observer_for(root)
+    observer.ready = False
+    original_budget = registration.RECOVERY_ENTRY_BUDGET
+    registration.RECOVERY_ENTRY_BUDGET = 2
+    try:
+        observer._overflow('one')
+        registration.capture(cat, observer, {'one'}, now=3000)
+        first_page = registration.recover(cat, {'one'}, now=3000)
+        with cat.state() as db:
+            cursor = db.execute('''SELECT cursor_name FROM discovery_scan_dirs
+                WHERE library=? AND path_key=?''', ('one', key(root))).fetchone()
+            state = dict(db.execute('''SELECT * FROM discovery_candidate_state
+                WHERE library=?''', ('one',)).fetchone())
+        assert 'partial' in first_page and cursor and cursor['cursor_name']
+        old_epoch = state['epoch']
+        old_scan_epoch = state['scan_epoch']
+        late.write_bytes(b'generated file before persisted cursor')
+        observer._overflow('one')
+        registration.capture(cat, observer, {'one'}, now=3001)
+        with cat.state() as db:
+            state = dict(db.execute('''SELECT * FROM discovery_candidate_state
+                WHERE library=?''', ('one',)).fetchone())
+        assert state['epoch'] == old_epoch + 1
+        assert state['scan_epoch'] == old_scan_epoch and state['overflow'] == 1
+
+        # Finish the original pass. Its stale scan_epoch must not acknowledge
+        # the second loss or clear the durable overflow marker.
+        registration.recover(Catalog(cat.config), {'one'}, now=3001)
+        with cat.state() as db:
+            state = dict(db.execute('''SELECT * FROM discovery_candidate_state
+                WHERE library=?''', ('one',)).fetchone())
+            assert not db.execute('''SELECT 1 FROM discovery_scan_dirs
+                WHERE library=?''', ('one',)).fetchone()
+        assert state['overflow'] == 1 and state['epoch'] != state['scan_epoch']
+
+        # The next pass starts from the root, so the file before the old cursor is found.
+        restarted = Catalog(cat.config)
+        registration.recover(restarted, {'one'}, now=3002)
+        with restarted.state() as db:
+            row = dict(db.execute('''SELECT album_id,relative_path FROM discovery_candidates
+                WHERE library=? AND path_key=?''', ('one', key(late))).fetchone())
+            state = dict(db.execute('''SELECT * FROM discovery_candidate_state
+                WHERE library=?''', ('one',)).fetchone())
+        assert row == {'album_id': 1, 'relative_path': late.name}
+        assert state['overflow'] == 1 and state['epoch'] == state['scan_epoch']
+
+        observer.changed([(1, str(late)), (1, str(late))])
+        assert registration.capture(restarted, observer, {'one'}, now=3003) == 0
+        assert registration.capture(restarted, observer, {'one'}, now=3004) == 0
+        assert candidate_count(restarted) == 1
+        original_rows = None
+        with cat.db('one') as db:
+            original_rows = [tuple(row) for row in db.execute('SELECT * FROM afiles ORDER BY id')]
+        committed = set()
+        native_calls = []
+
+        def idempotent_native(_config, action, payload):
+            assert action == 'discovery_register'
+            item = (payload['library'], payload['album_id'], payload['relative_path'])
+            native_calls.append(item)
+            if item in committed:
+                return {'state': 'existing'}
+            committed.add(item)
+            return {'state': 'inserted', 'id': len(committed)}
+
+        assert registration.process(restarted, {'one'}, idempotent_native,
+                                    now=3005) == ['observed']
+        assert registration.process(Catalog(cat.config), {'one'}, idempotent_native,
+                                    now=3006) == ['inserted']
+        assert committed == {('one', 1, late.name)} and len(native_calls) == 1
+        for offset in range(8):
+            current = Catalog(cat.config)
+            with current.state() as db:
+                state = dict(db.execute('''SELECT * FROM discovery_candidate_state
+                    WHERE library=?''', ('one',)).fetchone())
+            if not state['overflow']:
+                break
+            registration.recover(current, {'one'}, now=3007 + offset)
+        else:
+            raise AssertionError('recovery after the second overflow did not finish')
+        with current.db('one') as db:
+            assert [tuple(row) for row in db.execute('SELECT * FROM afiles ORDER BY id')] == original_rows
+        assert candidate_count(current) == 0
+        passed('A second overflow during a partial page is not cleared with the older epoch; fresh recovery finds the pre-cursor file without changing existing catalog rows or duplicating registration')
+    finally:
+        registration.RECOVERY_ENTRY_BUDGET = original_budget
+
+    # A stable unhealthy watcher should trigger periodic recovery only after
+    # the last completed walk; a new Catalog must resume the cursor.
+    cat, _, work = fixture.setup()
+    root = work / 'originals'
+    late = root / 'zz-late-without-notification.jpg'
+    observer = observer_for(root)
+    observer.ready = False
+    original_budget = registration.RECOVERY_ENTRY_BUDGET
+    original_interval = registration.RECOVERY_INTERVAL
+    assert registration.RECOVERY_INTERVAL == 300
+    registration.RECOVERY_ENTRY_BUDGET = 2
+    registration.RECOVERY_INTERVAL = 5
+    try:
+        start = 2000
+        for offset in range(8):
+            current = cat if offset == 0 else Catalog(cat.config)
+            registration.automatic(current, observer, {'one'}, native,
+                                   now=start + offset)
+            with current.state() as db:
+                state = dict(db.execute('''SELECT * FROM discovery_candidate_state
+                    WHERE library=?''', ('one',)).fetchone())
+            if not state['overflow']:
+                break
+        else:
+            raise AssertionError('initial unhealthy-watcher recovery did not finish')
+        with current.state() as db:
+            assert not db.execute('''SELECT 1 FROM discovery_scan_dirs
+                WHERE library=?''', ('one',)).fetchone()
+        completion_time = state['updated']
+        late.write_bytes(b'generated file without a watcher notification')
+
+        for offset in (1, 2, registration.RECOVERY_INTERVAL - 1):
+            current = Catalog(cat.config)
+            registration.automatic(current, observer, {'one'}, native,
+                                   now=completion_time + offset)
+            with current.state() as db:
+                state = dict(db.execute('''SELECT * FROM discovery_candidate_state
+                    WHERE library=?''', ('one',)).fetchone())
+                assert not db.execute('''SELECT 1 FROM discovery_scan_dirs
+                    WHERE library=?''', ('one',)).fetchone()
+            assert not state['overflow']
+            assert candidate_count(current) == 0
+
+        due = completion_time + registration.RECOVERY_INTERVAL
+        current = Catalog(cat.config)
+        registration.automatic(current, observer, {'one'}, native, now=due)
+        with current.state() as db:
+            state = dict(db.execute('''SELECT * FROM discovery_candidate_state
+                WHERE library=?''', ('one',)).fetchone())
+            cursor = db.execute('''SELECT cursor_name FROM discovery_scan_dirs
+                WHERE library=? AND path_key=?''', ('one', key(root))).fetchone()
+        assert state['overflow'] == 1 and cursor and cursor['cursor_name']
+        assert candidate_count(current) == 0
+
+        current = Catalog(cat.config)
+        assert registration.automatic(current, observer, {'one'}, native,
+                                      now=due + 1) == ['observed']
+        assert candidate_count(current) == 1
+        with current.state() as db:
+            state = dict(db.execute('''SELECT * FROM discovery_candidate_state
+                WHERE library=?''', ('one',)).fetchone())
+            assert not db.execute('''SELECT 1 FROM discovery_scan_dirs
+                WHERE library=?''', ('one',)).fetchone()
+        assert state['overflow'] == 0
+        assert registration.automatic(Catalog(cat.config), observer, {'one'},
+                                      native, now=due + 2) == ['inserted']
+        assert candidate_count(current) == 0
+
+        passed('An unavailable watcher is rescanned only at the controlled interval; a fresh Catalog resumes the persisted page and registers the missed file')
+    finally:
+        registration.RECOVERY_ENTRY_BUDGET = original_budget
+        registration.RECOVERY_INTERVAL = original_interval
+
+    def scan_state(cat, root):
+        with cat.state() as db:
+            state = db.execute("""SELECT epoch,scan_epoch,overflow
+                FROM discovery_candidate_state WHERE library='one'""").fetchone()
+            cursor = db.execute("""SELECT cursor_key,cursor_name FROM discovery_scan_dirs
+                WHERE library='one' AND path_key=?""", (key(root),)).fetchone()
+        return tuple(state), tuple(cursor) if cursor is not None else None
+
+    def finish_outage(page_budget):
+        cat, _, work = fixture.setup()
+        root = work / 'originals'
+        late = root / '00-no-hint.jpg'
+        observer = observer_for(root)
+        observer.ready = False
+        observer._overflow('one')
+        calls = []
+
+        def record_native(_config, action, payload):
+            assert action == 'discovery_register'
+            calls.append((payload['album_id'], payload['relative_path']))
+            return {'state': 'inserted', 'id': 99}
+
+        with patch.object(registration, 'RECOVERY_ENTRY_BUDGET', page_budget):
+            assert registration.automatic(cat, observer, {'one'}, record_native, now=4000) == []
+            initial, cursor = scan_state(cat, root)
+            in_progress = page_budget == 2
+            assert initial == (1, 1, int(in_progress))
+            assert (cursor is not None) == in_progress
+
+            late.write_bytes(b'generated while the watcher is down')
+            # The semantic consumer can already have acknowledged the old loss.
+            rows, overflow, _ = observer.snapshot('one')
+            observer.ack('one', rows, overflow)
+            observer.ready = True
+            resumed = Catalog(cat.config)
+            registration.capture(resumed, observer, {'one'}, now=4001)
+            assert scan_state(resumed, root) == ((2, 1, 1), cursor), (
+                'watcher recovery must queue one catch-up without rewinding the cursor'
+            )
+
+            if in_progress:
+                assert registration.recover(resumed, {'one'}, now=4001) == ['complete']
+                assert scan_state(resumed, root) == ((2, 1, 1), None)
+                assert candidate_count(resumed) == 0
+
+            assert registration.automatic(resumed, observer, {'one'}, record_native,
+                                          now=4002) == ['observed']
+            assert registration.automatic(Catalog(cat.config), observer, {'one'}, record_native,
+                                          now=4003) == ['inserted']
+            assert calls == [(1, late.name)]
+            assert candidate_count(resumed) == 0
+            assert scan_state(resumed, root) == ((2, 2, 0), None)
+            for now in (4004, 4400, 4800):
+                assert registration.automatic(Catalog(cat.config), observer, {'one'},
+                                              record_native, now=now) == []
+                assert scan_state(resumed, root) == ((2, 2, 0), None)
+
+    finish_outage(128)
+    passed('Watcher recovery after a completed outage scan catches unannounced files before the next interval and stops periodic scans')
+    finish_outage(2)
+    passed('Watcher recovery preserves an in-flight cursor and schedules one fresh pass for files created before that cursor')
 
     report = {
         'passed': True,
