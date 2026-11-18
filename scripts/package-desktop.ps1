@@ -26,9 +26,22 @@ function Copy-PortableResource([string]$Source, [string]$Destination) {
         $item.ResolveLinkTarget($true).FullName
     } else { $item.FullName }
     if (Test-Path -LiteralPath $Destination) {
-        throw "Portable resource already exists: $Destination"
+        if ((Get-FileHash -LiteralPath $Destination).Hash -eq (Get-FileHash -LiteralPath $resolved).Hash) {
+            return
+        }
+        throw "Portable resource differs from staged source: $Destination"
     }
-    New-Item -ItemType HardLink -Path $Destination -Value $resolved | Out-Null
+    $linkSource = if ($resolved.StartsWith('\\?\')) { $resolved }
+        elseif ($resolved.StartsWith('\\')) { '\\?\UNC\' + $resolved.Substring(2) }
+        else { '\\?\' + $resolved }
+    $linkDestination = if ($Destination.StartsWith('\\?\')) { $Destination }
+        elseif ($Destination.StartsWith('\\')) { '\\?\UNC\' + $Destination.Substring(2) }
+        else { '\\?\' + $Destination }
+    try {
+        New-Item -ItemType HardLink -Path $linkDestination -Value $linkSource | Out-Null
+    } catch {
+        throw "Could not link resource '$resolved' to '$Destination': $($_.Exception.Message)"
+    }
 }
 $releasePath = (Resolve-Path -LiteralPath $ReleaseDir).Path
 $binaryPath = Join-Path $releasePath 'photo-fusion.exe'

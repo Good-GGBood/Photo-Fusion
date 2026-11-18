@@ -4,7 +4,7 @@ This is a native/service integration test, not Tauri-window or physical-phone
 acceptance. Solid-colour originals test provenance/identity, not search quality.
 """
 from pathlib import Path
-import hashlib,json,os,secrets,sqlite3,subprocess,sys,time,uuid
+import argparse,hashlib,json,os,secrets,sqlite3,subprocess,sys,time,uuid
 from PIL import Image
 R=Path(__file__).resolve().parents[1];W=R/'work/integration-phase39'
 sys.path.insert(0,str(R/'deployment/librephotos'))
@@ -23,7 +23,7 @@ def wait(fn,label,seconds=180):
         time.sleep(.2)
     raise AssertionError('Timed out '+label)
 
-def main(binary):
+def main(binary,skip_legacy_upgrade=False):
     home=W/('native-search-'+uuid.uuid4().hex[:8]);native=home/'native';native.mkdir(parents=True)
     for lib in ['one','two']:
         upload=native/lib/'upload';upload.mkdir(parents=True)
@@ -49,8 +49,13 @@ def main(binary):
         for lib in ready['libraries']:lib['database']=lib['database'].removeprefix('\\\\?\\')
         cfg=dict(secret=secrets.token_hex(32),statePath=str((home/'host.db').resolve()),currentLibrary='one',enabled=True,host='127.0.0.1',cachePath=ready['cachePath'],libraries=ready['libraries'],nativeBridge=ready['nativeBridge'],ffmpeg=str(R/'src-tauri/resources/ffmpeg/ffmpeg-x86_64-pc-windows-msvc.exe'),ownerScan=str(native/'one'),ownerUpload=ready['libraries'][0]['uploadPath'])
         manifest=home/'host-private.json';manifest.write_text(json.dumps(cfg),encoding='utf-8');cat=Catalog(cfg)
-        from test_analysis_plan_native import run as probe_queue_upgrade
-        probe_queue_upgrade(cfg,cat,home,binary)
+        expected_version=read(R/'src-tauri/tauri.conf.json')['version']
+        assert call(cfg,'status')['version']==expected_version
+        if skip_legacy_upgrade:
+            print('SKIP legacy frozen queue upgrade: explicitly excluded; historical runtime/reports not required',flush=True)
+        else:
+            from test_analysis_plan_native import run as probe_queue_upgrade
+            probe_queue_upgrade(cfg,cat,home,binary)
         layout=smoke.Layout(home/'http');layout.create();web,*ports=smoke.free_ports(1+len(smoke.SERVICES));httpenv=smoke.app_environment(os.environ,dict(zip(smoke.SERVICES,ports,strict=True)))
         httpenv.update(DJANGO_SETTINGS_MODULE='fusion_settings',PHOTO_FUSION_HOST_CONFIG=str(manifest.resolve()),ALLOW_UPLOAD='true',FEATURE_FACE_DETECTION='false',FEATURE_FACE_CLUSTER='false',FEATURE_IMAGE_CAPTIONING='false',FEATURE_REVERSE_GEOCODING='false',FEATURE_SCENE_CLASSIFICATION='false')
         app=smoke.App([str(R/'src-tauri/resources/librephotos/librephotos.exe')],layout,httpenv);desktop=smoke.Api(f'http://127.0.0.1:{web}');desktop.session.trust_env=False;desktop.session.headers['X-Photo-Fusion-Desktop']=cfg['secret'];app.start(web);smoke.wait_ready(app,desktop)
@@ -189,10 +194,15 @@ def main(binary):
         result=phone.json('GET','/api/photos/searchlist/',params=dict(search=query));assert result['fusion_search']['mode']=='semantic' and [p['id'] for p in result['results']]==remaining
         passed('Refused native bridge retains metadata search; real native restart recovers semantic search using the existing phone token')
         (W/'mobile-task-http-fixture.json').write_text(json.dumps(multi.json('GET','/api/jobs/')),encoding='utf-8')
-        report=dict(passed=True,checks=checks,nativeBinary=str(binary),nativeBinarySha256=sha(binary),actualNativeOnnx=True,actualFrozenHttp=True,generatedOriginals=6,syntheticPagingRows=10005,legacyScoreVisits=legacy_visits,scopedScoreVisits=scoped_visits,actualNativeRestart=True,personalWrites=False,physicalPhone=False,nativeWindowIpc=False,qualityBenchmark=False,work=str(home),scope=__doc__)
+        report=dict(passed=True,checks=checks,nativeVersion=expected_version,legacyUpgradeVerified=not skip_legacy_upgrade,nativeBinary=str(binary),nativeBinarySha256=sha(binary),actualNativeOnnx=True,actualFrozenHttp=True,generatedOriginals=6,syntheticPagingRows=10005,legacyScoreVisits=legacy_visits,scopedScoreVisits=scoped_visits,actualNativeRestart=True,personalWrites=False,physicalPhone=False,nativeWindowIpc=False,qualityBenchmark=False,work=str(home),scope=__doc__)
         (W/'native-search-report.json').write_text(json.dumps(report,indent=2),encoding='utf-8');print('COMPLETE',len(checks),'native search checks',flush=True)
     finally:
         if app is not None:smoke.clean_up(app)
         stop_native();log.close()
 
-if __name__=='__main__':main(Path(sys.argv[1]).resolve())
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('binary',type=Path)
+    parser.add_argument('--skip-legacy-upgrade',action='store_true',help='Only run current search integration; explicitly exclude the old 0.46 frozen queue upgrade requiring historical runtime/reports')
+    args=parser.parse_args()
+    main(args.binary.resolve(),args.skip_legacy_upgrade)

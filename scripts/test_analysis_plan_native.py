@@ -5,7 +5,8 @@ R=Path(__file__).resolve().parents[1];W=R/'work/integration-phase39'
 
 def run(config,catalog,home,binary):
     from fusion_native import call
-    status=call(config,'status');assert status['version']=='0.47.0' and status['loaded'] and status['vision_key']
+    expected_version=json.loads((R/'src-tauri/tauri.conf.json').read_text(encoding='utf-8'))['version']
+    status=call(config,'status');assert status['version']==expected_version and status['loaded'] and status['vision_key'],status
     unit=json.loads((W/'native-unit-report.json').read_text(encoding='utf-8'));assert hashlib.sha256(binary.read_bytes()).hexdigest()==unit['nativeBinarySha256']
     old=Path('C:/PhotoFusion/outputs/Photo-Fusion-0.46.0-Windows-x64/librephotos/librephotos.exe')
     new=R/'src-tauri/resources/librephotos/librephotos.exe';probe=home/'frozen-upgrade';probe.mkdir()
