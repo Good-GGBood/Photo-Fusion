@@ -1,0 +1,110 @@
+{
+  "version": "0.58.0",
+  "date": "2026-11-18",
+  "scope": "Windows watcher outage recovery, bounded durable discovery, same-album rename/move/hard-link identity preservation, migration verification closure and current search regression.",
+  "sourceCommit": "bf2db9e509280d78b150fe0f8a1451853c635c08",
+  "sourceCommitMeaning": "Compiled application/native/service sources. Later commit 68f8f0b changes packaging and test harness only; verification documents accompany the final main commit.",
+  "auxiliaryScriptsCommit": "68f8f0bb831783219b7527fac478c62bef5fbc29",
+  "productionExeSha256": "d59d6b3bcc1a858cacd40495ab50e6707771b0398406378e1916c39f45095264",
+  "productionExeBytes": 48574464,
+  "productionBuild": "Windows x64 release, opt-level z, full LTO, codegen-units 1; official desktop identifier; embedded Vite frontend. Resources staged separately.",
+  "tests": {
+    "fullRust": {
+      "passed": 168,
+      "failed": 0,
+      "ignored": 9,
+      "logSha256": "954efd685be89ce96e006c57c22dc534a6c08a094ebce9f2f448d7ab0b6d160a"
+    },
+    "frontend": {
+      "passed": 24,
+      "productionViteBuild": true
+    },
+    "nativePhotoIdentity": {
+      "passed": 6,
+      "actualRustEntryPoints": true,
+      "preloadedSentinelVectors": true,
+      "freshOnnxInference": false
+    },
+    "pythonDiscovery": {
+      "passed": 15,
+      "generatedFilesAndSQLite": true,
+      "nativeRegistrationStubbed": true
+    },
+    "watcherFairness": {
+      "passed": 3
+    },
+    "windowsNativeNotifications": true,
+    "watcherOutage": {
+      "passed": 4,
+      "actualWindowsWatcher": true,
+      "actualRust": true,
+      "actualOnnx": true,
+      "actualAuthenticatedFrozenHttp": true,
+      "controlledDisconnect": true,
+      "reportSha256": "c90aa3b50c2fef958333d1ee22552479d5543b0045977eb67a3061538d018aa1"
+    },
+    "currentNativeSearch": {
+      "passed": 12,
+      "actualRust": true,
+      "actualOnnx": true,
+      "actualAuthenticatedFrozenHttp": true,
+      "actualNativeRestart": true,
+      "generatedOriginals": 6,
+      "syntheticPagingRows": 10005,
+      "legacyScoreVisits": 110055,
+      "scopedScoreVisits": 10005,
+      "legacyFrozen046UpgradeVerified": false,
+      "reportSha256": "0194cdf1c9eeeb74338dc600cc6c5033944b411a74cc5d360b5138fd0e95dd01"
+    },
+    "stagedFrozenRuntimeWatcher": true,
+    "shippedFrozenRuntimeWatcher": true
+  },
+  "gui": {
+    "identifier": "local.photofusion.qa.release058",
+    "sameApplicationSourceAsProduction": true,
+    "importedByUser": true,
+    "verifiedByWindowsAccessibility": true,
+    "verifiedNames": [
+      "001-red.jpg",
+      "002-green.jpg",
+      "003-blue.jpg"
+    ],
+    "verifiedDimensions": "640 x 480",
+    "verifiedCount": 3,
+    "generatedLibraryRowsReadOnlyVerified": 3,
+    "automationBlocker": "Windows screenshot capture timed out; both available input wrappers report coordinate input geometry is unavailable",
+    "fullImageFavoriteAndRestart": "Pending optional manual check; not claimed as passed",
+    "productionPersonalProfileLaunched": false
+  },
+  "portablePackage": {
+    "name": "Photo-Fusion-0.58.0-Windows-x64.zip",
+    "bytes": 741729125,
+    "sha256": "489309f3d1f3f0b51ad4fed77cab0d3c1d8082f66476cbdd7aa03d8e444a5884",
+    "verifiedRows": 17715,
+    "crcAndAllMemberHashes": true,
+    "manifestSha256": "3c0ca5f2acbba14e04373f65a2e89ebe2c6cf9a9c0e1207bdd338e07ee355557",
+    "runtimeModuleAndDiscoverySqlMatchSource": true,
+    "productionExeMatchesBuild": true,
+    "archiveUsesManifestAllowlist": true,
+    "runtimeGeneratedAliasesAndPycacheExcluded": true
+  },
+  "fixes": [
+    "Reject nonexistent database paths nested beneath a regular file on Windows; preserve valid missing database handling.",
+    "Update old tag migration fixture to include afiles and current schema v19.",
+    "Optional hard-linked portable staging handles extended Windows paths and resumes only identical resources.",
+    "Current search checks can explicitly exclude the separately scoped historical frozen-runtime upgrade; current native version is validated against the source manifest."
+  ],
+  "notVerified": [
+    "physical phone and phone background/lock-screen behavior",
+    "network shares",
+    "large real libraries and natural-photo search relevance",
+    "case-sensitive Windows directory edge cases",
+    "cross-album/cross-volume identity reconciliation",
+    "historical 0.46 frozen queue upgrade in this run",
+    "complete visual Windows GUI and production personal-library startup"
+  ],
+  "personalLibraryWrites": false,
+  "realPhotoWrites": false,
+  "diskHandling": "Automatic approval review rejected generated-cache deletion (blocked by policy, no further reason). Old files were preserved; NTFS compression and hard-linked immutable resources reduced duplicate space.",
+  "delivery": "New v0.58.0 draft in the existing private repository; historical releases are preserved. Not a public/final release."
+}
