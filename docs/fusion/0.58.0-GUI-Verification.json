@@ -1,0 +1,92 @@
+{
+  "version": "0.58.0",
+  "date": "2026-11-18",
+  "supplementTo": "0.58.0-Verification.json",
+  "timing": "User confirmation and post-restart evidence arrived after the verified Windows and corresponding source ZIPs were created. This supplements their pending optional GUI check; the archive bytes and original records remain intact.",
+  "sourceArchiveCommit": "56d2246519f367c1633fc8c207be8ecf17081ed5",
+  "compiledApplicationCommit": "bf2db9e509280d78b150fe0f8a1451853c635c08",
+  "windowsZip": {
+    "name": "Photo-Fusion-0.58.0-Windows-x64.zip",
+    "bytes": 741729125,
+    "sha256": "489309f3d1f3f0b51ad4fed77cab0d3c1d8082f66476cbdd7aa03d8e444a5884",
+    "verifiedRows": 17715,
+    "crcAndAllMemberHashes": true
+  },
+  "sourceZip": {
+    "name": "Photo-Fusion-Desktop-0.58.0-Source.zip",
+    "bytes": 35439214,
+    "sha256": "750c52e732e35f17249ffb850ed922aa129b3f80d7a42f0dddbc854c25e93ab9",
+    "verifiedMembers": 5892,
+    "crcAndAllSourceBytes": true
+  },
+  "identifier": "local.photofusion.qa.release058",
+  "sameApplicationSourceAsProduction": true,
+  "checks": {
+    "importedGeneratedPhotos": {
+      "passed": true,
+      "userPerformed": true,
+      "agentObservedWindowsAccessibility": true,
+      "count": 3,
+      "dimensions": "640 x 480",
+      "names": [
+        "001-red.jpg",
+        "002-green.jpg",
+        "003-blue.jpg"
+      ]
+    },
+    "fullImage": {
+      "passed": true,
+      "userConfirmed": true,
+      "agentScreenshotVerified": false
+    },
+    "favorite": {
+      "passed": true,
+      "userPerformed": true
+    },
+    "closeAndRestart": {
+      "passed": true,
+      "userPerformed": true,
+      "oldWindowId": 15538254,
+      "newWindowId": 4130200,
+      "agentObservedNewWindow": true
+    },
+    "persistedFavorite": {
+      "passed": true,
+      "userConfirmed": true,
+      "agentObservedWindowsAccessibilityCount": 1,
+      "agentReadOnlySqliteCount": 1,
+      "rows": [
+        {
+          "id": 1,
+          "name": "001-red.jpg",
+          "width": 640,
+          "height": 480,
+          "isFavorite": 1
+        },
+        {
+          "id": 2,
+          "name": "002-green.jpg",
+          "width": 640,
+          "height": 480,
+          "isFavorite": null
+        },
+        {
+          "id": 3,
+          "name": "003-blue.jpg",
+          "width": 640,
+          "height": 480,
+          "isFavorite": null
+        }
+      ]
+    }
+  },
+  "automationBlocker": "Screenshot capture timed out; element clicks failed with coordinate input geometry is unavailable. Actions were performed by the user; the agent read accessibility state and the isolated SQLite database.",
+  "personalLibraryWrites": false,
+  "realPhotoWrites": false,
+  "productionPersonalProfileLaunched": false,
+  "limits": [
+    "Selected import/full-image/favorite/restart workflow only; complete visual GUI coverage is not claimed.",
+    "Same-source isolated-identifier build was used to protect the personal library; the production package executable was built and checked separately.",
+    "No physical-phone or large real-library acceptance."
+  ]
+}
