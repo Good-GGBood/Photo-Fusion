@@ -2260,6 +2260,76 @@ pub struct LibraryVisibleCounts {
     pub pick: i64, pub reject: i64, pub unreviewed: i64,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CatalogPathChange {
+    Same,
+    Rename,
+    HardLinkAlias,
+}
+
+fn ensure_catalog_target_available(
+    conn: &Connection,
+    file_id: i64,
+    folder_id: i64,
+    new_name: &str,
+) -> Result<(), String> {
+    let sql = if cfg!(windows) {
+        "SELECT id FROM afiles WHERE folder_id=?1 AND name=?2 COLLATE NOCASE AND id<>?3 LIMIT 1"
+    } else {
+        "SELECT id FROM afiles WHERE folder_id=?1 AND name=?2 AND id<>?3 LIMIT 1"
+    };
+    let conflict: Option<i64> = conn.query_row(sql, params![folder_id,new_name,file_id], |row| row.get(0))
+        .optional().map_err(|error| error.to_string())?;
+    if conflict.is_some() {
+        return Err("目标路径已有其他照片记录，未迁移".into());
+    }
+    Ok(())
+}
+
+fn classify_catalog_path_change(
+    old_path: &Path,
+    new_path: &Path,
+    old_inode: Option<i64>,
+    new_inode: Option<i64>,
+    new_identity: &same_file::Handle,
+) -> Result<CatalogPathChange, String> {
+    if old_path == new_path { return Ok(CatalogPathChange::Same); }
+    let old_parent=old_path.parent().ok_or("Catalog source directory unavailable")?;
+    let new_parent=new_path.parent().ok_or("New source directory unavailable")?;
+    if fs::canonicalize(old_parent).map_err(|e|e.to_string())?
+        !=fs::canonicalize(new_parent).map_err(|e|e.to_string())? {
+        return Err("Automatic file rename is limited to the same catalog folder".into());
+    }
+    if old_path.try_exists().map_err(|e|e.to_string())? {
+        let old_identity=same_file::Handle::from_path(old_path).map_err(|e|e.to_string())?;
+        if old_identity!=*new_identity {
+            return Err("Catalog source changed during metadata refresh; retry the scan".into());
+        }
+        let old_name=old_path.file_name().ok_or("Catalog source name unavailable")?;
+        let mut exact_old_name=false;
+        for entry in fs::read_dir(old_parent).map_err(|e|e.to_string())? {
+            if entry.map_err(|e|e.to_string())?.file_name()==old_name {
+                exact_old_name=true;
+                break;
+            }
+        }
+        if exact_old_name {
+            return Ok(if old_name==new_path.file_name().unwrap_or_default() {
+                CatalogPathChange::Same
+            } else {
+                CatalogPathChange::HardLinkAlias
+            });
+        }
+        // Windows may still resolve the old case spelling to the renamed file;
+        // absence of that exact directory entry distinguishes it from a link.
+    }
+    if old_inode.is_some_and(|value|value!=0) && old_inode==new_inode {
+        Ok(CatalogPathChange::Rename)
+    } else {
+        Err("重命名来源身份不一致，保留原照片记录".into())
+    }
+}
+
 impl AFile {
     pub fn get_library_visible_counts() -> Result<LibraryVisibleCounts, String> {
         let conn = open_conn()?;
@@ -3851,8 +3921,16 @@ impl AFile {
         // Check if the file exists
         let existing_file = Self::fetch(folder_id, file_path)?;
         if let Some(mut file) = existing_file {
-            // check file modified time or if thumbnail is missing
             let file_info = t_utils::FileInfo::new(file_path)?;
+            if file.inode.is_some_and(|inode| inode != 0 && inode != file_info.inode as i64) {
+                return Err("原路径已被其他文件占用，保留原照片记录".into());
+            }
+            let content_changed = if let Some(file_id) = file.id {
+                let conn = open_conn()?;
+                crate::t_cloud::discovery_candidate::remember_catalog_identity(
+                    &conn, file_id, Path::new(file_path))?
+            } else { false };
+            // check file modified time or if thumbnail is missing
             // Re-read legacy ISO dates using source-aware timezone handling.
             // Probe failure must not prevent marking the existing file as seen.
             if file_type == 2
@@ -3868,7 +3946,7 @@ impl AFile {
                 file.e_date_time = Some(date);
                 file.taken_date = Self::get_file_info(id)?.and_then(|saved| saved.taken_date);
             }
-            let modified = file.modified_at != file_info.modified;
+            let modified = content_changed || file.modified_at != file_info.modified;
             let missing_thumb = !file.has_thumbnail.unwrap_or(false);
             let needs_tiff_dimension_refresh = t_libraw::is_tiff_path(file_path)
                 && file.e_orientation.unwrap_or(1) > 4
@@ -3939,20 +4017,14 @@ impl AFile {
         // insert the new file into the database
         let mut new_file_struct = Self::new_with_raw_info(folder_id, file_path, file_type, raw_info)?;
         new_file_struct.last_scan_time = Some(last_scan_time);
-        let inserted = new_file_struct.insert()?;
-
-        // A concurrent folder sync or album scan may have inserted the same
-        // path after the SELECT above. Re-enter the existing-file path so the
-        // winning row is marked as seen by this scan and receives any required
-        // metadata or thumbnail refresh.
-        if inserted == 0 {
-            return Self::add_to_db(folder_id, file_path, file_type, last_scan_time);
-        }
-
-        let new_file = Self::fetch(folder_id, file_path)?;
-        new_file
-            .map(|f| (f, 1))
-            .ok_or_else(|| format!("Inserted file missing from DB: {}", file_path))
+        let (id, inserted) = {
+            let mut conn = open_conn()?;
+            crate::t_cloud::discovery_candidate::register_catalog_source(
+                &mut conn, &new_file_struct, Path::new(file_path))?
+        };
+        Self::get_file_info(id)?
+            .map(|file| (file, i32::from(inserted)))
+            .ok_or_else(|| "扫描登记后的照片记录已变化".to_string())
     }
 
     /// get a file info from db by file_id
@@ -4016,11 +4088,8 @@ impl AFile {
             let conn=open_conn()?;
             crate::t_motion_cache::mark_seen(&conn,file_id,last_scan_time).map_err(|e|e.to_string())?;
         }
-        let catalog_path=old_file_info.file_path.as_deref().ok_or("Catalog source path unavailable")?;
-        if std::fs::canonicalize(catalog_path).map_err(|e|e.to_string())?
-            !=std::fs::canonicalize(file_path).map_err(|e|e.to_string())? {
-            return Err("Catalog source changed during metadata refresh; retry the scan".into());
-        }
+        let catalog_path=PathBuf::from(old_file_info.file_path.as_deref()
+            .ok_or("Catalog source path unavailable")?);
         let source=std::fs::File::open(file_path).map_err(|e|format!("Source unavailable: {e}"))?;
         let before=source.metadata().map_err(|e|e.to_string())?;
         let identity=same_file::Handle::from_file(source.try_clone().map_err(|e|e.to_string())?).map_err(|e|e.to_string())?;
@@ -4032,6 +4101,22 @@ impl AFile {
             old_file_info.file_type.unwrap_or(0),
         )?;
         new_file_info.id = Some(file_id);
+        let path_change=classify_catalog_path_change(&catalog_path,Path::new(file_path),
+            old_file_info.inode,new_file_info.inode,&identity)?;
+        if path_change==CatalogPathChange::HardLinkAlias { return Ok(None); }
+        if path_change==CatalogPathChange::Rename
+            && (old_file_info.inode.is_none() || old_file_info.inode!=new_file_info.inode
+                || old_file_info.size!=new_file_info.size
+                || old_file_info.created_at!=new_file_info.created_at
+                || old_file_info.modified_at!=new_file_info.modified_at) {
+            return Err("重命名来源身份或内容指纹不一致，保留原照片记录".into());
+        }
+        if path_change==CatalogPathChange::Rename {
+            let conn=open_conn()?;
+            ensure_catalog_target_available(&conn,file_id,old_file_info.folder_id,&new_file_info.name)?;
+            crate::t_cloud::discovery_candidate::verify_catalog_identity(
+                &conn,file_id,Path::new(file_path),&identity)?;
+        }
         new_file_info.is_favorite = old_file_info.is_favorite;
         new_file_info.rating = old_file_info.rating;
         new_file_info.rotate = old_file_info.rotate;
@@ -4082,6 +4167,10 @@ impl AFile {
         }
         if Self::update(file_id, &new_file_info, &old_file_info)?!=1 {
             return Err("Catalog record changed during metadata refresh; retry the scan".into());
+        }
+        if let Ok(conn)=open_conn() {
+            let _=crate::t_cloud::discovery_candidate::remember_catalog_identity_with_hash(
+                &conn,file_id,Path::new(file_path));
         }
 
         Self::get_file_info(file_id)
@@ -10739,5 +10828,56 @@ mod raw_display_cache_tests {
         assert_ne!(key(RawPreviewMode::Embedded, 1), key(RawPreviewMode::Rendered, 1));
         assert_eq!(key(RawPreviewMode::Embedded, 0), key(RawPreviewMode::Embedded, 1));
         assert_ne!(key(RawPreviewMode::Embedded, 6), key(RawPreviewMode::Embedded, 1));
+    }
+}
+
+#[cfg(test)]
+mod catalog_path_change_tests {
+    use super::*;
+
+    #[test]
+    fn rename_collision_preserves_both_catalog_rows() {
+        let conn=Connection::open_in_memory().unwrap();
+        conn.execute_batch("CREATE TABLE afiles(id INTEGER PRIMARY KEY,folder_id INTEGER,name TEXT);
+            INSERT INTO afiles VALUES(77,10,'before.jpg'),(88,10,'after.jpg');").unwrap();
+        assert!(ensure_catalog_target_available(&conn,77,10,"after.jpg").is_err());
+        assert_eq!(conn.query_row("SELECT COUNT(*) FROM afiles",[],|row|row.get::<_,i64>(0)).unwrap(),2);
+        assert_eq!(conn.query_row("SELECT name FROM afiles WHERE id=77",[],|row|row.get::<_,String>(0)).unwrap(),"before.jpg");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_case_only_file_rename_uses_the_new_exact_directory_entry() {
+        let root=PathBuf::from(env!("CARGO_MANIFEST_DIR")).parent().unwrap()
+            .join("work/phase3/file-identity-repro").join(uuid::Uuid::new_v4().to_string());
+        fs::create_dir_all(&root).unwrap();
+        let old=root.join("before.jpg");
+        let new=root.join("Before.jpg");
+        fs::write(&old,b"generated case-only rename fixture").unwrap();
+        let inode=t_utils::FileInfo::new(old.to_str().unwrap()).unwrap().inode as i64;
+        fs::rename(&old,&new).unwrap();
+        let new_inode=t_utils::FileInfo::new(new.to_str().unwrap()).unwrap().inode as i64;
+        let identity=same_file::Handle::from_path(&new).unwrap();
+        assert_eq!(classify_catalog_path_change(&old,&new,Some(inode),Some(new_inode),&identity),
+                   Ok(CatalogPathChange::Rename));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_renamed_file_is_not_rejected_only_because_its_old_path_disappeared() {
+        let root=PathBuf::from(env!("CARGO_MANIFEST_DIR")).parent().unwrap()
+            .join("work/phase3/file-identity-repro").join(uuid::Uuid::new_v4().to_string());
+        fs::create_dir_all(&root).unwrap();
+        let old=root.join("before.jpg");
+        let new=root.join("after.jpg");
+        fs::write(&old,b"generated rename fixture").unwrap();
+        let inode=t_utils::FileInfo::new(old.to_str().unwrap()).unwrap().inode as i64;
+        fs::rename(&old,&new).unwrap();
+        let new_inode=t_utils::FileInfo::new(new.to_str().unwrap()).unwrap().inode as i64;
+        let identity=same_file::Handle::from_path(&new).unwrap();
+        let result=classify_catalog_path_change(&old,&new,Some(inode),Some(new_inode),&identity);
+        assert_eq!(result,Ok(CatalogPathChange::Rename),
+            "the old canonicalize guard rejects a real same-folder rename: {result:?}");
+        fs::remove_dir_all(root).unwrap();
     }
 }

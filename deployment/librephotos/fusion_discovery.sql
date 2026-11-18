@@ -9,6 +9,17 @@ CREATE INDEX IF NOT EXISTS fusion_discovery_photo_path
  ON afiles(folder_id,name COLLATE NOCASE);
 CREATE INDEX IF NOT EXISTS fusion_discovery_file_inode
  ON afiles(inode) WHERE inode IS NOT NULL AND inode<>0;
+-- Full filesystem identity is retained outside the legacy 64-bit inode column.
+-- It enables safe path reconciliation after an old path disappears while
+-- leaving existing catalogs and all afiles rows unchanged.
+CREATE TABLE IF NOT EXISTS fusion_file_identity (
+ file_id INTEGER PRIMARY KEY REFERENCES afiles(id) ON DELETE CASCADE,
+ volume_id TEXT NOT NULL,
+ object_id TEXT NOT NULL,
+ sha256 TEXT
+);
+CREATE INDEX IF NOT EXISTS fusion_file_identity_lookup
+ ON fusion_file_identity(volume_id,object_id,file_id);
 CREATE TABLE IF NOT EXISTS fusion_discovery_policy (
  id INTEGER PRIMARY KEY CHECK(id=1),
  generation TEXT NOT NULL,

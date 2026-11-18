@@ -8,7 +8,7 @@ mod scenes;
 mod search;
 mod faces;
 mod media;
-mod discovery_candidate;
+pub(crate) mod discovery_candidate;
 #[cfg(test)]
 mod smart_fixture;
 #[cfg(test)]
