@@ -1,10 +1,35 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$ReleaseDir,
-    [Parameter(Mandatory)][string]$OutputDir
+    [Parameter(Mandatory)][string]$OutputDir,
+    [switch]$LinkResources
 )
 $ErrorActionPreference = 'Stop'
 $projectDir = Split-Path -Parent $PSScriptRoot
+
+function Copy-PortableResource([string]$Source, [string]$Destination) {
+    if (-not $LinkResources) {
+        Copy-Item -LiteralPath $Source -Destination $Destination -Recurse -Force
+        return
+    }
+    $item = Get-Item -LiteralPath $Source
+    if ($item.PSIsContainer) {
+        New-Item -ItemType Directory -Force $Destination | Out-Null
+        foreach ($child in Get-ChildItem -LiteralPath $Source) {
+            if ($child.Name -ne '__pycache__') {
+                Copy-PortableResource $child.FullName (Join-Path $Destination $child.Name)
+            }
+        }
+        return
+    }
+    $resolved = if ($item.LinkType -eq 'SymbolicLink') {
+        $item.ResolveLinkTarget($true).FullName
+    } else { $item.FullName }
+    if (Test-Path -LiteralPath $Destination) {
+        throw "Portable resource already exists: $Destination"
+    }
+    New-Item -ItemType HardLink -Path $Destination -Value $resolved | Out-Null
+}
 $releasePath = (Resolve-Path -LiteralPath $ReleaseDir).Path
 $binaryPath = Join-Path $releasePath 'photo-fusion.exe'
 if (-not (Test-Path -LiteralPath $binaryPath)) { throw 'Build photo-fusion.exe first.' }
@@ -24,12 +49,12 @@ foreach ($resource in @('models', 'ffmpeg')) {
     New-Item -ItemType Directory -Force $destination | Out-Null
     Get-ChildItem -LiteralPath (Join-Path $projectDir "src-tauri\resources\$resource") -File |
         Where-Object { $_.Extension -ne '.part' } |
-        ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $destination -Force }
+        ForEach-Object { Copy-PortableResource $_.FullName (Join-Path $destination $_.Name) }
 }
 $mobileSource = Join-Path $projectDir 'src-tauri\resources\mobile'
 if (-not (Test-Path -LiteralPath (Join-Path $mobileSource 'fusion-usb.exe'))) { throw 'Build the USB helper with scripts/build-usb.ps1 first.' }
 if (-not (Test-Path -LiteralPath (Join-Path $mobileSource 'python\python.exe'))) { throw 'Prepare the pinned USB Python runtime first.' }
-Copy-Item -LiteralPath $mobileSource -Destination $packageDir -Recurse -Force
+Copy-PortableResource $mobileSource (Join-Path $packageDir 'mobile')
 $librephotosSource = Join-Path $projectDir 'work\librephotos-build'
 if (-not (Test-Path -LiteralPath (Join-Path $librephotosSource 'PHOTO-FUSION-RUNTIME.json'))) { throw 'Prepare official LibrePhotos with scripts/prepare-librephotos.py first.' }
 $librephotosDestination = Join-Path $packageDir 'librephotos'
@@ -38,7 +63,7 @@ New-Item -ItemType Directory -Force $librephotosDestination | Out-Null
 # regular files duplicates the 318 MB executable eight times in the package.
 $librephotosAliases = @('librephotos-captions.exe', 'librephotos-faces.exe', 'librephotos-jobs.exe', 'librephotos-metadata.exe', 'librephotos-similarity.exe', 'librephotos-tags.exe', 'librephotos-thumbnails.exe', 'librephotos-worker.exe')
 Get-ChildItem -LiteralPath $librephotosSource | Where-Object { $_.Name -notin $librephotosAliases } | ForEach-Object {
-    Copy-Item -LiteralPath $_.FullName -Destination $librephotosDestination -Recurse -Force
+    Copy-PortableResource $_.FullName (Join-Path $librephotosDestination $_.Name)
 }
 $licenseDir = Join-Path $packageDir 'licenses'
 New-Item -ItemType Directory -Force $licenseDir | Out-Null

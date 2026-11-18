@@ -9,7 +9,7 @@ def allowed(path):
     name=path.name.lower()
     if name in {'.git','secret.key','receiver.json','credentials.json','token.json','host-private.json','desktop-host.sqlite3'}:return False
     if name.startswith('.env') and name not in {'.env.example','.env.sample','.env.template'}:return False
-    return path.suffix.lower() not in {'.log','.pyc','.keystore','.jks','.p12','.pfx','.pem','.key','.apk','.ipa','.aab','.zip'}
+    return path.suffix.lower() not in {'.log','.pyc','.keystore','.jks','.p12','.pfx','.pem','.key','.apk','.ipa','.aab','.zip','.exe','.dll','.pdb','.lib','.obj','.pyd'}
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--name',help='An explicit ZIP filename, for a matching mobile-source release')

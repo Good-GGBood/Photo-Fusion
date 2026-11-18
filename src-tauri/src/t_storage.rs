@@ -128,6 +128,18 @@ fn checkpoint_db(path: &Path) -> Result<(), String> {
         .try_exists()
         .map_err(|e| format!("Failed to inspect database '{}': {}", path.display(), e))?
     {
+        // Windows can report a path under a regular file as "not found".
+        // Verify the existing ancestor before treating a database as absent.
+        for ancestor in path.ancestors().skip(1) {
+            match fs::metadata(ancestor) {
+                Ok(metadata) if !metadata.is_dir() => {
+                    return Err(format!("Database parent is not a directory: {}", ancestor.display()));
+                }
+                Ok(_) => break,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(error) => return Err(format!("Failed to inspect database parent: {}", error)),
+            }
+        }
         return Ok(());
     }
 
@@ -683,6 +695,8 @@ mod migration_tests {
         fs::write(&source, "source data").unwrap();
         // A metadata error (a file used as a directory) must not mean "missing".
         assert!(checkpoint_db(&source.join("default.db")).is_err());
+        assert!(checkpoint_db(&source.join("nested/default.db")).is_err());
+        assert!(checkpoint_db(&source_dir.0.join("missing/nested/default.db")).is_ok());
         fs::create_dir(target_dir.0.join("default.db-wal")).unwrap();
         assert!(copy_library_database(&source, &target_dir.0, "default").is_err());
         assert_eq!(fs::read_to_string(&source).unwrap(), "source data");
