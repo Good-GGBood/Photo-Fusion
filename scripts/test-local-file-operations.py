@@ -14,6 +14,7 @@ import subprocess
 import sys
 import uuid
 import argparse
+from fusion_test_paths import distinct_volume_root
 
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
@@ -73,7 +74,7 @@ def setup(action='rename', cross=False, replace=False):
     if cross:
         if args.cross_volume_work is None:
             raise AssertionError('cross-volume fixture requires --cross-volume-work; isolated runs skip it')
-        target = args.cross_volume_work.resolve() / home.name
+        target = distinct_volume_root(args.cross_volume_work, source) / home.name
         target.mkdir(parents=True)
         assert target.stat().st_dev != source.stat().st_dev
         with (source / 'fixture-0.jpg').open('ab') as f:
@@ -92,7 +93,7 @@ def setup(action='rename', cross=False, replace=False):
     elif action == 'move':
         spec.update(target_folder_id=3, target_path=str(target), policy='replace' if replace else 'keep_both')
     elif action == 'move_out':
-        target = (args.cross_volume_work.resolve() / 'outside' / home.name) if cross else home / 'outside'
+        target = (distinct_volume_root(args.cross_volume_work, source) / 'outside' / home.name) if cross else home / 'outside'
         target.mkdir(parents=True)
         spec.update(target_path=str(target), policy='keep_both')
     originals = {p.name: digest(p) for p in source.iterdir() if p.is_file() and p.name.casefold().startswith('fixture-0.')}
@@ -215,11 +216,12 @@ checks.append('replace a complete existing Live Photo group without mixing its o
 crash_cases = [
     ('rename', False, False, ['prepared', 'marked', 'moving', 'parked:3', 'moved:3', 'committed', 'done_recorded']),
     ('move', False, True, ['parked:4', 'moved:3', 'committed']),
-    ('move_out', False, False, ['copied:0', 'moved:0', 'committed']),
+    ('move_out', False, False, ['moving', 'moved:0', 'committed']),
     ('delete', False, False, ['parked:3', 'committed']),
 ]
 if args.cross_volume_work:
     crash_cases.insert(1, ('move', True, False, ['copy_created:0', 'copied:0', 'moving', 'moved:0', 'committed']))
+    crash_cases.append(('move_out', True, False, ['copied:0', 'moved:0', 'committed']))
 else:
     print('SKIP distinct-volume child-exit recovery: no --cross-volume-work supplied; no external volume was accessed', flush=True)
 for action, cross, replace, stops in crash_cases:
@@ -315,6 +317,6 @@ report = dict(passed=True, checks=checks, processExitRecovery=crashes, actualBun
               actualHttpServerRequired=False, generatedOnly=True, physicalDevice=False,
               separateActualVolumes=bool(args.cross_volume_work),
               skipped=[] if args.cross_volume_work else ['distinct-volume local file moves', 'distinct-volume child-exit recovery'],
-              scope='Real local one-shot Python/SQLite/files/C-D volumes and actual child exits; collision and SQL failures explicitly injected, not real power loss')
+              scope='Real local one-shot Python/SQLite/files and actual child exits; distinct volumes require explicit provision, collision and SQL failures are injected, not real power loss')
 (ROOT / 'work/integration-phase21/local-file-report.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
 print(json.dumps(dict(passed=True, checks=len(checks), actualChildExitCases=len(crashes)), indent=2))

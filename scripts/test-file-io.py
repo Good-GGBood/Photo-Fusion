@@ -10,6 +10,7 @@ import os
 import sys
 import uuid
 from unittest.mock import patch
+from fusion_test_paths import distinct_volume_root
 
 ROOT=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser()
@@ -137,9 +138,7 @@ for name,action in [
 ]:check(name,action)
 cross=None
 if args.cross_volume_work:
-    parent=args.cross_volume_work.resolve()
-    assert parent.is_absolute() and parent.is_relative_to(Path('D:/PhotoFusion/work').resolve())
-    parent.mkdir(parents=True,exist_ok=True)
+    parent=distinct_volume_root(args.cross_volume_work,work)
     destination=parent/str(uuid.uuid4());destination.mkdir()
     d,s,before=fixture();assert s.stat().st_dev!=destination.stat().st_dev,'Expected distinct actual volumes'
     temporary=destination/'.photofusion-cross.part';target=destination/'copied.jpg'

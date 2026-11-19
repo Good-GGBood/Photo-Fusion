@@ -5,6 +5,7 @@ not Rust codecs or GUI. Real native decoder/command acceptance is separate.
 """
 from pathlib import Path
 import argparse
+from fusion_test_paths import distinct_volume_root
 import hashlib,importlib.util,json,os,sqlite3,subprocess,sys,uuid
 R=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser()
@@ -38,7 +39,7 @@ def setup(action='copy',cross=False):
  target=source/'Target'
  if cross:
   if args.cross_volume_work is None:raise AssertionError('cross-volume fixture requires --cross-volume-work; isolated runs skip it')
-  target=args.cross_volume_work.resolve()/home.name
+  target=distinct_volume_root(args.cross_volume_work,source)/home.name
  target.mkdir(parents=True)
  with cat.db('one',True) as c:
   if cross:c.execute("INSERT INTO albums(id,name,path,file_types,small_image_filter,excluded_folders) VALUES(3,'cross',?,7,0,'[]')",(str(target),))

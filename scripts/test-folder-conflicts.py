@@ -4,14 +4,21 @@ Scanner metadata is synthetic in these state tests; no GUI/phone/power-loss
 claim. No original directory is selected, and no recursive deletion is used.
 """
 from pathlib import Path
-import ast,importlib.util,json,os,sqlite3,subprocess,sys,uuid
-R=Path(__file__).resolve().parents[1];W=R/'work/integration-phase36';W.mkdir(exist_ok=True)
-RUN_LEGACY='--legacy-runtime-work' in sys.argv
+import argparse,ast,importlib.util,json,os,sqlite3,subprocess,sys,uuid
+from fusion_test_paths import legacy_runtime_root
+R=Path(__file__).resolve().parents[1];W=R/'work/integration-phase36';W.mkdir(parents=True,exist_ok=True)
+parser=argparse.ArgumentParser()
+parser.add_argument('--legacy-runtime-work',type=Path)
+args,_unknown=parser.parse_known_args()
+try:LEGACY=legacy_runtime_root(R,args.legacy_runtime_work) if args.legacy_runtime_work else None
+except (ValueError,OSError) as error:parser.error(str(error))
+RUN_LEGACY=LEGACY is not None
 if '--old-child' in sys.argv:
+    if LEGACY is None:parser.error('--old-child requires --legacy-runtime-work')
     # Read exact shipped43 plain adapters with this Python runtime; never put
     # the other runtime's frozen extension directory on sys.path.
     import importlib.abc
-    old=Path('C:/PhotoFusion/outputs/Photo-Fusion-0.43.0-Windows-x64/librephotos')
+    old=LEGACY
     class Finder(importlib.abc.MetaPathFinder):
         def find_spec(self,name,path=None,target=None):
             p=old/(name+'.py')
@@ -124,7 +131,7 @@ check('Eight actual process exits across version3 publication/commit recover one
 if RUN_LEGACY:
     for action,replace,point,expected in [('rename',False,'queued','done'),('move',False,'published','done'),('move',True,'queued','failed'),('move',True,'published','failed'),('delete',False,'prepared','failed'),('move',True,'committed','done'),('delete',False,'committed','done')]:
         v=setup(action,replace);manifest=v['home']/'old-request.json';manifest.write_text(json.dumps(v['data']))
-        child=subprocess.run([sys.executable,str(Path(__file__).resolve()),'--old-child',str(manifest),point],capture_output=True,creationflags=subprocess.CREATE_NO_WINDOW);assert child.returncode==77,(action,point,child.stderr[-1800:])
+        child=subprocess.run([sys.executable,str(Path(__file__).resolve()),'--old-child',str(manifest),point,'--legacy-runtime-work',str(LEGACY)],capture_output=True,creationflags=subprocess.CREATE_NO_WINDOW);assert child.returncode==77,(action,point,child.stderr[-1800:])
         old=job(v);assert 'snapshot_version' not in json.loads(old['request'])['base']
         recover(v['cat']);current=job(v);assert current['phase']==expected,(action,replace,point,current['error'])
         if expected=='failed':
@@ -169,7 +176,7 @@ if RUN_LEGACY:
         if replace:v['destination'].mkdir();(v['destination']/'old-only.bin').write_bytes(b'old external copy target');v['spec']['policy']='replace'
         retired=trees.inventory(v['destination']) if replace else None
         manifest=v['home']/'old-copy-request.json';manifest.write_text(json.dumps(dict(config=v['cfg'],request=v['spec'])))
-        child=subprocess.run([sys.executable,str(Path(__file__).resolve()),'--old-child',str(manifest),point],capture_output=True,creationflags=subprocess.CREATE_NO_WINDOW);assert child.returncode==77,(replace,point,child.stderr[-1800:])
+        child=subprocess.run([sys.executable,str(Path(__file__).resolve()),'--old-child',str(manifest),point,'--legacy-runtime-work',str(LEGACY)],capture_output=True,creationflags=subprocess.CREATE_NO_WINDOW);assert child.returncode==77,(replace,point,child.stderr[-1800:])
         old=job(v);assert 'snapshot_version' not in json.loads(old['request'])['base']
         if old['plan']:assert json.loads(old['plan'])['catalog_version']==2
         recover(v['cat']);current=job(v);assert current['phase']==expected,(replace,point,current['error'])

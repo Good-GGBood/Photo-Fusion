@@ -5,6 +5,7 @@ belong to the same transaction. Controlled process exits are not power loss.
 """
 from pathlib import Path
 import argparse
+from fusion_test_paths import distinct_volume_root
 import hashlib,importlib.util,json,os,sqlite3,subprocess,sys,uuid
 ROOT=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser()
@@ -41,7 +42,7 @@ if len(sys.argv)>1 and sys.argv[1]=='--blocking-child':
     value=json.loads(Path(sys.argv[2]).read_text(encoding='utf-8'))
     home=Path(sys.argv[2]).parent
     def checkpoint(stage):
-        if stage=='copy_created:0':
+        if stage=='moving':
             (home/'lock-ready').write_text('actual folder task holds native OS lock',encoding='utf-8')
             deadline=time.monotonic()+25
             while not (home/'lock-release').exists():
@@ -73,7 +74,7 @@ def setup(action='rename',cross=False,replace=False,root=False):
     if cross:
         if args.cross_volume_work is None:
             raise AssertionError('cross-volume fixture requires --cross-volume-work; isolated runs skip it')
-        target=args.cross_volume_work.resolve()/('folder-journal' if PHASE=='integration-phase22' else 'folder-journal-'+PHASE)/home.name/'Target'
+        target=distinct_volume_root(args.cross_volume_work,source)/('folder-journal' if PHASE=='integration-phase22' else 'folder-journal-'+PHASE)/home.name/'Target'
     target.mkdir(parents=True)
     with sqlite3.connect(database) as c:
         c.execute('INSERT INTO afolders(id,album_id,name,path) VALUES(3,1,?,?)',(source.name,str(source)))
@@ -107,7 +108,7 @@ def setup(action='rename',cross=False,replace=False,root=False):
 
 def verify(v):
     with v['cat'].db('one') as c:
-        jobs=c.execute('SELECT phase,result FROM fusion_file_operations WHERE user_id=0').fetchall()
+        jobs=c.execute('SELECT phase,result,plan FROM fusion_file_operations WHERE user_id=0').fetchall()
         assert len(jobs)==1 and jobs[0]['phase']=='done',[dict(r) for r in jobs]
         if v['spec']['action'] in ('delete','move_out'):
             assert not c.execute('SELECT 1 FROM afiles WHERE id IN (1,50)').fetchone()
@@ -126,7 +127,7 @@ def verify(v):
                     assert c.execute('SELECT album_id FROM afolders WHERE id=1').fetchone()[0]==3
         if v['replace']:assert not c.execute('SELECT 1 FROM afiles WHERE id=60').fetchone()
     if v['spec']['action']!='delete':
-        assert trees.matches(v['destination'],v['original'],not v['data']['request'].get('target_path','').startswith('D:')),str(v['destination'])
+        assert trees.matches(v['destination'],v['original'],json.loads(jobs[0]['plan'])['mode']=='move'),str(v['destination'])
         assert not any(p.name.startswith('.photofusion-') for p in v['destination'].rglob('*'))
     if os.path.normcase(v['source'])!=os.path.normcase(v['destination']) or v['spec']['action']=='delete':
         assert not v['source'].exists(),str(v['source'])
@@ -229,9 +230,14 @@ if '--basic' not in sys.argv:
 
     value=setup('move',bool(args.cross_volume_work))
     def modified_source(stage):
-        if stage=='committed':(value['source']/'new-after-commit.txt').write_bytes(b'new source content retained')
+        if stage=='committed':
+            value['source'].mkdir(exist_ok=True)
+            (value['source']/'new-after-commit.txt').write_bytes(b'new source content retained')
     result=perform(value['cat'],value['spec'],modified_source)
-    assert result['result']['warnings'] and (value['source']/'new-after-commit.txt').read_bytes()==b'new source content retained'
+    assert bool(result['result']['warnings'])==bool(args.cross_volume_work)
+    assert (value['source']/'new-after-commit.txt').read_bytes()==b'new source content retained'
+    if not args.cross_volume_work:
+        assert set(p.name for p in value['source'].iterdir())=={'new-after-commit.txt'}
     assert trees.matches(value['destination'],value['original'],False)
     checks.append(dict(case='new source contents after commit stay intact beside the verified destination',crossVolume=bool(args.cross_volume_work)))
 
@@ -245,13 +251,16 @@ if '--basic' not in sys.argv:
         assert trees.matches(value['source'],value['original'])
     checks.append(dict(case='wrong album, own descendant and configured backup root are rejected before IO'))
 
-    value=setup('move',bool(args.cross_volume_work))
-    child=subprocess.run([sys.executable,__file__,'--child',str(value['manifest']),'published'],capture_output=True);assert child.returncode==77
-    (value['destination']/'unindexed.data').write_bytes(b'external update after publish')
-    recover(value['cat'])
-    with value['cat'].db('one') as c:assert c.execute('SELECT phase FROM fusion_file_operations').fetchone()[0]=='needs_attention'
-    assert trees.matches(value['source'],value['original']) and (value['destination']/'unindexed.data').read_bytes()==b'external update after publish'
-    checks.append(dict(case='changed published copy after real process exit retains both trees and requires review',crossVolume=bool(args.cross_volume_work)))
+    if args.cross_volume_work:
+        value=setup('move',True)
+        child=subprocess.run([sys.executable,__file__,'--child',str(value['manifest']),'published'],capture_output=True);assert child.returncode==77
+        (value['destination']/'unindexed.data').write_bytes(b'external update after publish')
+        recover(value['cat'])
+        with value['cat'].db('one') as c:assert c.execute('SELECT phase FROM fusion_file_operations').fetchone()[0]=='needs_attention'
+        assert trees.matches(value['source'],value['original']) and (value['destination']/'unindexed.data').read_bytes()==b'external update after publish'
+        checks.append(dict(case='changed published copy after real process exit retains both trees and requires review',crossVolume=True))
+    else:
+        print('SKIP changed published cross-volume copy: no distinct-volume fixture supplied',flush=True)
 
     value=setup('move');enqueue(value['cat'],value['spec'])
     with value['cat'].state() as c:c.execute('DELETE FROM operation_routes')
@@ -282,20 +291,37 @@ if '--basic' not in sys.argv:
         output,error=child.communicate(timeout=20)
     assert child.returncode==0,(child.returncode,error[-700:])
     verify(value)
-    result=execute(value['cat'],'one',7,phone_job['operation_id']);assert result['phase']=='failed' and json.loads(result['error'])['code']=='fusion_file_conflict'
-    assert not (value['destination']/'Phone-Late.jpg').exists()
-    checks.append(dict(case='real competing process holds common lock; accepted phone rename becomes a safe stale-position conflict after folder move',crossVolume=bool(args.cross_volume_work)))
+    result=execute(value['cat'],'one',7,phone_job['operation_id'])
+    if args.cross_volume_work:
+        assert result['phase']=='failed' and json.loads(result['error'])['code']=='fusion_file_conflict',result
+        assert not (value['destination']/'Phone-Late.jpg').exists()
+    else:
+        # The phone position binds folder ID + physical file identity. A same-
+        # volume folder move preserves both, so the queued rename stays valid.
+        assert result['phase']=='done',result
+        moved=value['cat'].photos(only_id=1)[0]
+        assert moved['name']=='Phone-Late.jpg' and moved['folder_id']==photo['folder_id']
+        assert moved['incarnation']==photo['incarnation']
+        assert (value['destination']/'Phone-Late.jpg').is_file()
+        assert not (value['destination']/'fixture-0.jpg').exists()
+        with value['cat'].db('one') as c:
+            assert c.execute('SELECT embeds FROM afiles WHERE id=1').fetchone()[0]==b'unchanged source vision vector'
+            assert c.execute('SELECT count(*) FROM afile_tags WHERE file_id=1').fetchone()[0]==1
+    checks.append(dict(case='real process lock defers phone rename; preserved identity follows same-volume folder move, distinct-volume identity changes conflict',crossVolume=bool(args.cross_volume_work)))
 
     crash_cases=[
         ('rename',False,False,['prepared','marked','moving','source_parked','published','committed','done_recorded']),
-        ('move',False,False,['directory_created:0','copy_created:0','copied:0','moving','published','committed','cleanup_parked','file_cleaned:0','directory_cleaned:0','done_recorded']),
-        ('move',False,True,['target_parked','source_parked','published','committed','file_cleaned:0']),
+        ('move',False,False,['prepared','marked','moving','source_parked','published','committed','done_recorded']),
+        ('move',False,True,['target_parked','source_parked','published','committed','done_recorded']),
         ('move_out',False,False,['published','committed']),
         ('delete',False,False,['source_parked','committed','file_cleaned:0','directory_cleaned:0']),
     ]
     if args.cross_volume_work:
-        crash_cases[1]=('move',True,False,crash_cases[1][3])
-        crash_cases[3]=('move_out',True,False,crash_cases[3][3])
+        crash_cases.extend([
+            ('move',True,False,['directory_created:0','copy_created:0','copied:0','moving','published','committed','cleanup_parked','file_cleaned:0','directory_cleaned:0','done_recorded']),
+            ('move',True,True,['target_parked','published','committed','file_cleaned:0']),
+            ('move_out',True,False,['copy_created:0','published','committed']),
+        ])
     else:
         print('SKIP distinct-volume folder crash recovery: no --cross-volume-work supplied; no external volume was accessed',flush=True)
     for action,cross,replace,stops in crash_cases:

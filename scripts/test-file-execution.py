@@ -6,6 +6,7 @@ and SQL failure cases are identified separately in the report.
 """
 from pathlib import Path
 import argparse
+from fusion_test_paths import distinct_volume_root
 import hashlib
 import importlib.util
 import json
@@ -63,7 +64,7 @@ def setup(kind='rename',paired=True,cross=False,name='Renamed.jpg'):
     if cross:
         if args.cross_volume_work is None:
             raise AssertionError('cross-volume fixture requires --cross-volume-work; isolated runs skip it')
-        target=args.cross_volume_work.resolve()/directory.name
+        target=distinct_volume_root(args.cross_volume_work,source)/directory.name
         target.mkdir(parents=True)
         assert source.stat().st_dev!=target.stat().st_dev
         # Three real IO chunks; JPEG plus trailing bytes remains viewable.

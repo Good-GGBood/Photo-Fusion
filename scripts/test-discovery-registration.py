@@ -567,7 +567,8 @@ def main():
     report = {
         'passed': True,
         'checks': checks,
-        'actualChildExit': 79,
+        'actualChildExitCode': 79,
+        'actualChildExitCount': 1,
         'actualSQLite': True,
         'actualGeneratedFiles': True,
         'nativeRegistrationStubbed': True,

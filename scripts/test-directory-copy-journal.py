@@ -5,6 +5,7 @@ HTTP sync have a separate generated-media integration test.
 """
 from pathlib import Path
 import argparse
+from fusion_test_paths import distinct_volume_root
 import hashlib,importlib.util,json,os,sqlite3,subprocess,sys,uuid
 R=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser()
@@ -48,7 +49,7 @@ def setup(cross=False,replace=False,external=False):
     target=home/'Destination'
     if cross:
         if args.cross_volume_work is None:raise AssertionError('cross-volume fixture requires --cross-volume-work; isolated runs skip it')
-        target=args.cross_volume_work.resolve()/home.name/'Destination'
+        target=distinct_volume_root(args.cross_volume_work,source)/home.name/'Destination'
     target.mkdir(parents=True)
     cfg=dict(enabled=False,currentLibrary='one',statePath=str(home/'host.db'),cachePath=str(home/'cache'),libraries=[dict(id='one',database=str(db),uploadPath=str(upload))]);cat=Catalog(cfg)
     with cat.db('one',True) as c:
