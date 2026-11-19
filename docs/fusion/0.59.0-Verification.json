@@ -1,0 +1,152 @@
+{
+  "version": "0.59.0",
+  "date": "2026-11-19",
+  "scope": "Windows extended-path journal cleanup, corrected isolated recovery fixtures, and native identity interleaved with file/directory journals.",
+  "sourceCommit": "524516f4ecf3da063ed2c332268d26ad90adf797",
+  "sourceCommitMeaning": "Application/native/service bytes match this commit; subsequent changes are verification documents only.",
+  "productionExeSha256": "56b3f2b6c529648b4dfe16516fea8c61d89ec990a7ce6427e6c3fc331af170d1",
+  "productionExeBytes": 48574464,
+  "productionBuild": "Windows x64 standard release: opt-level z, full LTO, codegen-units 1, stripped symbols, official identifier and embedded production frontend.",
+  "nativeTestBinarySha256": "62ab77612f4ae2d26f3c49bc61322b2b014e791467d90b13a04ccd7b1634cc64",
+  "tests": {
+    "fullRust": {
+      "passed": 168,
+      "failed": 0,
+      "ignored": 9,
+      "logSha256": "90ee1803171bcf656d60705e27444cb026e5b6e818363195d527d1ad39311774"
+    },
+    "frontend": {
+      "passed": 24,
+      "productionViteBuild": true
+    },
+    "nativePhotoIdentity": {
+      "passed": 6,
+      "actualRustEntryPoints": true,
+      "preloadedSentinelVectors": true,
+      "freshOnnxInference": false,
+      "logSha256": "c619a18c3aa6daa20d5738972a223ed302b28c79624c8eab24084d98ad489f24"
+    },
+    "nativeJournalIdentity": {
+      "passed": 7,
+      "actualRust": true,
+      "actualBundledPython": true,
+      "actualOnnxEncodes": 1,
+      "vectorReusedAsPreservationSentinel": true,
+      "actualChildExitCount": 1,
+      "actualChildExitCode": 77,
+      "nativeCopyPrepareCommand": false,
+      "reportSha256": "7ed8bfdbb580f38517c683c40272e8c7a0cbc3317f50fcda67310ca0e68f02a2"
+    },
+    "localFiles": {
+      "passed": 14,
+      "actualChildExitCount": 15,
+      "logSha256": "01e25463e83a8d57e5559ee1e9bc12020db40dbce018a094170a99c0d6948038",
+      "generatedOnly": true,
+      "realCrossVolume": false,
+      "realLegacyRuntime": false
+    },
+    "localFolders": {
+      "passed": 20,
+      "actualChildExitCount": 25,
+      "logSha256": "c8ad5c8f100196466c0289a6edfe01a4224af0f249bf1f4a6323961291a9da69",
+      "generatedOnly": true,
+      "realCrossVolume": false,
+      "realLegacyRuntime": false
+    },
+    "folderConflicts": {
+      "passed": 26,
+      "actualChildExitCount": 8,
+      "logSha256": "967a4c30e747b8de5108fd92f7faf6cb348e74754f95349ca7dfbd1c5c8003fc",
+      "generatedOnly": true,
+      "realCrossVolume": false,
+      "realLegacyRuntime": false
+    },
+    "pythonDiscovery": {
+      "passed": 15,
+      "actualChildExitCount": 1,
+      "logSha256": "d929ab7783abbcd32dd8688886dab13c173f613cb13202fb78fc1a62880e5e6f",
+      "generatedOnly": true,
+      "realCrossVolume": false,
+      "realLegacyRuntime": false,
+      "actualChildExitCode": 79,
+      "nativeRegistrationStubbed": true
+    },
+    "fixtureRootSelection": {
+      "passed": true,
+      "generatedLegacyProbeOnly": true,
+      "logSha256": "2646a7ccbcd63e73c4902f4b2eb207d34874eb293b43ea675892c171f38f3fae"
+    },
+    "packagedFrozenFileIo": {
+      "passed": 3,
+      "actualFrozenPython": true,
+      "reportSha256": "20934494c3dc529c037ac3d02f9adb9e3f303334e83a98da15c25cd32f1358a8"
+    },
+    "packagedFrozenWindowsWatcher": {
+      "passed": true,
+      "logSha256": "bbb9c5e6b9ef23e749ac47f8e0dcf28df0403bb9cb96068b2c77a0c32dff87d3"
+    }
+  },
+  "gui": {
+    "version": "0.59.0",
+    "identifier": "local.photofusion.qa.release059",
+    "startupObserved": true,
+    "sameApplicationSourceAsProduction": true,
+    "verifiedByWindowsAccessibility": true,
+    "windowTitle": "Photo Fusion 0.59.0 · 电脑主图库",
+    "observedText": [
+      "Photo Fusion 0.59.0",
+      "No albums found",
+      "New album"
+    ],
+    "generatedProfileInitiallyEmpty": true,
+    "importAttempted": false,
+    "screenshotAttempted": false,
+    "automatedClickAttempted": false,
+    "scope": "Startup only, observed through Windows accessibility. No fresh image/favorite/restart or visual screenshot acceptance in this version.",
+    "priorControlBlocker": "0.58 screenshot capture and coordinate geometry failures were not re-tested here.",
+    "qaBuild": {
+      "rootDebugInfo": 0,
+      "rootOptLevel": 1,
+      "rootCodegenUnits": 16,
+      "incremental": false,
+      "exeSha256": "b9c598a65f1fb08ea0a4b73053c209bd14c1710d1dd599efa44698708b72b203"
+    },
+    "productionPersonalProfileLaunched": false,
+    "personalLibraryWrites": false
+  },
+  "portablePackage": {
+    "name": "Photo-Fusion-0.59.0-Windows-x64.zip",
+    "bytes": 741733547,
+    "sha256": "68ffe5399ad707d7bc74b39386a93908900f3f08f350de8872dfaba659f7dcb6",
+    "verifiedRows": 17716,
+    "crcAndAllMemberHashes": true,
+    "manifestSha256": "65b7f0f244541d3b91eddb5d89ffe7c23883c6cdde57dba76f3fa079841629f3",
+    "productionExeMatchesBuild": true,
+    "runtimeModulesMatchSource": true,
+    "archiveUsesManifestAllowlist": true,
+    "runtimeGeneratedAliasesAndPycacheExcluded": true
+  },
+  "fixes": [
+    "Use existing Windows extended paths consistently for fingerprints, no-replace moves and owned cleanup.",
+    "Separate same-volume rename checkpoints from cross-volume copy checkpoints; preserve correct directory identity and queued rename behavior.",
+    "Actually parse, validate and forward legacy fixture roots; require an explicit distinct volume for cross-volume checks.",
+    "Report child exit counts separately from exit codes."
+  ],
+  "notVerified": [
+    "real cross-volume operations and cross-album identity reconciliation",
+    "real historical 0.43 runtime upgrade",
+    "additional task-panel terminal/late-response cases",
+    "network shares and case-sensitive directories",
+    "large real libraries and natural-photo search relevance",
+    "complete visual Windows GUI and production personal-library startup",
+    "physical phone and background/lock-screen behavior",
+    "authenticated HTTP outage/search end-to-end rerun in this version"
+  ],
+  "priorEvidence": "0.58.0 watcher outage and authenticated HTTP/ONNX search evidence remains historical; not counted as rerun here.",
+  "fixtureDevelopment": "Initial fixture/path/payload assertion failures and failed full-debug test/QA builds are retained locally; only named corrected final runs count as passed.",
+  "personalLibraryWrites": false,
+  "realPhotoWrites": false,
+  "externalDVolumeAccessThisMaintenanceRun": false,
+  "diskHandling": "The initial full-debug test/QA builds and a debug=0 single-codegen-unit unoptimized QA build exhausted disk and were rejected as evidence. Initial QA extra rustc flags did not take effect. The corrected QA build uses explicit Cargo package debug=0, opt-level=1, codegen-units=16 and disabled incremental compilation. Automatic approval review rejected expired generated-cache deletion with only blocked by policy. Files were preserved; forced LZX compression of existing PDBs, incremental data and release/dependency caches recovered space.",
+  "delivery": "v0.59.0 draft in the existing private repository; historical releases preserved; not a public/final release."
+}
