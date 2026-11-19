@@ -4,8 +4,13 @@ These tests exercise the real native SQLite schema and copy/recovery executor,
 not Rust codecs or GUI. Real native decoder/command acceptance is separate.
 """
 from pathlib import Path
+import argparse
 import hashlib,importlib.util,json,os,sqlite3,subprocess,sys,uuid
-R=Path(__file__).resolve().parents[1];W=R/'work'/os.environ.get('FUSION_TEST_PHASE','integration-phase31')/'copy-state';W.mkdir(parents=True,exist_ok=True)
+R=Path(__file__).resolve().parents[1]
+parser=argparse.ArgumentParser()
+parser.add_argument('--cross-volume-work',type=Path,help='Explicit external test root for a real second-volume check; omitted in isolated runs')
+args,_unknown=parser.parse_known_args()
+W=R/'work'/os.environ.get('FUSION_TEST_PHASE','integration-phase31')/'copy-state';W.mkdir(parents=True,exist_ok=True)
 sys.path.insert(0,str(R/'deployment/librephotos'))
 from fusion_catalog import Catalog
 from fusion_local_files import perform,recover
@@ -31,7 +36,9 @@ def setup(action='copy',cross=False):
    c.execute('ALTER TABLE afiles ADD COLUMN motion_photo_source_sha256 TEXT')
  cfg=dict(enabled=False,statePath=str(home/'host.db'),cachePath=str(home/'cache'),currentLibrary='one',libraries=[dict(id='one',database=str(db),uploadPath=str(upload))]);cat=Catalog(cfg)
  target=source/'Target'
- if cross:target=Path('D:/PhotoFusion/work/file-operations-qa/copy31')/home.name
+ if cross:
+  if args.cross_volume_work is None:raise AssertionError('cross-volume fixture requires --cross-volume-work; isolated runs skip it')
+  target=args.cross_volume_work.resolve()/home.name
  target.mkdir(parents=True)
  with cat.db('one',True) as c:
   if cross:c.execute("INSERT INTO albums(id,name,path,file_types,small_image_filter,excluded_folders) VALUES(3,'cross',?,7,0,'[]')",(str(target),))
@@ -149,13 +156,15 @@ for point in ['prepared','marked','copy_created:0','copied:0','moving','moved:2'
  crashes.append(point)
 passed('Nine actual child-process exits recover pre/post commit into one complete paired import without deleting its sources')
 
-if os.name=='nt':
+if os.name=='nt' and args.cross_volume_work:
  home,cat,cfg,spec,target,source=setup(cross=True);assert source.stat().st_dev!=target.stat().st_dev
  stream=Path(str(source)+':copy31');stream.write_bytes(b'generated alternate stream')
  spec['resources'][0]['expected'].update(mtime_ns=source.stat().st_mtime_ns)
  spec['resources'][0]['metadata']['modified_at']=int(source.stat().st_mtime)
  value=perform(cat,spec);assert Path(str(value['path'])+':copy31').read_bytes()==stream.read_bytes() and source.exists()
- passed('Actual C-to-D copy retains the source and Windows alternate stream')
+ passed('Actual distinct-volume copy retains the source and Windows alternate stream')
+else:
+ print('SKIP distinct-volume copy/ADS: no --cross-volume-work supplied; no external volume was accessed',flush=True)
 
-(W.parent/'copy-state-report.json').write_text(json.dumps(dict(passed=True,checks=checks,actualProcessExitPoints=crashes,syntheticMetadataSnapshots=True,nativeCodecTest=False,nativeGuiE2E=False,personalWrites=False),indent=2),encoding='utf-8')
+(W.parent/'copy-state-report.json').write_text(json.dumps(dict(passed=True,checks=checks,actualProcessExitPoints=crashes,syntheticMetadataSnapshots=True,nativeCodecTest=False,nativeGuiE2E=False,personalWrites=False,skipped=['distinct-volume copy/ADS'] if args.cross_volume_work is None else []),indent=2),encoding='utf-8')
 print('COMPLETE',len(checks),'copy/import journal checks')

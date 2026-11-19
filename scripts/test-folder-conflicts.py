@@ -6,6 +6,7 @@ claim. No original directory is selected, and no recursive deletion is used.
 from pathlib import Path
 import ast,importlib.util,json,os,sqlite3,subprocess,sys,uuid
 R=Path(__file__).resolve().parents[1];W=R/'work/integration-phase36';W.mkdir(exist_ok=True)
+RUN_LEGACY='--legacy-runtime-work' in sys.argv
 if '--old-child' in sys.argv:
     # Read exact shipped43 plain adapters with this Python runtime; never put
     # the other runtime's frozen extension directory on sys.path.
@@ -120,19 +121,22 @@ for point in ['prepared','marked','moving','target_parked','source_parked','publ
     crashes.append(point)
 check('Eight actual process exits across version3 publication/commit recover one receipt and complete directory')
 
-for action,replace,point,expected in [('rename',False,'queued','done'),('move',False,'published','done'),('move',True,'queued','failed'),('move',True,'published','failed'),('delete',False,'prepared','failed'),('move',True,'committed','done'),('delete',False,'committed','done')]:
-    v=setup(action,replace);manifest=v['home']/'old-request.json';manifest.write_text(json.dumps(v['data']))
-    child=subprocess.run([sys.executable,str(Path(__file__).resolve()),'--old-child',str(manifest),point],capture_output=True,creationflags=subprocess.CREATE_NO_WINDOW);assert child.returncode==77,(action,point,child.stderr[-1800:])
-    old=job(v);assert 'snapshot_version' not in json.loads(old['request'])['base']
-    recover(v['cat']);current=job(v);assert current['phase']==expected,(action,replace,point,current['error'])
-    if expected=='failed':
-        assert json.loads(current['error'])['code']=='folder_snapshot_upgrade' and trees.matches(v['source'],v['original'])
-        if replace:assert trees.matches(v['destination'],v['retired'])
-    elif action!='delete':assert trees.matches(v['destination'],v['original'])
-    else:assert not v['source'].exists()
-    assert not marker_path(v['cat'],'one').exists()
-    legacy.append(dict(action=action,replace=replace,exitPoint=point,result=expected))
-check('Seven actual shipped43 process-exit journals recover safely: committed cleanup/safe moves continue; unbound destructive work restores originals and requests resubmission')
+if RUN_LEGACY:
+    for action,replace,point,expected in [('rename',False,'queued','done'),('move',False,'published','done'),('move',True,'queued','failed'),('move',True,'published','failed'),('delete',False,'prepared','failed'),('move',True,'committed','done'),('delete',False,'committed','done')]:
+        v=setup(action,replace);manifest=v['home']/'old-request.json';manifest.write_text(json.dumps(v['data']))
+        child=subprocess.run([sys.executable,str(Path(__file__).resolve()),'--old-child',str(manifest),point],capture_output=True,creationflags=subprocess.CREATE_NO_WINDOW);assert child.returncode==77,(action,point,child.stderr[-1800:])
+        old=job(v);assert 'snapshot_version' not in json.loads(old['request'])['base']
+        recover(v['cat']);current=job(v);assert current['phase']==expected,(action,replace,point,current['error'])
+        if expected=='failed':
+            assert json.loads(current['error'])['code']=='folder_snapshot_upgrade' and trees.matches(v['source'],v['original'])
+            if replace:assert trees.matches(v['destination'],v['retired'])
+        elif action!='delete':assert trees.matches(v['destination'],v['original'])
+        else:assert not v['source'].exists()
+        assert not marker_path(v['cat'],'one').exists()
+        legacy.append(dict(action=action,replace=replace,exitPoint=point,result=expected))
+    check('Seven actual shipped43 process-exit journals recover safely: committed cleanup/safe moves continue; unbound destructive work restores originals and requests resubmission')
+else:
+    print('SKIP shipped43 legacy folder journal cases: pass --legacy-runtime-work only with an explicitly provisioned isolated legacy fixture',flush=True)
 
 v=setup('rename',False);cat=v['cat'];enqueue(cat,v['spec'])
 from fusion_file_operations import _update,read as read_receipt,_json
@@ -152,27 +156,30 @@ with cat.state() as c:c.execute('UPDATE operation_routes SET fingerprint=? WHERE
 fail(v);assert json.loads(job(v)['error'])['code']=='folder_snapshot_version'
 check('An unknown directory-snapshot version fails before filesystem execution and preserves all original bytes')
 
-copy_home=W/'legacy-copy';copy_home.mkdir(exist_ok=True)
-parsed=ast.parse((R/'scripts/test-directory-copy-journal.py').read_text(encoding='utf-8-sig'));node=next(n for n in parsed.body if isinstance(n,ast.FunctionDef) and n.name=='setup')
-def sha(path):
-    import hashlib
-    with Path(path).open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
-copy_ns=dict(R=R,W=copy_home,Path=Path,fixture=fixture,Catalog=Catalog,ORIGIN=ORIGIN,trees=trees,sqlite3=sqlite3,uuid=uuid,os=os,json=json,sha=sha)
-exec(compile(ast.Module(body=[node],type_ignores=[]),str(R/'scripts/test-directory-copy-journal.py'),'exec'),copy_ns)
-for replace,point,expected in [(False,'published','done'),(True,'queued','failed'),(True,'published','failed'),(True,'committed','done')]:
-    v=copy_ns['setup'](external=True)
-    if replace:v['destination'].mkdir();(v['destination']/'old-only.bin').write_bytes(b'old external copy target');v['spec']['policy']='replace'
-    retired=trees.inventory(v['destination']) if replace else None
-    manifest=v['home']/'old-copy-request.json';manifest.write_text(json.dumps(dict(config=v['cfg'],request=v['spec'])))
-    child=subprocess.run([sys.executable,str(Path(__file__).resolve()),'--old-child',str(manifest),point],capture_output=True,creationflags=subprocess.CREATE_NO_WINDOW);assert child.returncode==77,(replace,point,child.stderr[-1800:])
-    old=job(v);assert 'snapshot_version' not in json.loads(old['request'])['base']
-    if old['plan']:assert json.loads(old['plan'])['catalog_version']==2
-    recover(v['cat']);current=job(v);assert current['phase']==expected,(replace,point,current['error'])
-    assert trees.matches(v['source'],v['original']) and not marker_path(v['cat'],'one').exists()
-    if expected=='failed':assert json.loads(current['error'])['code']=='folder_snapshot_upgrade' and trees.matches(v['destination'],retired)
-    else:assert trees.matches(v['destination'],v['original'],False)
-    legacy.append(dict(action='copy',catalogVersion=2,replace=replace,exitPoint=point,result=expected))
-check('Four actual shipped43 version2 copy journals preserve source bytes, safely recover committed/safe copies and reject unbound replacement before commit')
+if RUN_LEGACY:
+    copy_home=W/'legacy-copy';copy_home.mkdir(exist_ok=True)
+    parsed=ast.parse((R/'scripts/test-directory-copy-journal.py').read_text(encoding='utf-8-sig'));node=next(n for n in parsed.body if isinstance(n,ast.FunctionDef) and n.name=='setup')
+    def sha(path):
+        import hashlib
+        with Path(path).open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+    copy_ns=dict(R=R,W=copy_home,Path=Path,fixture=fixture,Catalog=Catalog,ORIGIN=ORIGIN,trees=trees,sqlite3=sqlite3,uuid=uuid,os=os,json=json,sha=sha)
+    exec(compile(ast.Module(body=[node],type_ignores=[]),str(R/'scripts/test-directory-copy-journal.py'),'exec'),copy_ns)
+    for replace,point,expected in [(False,'published','done'),(True,'queued','failed'),(True,'published','failed'),(True,'committed','done')]:
+        v=copy_ns['setup'](external=True)
+        if replace:v['destination'].mkdir();(v['destination']/'old-only.bin').write_bytes(b'old external copy target');v['spec']['policy']='replace'
+        retired=trees.inventory(v['destination']) if replace else None
+        manifest=v['home']/'old-copy-request.json';manifest.write_text(json.dumps(dict(config=v['cfg'],request=v['spec'])))
+        child=subprocess.run([sys.executable,str(Path(__file__).resolve()),'--old-child',str(manifest),point],capture_output=True,creationflags=subprocess.CREATE_NO_WINDOW);assert child.returncode==77,(replace,point,child.stderr[-1800:])
+        old=job(v);assert 'snapshot_version' not in json.loads(old['request'])['base']
+        if old['plan']:assert json.loads(old['plan'])['catalog_version']==2
+        recover(v['cat']);current=job(v);assert current['phase']==expected,(replace,point,current['error'])
+        assert trees.matches(v['source'],v['original']) and not marker_path(v['cat'],'one').exists()
+        if expected=='failed':assert json.loads(current['error'])['code']=='folder_snapshot_upgrade' and trees.matches(v['destination'],retired)
+        else:assert trees.matches(v['destination'],v['original'],False)
+        legacy.append(dict(action='copy',catalogVersion=2,replace=replace,exitPoint=point,result=expected))
+    check('Four actual shipped43 version2 copy journals preserve source bytes, safely recover committed/safe copies and reject unbound replacement before commit')
+else:
+    print('SKIP shipped43 version2 copy journals: pass --legacy-runtime-work only with an explicitly provisioned isolated legacy fixture',flush=True)
 
 report=dict(passed=True,checks=checks,actualChildExits=len(crashes)+len(legacy),newVersionCrashPoints=crashes,shipped043LegacyCases=legacy,scope=__doc__,personalWrites=False,nativeCodecs=False,nativeGui=False,physicalPhone=False)
 (W/'folder-conflict-report.json').write_text(json.dumps(report,indent=2),encoding='utf-8');print('COMPLETE',len(checks),'folder conflict/recovery checks',flush=True)

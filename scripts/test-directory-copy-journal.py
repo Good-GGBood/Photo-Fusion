@@ -4,8 +4,13 @@ No codec, phone or native-window acceptance claim. Native preparation and real
 HTTP sync have a separate generated-media integration test.
 """
 from pathlib import Path
-import hashlib,importlib.util,json,os,subprocess,sys,uuid
-R=Path(__file__).resolve().parents[1];W=R/'work'/os.environ.get('FUSION_TEST_PHASE','integration-phase33')/'directory-copy-state';W.mkdir(parents=True,exist_ok=True)
+import argparse
+import hashlib,importlib.util,json,os,sqlite3,subprocess,sys,uuid
+R=Path(__file__).resolve().parents[1]
+parser=argparse.ArgumentParser()
+parser.add_argument('--cross-volume-work',type=Path,help='Explicit external test root for a real second-volume check; omitted in isolated runs')
+args,_unknown=parser.parse_known_args()
+W=R/'work'/os.environ.get('FUSION_TEST_PHASE','integration-phase33')/'directory-copy-state';W.mkdir(parents=True,exist_ok=True)
 sys.path.insert(0,str(R/'deployment/librephotos'))
 from fusion_catalog import Catalog
 from fusion_local_files import perform,recover,enqueue,ORIGIN
@@ -29,13 +34,21 @@ def sha(p):
     with Path(p).open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 def setup(cross=False,replace=False,external=False):
     home=W/uuid.uuid4().hex;home.mkdir();source=home/'Trip';upload=home/'phone';source.mkdir();upload.mkdir();db=home/'catalog.db';fixture.database(db,source,upload)
+    # The generated host fixture predates the 0.58 copy journal fields. Keep
+    # this test's schema explicit instead of treating a fixture omission as a
+    # product catalog-update failure.
+    with sqlite3.connect(db) as c:
+        for column,kind in [('motion_photo_length','INTEGER'),('motion_photo_detector_version','INTEGER'),('motion_photo_source_sha256','TEXT')]:
+            c.execute(f'ALTER TABLE afiles ADD COLUMN {column} {kind}')
     deep=source/'深层';deep.mkdir();(deep/'Empty').mkdir();(source/'Empty').mkdir();(source/'.hidden').mkdir();(source/'.hidden'/'not-indexed.jpg').write_bytes(b'hidden file bytes')
     (source/'fixture-0.MOV').write_bytes(b'generated motion bytes');(source/'fixture-0.AAE').write_bytes(b'Apple sidecar');(source/'fixture-0.JPG.XMP').write_bytes(b'XMP bytes');(deep/'note.bin').write_bytes(b'unknown resource')
     if os.name=='nt':
         for p in [source,deep,source/'fixture-0.jpg']:
             with open(str(p)+':中文备注','wb') as f:f.write(b'generated named stream')
     target=home/'Destination'
-    if cross:target=Path('D:/PhotoFusion/work/directory-copy-phase33')/home.name/'Destination'
+    if cross:
+        if args.cross_volume_work is None:raise AssertionError('cross-volume fixture requires --cross-volume-work; isolated runs skip it')
+        target=args.cross_volume_work.resolve()/home.name/'Destination'
     target.mkdir(parents=True)
     cfg=dict(enabled=False,currentLibrary='one',statePath=str(home/'host.db'),cachePath=str(home/'cache'),libraries=[dict(id='one',database=str(db),uploadPath=str(upload))]);cat=Catalog(cfg)
     with cat.db('one',True) as c:
@@ -81,8 +94,11 @@ passed('Keep-both chooses one unused directory name for the whole tree without c
 v=setup(replace=True);value=perform(v['cat'],v['spec']);verify(v,value);assert not (v['destination']/'old-only.bin').exists()
 with v['cat'].db('one') as c:assert not c.execute('SELECT 1 FROM afiles WHERE id=60').fetchone()
 passed('Replace retires the entire old tree and its old photo IDs only after the complete copy/catalog commit')
-v=setup(cross=True);value=perform(v['cat'],v['spec']);verify(v,value)
-passed('Actual C-to-D checked folder copy preserves all source files and named streams')
+if args.cross_volume_work:
+    v=setup(cross=True);value=perform(v['cat'],v['spec']);verify(v,value)
+    passed('Actual distinct-volume checked folder copy preserves all source files and named streams')
+else:
+    print('SKIP distinct-volume folder copy: no --cross-volume-work supplied; no external volume was accessed',flush=True)
 v=setup(external=True);value=perform(v['cat'],v['spec']);verify(v,value)
 passed('External export uses the same journal and complete directory IO without creating photo or folder records')
 v=setup();enqueue(v['cat'],v['spec']);Path(v['spec']['metadata_manifest']['path']).unlink();recover(v['cat']);verify(v,perform(v['cat'],v['spec']))
@@ -119,4 +135,4 @@ for point in ['prepared','marked','directory_created:0','copy_created:0','copied
     child=subprocess.run([sys.executable,str(Path(__file__)), '--child',str(manifest),point],capture_output=True);assert child.returncode==77,(point,child.stdout[-1000:],child.stderr[-2000:])
     recover(v['cat']);value=perform(v['cat'],v['spec']);verify(v,value);crashes.append(point)
 passed('Ten actual child-process exits across tree staging/publication/catalog commit recover to exactly one full copy, including replacement backup cleanup')
-(W.parent/'directory-copy-state-report.json').write_text(json.dumps(dict(passed=True,checks=checks,crashPoints=crashes,scope=__doc__),indent=2),encoding='utf-8')
+(W.parent/'directory-copy-state-report.json').write_text(json.dumps(dict(passed=True,checks=checks,crashPoints=crashes,skipped=['distinct-volume folder copy'] if args.cross_volume_work is None else [],scope=__doc__),indent=2),encoding='utf-8')

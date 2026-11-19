@@ -55,6 +55,21 @@ def copy_and_cleanup():
     assert io.matches(target,before,False)
 
 
+def long_cleanup_path():
+    if os.name!='nt':
+        return
+    root=work/('long-'+uuid.uuid4().hex);root.mkdir()
+    filler='x'*max(1,220-len(str(root)));d=root/filler;d.mkdir()
+    source=d/'source.jpg';source.write_bytes(b'generated long-path source')
+    before=io.fingerprint(source);temporary=d/'.photofusion-test.part';target=d/'committed.jpg'
+    parked=d/('.photofusion-'+uuid.uuid4().hex+'.cleanup')
+    assert len(str(source))<260<len(str(parked)),(len(str(source)),len(str(parked)))
+    io.stage_copy(source,temporary,before);io.rename_no_replace(temporary,target)
+    assert io.remove_original(source,parked,before) is None
+    assert not source.exists() and io.matches(target,before,False)
+    assert not os.path.lexists(io._native_path(parked))
+
+
 def source_replaced():
     d,s,before=fixture();temp=d/'.photofusion-test.part';target=d/'committed.jpg'
     io.stage_copy(s,temp,before);io.rename_no_replace(temp,target)
@@ -113,6 +128,7 @@ for name,action in [
     ('OS destination collision preserves both files',no_replace),
     ('OS same-volume move preserves identity and bytes',real_move),
     ('Staged copy and committed-source cleanup preserve exact bytes',copy_and_cleanup),
+    ('Windows extended-length cleanup parks and removes a committed source',long_cleanup_path),
     ('A new file at the source name is retained',source_replaced),
     ('An unknown recovery file is retained',foreign_recovery_file),
     ('Injected creation after parking preserves new contents',new_source_after_park),
@@ -133,7 +149,8 @@ if args.cross_volume_work:
     assert not s.exists() and io.matches(target,before,False)
     cross=dict(passed=True,separateActualVolumes=True,bytes=target.stat().st_size,sourceDevice=before['device'],targetDevice=target.stat().st_dev)
     checks.append('Actual distinct-volume staging and cleanup')
-report=dict(passed=True,checks=checks,platform=sys.platform,controlledRaceInjections=2,crossVolume=cross,
+report=dict(passed=True,checks=checks,platform=sys.platform,controlledRaceInjections=2,
+             longPathBoundary='passed' if os.name=='nt' else 'skipped_non_windows',crossVolume=cross,
             personalPhotoWrites=False,scope='Actual OS file primitives on generated work files; two separately identified controlled race injections. No full desktop/API/device claim.')
 (work/'report.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
 print('PASS file primitive checks; only generated work fixtures were used',flush=True)

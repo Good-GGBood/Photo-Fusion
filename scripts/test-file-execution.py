@@ -5,6 +5,7 @@ not MOV decoding/playback. Child-process exits are real; injected collision
 and SQL failure cases are identified separately in the report.
 """
 from pathlib import Path
+import argparse
 import hashlib
 import importlib.util
 import json
@@ -16,6 +17,9 @@ import sys
 import uuid
 
 ROOT=Path(__file__).resolve().parents[1]
+parser=argparse.ArgumentParser()
+parser.add_argument('--cross-volume-work',type=Path,help='Explicit external test root for a real second-volume check; omitted in isolated runs')
+args,_unknown=parser.parse_known_args()
 WORK=ROOT/'work/integration-phase9/execution'
 sys.path.insert(0,str(ROOT/'deployment/librephotos'))
 from fusion_catalog import Catalog
@@ -57,8 +61,9 @@ def setup(kind='rename',paired=True,cross=False,name='Renamed.jpg'):
             c.execute("UPDATE afiles SET live_photo_video_id=50,media_subtype='live_photo' WHERE id=1")
     target=source/'Target';target.mkdir()
     if cross:
-        target=Path('D:/PhotoFusion/work/file-operations-qa/execution')/directory.name
-        assert target.resolve().is_relative_to(Path('D:/PhotoFusion/work').resolve())
+        if args.cross_volume_work is None:
+            raise AssertionError('cross-volume fixture requires --cross-volume-work; isolated runs skip it')
+        target=args.cross_volume_work.resolve()/directory.name
         target.mkdir(parents=True)
         assert source.stat().st_dev!=target.stat().st_dev
         # Three real IO chunks; JPEG plus trailing bytes remains viewable.
@@ -129,9 +134,12 @@ passed('Actual killed processes recover the full native Live/AAE/XMP rename grou
 value=setup(name='FIXTURE-0.JPG');run(value,'moved:0');run(value);verify(value)
 assert (value['source']/'FIXTURE-0.JPG').name in [p.name for p in value['source'].iterdir()]
 passed('Case-only Windows group rename recovers its exact requested spelling')
-for stage in ['copy_created:0','copied:0','moving','moved:0','committed','cleaned:0','done_recorded']:
-    value=setup(kind='move',cross=True);run(value,stage);run(value);verify(value)
-passed('Actual distinct C/D-volume copies recover after process exit at seven IO/SQL/cleanup phases')
+if args.cross_volume_work:
+    for stage in ['copy_created:0','copied:0','moving','moved:0','committed','cleaned:0','done_recorded']:
+        value=setup(kind='move',cross=True);run(value,stage);run(value);verify(value)
+    passed('Actual distinct-volume copies recover after process exit at seven IO/SQL/cleanup phases')
+else:
+    print('SKIP distinct-volume process recovery: no --cross-volume-work supplied; no external volume was accessed',flush=True)
 for stage in ['parked:3','parked:0','committed','cleaned:0','done_recorded']:
     value=setup(kind='delete');run(value,stage);run(value);verify(value,deleted=True)
 passed('Explicit permanent deletion recovers quarantined groups without repeating deletes or resurrecting rows')
@@ -153,14 +161,17 @@ for name,digest in value['originals'].items():assert hashlib.sha256(Path(name).r
 assert not marker_path(value['cat'],'one').exists()
 passed('Injected native SQL failure rolls the entire physical group back without altering original bytes')
 
-value=setup(kind='move',cross=True)
-def cancel(stage):
-    if stage=='copy_created:0':
-        with value['cat'].db('one',True) as c:c.execute('UPDATE fusion_file_operations SET cancel_requested=1 WHERE id=?',(value['row']['id'],))
-row=execute(value['cat'],'one',42,value['request']['operation_id'],checkpoint=cancel)
-assert row['phase']=='cancelled' and not marker_path(value['cat'],'one').exists()
-for name,digest in value['originals'].items():assert hashlib.sha256(Path(name).read_bytes()).hexdigest()==digest
-passed('Cancellation during an actual staged copy leaves all originals at their original paths')
+value=setup(kind='move',cross=True) if args.cross_volume_work else None
+if value is not None:
+ def cancel(stage):
+   if stage=='copy_created:0':
+       with value['cat'].db('one',True) as c:c.execute('UPDATE fusion_file_operations SET cancel_requested=1 WHERE id=?',(value['row']['id'],))
+ row=execute(value['cat'],'one',42,value['request']['operation_id'],checkpoint=cancel)
+ assert row['phase']=='cancelled' and not marker_path(value['cat'],'one').exists()
+ for name,digest in value['originals'].items():assert hashlib.sha256(Path(name).read_bytes()).hexdigest()==digest
+ passed('Cancellation during an actual staged copy leaves all originals at their original paths')
+else:
+ print('SKIP cross-volume cancellation: no --cross-volume-work supplied; no external volume was accessed',flush=True)
 
 value=setup();run(value,'done_recorded')
 assert marker_path(value['cat'],'one').exists()
@@ -171,7 +182,9 @@ run(value);assert later.exists() and not completed.exists()
 passed('A completed receipt never undoes a later native file rename')
 
 report=dict(passed=True,checks=checks,actualKilledProcessCases=len(crashes),crashStages=crashes,
-            controlledFailureInjections=3,separateActualVolumes=True,personalLibraryWrites=False,
+            controlledFailureInjections=3,separateActualVolumes=bool(args.cross_volume_work),
+            skipped=['distinct-volume process recovery','cross-volume cancellation'] if args.cross_volume_work is None else [],
+            personalLibraryWrites=False,
             scope='Real generated native PF SQLite catalogs, files and killed Python workers. MOV bytes test grouping only. Three identified controlled failures. No HTTP or full native UI/device claim.')
 (WORK/'report.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
 print('PASS actual durable filesystem execution and process-restart recovery',flush=True)

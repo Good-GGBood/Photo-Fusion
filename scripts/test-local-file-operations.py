@@ -13,8 +13,12 @@ import sqlite3
 import subprocess
 import sys
 import uuid
+import argparse
 
 ROOT = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser()
+parser.add_argument('--cross-volume-work', type=Path, help='Explicit external test root for a real second-volume check; omitted in isolated runs')
+args, _unknown = parser.parse_known_args()
 WORK = ROOT / 'work/integration-phase21/local-files'
 sys.path.insert(0, str(ROOT / 'deployment/librephotos'))
 from fusion_catalog import Catalog
@@ -67,8 +71,9 @@ def setup(action='rename', cross=False, replace=False):
     target.mkdir()
     album = 1
     if cross:
-        target = Path('D:/PhotoFusion/work/file-operations-qa/local') / home.name
-        assert target.resolve().is_relative_to(Path('D:/PhotoFusion/work').resolve())
+        if args.cross_volume_work is None:
+            raise AssertionError('cross-volume fixture requires --cross-volume-work; isolated runs skip it')
+        target = args.cross_volume_work.resolve() / home.name
         target.mkdir(parents=True)
         assert target.stat().st_dev != source.stat().st_dev
         with (source / 'fixture-0.jpg').open('ab') as f:
@@ -87,7 +92,7 @@ def setup(action='rename', cross=False, replace=False):
     elif action == 'move':
         spec.update(target_folder_id=3, target_path=str(target), policy='replace' if replace else 'keep_both')
     elif action == 'move_out':
-        target = Path('D:/PhotoFusion/work/file-operations-qa/outside') / home.name if cross else home / 'outside'
+        target = (args.cross_volume_work.resolve() / 'outside' / home.name) if cross else home / 'outside'
         target.mkdir(parents=True)
         spec.update(target_path=str(target), policy='keep_both')
     originals = {p.name: digest(p) for p in source.iterdir() if p.is_file() and p.name.casefold().startswith('fixture-0.')}
@@ -157,11 +162,18 @@ for action in ('rename', 'move', 'move_out', 'delete'):
     assert replay['task']['state'] == 'done'
     checks.append(action + ': actual bundled Python, disabled HTTP config, exact four resource bytes and replay')
 
-for cross, replace in ((True, False), (False, True), (True, True)):
-    value = setup('move', cross=cross, replace=replace)
+if args.cross_volume_work:
+    for cross, replace in ((True, False), (False, True), (True, True)):
+        value = setup('move', cross=cross, replace=replace)
+        perform(value['cat'], value['spec'])
+        verify(value)
+        checks.append(f'move crossVolume={cross} replace={replace}: exact grouped bytes and preserved source metadata')
+else:
+    value = setup('move', cross=False, replace=True)
     perform(value['cat'], value['spec'])
     verify(value)
-    checks.append(f'move crossVolume={cross} replace={replace}: exact grouped bytes and preserved source metadata')
+    checks.append('move crossVolume=False replace=True: exact grouped bytes and preserved source metadata')
+    print('SKIP distinct-volume local file moves: no --cross-volume-work supplied; no external volume was accessed', flush=True)
 
 value = setup()
 value['spec']['name'] = 'FIXTURE-0.jpg'
@@ -200,13 +212,17 @@ with value['cat'].db('one') as c:
     assert c.execute('SELECT COUNT(*) FROM afiles WHERE id IN (60,61)').fetchone()[0] == 0
 checks.append('replace a complete existing Live Photo group without mixing its old sidecars')
 
-for action, cross, replace, stops in (
+crash_cases = [
     ('rename', False, False, ['prepared', 'marked', 'moving', 'parked:3', 'moved:3', 'committed', 'done_recorded']),
-    ('move', True, False, ['copy_created:0', 'copied:0', 'moving', 'moved:0', 'committed']),
     ('move', False, True, ['parked:4', 'moved:3', 'committed']),
-    ('move_out', True, False, ['copied:0', 'moved:0', 'committed']),
+    ('move_out', False, False, ['copied:0', 'moved:0', 'committed']),
     ('delete', False, False, ['parked:3', 'committed']),
-):
+]
+if args.cross_volume_work:
+    crash_cases.insert(1, ('move', True, False, ['copy_created:0', 'copied:0', 'moving', 'moved:0', 'committed']))
+else:
+    print('SKIP distinct-volume child-exit recovery: no --cross-volume-work supplied; no external volume was accessed', flush=True)
+for action, cross, replace, stops in crash_cases:
     for stop in stops:
         value = setup(action, cross=cross, replace=replace)
         child = subprocess.run([sys.executable, __file__, '--child', str(value['manifest']), stop], capture_output=True)
@@ -297,6 +313,8 @@ checks.append('busy scan lock preserves queued native request and resumes it aft
 native_fixture()
 report = dict(passed=True, checks=checks, processExitRecovery=crashes, actualBundledPython=True,
               actualHttpServerRequired=False, generatedOnly=True, physicalDevice=False,
+              separateActualVolumes=bool(args.cross_volume_work),
+              skipped=[] if args.cross_volume_work else ['distinct-volume local file moves', 'distinct-volume child-exit recovery'],
               scope='Real local one-shot Python/SQLite/files/C-D volumes and actual child exits; collision and SQL failures explicitly injected, not real power loss')
 (ROOT / 'work/integration-phase21/local-file-report.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
 print(json.dumps(dict(passed=True, checks=len(checks), actualChildExitCases=len(crashes)), indent=2))
