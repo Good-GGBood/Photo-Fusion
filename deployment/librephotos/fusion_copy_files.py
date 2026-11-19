@@ -236,7 +236,7 @@ def clean_staging(cat,library,row,plan):
     # sources were consumed by the journal's identity-checked cleanup above.
     for name in ['.prepared.json','.photo-fusion-source.json','.source.lock']:
         if name in names:
-            try:(path/name).unlink()
+            try:files.unlink(path/name)
             except OSError:return
     try:path.rmdir()
     except OSError:pass

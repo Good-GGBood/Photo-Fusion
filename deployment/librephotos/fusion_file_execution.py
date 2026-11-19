@@ -61,7 +61,7 @@ def _clear_marker(cat, library, row):
     else:
         if value!=dict(user_id=row['user_id'],operation_id=row['operation_id']):
             raise files.RecoveryRequired('其他文件任务仍在恢复，未覆盖标记')
-    path.unlink()
+    files.unlink(path)
 
 
 def marker_owned(cat, library, row):
@@ -231,7 +231,7 @@ def _owned_cleanup(path, owner):
     actual=files.actual_path(path)
     if actual is None:return
     if not files.owner_matches(actual,owner):raise files.RecoveryRequired('临时文件身份已变化，已保留内容')
-    actual.unlink()
+    files.unlink(actual)
 
 
 def _finish(cat, library, row, plan, checkpoint):

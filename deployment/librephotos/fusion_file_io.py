@@ -12,6 +12,20 @@ import shutil
 import stat
 
 
+def _native_path(path):
+    """Return an OS path that can address extended-length Windows names."""
+    value=os.fspath(path)
+    if os.name=='nt':
+        from fusion_windows_files import win_path
+        return win_path(value)
+    return value
+
+
+def unlink(path):
+    """Remove one file without falling back to the Win32 MAX_PATH spelling."""
+    os.unlink(_native_path(path))
+
+
 class FileChanged(Exception):
     pass
 
@@ -30,7 +44,7 @@ def _stat_key(value, path=None, fd=None):
 
 def stat_key(path):
     path=Path(path)
-    return _stat_key(path.stat(follow_symlinks=False),path=path)
+    return _stat_key(os.stat(_native_path(path),follow_symlinks=False),path=path)
 
 
 def _identity_matches(found, expected, legacy=False):
@@ -61,10 +75,10 @@ def _regular(value):
 def fingerprint(path):
     """Checksum one unchanged regular file; never follow a file symlink."""
     path = Path(path)
-    before = path.stat(follow_symlinks=False)
+    before = os.stat(_native_path(path),follow_symlinks=False)
     if not _regular(before):
         raise FileChanged('资源不是普通本地文件，未执行操作')
-    with path.open('rb') as stream:
+    with open(_native_path(path),'rb') as stream:
         opened = os.fstat(stream.fileno())
         before_key=_stat_key(before,path=path)
         if _stat_key(opened,fd=stream.fileno()) != before_key:
@@ -97,7 +111,7 @@ def matches(path, expected, original_identity=True):
 def owner_matches(path, expected):
     """Whether an operation-owned temporary is still that same regular file."""
     try:
-        found=Path(path).stat(follow_symlinks=False)
+        found=os.stat(_native_path(path),follow_symlinks=False)
         return _regular(found) and _identity_matches(_stat_key(found,path=path),expected,legacy=expected.get('identity')!='windows-file-id-v1')
     except OSError:
         return False
@@ -106,7 +120,7 @@ def owner_matches(path, expected):
 def actual_path(path):
     """Resolve the actual basename case when Windows aliases an old spelling."""
     path=Path(path)
-    if not os.path.lexists(path):return None
+    if not os.path.lexists(_native_path(path)):return None
     if os.name!='nt':return path
     try:
         names=[p for p in path.parent.iterdir() if os.path.normcase(p.name)==os.path.normcase(path.name)]
@@ -121,7 +135,7 @@ def rename_no_replace(source, destination):
     if os.name == 'nt':
         # On Windows os.rename fails if the destination exists. os.replace and
         # shutil.move do not provide the required no-replace contract.
-        os.rename(source, destination)
+        os.rename(_native_path(source), _native_path(destination))
     else:
         os.link(source, destination, follow_symlinks=False)
         try:
@@ -139,7 +153,7 @@ def stage_copy(source, temporary, expected, on_created=None, check_cancelled=Non
     plan before this is called. It remains available for recovery on failure.
     """
     source, temporary = Path(source), Path(temporary)
-    before = source.stat(follow_symlinks=False)
+    before = os.stat(_native_path(source),follow_symlinks=False)
     before_key=_stat_key(before,path=source)
     if not _regular(before) or not _identity_matches(before_key,expected,legacy=expected.get('identity')!='windows-file-id-v1') or any(before_key[k]!=expected[k] for k in ('size','mtime_ns')):
         raise FileChanged('原片已变化，未复制旧版本')
@@ -168,10 +182,10 @@ def stage_copy(source, temporary, expected, on_created=None, check_cancelled=Non
             raise FileChanged('原片在复制期间已变化')
     if digest.hexdigest() != expected['sha256']:
         raise FileChanged('原片校验已变化，未采用复制结果')
-    if _stat_key(source.stat(follow_symlinks=False)) != _stat_key(before):
+    if _stat_key(os.stat(_native_path(source),follow_symlinks=False)) != _stat_key(before):
         raise FileChanged('原位置在复制期间变化，未采用旧路径信息')
     shutil.copystat(source, temporary, follow_symlinks=False)
-    if _stat_key(source.stat(follow_symlinks=False)) != _stat_key(before):
+    if _stat_key(os.stat(_native_path(source),follow_symlinks=False)) != _stat_key(before):
         raise FileChanged('原片在保留时间信息时变化')
     if not matches(temporary, expected, original_identity=False):
         raise FileChanged('复制结果校验失败，原片仍保留')
@@ -187,18 +201,18 @@ def remove_original(source, parked, expected):
     source, parked = Path(source), Path(parked)
     if source.parent != parked.parent or not parked.name.startswith('.photofusion-'):
         raise ValueError('无效的文件恢复位置')
-    if os.path.lexists(parked):
+    if os.path.lexists(_native_path(parked)):
         if not matches(parked, expected):
             raise RecoveryRequired('恢复位置的文件已变化，已保留全部内容')
-    elif not os.path.lexists(source):
+    elif not os.path.lexists(_native_path(source)):
         return None
     elif not matches(source, expected):
         return '原位置出现新的文件内容，已保留；移动的原片仍在目标文件夹'
     else:
         rename_no_replace(source, parked)
         if not matches(parked, expected):
-            if not os.path.lexists(source):
+            if not os.path.lexists(_native_path(source)):
                 rename_no_replace(parked, source)
             raise RecoveryRequired('原片在清理期间变化，已保留全部内容')
-    parked.unlink()
-    return '原位置出现新文件，已保留' if os.path.lexists(source) else None
+    unlink(parked)
+    return '原位置出现新文件，已保留' if os.path.lexists(_native_path(source)) else None
