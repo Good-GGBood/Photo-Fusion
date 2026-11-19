@@ -85,6 +85,8 @@ def main(binary,project):
             album=c.execute('SELECT album_id FROM afolders LIMIT 1').fetchone()[0]
             initial=c.execute('SELECT count(*) FROM afiles').fetchone()[0]
         status=call(cfg,'status')
+        expected_version=json.loads((ROOT/'src-tauri/tauri.conf.json').read_text(encoding='utf-8-sig'))['version']
+        assert status['version']==expected_version,'Use a freshly built matching-version native test binary'
         encoded=call(cfg,'image',dict(image=base64.b64encode((upload/'rename.bmp').read_bytes()).decode()))
         vector=struct.pack('<512f',*encoded['embedding'])
         assert status['loaded'] and len(vector)==2048

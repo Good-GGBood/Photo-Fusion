@@ -111,6 +111,7 @@ Copy-Item -LiteralPath (Join-Path $projectDir 'docs\fusion\SIDEBAR-CLEANUP.md') 
 Copy-Item -LiteralPath (Join-Path $projectDir 'docs\fusion\LIBRARY-LAYOUT.md') -Destination (Join-Path $usbGuideFolder 'LIBRARY-LAYOUT.md') -Force
 Copy-Item -LiteralPath (Join-Path $projectDir 'docs\fusion\LOCATION-VIEWS.md') -Destination (Join-Path $usbGuideFolder 'LOCATION-VIEWS.md') -Force
 Copy-Item -LiteralPath (Join-Path $projectDir 'docs\fusion\NATIVE-LIBREPHOTOS.md') -Destination (Join-Path $usbGuideFolder 'NATIVE-LIBREPHOTOS.md') -Force
+Copy-Item -LiteralPath (Join-Path $projectDir 'docs\fusion\FILE-JOURNAL-IDENTITY.md') -Destination (Join-Path $usbGuideFolder 'FILE-JOURNAL-IDENTITY.md') -Force
 Copy-Item -LiteralPath (Join-Path $projectDir 'docs\fusion\ORGANIZE-THEMES.md') -Destination (Join-Path $usbGuideFolder 'ORGANIZE-THEMES.md') -Force
 Copy-Item -LiteralPath (Join-Path $projectDir 'docs\fusion\ANDROID-LANGUAGES.md') -Destination (Join-Path $usbGuideFolder 'ANDROID-LANGUAGES.md') -Force
 Get-ChildItem -LiteralPath (Join-Path $projectDir 'docs\fusion') -Filter 'LICENSE*' -File |
