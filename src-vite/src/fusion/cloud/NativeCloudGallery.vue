@@ -63,6 +63,7 @@ import CloudFaceReview from './CloudFaceReview.vue';
 import CloudSharing from './CloudSharing.vue';
 import CloudShareDialog from './CloudShareDialog.vue';
 import { appendPhotos, groupsFromResponse, latestRequest, listPage, mediaFileName, uniquePhotos } from './catalog.mjs';
+import { preserveTerminalJobs } from './job-history.mjs';
 const props=defineProps({embedded:Boolean,query:{type:String,default:''},initialRoute:{type:String,default:'photos'}});
 const emit=defineEmits(['close','settings','count']);
 const profile=ref(null),route=ref(props.embedded?'search':props.initialRoute),groups=ref([]),cards=ref([]),jobs=ref([]),collection=ref(null),analysis=ref(null),sceneStatus=ref(null);
@@ -70,11 +71,11 @@ const loading=ref(false),error=ref(''),message=ref(''),searchText=ref(props.quer
 const routes=[{id:'photos',label:'时间线'},{id:'search',label:'智能搜索'},{id:'people',label:'人物'},{id:'albums',label:'相册'},{id:'smart',label:'规则智能相册'},{id:'events',label:'事件相册'},{id:'scenes',label:'场景'},{id:'tags',label:'标签'},{id:'places',label:'地点'},{id:'favorites',label:'收藏'},{id:'trash',label:'回收站'},{id:'hidden',label:'已隐藏'},{id:'jobs',label:'任务'}];
 const api=(action,payload={})=>invoke('cloud_catalog',{action,payload});
 const service=(action,payload={})=>invoke('cloud_request',{action,payload});
-const requests=latestRequest(),dayPages=new Map(),observedDays=new WeakMap(),loadingDays=ref(new Set());let cardPage=1,jobTimer,alive=true,viewGeneration=0,dayObserver;
+const requests=latestRequest(),jobPollRequests=latestRequest(),dayPages=new Map(),observedDays=new WeakMap(),loadingDays=ref(new Set());let cardPage=1,jobTimer,alive=true,viewGeneration=0,dayObserver;
 const ruleGallery=ref(null);
 const jobPage=ref(1),jobCount=ref(0),jobMore=ref(false),selectedJob=ref(null);let jobAnchor,jobWindowAnchor;
 const jobPayload=()=>({page:jobPage.value,anchor:jobAnchor});
-function showJobs(value){jobs.value=value.results||[];jobCount.value=value.count||0;jobMore.value=!!value.next;jobWindowAnchor=value.fusion_task_anchor;}
+function showJobs(value){jobs.value=preserveTerminalJobs(jobs.value,value.results||[]);jobCount.value=value.count||0;jobMore.value=!!value.next;jobWindowAnchor=value.fusion_task_anchor;}
 function resetJobs(){jobPage.value=1;jobAnchor=undefined;jobWindowAnchor=undefined;selectedJob.value=null;}
 async function turnJobs(page){if(loading.value)return;jobAnchor=jobWindowAnchor;jobPage.value=page;selectedJob.value=null;await execute(load);}
 const sharingHub=ref(null),shareSource=ref(null),selectSharing=ref(false),shareSelection=ref(new Set());
@@ -139,8 +140,8 @@ async function clusterFaces(){resetJobs();await execute(async n=>{await service(
 async function cancelJob(id){await execute(async n=>{await service('cancel-job',{id});await load(n);});}
 watch(()=>props.query,value=>{searchText.value=value;if(profile.value&&route.value==='search'){void search();}});
 watch(viewPhoto,(value,old)=>{if(!value&&old&&photoChanged.value){photoChanged.value=false;void refresh();}});
-onMounted(async()=>{dayObserver=new IntersectionObserver(entries=>{for(const entry of entries){if(!entry.isIntersecting)continue;const group=groups.value.find(g=>String(g.id)===entry.target.dataset.dayId);if(group?.incomplete&&!group.items.length)void loadDay(group);}},{rootMargin:'300px'});await refresh();jobTimer=setInterval(async()=>{if(!alive||loading.value||!['jobs','scenes'].includes(route.value))return;const current=route.value,generation=viewGeneration;try{if(current==='scenes'){const value=await api('scene-status');if(requests.current(generation)&&route.value===current&&JSON.stringify(value)!==JSON.stringify(sceneStatus.value))await execute(load);}else{const value=await service('jobs',jobPayload());if(requests.current(generation)&&route.value===current)showJobs(value);}}catch{/* Explicit refresh displays connection failures. */}},5000);});
-onUnmounted(()=>{alive=false;requests.dispose();dayObserver?.disconnect();clearInterval(jobTimer);});
+onMounted(async()=>{dayObserver=new IntersectionObserver(entries=>{for(const entry of entries){if(!entry.isIntersecting)continue;const group=groups.value.find(g=>String(g.id)===entry.target.dataset.dayId);if(group?.incomplete&&!group.items.length)void loadDay(group);}},{rootMargin:'300px'});await refresh();jobTimer=setInterval(async()=>{if(!alive||loading.value||!['jobs','scenes'].includes(route.value))return;const current=route.value,generation=viewGeneration;try{if(current==='scenes'){const value=await api('scene-status');if(requests.current(generation)&&route.value===current&&JSON.stringify(value)!==JSON.stringify(sceneStatus.value))await execute(load);}else{const poll=jobPollRequests.begin();const value=await service('jobs',jobPayload());if(jobPollRequests.current(poll)&&requests.current(generation)&&route.value===current)showJobs(value);}}catch{/* Explicit refresh displays connection failures. */}},5000);});
+onUnmounted(()=>{alive=false;requests.dispose();jobPollRequests.dispose();dayObserver?.disconnect();clearInterval(jobTimer);});
 </script>
 <style src="../workspace.css"></style>
 <style scoped>

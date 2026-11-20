@@ -17,3 +17,15 @@ export function errorPage(job, offset) {
     count: job?.fusion_job?.error_count ?? job?.result?.error_count ?? raw.length,
   };
 }
+
+
+const FINAL_JOB_STATES = new Set(['done', 'failed', 'cancelled']);
+export function preserveTerminalJobs(previous, incoming) {
+  const prior = new Map((Array.isArray(previous) ? previous : []).map(job => [String(job.id), job]));
+  return (Array.isArray(incoming) ? incoming : []).map(job => {
+    const old = prior.get(String(job.id));
+    const oldState = old?.fusion_job?.state ?? old?.fusion_job?.phase;
+    const terminal = old && (old.finished === true || old.failed === true || old.cancelled === true || FINAL_JOB_STATES.has(oldState));
+    return terminal ? old : job;
+  });
+}

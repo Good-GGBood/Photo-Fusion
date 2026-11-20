@@ -14,7 +14,7 @@ from fusion_catalog import Catalog
 smoke=fixture.smoke
 
 def main():
- output_root=Path(os.environ.get('FUSION_RANGE_WORK',ROOT/'work/integration-phase43')).resolve();output_root.mkdir(parents=True,exist_ok=True)
+ output_root=Path(os.environ.get('FUSION_RANGE_WORK',ROOT/'work/phase5/media-range-http')).resolve();output_root.mkdir(parents=True,exist_ok=True)
  legacy_schema=os.environ.get('FUSION_RANGE_LEGACY_DB')=='1'
  work=output_root/('range-http-'+uuid.uuid4().hex[:8]);layout=smoke.Layout(work);layout.create()
  originals=layout.library/'one/originals';upload=layout.library/'one/phone/originals';originals.mkdir(parents=True);upload.mkdir(parents=True)

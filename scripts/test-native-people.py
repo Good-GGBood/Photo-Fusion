@@ -1,7 +1,7 @@
 """Native identity/schema/permission tests. Explicit synthetic SQL, not inference or UI E2E."""
 from pathlib import Path
 import hashlib,importlib.util,json,re,sqlite3,sys,uuid
-ROOT=Path(__file__).resolve().parents[1];WORK=ROOT/'work/integration-phase13'/('people-'+uuid.uuid4().hex[:8]);WORK.mkdir(parents=True)
+ROOT=Path(__file__).resolve().parents[1];WORK=ROOT/'work/phase5/native-people'/('people-'+uuid.uuid4().hex[:8]);WORK.mkdir(parents=True)
 sys.path.insert(0,str(ROOT/'deployment/librephotos'))
 from fusion_catalog import Catalog
 from fusion_people import People
@@ -134,4 +134,4 @@ assert People(cat,grant).face(first['wire'])['person_id']==a['id']
 check('Ambiguous same-name people require a visible explicit identity and both displayed review proofs')
 assert before=={str(p):hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in before}
 check('Identity and metadata tests leave all generated original image bytes unchanged')
-(ROOT/'work/integration-phase13/people-sql-report.json').write_text(json.dumps(dict(passed=True,checks=checks,scope='Real native table DDL and SQLite with explicit synthetic face rows; no real-model, HTTP, crop-inference or UI E2E claim'),ensure_ascii=False,indent=2),encoding='utf-8')
+(WORK/'people-sql-report.json').write_text(json.dumps(dict(passed=True,checks=checks,scope='Real native table DDL and SQLite with explicit synthetic face rows; no real-model, HTTP, crop-inference or UI E2E claim'),ensure_ascii=False,indent=2),encoding='utf-8')

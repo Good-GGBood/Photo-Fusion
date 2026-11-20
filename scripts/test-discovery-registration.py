@@ -13,7 +13,7 @@ from unittest.mock import patch
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-WORK = ROOT / 'work/integration-phase57'
+WORK = ROOT / 'work/phase5/discovery-registration'
 sys.path.insert(0, str(ROOT / 'deployment/librephotos'))
 
 fixture_spec = importlib.util.spec_from_file_location(

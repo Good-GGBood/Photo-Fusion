@@ -2,7 +2,7 @@
 from pathlib import Path
 import contextlib,hashlib,importlib.util,json,sqlite3,sys,time,uuid
 from PIL import Image
-R=Path(__file__).resolve().parents[1];W=R/'work/integration-phase17';root=W/('queue-'+uuid.uuid4().hex[:8]);root.mkdir(parents=True)
+R=Path(__file__).resolve().parents[1];W=R/'work/phase5/media-queue';root=W/('queue-'+uuid.uuid4().hex[:8]);root.mkdir(parents=True)
 sys.path.insert(0,str(R/'deployment/librephotos'))
 from fusion_catalog import Catalog
 from fusion_native import NativeUnavailable

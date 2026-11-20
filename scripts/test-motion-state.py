@@ -1,7 +1,7 @@
 """Native catalog compatibility: unrelated JPEGs must not share visibility."""
 from pathlib import Path
 import hashlib,importlib.util,json,sys,uuid
-ROOT=Path(__file__).resolve().parents[1];WORK=ROOT/'work/integration-phase12'/('motion-state-'+uuid.uuid4().hex[:8]);WORK.mkdir(parents=True)
+ROOT=Path(__file__).resolve().parents[1];WORK=ROOT/'work/phase5/motion-state'/('motion-state-'+uuid.uuid4().hex[:8]);WORK.mkdir(parents=True)
 sys.path.insert(0,str(ROOT/'deployment/librephotos'))
 from fusion_catalog import Catalog
 from fusion_conflicts import apply_metadata
@@ -24,5 +24,5 @@ for writer in ('guarded','legacy'):
     with cat.db('one') as c:assert {r[0] for r in c.execute('SELECT file_id FROM fusion_photo_state WHERE hidden=1')}=={1,3}
     set_value(False);checks.append(writer+' visibility still groups the image and video companion')
 assert before=={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in source.iterdir()}
-(ROOT/'work/integration-phase12/motion-state-report.json').write_text(json.dumps(dict(passed=True,checks=checks,originalBytesUnchanged=True),indent=2),encoding='utf-8')
+(WORK/'motion-state-report.json').write_text(json.dumps(dict(passed=True,checks=checks,originalBytesUnchanged=True),indent=2),encoding='utf-8')
 print('PASS native motion visibility compatibility: '+str(len(checks)))

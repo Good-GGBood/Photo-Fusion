@@ -1,7 +1,7 @@
 """Actual native SQLite tag identities, transactions and receipts; no UI claim."""
 from pathlib import Path
 import hashlib,importlib.util,json,sqlite3,sys,uuid
-ROOT=Path(__file__).resolve().parents[1];WORK=ROOT/'work/integration-phase11'/('tags-'+uuid.uuid4().hex[:10]);WORK.mkdir(parents=True)
+ROOT=Path(__file__).resolve().parents[1];WORK=ROOT/'work/phase5/photo-tags'/('tags-'+uuid.uuid4().hex[:10]);WORK.mkdir(parents=True)
 sys.path.insert(0,str(ROOT/'deployment/librephotos'))
 from fusion_catalog import Catalog
 from fusion_photo_tags import snapshot,choices,change
@@ -91,4 +91,4 @@ check('Native choices paginate without duplicates and keep search input paramete
 for path,digest in originals.items():assert hashlib.sha256(Path(path).read_bytes()).hexdigest()==digest
 check('All generated original image bytes remain unchanged throughout tag metadata operations')
 report=dict(passed=True,checks=checks,work=str(WORK),scope='Actual native schema/SQLite transactions, trigger identities, authorization and receipts; no HTTP/native UI/phone E2E claim')
-(ROOT/'work/integration-phase11/tag-transactions-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
+(WORK/'tag-transactions-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')

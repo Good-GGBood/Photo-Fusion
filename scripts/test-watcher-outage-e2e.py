@@ -19,7 +19,7 @@ import time
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
-WORK = ROOT / 'work/integration-phase35'
+WORK = ROOT / 'work/phase5/watcher-outage'
 NATIVE_TEST = 't_cloud::semantic_fixture::shared_semantic_real_native_fixture_service'
 
 
@@ -27,6 +27,80 @@ def digest(path):
     with path.open('rb') as source:
         return hashlib.file_digest(source, 'sha256').hexdigest()
 
+
+def repository_head(workspace_root=ROOT):
+    """Read only Git metadata physically contained in the isolated workspace."""
+    unresolved = 'unresolved-in-isolated-source-runner'
+    workspace = Path(workspace_root).resolve()
+    git_entry = workspace / '.git'
+
+    def is_link(path):
+        return path.is_symlink() or getattr(path, 'is_junction', lambda: False)()
+
+    if is_link(git_entry):
+        return unresolved
+    try:
+        git_dir = git_entry.resolve(strict=True)
+    except (OSError, RuntimeError):
+        return unresolved
+    if not git_dir.is_dir() or not git_dir.is_relative_to(workspace):
+        return unresolved
+
+    def contained_file(path):
+        try:
+            relative = path.relative_to(git_dir)
+            cursor = git_dir
+            for component in relative.parts:
+                cursor = cursor / component
+                if is_link(cursor):
+                    return None
+            resolved = path.resolve(strict=True)
+        except (OSError, RuntimeError, ValueError):
+            return None
+        if not resolved.is_file() or not resolved.is_relative_to(git_dir) or not resolved.is_relative_to(workspace):
+            return None
+        return resolved
+
+    def commit_id(value):
+        value = value.strip()
+        if len(value) not in (40, 64) or any(char not in '0123456789abcdefABCDEF' for char in value):
+            return None
+        return value
+
+    head_path = contained_file(git_dir / 'HEAD')
+    if head_path is None:
+        return unresolved
+    try:
+        head = head_path.read_text(encoding='ascii').strip()
+    except (OSError, UnicodeError):
+        return unresolved
+    if head.startswith('ref: '):
+        ref = head[5:].strip()
+        if not ref or Path(ref).is_absolute() or '\x00' in ref:
+            return unresolved
+        ref_path = contained_file(git_dir / ref)
+        if ref_path is not None:
+            try:
+                value = commit_id(ref_path.read_text(encoding='ascii'))
+            except (OSError, UnicodeError):
+                value = None
+            if value is not None:
+                return value
+        packed = contained_file(git_dir / 'packed-refs')
+        if packed is None:
+            return unresolved
+        try:
+            lines = packed.read_text(encoding='ascii').splitlines()
+        except (OSError, UnicodeError):
+            return unresolved
+        for line in lines:
+            if not line or line.startswith(('#', '^')):
+                continue
+            parts = line.split(' ', 1)
+            if len(parts) == 2 and parts[1] == ref:
+                return commit_id(parts[0]) or unresolved
+        return unresolved
+    return commit_id(head) or unresolved
 
 def read_json(path):
     return json.loads(path.read_text(encoding='utf-8-sig'))
@@ -291,7 +365,7 @@ def main():
         home = (work / Path(scratch).name).resolve()
         assert home.parent == work
         result = run(binary, runtime, home)
-    result.update(baseCommit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
+    result.update(baseCommit=repository_head(),
                   nativeBinarySha256=digest(binary), runtimeModuleSha256=digest(runtime.parent / 'fusion_discovery_registration.py'),
                   controlledDisconnect=True, actualWindowsWatcher=True, actualOnnx=True, actualFrozenHttp=True)
     report = WORK / f'watch-outage-e2e-{run_id}.json'

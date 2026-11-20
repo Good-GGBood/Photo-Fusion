@@ -5,7 +5,7 @@ Camera RAW/HEIC samples are separate local QA inputs; see MEDIA-UPLOAD-INTEGRATI
 from pathlib import Path
 import hashlib,importlib.util,io,json,sqlite3,subprocess,sys,uuid
 from PIL import Image
-R=Path(__file__).resolve().parents[1];W=R/'work/integration-phase17';W.mkdir(parents=True,exist_ok=True);root=W/('repro-'+uuid.uuid4().hex[:8]);root.mkdir();source=root/'source';source.mkdir();upload=root/'upload';upload.mkdir()
+R=Path(__file__).resolve().parents[1];W=R/'work/phase5/media-fixture';W.mkdir(parents=True,exist_ok=True);root=W/('repro-'+uuid.uuid4().hex[:8]);root.mkdir();source=root/'source';source.mkdir();upload=root/'upload';upload.mkdir()
 sys.path.insert(0,str(R/'deployment/librephotos'))
 from fusion_catalog import Catalog
 spec=importlib.util.spec_from_file_location('host_fixture',R/'scripts/test-desktop-host.py');fixture=importlib.util.module_from_spec(spec);spec.loader.exec_module(fixture)

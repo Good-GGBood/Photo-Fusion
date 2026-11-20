@@ -1,7 +1,7 @@
 """Real native table definitions/SQLite share references. Not HTTP or UI E2E."""
 from pathlib import Path
 import hashlib,importlib.util,json,secrets,sys,uuid
-ROOT=Path(__file__).resolve().parents[1];WORK=ROOT/'work/integration-phase14'/('shares-'+uuid.uuid4().hex[:8]);WORK.mkdir(parents=True)
+ROOT=Path(__file__).resolve().parents[1];WORK=ROOT/'work/phase5/native-shares'/('shares-'+uuid.uuid4().hex[:8]);WORK.mkdir(parents=True)
 sys.path.insert(0,str(ROOT/'deployment/librephotos'))
 from fusion_catalog import Catalog
 from fusion_shares import Sharing
@@ -67,4 +67,4 @@ assert s.get(reissued['id'],7)['status']=='unavailable';change(s,reissued['id'],
 passed('Removing creation permission disables existing access while the creator can still withdraw the share')
 assert originals=={p:hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in originals}
 passed('All generated original image bytes remain unchanged')
-(ROOT/'work/integration-phase14/shares-sql-report.json').write_text(json.dumps(dict(passed=True,checks=checks,scope='Actual native table definitions and SQLite with generated originals; no HTTP/password/media-stream/guest-cookie/UI test claim'),ensure_ascii=False,indent=2),encoding='utf-8')
+(WORK/'shares-sql-report.json').write_text(json.dumps(dict(passed=True,checks=checks,scope='Actual native table definitions and SQLite with generated originals; no HTTP/password/media-stream/guest-cookie/UI test claim'),ensure_ascii=False,indent=2),encoding='utf-8')

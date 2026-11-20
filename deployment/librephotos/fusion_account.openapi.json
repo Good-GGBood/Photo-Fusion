@@ -19,7 +19,8 @@
         "description": "Optional for older servers. Photo Fusion returns the actual authenticated desktop-managed grant, never credentials. A revision change invalidates prior phone sessions.",
         "properties": {
           "fusion_permissions": { "$ref": "#/components/schemas/FusionAccountPermissions" },
-          "fusion_permissions_revision": { "type": "string" }
+          "fusion_permissions_revision": { "type": "string" },
+          "fusion_search_min_similarity": { "type": "number", "nullable": true, "description": "Optional account-specific semantic search cutoff; null disables the cutoff." }
         }
       },
       "FusionAlbumExtension": {

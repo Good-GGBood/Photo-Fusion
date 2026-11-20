@@ -47,7 +47,7 @@ const props=defineProps({api:Function,photoId:String});
 const emit=defineEmits(['changed','deleted']);
 const source=ref(null),operation=ref('rename'),name=ref(''),conflict=ref('rename'),listing=ref(null),folderStack=ref([]),preview=ref(null),job=ref(null),pending=ref(null),busy=ref(false),error=ref('');
 const storageKey=`photo-fusion-file-request-v1:${props.photoId}`;
-let alive=true,timer;
+let alive=true,timer,requestGeneration=0;
 const stateLabel=value=>({queued:'等待电脑处理',prepared:'已保存恢复记录',moving:'正在整理原片',committed:'正在清理旧位置',done:'已完成',failed:'未完成，原位置已保留',cancelled:'已取消',needs_attention:'需要检查恢复',recovering:'正在恢复'}[value]||value);
 async function run(action){if(busy.value)return;busy.value=true;error.value='';try{await action();}catch(e){if(alive)error.value=String(e?.message||e);}finally{if(alive)busy.value=false;}}
 async function reset(){await run(async()=>{job.value=null;preview.value=null;source.value=await props.api('file-source',{photo_id:props.photoId});name.value=source.value.position.name;folderStack.value=[];listing.value=await props.api('file-folders',{photo_id:props.photoId});});}
@@ -57,15 +57,15 @@ async function folderBack(){await run(async()=>{folderStack.value.pop();await re
 function request(){return {photo_id:props.photoId,operation:operation.value,base:source.value.position,...operation.value==='rename'?{name:name.value}:{target_folder:folderStack.value.at(-1)?.path,on_conflict:conflict.value}};}
 async function makePreview(){await run(async()=>{preview.value=await props.api('file-preview',request());});}
 function store(value){pending.value=value;if(value)localStorage.setItem(storageKey,JSON.stringify(value));else localStorage.removeItem(storageKey);}
-function accept(value){if(!alive)return;job.value=value;store(null);if(value.state==='done'){emit('changed');if(value.result?.deleted)emit('deleted');}if(!value.finished){clearTimeout(timer);timer=setTimeout(poll,1000);}}
-async function poll(){if(!alive||!job.value)return;try{accept(await props.api('file-job',{id:job.value.id}));}catch(e){if(alive){error.value=`暂时无法查询任务：${String(e)}。重新打开文件任务可继续查看。`;timer=setTimeout(poll,5000);}}}
+function accept(value,expectedGeneration){if(!alive||(expectedGeneration!==undefined&&expectedGeneration!==requestGeneration))return;requestGeneration++;clearTimeout(timer);job.value=value;store(null);if(value.state==='done'){emit('changed');if(value.result?.deleted)emit('deleted');}if(!value.finished)timer=setTimeout(poll,1000);}
+async function poll(){if(!alive||!job.value)return;const generation=++requestGeneration,id=job.value.id;try{const value=await props.api('file-job',{id});if(alive&&generation===requestGeneration&&job.value?.id===id)accept(value,generation);}catch(e){if(alive&&generation===requestGeneration){error.value=`暂时无法查询任务：${String(e)}。重新打开文件任务可继续查看。`;timer=setTimeout(poll,5000);}}}
 async function submitPending(){await run(async()=>accept(await props.api('file-apply',pending.value)));}
 async function discardPending(){if(!await ask('关闭本机暂存不会取消电脑已受理的任务；请在“任务→原片文件任务”查看它的结果。确定重新读取电脑状态？',{title:'关闭未确认的提交',kind:'warning'}))return;store(null);await reset();}
 async function confirm(){store({...request(),operation_id:`desktop-file-${crypto.randomUUID()}`});await submitPending();}
 async function permanentDelete(){if(!await ask('永久删除电脑上的这张原片及配套资源？照片须先在回收站，此操作不能还原。',{title:'永久删除原片',kind:'warning'}))return;store({photo_id:props.photoId,operation:'delete',permanent:true,base:source.value.position,operation_id:`desktop-file-${crypto.randomUUID()}`});await submitPending();}
 async function jobAction(action){await run(async()=>accept(await props.api(action,{id:job.value.id})));}
 onMounted(async()=>{try{const value=JSON.parse(localStorage.getItem(storageKey)||'null');if(value?.photo_id===props.photoId)pending.value=value;}catch{/* Ignore an invalid local draft; the server keeps accepted job receipts. */}if(!pending.value)await reset();});
-onUnmounted(()=>{alive=false;clearTimeout(timer);});
+onUnmounted(()=>{alive=false;requestGeneration++;clearTimeout(timer);});
 </script>
 <style scoped>
 .file-manager{margin-top:18px;border-top:1px solid var(--fusion-line);padding-top:12px}.file-manager label{display:flex;flex-direction:column;gap:6px;margin:10px 0}.file-manager button{margin:4px}.file-manager p{overflow-wrap:anywhere}.file-manager .input,.file-manager .select{width:100%;background:var(--color-base-200);color:var(--color-base-content);border:1px solid var(--fusion-line);font:inherit;padding:8px}

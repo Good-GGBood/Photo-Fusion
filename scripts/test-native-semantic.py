@@ -6,7 +6,7 @@ native test bridge is not Tauri window IPC or physical-phone acceptance.
 from pathlib import Path
 import argparse,hashlib,json,math,os,secrets,sqlite3,struct,subprocess,sys,time,uuid
 from PIL import Image
-R=Path(__file__).resolve().parents[1];W=R/'work/integration-phase35'
+R=Path(__file__).resolve().parents[1];W=R/'work/phase5/native-semantic'
 sys.path.insert(0,str(R/'deployment/librephotos'))
 import fusion_analysis as analysis
 import fusion_semantic as semantic

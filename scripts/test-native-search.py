@@ -6,7 +6,7 @@ acceptance. Solid-colour originals test provenance/identity, not search quality.
 from pathlib import Path
 import argparse,hashlib,json,os,secrets,sqlite3,subprocess,sys,time,uuid
 from PIL import Image
-R=Path(__file__).resolve().parents[1];W=R/'work/integration-phase39'
+R=Path(__file__).resolve().parents[1];W=R/'work/phase5/native-search'
 sys.path.insert(0,str(R/'deployment/librephotos'))
 from fusion_native import call,NativeUnavailable,search
 from fusion_catalog import Catalog

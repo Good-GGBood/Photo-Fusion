@@ -21,6 +21,16 @@ fn serve(mut stream:TcpStream,token:&str,manifest:&Value,engine:&mut AiEngine)->
             else{super::discovery_candidate::identity_report(&path)}
         }
         else if action=="file_name_keys"{native::file_name_keys(data)}
+        else if action=="copy_prepare"{
+            let source=fs::canonicalize(data["source"].as_str().ok_or("fixture source")?).map_err(|e|e.to_string())?;
+            let target=fs::canonicalize(data["target"].as_str().ok_or("fixture target")?).map_err(|e|e.to_string())?;
+            let work=fs::canonicalize(manifest["work"].as_str().ok_or("fixture root")?).map_err(|e|e.to_string())?;
+            if !source.starts_with(&work)||!target.starts_with(&work){Err("Copy QA only accepts its generated directory".into())}
+            else{crate::t_local_files::request(crate::t_copy_files::prepare(
+                data["source"].as_str().ok_or("fixture source")?,data["target"].as_str().ok_or("fixture target")?,
+                data["folder"].as_i64(),data["operation"].as_str().unwrap_or("import"),data["policy"].as_str().unwrap_or("keep_both"),
+                data["raw"].as_bool().unwrap_or(false),data["batch"].as_str())?)}
+        }
         else if action=="semantic_preview"{media::execute(&t_config::load_app_config()?,manifest,action,data)}
         else if action=="status"{Ok(json!({"engine":"photo-fusion-native","loaded":engine.is_loaded(),"vision_key":engine.vision_model_key(),"version":env!("CARGO_PKG_VERSION")}))}
         else if action=="search_text"{engine.shared_search_text(data["text"].as_str().ok_or("text")?)}
@@ -58,7 +68,7 @@ fn shared_semantic_real_native_fixture_service(){
     let spec:Value=serde_json::from_slice(&fs::read(std::env::var("FUSION_SEMANTIC_FIXTURE").expect("explicit generated manifest")).unwrap()).unwrap();
     let work=PathBuf::from(spec["work"].as_str().unwrap()).canonicalize().unwrap();
     let root=PathBuf::from(env!("CARGO_MANIFEST_DIR")).parent().unwrap().join("work").canonicalize().unwrap();
-    assert!(["integration-phase35","integration-phase37","integration-phase38","integration-phase39","integration-phase41"].iter().any(|name|work.starts_with(root.join(name))));
+    assert!(["integration-phase35","integration-phase37","integration-phase38","integration-phase39","integration-phase41","phase5"].iter().any(|name|work.starts_with(root.join(name))));
     let resources=PathBuf::from(spec["resources"].as_str().unwrap());let mut engine=AiEngine::new();engine.load_models_from_directory(&resources).unwrap();
     let runtime=tokio::runtime::Runtime::new().unwrap();let _entered=runtime.enter();crate::t_video::init_test_ffmpeg_path();
     t_config::set_app_identifier(&format!("local.photofusion.semantic.qa.{}",uuid::Uuid::new_v4()));

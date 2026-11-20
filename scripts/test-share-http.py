@@ -10,8 +10,8 @@ from fusion_catalog import Catalog
 smoke=fixture.smoke
 
 def main(keep=False):
-    work=ROOT/'work/integration-phase14'/('http-'+uuid.uuid4().hex[:8]);layout=smoke.Layout(work);layout.create()
-    reports=Path(os.environ.get('FUSION_SHARE_REPORT_DIR',str(ROOT/'work/integration-phase14')));reports.mkdir(parents=True,exist_ok=True)
+    work=ROOT/'work/phase5/share-http'/('http-'+uuid.uuid4().hex[:8]);layout=smoke.Layout(work);layout.create()
+    reports=work
     cfg=dict(secret=secrets.token_hex(32),statePath=str(work/'bridge.db'),currentLibrary='one',enabled=True,host='127.0.0.1',cachePath=str(work/'cache'),ffmpeg=str(ROOT/'src-tauri/resources/ffmpeg/ffmpeg-x86_64-pc-windows-msvc.exe'),libraries=[])
     for lib in ('one','two'):
         source=layout.library/lib/'originals';upload=layout.library/lib/'phone/originals';source.mkdir(parents=True);upload.mkdir(parents=True)

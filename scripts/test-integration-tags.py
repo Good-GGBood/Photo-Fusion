@@ -4,7 +4,7 @@ import concurrent.futures, hashlib, importlib.util, json, os, secrets, socket, s
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import requests
 
-ROOT=Path(__file__).resolve().parents[1];WORK=ROOT/'work/integration-phase11';WORK.mkdir(exist_ok=True)
+ROOT=Path(__file__).resolve().parents[1];WORK=ROOT/'work/phase5/integration-tags';WORK.mkdir(parents=True,exist_ok=True)
 sys.path.insert(0,str(ROOT/'mobile-client/apps/backend/scripts'));import smoke_standalone as smoke
 sys.path.insert(0,str(ROOT/'deployment/librephotos'));from fusion_catalog import Catalog
 spec=importlib.util.spec_from_file_location('tag_http_fixture',ROOT/'scripts/test-desktop-host.py');fixture=importlib.util.module_from_spec(spec);spec.loader.exec_module(fixture)

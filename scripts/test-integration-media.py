@@ -23,7 +23,7 @@ fixture=importlib.util.module_from_spec(spec);spec.loader.exec_module(fixture)
 
 
 def main():
-    work=ROOT/'work/integration-phase3'/('media-'+uuid.uuid4().hex[:8])
+    work=ROOT/'work/phase5/integration-media'/('media-'+uuid.uuid4().hex[:8])
     layout=smoke.Layout(work);layout.create()
     source=layout.library/'one/originals';source.mkdir(parents=True)
     upload=layout.library/'one/phone/originals';upload.mkdir(parents=True)
@@ -124,7 +124,7 @@ def main():
         restored=phone.json('GET','/api/albums/place/list/')['results'];assert next(a for a in restored if a['title']=='Nanning')['id']==city['id']
         passed('Native search exclusion removes place/map results with sync tombstones; restoring retains stable place ids')
         report=dict(passed=True,checks=checks,shapes=shapes,scope='Real isolated LibrePhotos executable, PF SQLite and generated MP4/JPEG/live fixture bytes. RAW is a metadata/cache contract fixture; no RAW codec decode or physical-phone Live export claimed.')
-        (ROOT/'work/integration-phase3/media-report.json').write_text(json.dumps(report,indent=2))
+        (work/'media-report.json').write_text(json.dumps(report,indent=2))
     finally:smoke.clean_up(app)
 
 

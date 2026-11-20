@@ -1,17 +1,23 @@
 """Pinned Django stream lifetime and empty/invalid source checks."""
 from pathlib import Path
-import builtins,hashlib,os,tempfile,unittest
+import builtins,hashlib,os,sys,tempfile,unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'deployment/librephotos'))
 from unittest.mock import patch
+from django.conf import settings
+if not settings.configured:
+ settings.configure(DEFAULT_CHARSET='utf-8')
 from django.test import RequestFactory
 from fusion_file_plan import FileOperationError
 import fusion_share_media as media
 
 class RangeStream(unittest.TestCase):
  def setUp(self):
-  root=Path(__file__).resolve().parent.parent/'work/integration-phase43';root.mkdir(parents=True,exist_ok=True)
+  root=ROOT/'work/phase5/media-range-stream';root.mkdir(parents=True,exist_ok=True)
   self.directory=tempfile.TemporaryDirectory(prefix='stream-',dir=root);self.root=Path(self.directory.name);assert self.root.resolve().is_relative_to(root.resolve());self.path=self.root/'bytes.bin';self.path.write_bytes(b'0123456789');self.factory=RequestFactory()
  def tearDown(self):
-  assert self.root.resolve().is_relative_to((Path(__file__).resolve().parent.parent/'work/integration-phase43').resolve());self.directory.cleanup()
+  assert self.root.resolve().is_relative_to((ROOT/'work/phase5/media-range-stream').resolve());self.directory.cleanup()
  def request(self,header=None):return self.factory.get('/generated',**({'HTTP_RANGE':header} if header else {}))
  def test_close_before_iteration_releases_file(self):
   opened=[]

@@ -151,16 +151,13 @@ def main(binary,project):
         alias.unlink();call(cfg,'semantic_fixture_scan',dict(library='one'));retained(ids['rename.bmp'])
         passed('A hard-link hint after journal commit does not duplicate the photo or replace its authoritative path')
 
-        # Copy metadata is read from the real decoded row; this does not claim
-        # to exercise the separate native copy-preparation command itself.
-        from fusion_copy_files import FIELDS
-        source=Path(recovered['path']);stamp=source.stat()
-        with db() as c:
-            raw=dict(c.execute('SELECT * FROM afiles WHERE id=?',(ids['recover.bmp'],)).fetchone())
-        copy_request=dict(origin=ORIGIN,scope='copy',library='one',action='copy',operation_id=str(uuid.uuid4()),
-            file_path=str(source),target_path=declared_target,target_folder_id=folder,policy='keep_both',
-            resources=[dict(source=str(source),suffix='.bmp',metadata={key:raw[key] for key in FIELDS},
-                expected=dict(size=stamp.st_size,mtime_ns=stamp.st_mtime_ns,sha256=sha(source)))])
+        # Use the actual native copy-preparation command; the returned request
+        # contains decoded metadata and stable source fingerprints, not a test
+        # hand-built substitute.
+        source=Path(recovered['path'])
+        copy_request=call(cfg,'copy_prepare',dict(source=str(source),target=declared_target,
+            folder=folder,operation='copy',batch=str(uuid.uuid4()),policy='keep_both'))
+        assert copy_request['action']=='copy' and copy_request['resources']
         copied=worker(copy_request);new_id=copied['file_id']
         assert new_id!=ids['recover.bmp'] and Path(copied['path']).read_bytes()==source.read_bytes()
         register(copied['path']);call(cfg,'semantic_fixture_scan',dict(library='one'));worker(copy_request)
@@ -206,7 +203,7 @@ def main(binary,project):
         report=dict(passed=True,checks=checks,nativeVersion=status['version'],actualNativeScanAndRegistration=True,
             actualBundledPython=True,actualChildExitCount=1,actualChildExitCode=77,actualOnnxEncodes=1,
             vectorReusedAsPreservationSentinel=True,nativeBinarySha256=sha(binary),personalWrites=False,
-            copyMetadataFromDecodedNativeRow=True,nativeCopyPrepareCommand=False,
+            copyMetadataFromNativeCopyPrepare=True,nativeCopyPrepareCommand=True,
             http=False,gui=False,physicalPhone=False,scope=__doc__)
         (home/'report.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
         print('COMPLETE',len(checks),'native/journal interaction checks; report',home/'report.json',flush=True)
