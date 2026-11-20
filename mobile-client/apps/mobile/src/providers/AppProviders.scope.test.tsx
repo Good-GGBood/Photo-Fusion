@@ -18,7 +18,17 @@ function Probe({ read, observe }: { read: (scope: string, client: QueryClient) =
   return <Text testID="scope-result">{result.data ?? "loading"}</Text>;
 }
 
-afterEach(() => { cleanup(); useAuthStore.setState({ status: "unknown", userId: null }); useSettingsStore.setState({ serverUrl: null }); });
+const observedQueries = new Set<{ destroy(): void }>();
+
+afterEach(() => {
+  cleanup();
+  // A removed provider's observers can schedule GC after its cache was cleared.
+  // Release those detached queries too, so this test owns no five-minute timers.
+  for (const query of observedQueries) query.destroy();
+  observedQueries.clear();
+  useAuthStore.setState({ status: "unknown", userId: null });
+  useSettingsStore.setState({ serverUrl: null });
+});
 
 it.each(["server", "owner"])("rebinds actual query observers on a %s switch and ignores late previous responses", async change => {
   useSettingsStore.setState({ serverUrl: "https://first.test" });
@@ -30,7 +40,10 @@ it.each(["server", "owner"])("rebinds actual query observers on a %s switch and 
     requests.push({ scope, client });
     return new Promise<string>(resolve => { if (requests.length === 1) resolveOld = resolve; else resolveNew = resolve; });
   };
-  const observe = (client: QueryClient) => { clients.push(client); };
+  const observe = (client: QueryClient) => {
+    clients.push(client);
+    for (const query of client.getQueryCache().getAll()) observedQueries.add(query);
+  };
   const ui = render(<AppProviders><Probe read={read} observe={observe} /></AppProviders>);
   await waitFor(() => expect(requests).toHaveLength(1));
   await act(async () => {

@@ -62,7 +62,7 @@ it("treats an unreadable cached detail as missing instead of crashing the viewer
 it.each([false, true])("reopens a freshly cached photo after a desktop rename (deferred detail=%p)", async (deferred) => {
   let name = "old.jpg";
   const client = makeMockClient(async () => jsonResponse({ ...photo, image_path: ["/originals/" + name] }));
-  const queries = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  const queries = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity, gcTime: Infinity }, mutations: { gcTime: Infinity } } });
   function Filename({ active = true }: { active?: boolean }) {
     const { detail } = usePhotoDetail(active ? "hashA" : undefined);
     return <Text testID="filename-probe">{detail?.image_path?.[0] || "loading"}</Text>;
@@ -74,5 +74,6 @@ it.each([false, true])("reopens a freshly cached photo after a desktop rename (d
   name = "desktop-renamed.jpg";
   ui.rerender(<Filename />);
   await waitFor(() => expect(ui.getByTestId("filename-probe").props.children).toBe("/originals/desktop-renamed.jpg"));
+  ui.unmount();
   queries.clear();
 });

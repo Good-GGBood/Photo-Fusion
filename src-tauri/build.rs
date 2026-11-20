@@ -126,7 +126,7 @@ fn build_libheif() {
 
     // Link - locate the static library output.
     // libheif's output name differs across platforms/build systems; keep it permissive.
-    let candidates: [(&str, PathBuf); 14] = [
+    let candidates: [(&str, PathBuf); 16] = [
         ("heif", binary_dir.join("libheif.a")),
         ("heif", binary_dir.join("Release").join("libheif.a")),
         ("heif", binary_dir.join("libheif").join("libheif.a")),
@@ -135,6 +135,7 @@ fn build_libheif() {
             binary_dir.join("libheif").join("Release").join("libheif.a"),
         ),
         ("heif", binary_dir.join("heif.lib")),
+        ("heif", binary_dir.join("libheif").join("heif.lib")),
         ("heif", binary_dir.join("Release").join("heif.lib")),
         ("heif", binary_dir.join("Debug").join("heif.lib")),
         (
@@ -146,6 +147,7 @@ fn build_libheif() {
             binary_dir.join("libheif").join("Debug").join("heif.lib"),
         ),
         ("libheif", binary_dir.join("libheif.lib")),
+        ("libheif", binary_dir.join("libheif").join("libheif.lib")),
         ("libheif", binary_dir.join("Release").join("libheif.lib")),
         ("libheif", binary_dir.join("Debug").join("libheif.lib")),
         (
