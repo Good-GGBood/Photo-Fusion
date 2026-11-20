@@ -50,10 +50,13 @@ test('detail paging sends offsets and refresh clears a later page before loading
 async function fileManagerComponent(){
   const text=await readFile(new URL('../src/fusion/cloud/CloudFileManager.vue',import.meta.url),'utf8');
   const script=text.match(/<script setup>([\s\S]*?)<\/script>/)[1].replace(/^import .*;\r?\n/gm,'');
-  const requests=[],hooks={},props={photoId:'photo-test',api:(action,payload)=>new Promise((resolve,reject)=>requests.push({action,payload,resolve,reject}))};
-  const context=vm.createContext({defineProps:()=>props,defineEmits:()=>()=>{},ref:value=>({value}),onMounted:fn=>{hooks.mount=fn;},onUnmounted:fn=>{hooks.unmount=fn;},setTimeout:()=>1,clearTimeout:()=>{},localStorage:{setItem(){},removeItem(){},getItem(){return null;}},crypto:{randomUUID:()=> 'generated-operation-id'} });
-  vm.runInContext(script+'\n globalThis.qa={job,busy,error,accept,poll,jobAction};',context);
-  return {requests,hooks,props,state:context.qa};
+  const requests=[],hooks={},timers=new Map(),storage=new Map();let nextTimer=0,nextOperation=0;
+  const props={photoId:'photo-test',api:(action,payload)=>new Promise((resolve,reject)=>requests.push({action,payload,resolve,reject}))};
+  const context=vm.createContext({defineProps:()=>props,defineEmits:()=>()=>{},ref:value=>({value}),onMounted:fn=>{hooks.mount=fn;},onUnmounted:fn=>{hooks.unmount=fn;},
+    setTimeout:(callback,delay)=>{const id=++nextTimer;timers.set(id,{callback,delay});return id;},clearTimeout:id=>timers.delete(id),
+    localStorage:{setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key),getItem:key=>storage.get(key)||null},crypto:{randomUUID:()=> `generated-operation-${++nextOperation}`} });
+  vm.runInContext(script+'\n globalThis.qa={job,busy,error,source,name,pending,accept,poll,jobAction,confirm,reset};',context);
+  return {requests,hooks,props,timers,storage,state:context.qa};
 }
 
 test('a delayed file-job poll cannot overwrite a terminal action response',async()=>{
@@ -139,4 +142,100 @@ test('a late file-job result is ignored after the component unmounts',async()=>{
   c.requests[0].resolve({id:10,state:'done',finished:true});
   await pending;
   assert.equal(c.state.job.value.state,'moving');
+});
+
+test('cancellation pauses polling until its response and a subsequent poll observes completion',async()=>{
+  const c=await fileManagerComponent();c.state.accept({id:20,state:'moving',finished:false});
+  const action=c.state.jobAction('file-cancel');
+  const suppressedPoll=c.state.poll();
+  assert.deepEqual(c.requests.map(r=>r.action),['file-cancel']);
+  await suppressedPoll;
+  assert.equal(c.timers.size,0);
+  c.requests[0].resolve({id:20,state:'moving',finished:false});await action;
+  assert.equal(c.state.busy.value,false);assert.equal(c.timers.size,1);
+  const next=c.state.poll();c.requests[1].resolve({id:20,state:'done',finished:true});await next;
+  assert.equal(c.state.job.value.state,'done');assert.equal(c.timers.size,0);
+});
+
+test('an in-flight poll cannot supersede a cancellation response in either arrival order',async()=>{
+  for(const pollFirst of [true,false]){
+    const c=await fileManagerComponent();c.state.job.value={id:21,state:'moving',finished:false};
+    const poll=c.state.poll(),action=c.state.jobAction('file-cancel');
+    if(pollFirst){c.requests[0].resolve({id:21,state:'moving',finished:false});await poll;}
+    c.requests[1].resolve({id:21,state:'cancelled',finished:true});await action;
+    if(!pollFirst){c.requests[0].resolve({id:21,state:'moving',finished:false});await poll;}
+    assert.equal(c.state.job.value.state,'cancelled');assert.equal(c.timers.size,0);
+  }
+});
+
+test('a late polling failure cannot replace the result or schedule a timer after cancellation',async()=>{
+  const c=await fileManagerComponent();c.state.job.value={id:22,state:'moving',finished:false};
+  const poll=c.state.poll(),action=c.state.jobAction('file-cancel');
+  c.requests[1].resolve({id:22,state:'cancelled',finished:true});await action;
+  c.requests[0].reject(Error('old disconnected request'));await poll;
+  assert.equal(c.state.error.value,'');assert.equal(c.timers.size,0);
+});
+
+test('a failed cancellation resumes polling and a fresh result clears the transient error',async()=>{
+  const c=await fileManagerComponent();c.state.accept({id:23,state:'moving',finished:false});
+  const action=c.state.jobAction('file-cancel');c.requests[0].reject(Error('temporary connection failure'));await action;
+  assert.equal(c.state.busy.value,false);assert.match(c.state.error.value,/temporary connection failure/);
+  assert.equal(c.timers.size,1);
+  const poll=c.state.poll();c.requests[1].resolve({id:23,state:'done',finished:true});await poll;
+  assert.equal(c.state.job.value.state,'done');assert.equal(c.state.error.value,'');assert.equal(c.timers.size,0);
+});
+
+test('late active snapshots cannot reopen final file jobs, while explicit recovery remains available',async()=>{
+  for(const state of ['done','failed','cancelled','needs_attention']){
+    const c=await fileManagerComponent();c.state.accept({id:24,state,finished:true});
+    c.state.accept({id:24,state:'moving',finished:false});
+    assert.equal(c.state.job.value.state,state);assert.equal(c.timers.size,0);
+  }
+  const c=await fileManagerComponent();c.state.accept({id:25,state:'needs_attention',finished:true});
+  const retry=c.state.jobAction('file-retry');c.requests[0].resolve({id:25,state:'recovering',finished:false});await retry;
+  assert.equal(c.state.job.value.state,'recovering');assert.equal(c.timers.size,1);
+});
+
+test('closing the file panel during its source request prevents subsequent requests and state writes',async()=>{
+  const c=await fileManagerComponent(),loading=c.hooks.mount();c.hooks.unmount();
+  c.requests[0].resolve({position:{name:'generated.jpg'}});await tick();
+  assert.equal(c.requests.length,1);await loading;assert.equal(c.state.source.value,null);assert.equal(c.timers.size,0);
+});
+
+test('a repeated confirmation preserves the original pending operation and receipt',async()=>{
+  const c=await fileManagerComponent();c.state.source.value={position:{name:'generated.jpg'}};c.state.name.value='renamed.jpg';
+  const first=c.state.confirm(),operation=c.state.pending.value.operation_id;
+  await c.state.confirm();
+  assert.equal(c.requests.length,1);assert.equal(c.state.pending.value.operation_id,operation);
+  assert.equal(c.requests[0].payload.operation_id,operation);
+  c.requests[0].resolve({id:26,state:'done',finished:true});await first;
+  assert.equal(c.state.pending.value,null);assert.equal(c.storage.size,0);
+});
+
+test('terminal task refreshes retain new details and task identifiers prevent reuse across datasets',()=>{
+  const previous=[{id:1,job_id:'old-task',finished:true,fusion_job:{state:'done'},result:{error_count:0}}];
+  const refreshed={...previous[0],result:{error_count:2,errors:['new detail']}};
+  assert.equal(preserveTerminalJobs(previous,[refreshed])[0],refreshed);
+  const replacement={id:1,job_id:'different-task',finished:false,fusion_job:{state:'queued'}};
+  assert.equal(preserveTerminalJobs(previous,[replacement])[0],replacement);
+  assert.deepEqual(preserveTerminalJobs(previous,[]),[]);
+});
+
+async function fileJobsComponent(){
+  const text=await readFile(new URL('../src/fusion/cloud/CloudFileJobs.vue',import.meta.url),'utf8');
+  const script=text.match(/<script setup>([\s\S]*?)<\/script>/)[1].replace(/^import .*;\r?\n/gm,'');
+  const requests=[],hooks={},props={api:(action,payload)=>new Promise((resolve,reject)=>requests.push({action,payload,resolve,reject}))};
+  const context=vm.createContext({defineProps:()=>props,ref:value=>({value}),onMounted:fn=>{hooks.mount=fn;},onUnmounted:fn=>{hooks.unmount=fn;},setInterval:()=>1,clearInterval(){}});
+  vm.runInContext(script+'\n globalThis.qa={jobs,busy,error,load,action};',context);
+  return {requests,hooks,state:context.qa};
+}
+
+test('closing the file task list during an action prevents its follow-up refresh',async()=>{
+  const c=await fileJobsComponent(),action=c.state.action({id:30},'file-cancel');c.hooks.unmount();
+  c.requests[0].resolve({id:30,state:'cancelled',finished:true});await tick();
+  assert.equal(c.requests.length,1);await action;
+});
+
+test('a disposed file task list does not start a refresh',async()=>{
+  const c=await fileJobsComponent();c.hooks.unmount();const loading=c.state.load();assert.equal(c.requests.length,0);await loading;
 });

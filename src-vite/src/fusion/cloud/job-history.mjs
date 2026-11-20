@@ -20,12 +20,15 @@ export function errorPage(job, offset) {
 
 
 const FINAL_JOB_STATES = new Set(['done', 'failed', 'cancelled']);
+function finalJob(job) {
+  const state=job?.fusion_job?.state??job?.fusion_job?.phase;
+  return job&&(job.finished===true||job.failed===true||job.cancelled===true||FINAL_JOB_STATES.has(state));
+}
 export function preserveTerminalJobs(previous, incoming) {
   const prior = new Map((Array.isArray(previous) ? previous : []).map(job => [String(job.id), job]));
   return (Array.isArray(incoming) ? incoming : []).map(job => {
     const old = prior.get(String(job.id));
-    const oldState = old?.fusion_job?.state ?? old?.fusion_job?.phase;
-    const terminal = old && (old.finished === true || old.failed === true || old.cancelled === true || FINAL_JOB_STATES.has(oldState));
-    return terminal ? old : job;
+    const sameTask=old&&old.job_id===job.job_id;
+    return sameTask&&finalJob(old)&&!finalJob(job) ? old : job;
   });
 }
