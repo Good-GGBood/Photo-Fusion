@@ -1,0 +1,206 @@
+{
+  "version": "0.60.0",
+  "date": "2026-11-20",
+  "sourceCommit": "bb54d27e4379d59cabe2b361fbf8afb549a74fee",
+  "sourceCommitMeaning": "Production application/native/service source matches this commit. Subsequent changes are documentation and verification records only.",
+  "scope": "Reviewed Phase 5 patches, action/poll serialization and terminal snapshots, test resource cleanup, and Ninja static-library path compatibility.",
+  "workerHead": "eb53c29e0fe2b3e905c92a3e1605e778247d00c5",
+  "productionExeSha256": "e0c9fb15839baa6c82aad7e1674bcddc7ea60c13cd4ed4c077aa790c38d5e8ec",
+  "productionExeBytes": 48574464,
+  "productionBuild": "Windows x64 standard release, opt-level z, full LTO, codegen-units 1, stripped symbols, official identifier and embedded production frontend.",
+  "nativeTestBinarySha256": "0b2e4a9724ee5701352ea0042e9ad157d0fe7f52060d2c987391dfa07519b94a",
+  "frontendTests": 48,
+  "rustTests": {
+    "passed": 168,
+    "failed": 0,
+    "ignored": 9
+  },
+  "apiTests": {
+    "passed": 498,
+    "liveContractSkipped": 9,
+    "typecheck": true,
+    "source": "Equivalent delivered copy source; 3215 production/test/schema files rechecked excluding two maintainer test fixes and one unused config example."
+  },
+  "mobileTests": {
+    "suites": 104,
+    "passed": 775,
+    "naturalExit": true,
+    "forceExit": false,
+    "typecheckFiles": 371,
+    "typecheckDiagnostics": 0,
+    "source": "Actual maintainer source; readonly dependency resolution uses existing worker node_modules."
+  },
+  "nativePhotoIdentity": {
+    "passed": 6,
+    "actualRust": true,
+    "preloadedSentinelVectors": true,
+    "freshOnnxInference": false
+  },
+  "nativeJournalIdentity": {
+    "passed": 7,
+    "actualRust": true,
+    "actualBundledPython": true,
+    "nativeCopyPrepareCommand": true,
+    "actualChildExitCount": 1,
+    "actualChildExitCode": 77,
+    "actualOnnxEncodes": 1,
+    "vectorReusedAsPreservationSentinel": true,
+    "reportSha256": "366ac7b97b1de5cbbb1cddfa6a134d5ef081ba175f2f6138b2eee8bf9878f284"
+  },
+  "discoveryRegistration": {
+    "passed": 15,
+    "generatedOnly": true,
+    "actualChildExitCode": 79,
+    "nativeRegistrationStubbed": true
+  },
+  "watcherMetadataSafety": {
+    "passed": 7
+  },
+  "frozenFileIO": {
+    "passed": 3,
+    "actualFrozenPython": true,
+    "python": "3.11",
+    "generatedOnly": true
+  },
+  "frozenWatch": {
+    "passed": true,
+    "actualWindowsNotifications": true,
+    "boundedFairRotation": true
+  },
+  "frozenMediaRange": {
+    "passed": 9,
+    "actualFrozenPython": true,
+    "packagedShareMediaModule": true,
+    "generatedOnly": true,
+    "http": false
+  },
+  "productionEmbeddedGitHash": null,
+  "productionEmbeddedGitHashNote": "The clean build environment initially omitted the installed bundled Git path. The source is bound by the recorded build command, clean application source, source tree IDs and binary SHA-256; the About Git string is empty. The QA build uses the discovered installed Git.",
+  "sourceTrees": {
+    "src-tauri": "e917ae1ff172c79f492f070e652d29c462ba33f6",
+    "src-vite": "7606532f0dbf790fde03e9cc9d61f0d0ddd51ce0",
+    "deployment": "1326a547930f3a690df014f210eabd69b886b6b7",
+    "mobile-client": "68bb1cc5a728fb39bc69a49fe5bb8dea5ee1e335"
+  },
+  "checks": {
+    "frontend-full": {
+      "logSha256": "d2fe7f80977a813f7b8e32ebd3698cc6608e64d0a42872a5c53de88e95e9a0c4",
+      "seconds": 1.28
+    },
+    "frontend-vite": {
+      "logSha256": "5db3fcf0110f0f8b121ceff193aeda6bde1d1dc7b4251963f026a7e82cb008a7",
+      "seconds": 5.77
+    },
+    "api-full": {
+      "logSha256": "6a65e2016b1d629aa2ec347da51bbbc5ede009bbb2297cb0723674f7a06b7e0c",
+      "seconds": 11.69
+    },
+    "api-typecheck": {
+      "logSha256": "2a361b288832774a2d0628bd37374dda3b9f198b828ae1a8279d62d603951f58",
+      "seconds": 6.08
+    },
+    "mobile-full-clean": {
+      "logSha256": "1277ac65ee9528075e135629a4a9639fff1f9a8398918fb1091ba67163e0e40a",
+      "seconds": 108.78
+    },
+    "mobile-typecheck-main": {
+      "logSha256": "787996b2291a5f664a2fbfacc982fdd2fee72af6e177eb34c0fa161f0c1f94dd",
+      "seconds": 20.81
+    },
+    "rust-tests-final": {
+      "logSha256": "97fbab81a29a37ef81f0941817acb3f80f351f97cacbf4cb29cb70e01e298d4b",
+      "seconds": 23.25
+    },
+    "native-photo-identity": {
+      "logSha256": "c619a18c3aa6daa20d5738972a223ed302b28c79624c8eab24084d98ad489f24",
+      "seconds": 2.22
+    },
+    "native-journal-identity": {
+      "logSha256": "498a805bb2b7fdc9724f53a08fa13db41b010375c5980576f5a71dc0d4052ce3",
+      "seconds": 6.95
+    },
+    "test-discovery-registration": {
+      "logSha256": "d929ab7783abbcd32dd8688886dab13c173f613cb13202fb78fc1a62880e5e6f",
+      "seconds": 15.25
+    },
+    "test-watcher-outage-path-safety": {
+      "logSha256": "1b84a0f29ed43b98ec4334e956914e6d7894d56585ca776b50c25e6c2a102f86",
+      "seconds": 0.83
+    },
+    "production-build": {
+      "logSha256": "b5a1e211f22988b6984a2a6d457d1a34c04f67aaa507b53de4b9fa01c2fe1dc6",
+      "seconds": 654.36
+    },
+    "qa-build": {
+      "logSha256": "536a633b88dee78d3a1163799c7f21bceecca5c218101c3200337e91da9cf52c",
+      "seconds": 611.73
+    },
+    "packaged-file-io": {
+      "logSha256": "949efefce1e78f8b2ef1ee03c1c595136467b62f5549c5c02dd8ae65e87fdbb1",
+      "seconds": 3.89
+    },
+    "packaged-watch": {
+      "logSha256": "bbb9c5e6b9ef23e749ac47f8e0dcf28df0403bb9cb96068b2c77a0c32dff87d3",
+      "seconds": 2.78
+    },
+    "packaged-range-stream": {
+      "logSha256": "5384d003f57215dce5e47f4268e05cec8f3cedfcb0e9dd39d9bceb2501ee3f78",
+      "seconds": 3.09
+    }
+  },
+  "gui": {
+    "version": "0.60.0",
+    "identifier": "local.photofusion.qa.release060",
+    "startupObserved": true,
+    "sameApplicationSourceAsProduction": true,
+    "verifiedByWindowsAccessibility": true,
+    "windowTitle": "Photo Fusion 0.60.0 · 电脑主图库",
+    "observedText": [
+      "Photo Fusion 0.60.0",
+      "No albums found",
+      "New album"
+    ],
+    "generatedProfileInitiallyEmpty": true,
+    "importAttempted": true,
+    "importCompleted": false,
+    "automatedClickAttempted": true,
+    "screenshotAttempted": true,
+    "clickBlocker": "coordinate input geometry is unavailable",
+    "screenshotBlocker": "FrameArrived timed out: timed out waiting on channel",
+    "scope": "Startup confirmed through Windows accessibility. New album click and screenshot failed at the desktop-control layer. No fresh import, viewer, favorite, restart or complete visual acceptance is claimed.",
+    "qaBuild": {
+      "rootDebugInfo": 0,
+      "rootOptLevel": 1,
+      "rootCodegenUnits": 16,
+      "incremental": false,
+      "exeSha256": "63a136b4619d6c6e683c5b88072b940d432181a592e51e4d3b06e728b9588cf6"
+    },
+    "productionPersonalProfileLaunched": false,
+    "personalLibraryWrites": false
+  },
+  "portableArchive": {
+    "name": "Photo-Fusion-0.60.0-Windows-x64.zip",
+    "bytes": 741733494,
+    "sha256": "00288acb1e9787cf037824f34e95e3ae799b65d4b9356adf7b759df051c0f39b",
+    "verifiedRows": 17716,
+    "crcAndAllMemberHashes": true
+  },
+  "portableManifestSha256": "129d11f1da1dba5dfdd80d5069c7b9cc05be93d9f0bae446a914656c58889a7d",
+  "oldPackage059Unchanged": true,
+  "personalLibraryWrites": false,
+  "androidProductionChanged": false,
+  "androidVersion": "0.6.27",
+  "knownValidationLimits": [
+    "Vue regression checks execute component scripts with controlled requests and timers, not full visual Tauri IPC E2E.",
+    "Initial Rust runner profile was too long; a short spelling of the same generated workspace profile with existing AppData folders passes all tests.",
+    "Phone background/lock-screen, physical RAW/HEIC camera coverage, full player and file-task GUI, real cross-volume/network paths, historical frozen-runtime upgrades, natural-photo relevance and real-scale performance remain open."
+  ],
+  "projectComplete": false,
+  "openIntegrationItems": [
+    "I01",
+    "I02",
+    "I03",
+    "I06",
+    "I07"
+  ]
+}

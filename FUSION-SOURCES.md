@@ -378,3 +378,8 @@ Android 0.6.24 沿用既有 LibrePhotos 手机端 React Native AppState/Expo Net
 ## 0.51.0 媒体范围读取
 
 电脑/手机共享媒体入口复用现有 `fusion_share_media.stream`，补齐尾段和416总长度，保持权限及不缓存；对响应提前关闭、空原片与无效范围释放文件句柄增加检查。不新增媒体/图库依赖。参考 Android 官方 Motion Photo、Apple pairedVideo、HTTP RFC9110，以及 Immich 开源元数据读取设计；未复制 Immich 代码。原样本仅在本机只读验证，未打包。来源及结果范围见 docs/fusion/MEDIA-RANGE-RECOVERY.md 和同版 Verification.json。
+
+
+## 0.60.0 第五阶段复核
+
+沿用 Photo Fusion/Lap、固定 MIT LibrePhotos Mobile/API client、TanStack Query 5、Zod 4、libheif 和现有 Vue 组件/原生任务桥。基于现有请求代次、终态 reducer、查询回收和 CMake 静态库搜索实现补修；没有新增依赖、模型、任务服务或另外一份图库。测试公共依赖复用既有协作目录，实际修改及来源范围见 PHASE5-REVIEW.md；原许可证和版权保留。本轮 Android 生产版本保持 0.6.27。
