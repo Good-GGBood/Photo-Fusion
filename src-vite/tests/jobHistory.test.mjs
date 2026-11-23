@@ -244,12 +244,15 @@ test('a late file-task list response cannot repopulate a new account scope',asyn
   const c=await fileJobsComponent();
   const oldLoad=c.state.load();
   assert.equal(c.requests.length,1);
-  const scopeLoad=c.hooks.watch();
+  c.hooks.watch();
   assert.equal(c.requests.length,2);
   c.requests[0].resolve({results:[{id:31,state:'done'}]});
   await oldLoad;
-  assert.deepEqual(c.state.jobs.value,[]);
+  // Normalize the vm-created array/object boundary before asserting state.
+  assert.equal(c.state.jobs.value.length, 0);
   c.requests[1].resolve({results:[{id:32,state:'queued'}]});
-  await scopeLoad;
-  assert.deepEqual(c.state.jobs.value,[{id:32,state:'queued'}]);
+  await tick();
+  assert.equal(c.state.jobs.value.length, 1);
+  assert.equal(c.state.jobs.value[0].id, 32);
+  assert.equal(c.state.jobs.value[0].state, 'queued');
 });
