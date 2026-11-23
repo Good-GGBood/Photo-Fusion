@@ -44,7 +44,7 @@
     </template>
     <p v-if="loading" role="status" class="cloud-loading"><span class="loading loading-spinner loading-sm" /> 正在读取图库…</p>
     <CloudTaskDetails v-if="selectedJob!==null" :key="`${jobScope}:${selectedJob}`" :job-id="selectedJob" :scope="jobScope" :service="service" @close="selectedJob=null" />
-    <CloudPhotoViewer v-if="viewPhoto && profile" :photo="viewPhoto" :photos="photos" :user-id="profile.id" :api="api" :favorite-min="profile.favorite_min_rating || 1" @close="viewPhoto=null" @navigate="viewPhoto=$event" @changed="photoChanged=true" />
+    <CloudPhotoViewer v-if="viewPhoto && profile" :key="String(profile.id)" :photo="viewPhoto" :photos="photos" :user-id="profile.id" :api="api" :favorite-min="profile.favorite_min_rating || 1" @close="viewPhoto=null" @navigate="viewPhoto=$event" @changed="photoChanged=true" />
     <CloudShareDialog v-if="shareSource&&profile" :key="`${profile.id}:${shareSource.album_id || shareSource.photos?.join(',') || ''}`" :api="api" :user-id="profile.id" :source="shareSource" @close="shareSource=null" @saved="selectSharing=false;shareSelection=new Set()" />
   </section>
 </template>
