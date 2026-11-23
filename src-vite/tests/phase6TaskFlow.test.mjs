@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import vm from 'node:vm';
+import test from 'node:test';
+
+async function taskListState() {
+  const file = await readFile(new URL('../src/fusion/cloud/CloudTaskList.vue', import.meta.url), 'utf8');
+  const script = file.match(/<script setup>([\s\S]*?)<\/script>/)[1];
+  const context = vm.createContext({
+    defineProps: () => ({ pendingCancel: new Set() }),
+    defineEmits: () => () => {}
+  });
+  vm.runInContext(script + '\n globalThis.qa={phase,taskDetail};', context);
+  return context.qa;
+}
+
+test('analysis task cards show a server retry state and human detail', async () => {
+  const state = await taskListState();
+  const job = { finished: false, fusion_job: { phase: 'waiting', detail: '模型尚未就绪，请稍后重试' } };
+  assert.equal(state.phase(job), '等待重试');
+  assert.equal(state.taskDetail(job), '模型尚未就绪，请稍后重试');
+});
+
+test('task status fallback does not expose structured error objects', async () => {
+  const state = await taskListState();
+  const job = { finished: true, fusion_job: { state: 'needs_attention' }, error: { code: 'private-code' } };
+  assert.equal(state.phase(job), '需要检查恢复');
+  assert.equal(state.taskDetail(job), '');
+});
+
+test('gallery passes a context scope and guards duplicate cancellation', async () => {
+  const source = await readFile(new URL('../src/fusion/cloud/NativeCloudGallery.vue', import.meta.url), 'utf8');
+  assert.match(source, /:scope="jobScope"/);
+  assert.ok(source.includes(':key="`${jobScope}:${selectedJob}`"'));
+  assert.match(source, /cancelingJobs\.value\.has\(key\)/);
+});

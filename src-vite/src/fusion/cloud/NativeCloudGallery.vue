@@ -37,13 +37,13 @@
         <button v-if="group.incomplete" class="btn btn-sm rounded-box cloud-more" :disabled="loading || loadingDays.has(group.id)" @click="loadDay(group)">加载这一天更多照片（已显示 {{ group.items.length }} 项）</button>
       </div>
       <ModelControl v-if="route==='jobs'" />
-      <section v-if="route==='jobs'" class="cloud-jobs"><div class="section-head"><h2>图库处理任务</h2><button class="btn btn-sm rounded-box" :disabled="loading || !profile.scan_directory" @click="scan">生成共享 AI 索引</button><button class="btn btn-sm rounded-box" :disabled="loading" @click="scanFaces">识别人脸并更新人物</button><button class="btn btn-sm rounded-box" :disabled="loading" @click="clusterFaces">更新人物分组</button><button class="btn btn-sm rounded-box" :disabled="loading" @click="repairMedia">修复上传媒体信息</button></div><p>使用 Photo Fusion 相同的本地模型与原图库向量。生成索引后，新增或变动的照片会继续分析；模型选择与相册的本地 AI 设置共用。</p><p v-if="analysis" class="fusion-panel" role="status">共享模型：{{ analysis.model?.activeModel===1 ? '多语言（支持中文）' : '默认模型（建议英文描述）' }} · {{ analysis.loaded ? '已就绪' : '首次分析时加载' }}<br />已建立索引 {{ analysis.indexed }} / {{ analysis.total }} 项。上方可切换共享模型，相册设置使用相同状态。</p><CloudTaskList :jobs="jobs" :loading="loading" :page="jobPage" :count="jobCount" :more="jobMore" @details="selectedJob=$event" @cancel="cancelJob" @page="turnJobs" /></section>
+      <section v-if="route==='jobs'" class="cloud-jobs"><div class="section-head"><h2>图库处理任务</h2><button class="btn btn-sm rounded-box" :disabled="loading || !profile.scan_directory" @click="scan">生成共享 AI 索引</button><button class="btn btn-sm rounded-box" :disabled="loading" @click="scanFaces">识别人脸并更新人物</button><button class="btn btn-sm rounded-box" :disabled="loading" @click="clusterFaces">更新人物分组</button><button class="btn btn-sm rounded-box" :disabled="loading" @click="repairMedia">修复上传媒体信息</button></div><p>使用 Photo Fusion 相同的本地模型与原图库向量。生成索引后，新增或变动的照片会继续分析；模型选择与相册的本地 AI 设置共用。</p><p v-if="analysis" class="fusion-panel" role="status">共享模型：{{ analysis.model?.activeModel===1 ? '多语言（支持中文）' : '默认模型（建议英文描述）' }} · {{ analysis.loaded ? '已就绪' : '首次分析时加载' }}<br />已建立索引 {{ analysis.indexed }} / {{ analysis.total }} 项。上方可切换共享模型，相册设置使用相同状态。</p><CloudTaskList :jobs="jobs" :loading="loading" :page="jobPage" :count="jobCount" :more="jobMore" :pending-cancel="cancelingJobs" @details="selectedJob=$event" @cancel="cancelJob" @page="turnJobs" /></section>
       <CloudFileJobs v-if="route==='jobs'" :api="api" />
       <p v-if="route!=='jobs' && !loading && !groups.length && !cards.length && !jobs.length" class="cloud-empty">{{ emptyMessage }}</p>
       </template>
     </template>
     <p v-if="loading" role="status" class="cloud-loading"><span class="loading loading-spinner loading-sm" /> 正在读取图库…</p>
-    <CloudTaskDetails v-if="selectedJob!==null" :key="selectedJob" :job-id="selectedJob" :service="service" @close="selectedJob=null" />
+    <CloudTaskDetails v-if="selectedJob!==null" :key="`${jobScope}:${selectedJob}`" :job-id="selectedJob" :scope="jobScope" :service="service" @close="selectedJob=null" />
     <CloudPhotoViewer v-if="viewPhoto && profile" :photo="viewPhoto" :photos="photos" :user-id="profile.id" :api="api" :favorite-min="profile.favorite_min_rating || 1" @close="viewPhoto=null" @navigate="viewPhoto=$event" @changed="photoChanged=true" />
     <CloudShareDialog v-if="shareSource&&profile" :api="api" :user-id="profile.id" :source="shareSource" @close="shareSource=null" @saved="selectSharing=false;shareSelection=new Set()" />
   </section>
@@ -73,7 +73,8 @@ const api=(action,payload={})=>invoke('cloud_catalog',{action,payload});
 const service=(action,payload={})=>invoke('cloud_request',{action,payload});
 const requests=latestRequest(),jobPollRequests=latestRequest(),dayPages=new Map(),observedDays=new WeakMap(),loadingDays=ref(new Set());let cardPage=1,jobTimer,alive=true,viewGeneration=0,dayObserver;
 const ruleGallery=ref(null);
-const jobPage=ref(1),jobCount=ref(0),jobMore=ref(false),selectedJob=ref(null);let jobAnchor,jobWindowAnchor;
+const jobPage=ref(1),jobCount=ref(0),jobMore=ref(false),selectedJob=ref(null),cancelingJobs=ref(new Set());let jobAnchor,jobWindowAnchor;
+const jobScope=computed(()=>`${profile.value?.id ?? 'anonymous'}:${profile.value?.username ?? ''}:${profile.value?.scan_directory ?? ''}:${route.value}`);
 const jobPayload=()=>({page:jobPage.value,anchor:jobAnchor});
 function showJobs(value){jobs.value=preserveTerminalJobs(jobs.value,value.results||[]);jobCount.value=value.count||0;jobMore.value=!!value.next;jobWindowAnchor=value.fusion_task_anchor;}
 function resetJobs(){jobPage.value=1;jobAnchor=undefined;jobWindowAnchor=undefined;selectedJob.value=null;}
@@ -137,7 +138,7 @@ async function refreshScenes(){await execute(async n=>{await api('scene-refresh'
 async function repairMedia(){resetJobs();await execute(async n=>{await service('repair-media');if(!requests.current(n))return;await load(n);message.value='已提交上传媒体修复任务：读取原片信息、检测安卓实况并配对苹果 JPG/HEIC 与 MOV。已有收藏、标签和说明会保留。';});}
 async function scanFaces(){resetJobs();await execute(async n=>{await service('scan-faces');if(!requests.current(n))return;await load(n);message.value='已提交共享人物任务。两端使用同一份人脸和人物，已确认姓名和归属会保留。';});}
 async function clusterFaces(){resetJobs();await execute(async n=>{await service('cluster-faces');if(!requests.current(n))return;await load(n);message.value='已提交人物分组更新，已确认的姓名与归属保持。';});}
-async function cancelJob(id){await execute(async n=>{await service('cancel-job',{id});await load(n);});}
+async function cancelJob(id){const key=String(id);if(cancelingJobs.value.has(key))return;cancelingJobs.value=new Set([...cancelingJobs.value,key]);try{await execute(async n=>{await service('cancel-job',{id});await load(n);});}finally{const next=new Set(cancelingJobs.value);next.delete(key);cancelingJobs.value=next;}}
 watch(()=>props.query,value=>{searchText.value=value;if(profile.value&&route.value==='search'){void search();}});
 watch(viewPhoto,(value,old)=>{if(!value&&old&&photoChanged.value){photoChanged.value=false;void refresh();}});
 onMounted(async()=>{dayObserver=new IntersectionObserver(entries=>{for(const entry of entries){if(!entry.isIntersecting)continue;const group=groups.value.find(g=>String(g.id)===entry.target.dataset.dayId);if(group?.incomplete&&!group.items.length)void loadDay(group);}},{rootMargin:'300px'});await refresh();jobTimer=setInterval(async()=>{if(!alive||loading.value||!['jobs','scenes'].includes(route.value))return;const current=route.value,generation=viewGeneration;try{if(current==='scenes'){const value=await api('scene-status');if(requests.current(generation)&&route.value===current&&JSON.stringify(value)!==JSON.stringify(sceneStatus.value))await execute(load);}else{const poll=jobPollRequests.begin();const value=await service('jobs',jobPayload());if(jobPollRequests.current(poll)&&requests.current(generation)&&route.value===current)showJobs(value);}}catch{/* Explicit refresh displays connection failures. */}},5000);});
