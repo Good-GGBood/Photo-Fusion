@@ -83,8 +83,11 @@ test('profile scope reset clears account/library state before the next catalog r
   vm.runInContext(`${reset}\n globalThis.qa={resetProfileScopedState};`, context);
   context.qa.resetProfileScopedState();
   assert.equal(resetJobsCalls, 1);
-  assert.deepEqual(context.groups.value, []);
-  assert.deepEqual(context.jobs.value, []);
+  // Values created inside the vm context have a different Array prototype;
+  // normalize them before comparing so this assertion tests the reset rather
+  // than Node's cross-realm object identity rules.
+  assert.deepEqual(Array.from(context.groups.value), []);
+  assert.deepEqual(Array.from(context.jobs.value), []);
   assert.equal(context.moreCards.value, false);
   assert.equal(context.jobCount.value, 0);
   assert.equal(context.jobMore.value, false);
