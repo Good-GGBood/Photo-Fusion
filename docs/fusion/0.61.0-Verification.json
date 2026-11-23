@@ -1,0 +1,99 @@
+{
+  "version": "0.61.0",
+  "date": "2026-11-23",
+  "sourceCommit": "d68108374635b69be0aad153fa2ff41744d16156",
+  "sourceCommitMeaning": "Production application/native/service source. Later commits change documentation and verification records only.",
+  "workerHead": "bdd8f52b2b757d207244ef4f6b1781a88f38c024",
+  "workerCommitsImported": 22,
+  "productionExeSha256": "8a39fc96810ef6f1f2423f2a6ba40a30d12c3cf0fa1cf43b23079a976b55e982",
+  "productionExeBytes": 48574464,
+  "productionBuild": "Windows x64 standard release; full LTO, one codegen unit, stripped symbols, official identifier and embedded current production frontend.",
+  "embeddedGitCommit": "d681083",
+  "frontendJsTests": 117,
+  "frontendTsTests": 26,
+  "frontendProductionBuild": true,
+  "browser": {
+    "sandboxEnabled": true,
+    "newContexts": true,
+    "taskDomChecks": 4,
+    "loopbackHttpTaskFlow": true,
+    "mediaControlChecks": 5,
+    "viewerAndContextChecks": 6,
+    "scope": "Actual current Vue SFCs in installed Chrome. Generated metadata/error events and mocked Tauri IPC where identified; not native playback/device acceptance."
+  },
+  "testProvenance": "Frontend/browser checks ran on the maintainer working tree subsequently committed as sourceCommit. Their logs also identify the preceding HEAD.",
+  "unchangedProductionTrees": {
+    "src-tauri/src": {
+      "unchanged": true,
+      "tree": "4c8b5edba86c23bb958b20ecd28d907f60729158"
+    },
+    "deployment": {
+      "unchanged": true,
+      "tree": "1326a547930f3a690df014f210eabd69b886b6b7"
+    },
+    "mobile-client": {
+      "unchanged": true,
+      "tree": "68bb1cc5a728fb39bc69a49fe5bb8dea5ee1e335"
+    }
+  },
+  "nativeApiMobileHistoricalEvidence": {
+    "reference": "0.60.0-Verification.json",
+    "reexecutedThisRound": false,
+    "reason": "Native application source, service/deployment and mobile-client Git trees are identical. Native build, browser paths and packaged runtime smoke checks are independently recorded for this release."
+  },
+  "androidVersion": "0.6.27",
+  "androidProductionChanged": false,
+  "schemaOrJournalChanged": false,
+  "gui": {
+    "version": "0.61.0",
+    "identifier": "local.photofusion.qa.release061",
+    "startupObserved": true,
+    "verifiedByWindowsAccessibility": true,
+    "windowTitle": "Photo Fusion 0.61.0 · 电脑主图库",
+    "observedText": [
+      "Photo Fusion 0.61.0",
+      "No albums found",
+      "New album"
+    ],
+    "generatedProfileInitiallyEmpty": true,
+    "sameApplicationSourceAsProduction": true,
+    "qaExeSha256": "1d15cfbf9949b783f24081e7a665d74163347adbeab05d7f0a53f5a248ac0970",
+    "qaRootOptLevel": 1,
+    "productionPersonalProfileLaunched": false,
+    "personalLibraryWrites": false,
+    "importAttempted": true,
+    "importCompleted": false,
+    "keyboardAttempted": true,
+    "keyboardFocusObserved": "Photo Fusion pane; no successful import action",
+    "clickBlocker": "coordinate input geometry is unavailable",
+    "screenshotAttempted": true,
+    "screenshotAttempts": 2,
+    "screenshotErrors": [
+      "FrameArrived timed out: timed out waiting on channel",
+      "window capture timed out: timed out waiting on channel"
+    ],
+    "scope": "Current native window startup and empty generated profile confirmed by accessibility. No fresh import/viewer/favorite/restart/native playback or full visual acceptance claimed."
+  },
+  "projectComplete": false,
+  "openIntegrationItems": [
+    "I01",
+    "I02",
+    "I03",
+    "I06",
+    "I07"
+  ],
+  "pending": [
+    "Complete native Tauri window/IPC/player acceptance",
+    "Physical Android background/lock screen/restart",
+    "Real cross-volume/SMB/phone filesystem",
+    "Camera RAW/HEIC and natural-photo search relevance/real scale",
+    "Historical frozen-runtime upgrade"
+  ],
+  "packagedRuntimeChecks": {
+    "actualFrozenPython": true,
+    "fileIoChecks": 3,
+    "actualWindowsWatcher": true,
+    "rangeStreamTests": 9,
+    "generatedDataOnly": true
+  }
+}
