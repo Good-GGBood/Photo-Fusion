@@ -15,12 +15,12 @@
   </section>
 </template>
 <script setup>
-import { onMounted,onUnmounted,ref } from 'vue';
-const props=defineProps({api:Function});
-const jobs=ref([]),error=ref(''),busy=ref(false);let timer,alive=true;
+import { onMounted,onUnmounted,ref,watch } from 'vue';
+const props=defineProps({api:Function,scope:[String,Number]});
+const jobs=ref([]),error=ref(''),busy=ref(false);let timer,alive=true,generation=0;
 const operationLabel=value=>({rename:'重命名',move:'移动',copy:'复制',import:'导入',delete:'永久删除',trash_folder:'回收目录',restore_folder:'还原目录'}[value]||value);
 const stateLabel=value=>({queued:'等待处理',prepared:'已保存恢复记录',moving:'整理中',committed:'清理旧位置',done:'已完成',failed:'未完成',cancelled:'已取消',needs_attention:'需要检查恢复',recovering:'正在恢复'}[value]||value);
-async function load(){if(!alive||busy.value)return;busy.value=true;try{const value=await props.api('file-jobs');if(alive){jobs.value=value.results||[];error.value='';}}catch(e){if(alive)error.value=String(e);}finally{if(alive)busy.value=false;}}
-async function action(job,action){if(!alive||busy.value)return;busy.value=true;try{await props.api(action,{id:job.id});}catch(e){if(alive)error.value=String(e);}finally{if(alive)busy.value=false;}if(alive)await load();}
-onMounted(()=>{void load();timer=setInterval(load,3000);});onUnmounted(()=>{alive=false;clearInterval(timer);});
+async function load(){if(!alive||busy.value)return;const n=++generation;busy.value=true;try{const value=await props.api('file-jobs');if(alive&&n===generation){jobs.value=value.results||[];error.value='';}}catch(e){if(alive&&n===generation)error.value=String(e);}finally{if(alive&&n===generation)busy.value=false;}}
+async function action(job,action){if(!alive||busy.value)return;const n=++generation;busy.value=true;try{await props.api(action,{id:job.id});}catch(e){if(alive&&n===generation)error.value=String(e);}finally{if(alive&&n===generation)busy.value=false;}if(alive&&n===generation)await load();}
+onMounted(()=>{void load();timer=setInterval(load,3000);});watch(()=>props.scope,()=>{jobs.value=[];error.value='';generation++;busy.value=false;void load();});onUnmounted(()=>{alive=false;generation++;clearInterval(timer);});
 </script>

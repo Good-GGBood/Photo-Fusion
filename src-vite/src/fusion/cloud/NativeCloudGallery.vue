@@ -38,7 +38,7 @@
       </div>
       <ModelControl v-if="route==='jobs'" />
       <section v-if="route==='jobs'" class="cloud-jobs"><div class="section-head"><h2>图库处理任务</h2><button class="btn btn-sm rounded-box" :disabled="loading || !profile.scan_directory" @click="scan">生成共享 AI 索引</button><button class="btn btn-sm rounded-box" :disabled="loading" @click="scanFaces">识别人脸并更新人物</button><button class="btn btn-sm rounded-box" :disabled="loading" @click="clusterFaces">更新人物分组</button><button class="btn btn-sm rounded-box" :disabled="loading" @click="repairMedia">修复上传媒体信息</button></div><p>使用 Photo Fusion 相同的本地模型与原图库向量。生成索引后，新增或变动的照片会继续分析；模型选择与相册的本地 AI 设置共用。</p><p v-if="analysis" class="fusion-panel" role="status">共享模型：{{ analysis.model?.activeModel===1 ? '多语言（支持中文）' : '默认模型（建议英文描述）' }} · {{ analysis.loaded ? '已就绪' : '首次分析时加载' }}<br />已建立索引 {{ analysis.indexed }} / {{ analysis.total }} 项。上方可切换共享模型，相册设置使用相同状态。</p><CloudTaskList :jobs="jobs" :loading="loading" :page="jobPage" :count="jobCount" :more="jobMore" :pending-cancel="cancelingJobs" @details="selectedJob=$event" @cancel="cancelJob" @page="turnJobs" /></section>
-      <CloudFileJobs v-if="route==='jobs'" :api="api" />
+      <CloudFileJobs v-if="route==='jobs'" :api="api" :scope="jobScope" />
       <p v-if="route!=='jobs' && !loading && !groups.length && !cards.length && !jobs.length" class="cloud-empty">{{ emptyMessage }}</p>
       </template>
     </template>

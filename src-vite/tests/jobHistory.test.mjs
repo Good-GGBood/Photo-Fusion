@@ -225,7 +225,7 @@ async function fileJobsComponent(){
   const text=await readFile(new URL('../src/fusion/cloud/CloudFileJobs.vue',import.meta.url),'utf8');
   const script=text.match(/<script setup>([\s\S]*?)<\/script>/)[1].replace(/^import .*;\r?\n/gm,'');
   const requests=[],hooks={},props={api:(action,payload)=>new Promise((resolve,reject)=>requests.push({action,payload,resolve,reject}))};
-  const context=vm.createContext({defineProps:()=>props,ref:value=>({value}),onMounted:fn=>{hooks.mount=fn;},onUnmounted:fn=>{hooks.unmount=fn;},setInterval:()=>1,clearInterval(){}});
+  const context=vm.createContext({defineProps:()=>props,ref:value=>({value}),onMounted:fn=>{hooks.mount=fn;},onUnmounted:fn=>{hooks.unmount=fn;},watch:()=>{},setInterval:()=>1,clearInterval(){}});
   vm.runInContext(script+'\n globalThis.qa={jobs,busy,error,load,action};',context);
   return {requests,hooks,state:context.qa};
 }
