@@ -66,7 +66,7 @@ const hidden=()=>mutate(hash=>props.api('hide',{hash,hidden:!detail.value?.hidde
 function move(delta){if(busy.value)return;const next=props.photos[position.value+delta];if(next)emit('navigate',next);}
 function onKey(event){if(event.target.matches('input,textarea,select,[contenteditable=true]'))return;if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();move(event.key==='ArrowLeft'?-1:1);}}
 function trapFocus(event){const elements=[...dialog.value.querySelectorAll('button:not(:disabled),input:not(:disabled),textarea:not(:disabled),select:not(:disabled),video')].filter(e=>e.getClientRects().length);if(!elements.length)return;const first=elements[0],last=elements.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}
-watch(()=>props.photo.image_hash,load);
+watch(()=>[props.photo.image_hash,props.userId],load);
 onMounted(async()=>{previousFocus=document.activeElement;await nextTick();dialog.value?.focus();void load();try{let page=1,more=true;while(more&&alive){const result=await props.api('albums',{page});if(!alive)break;albums.value.push(...(result.results||[]).filter(album=>!album.locked));more=!!result.next;page++;}}catch{/* Photo viewing remains available when album listing fails. */}});
 onUnmounted(()=>{alive=false;requests.dispose();previousFocus?.focus?.();});
 </script>

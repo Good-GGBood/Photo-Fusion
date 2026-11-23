@@ -42,4 +42,5 @@ test('pending file operations are scoped to the active desktop account', async (
   assert.match(manager, /storageKey=computed/);
   assert.match(viewer, /:key="\`\$\{detail\.id\}:\$\{userId\}\`"/);
   assert.match(viewer, /:account-scope="String\(userId\)"/);
+  assert.match(viewer, /watch\(\(\)=>\[props\.photo\.image_hash,props\.userId\],load\)/);
 });
