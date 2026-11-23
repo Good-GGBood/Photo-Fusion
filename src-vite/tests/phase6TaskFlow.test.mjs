@@ -42,6 +42,7 @@ test('pending file operations are scoped to the active desktop account', async (
   assert.match(manager, /storageKey=computed/);
   assert.match(viewer, /:key="\`\$\{detail\.id\}:\$\{userId\}\`"/);
   assert.match(viewer, /:account-scope="String\(userId\)"/);
+  assert.match(viewer, /CloudShareDialog v-if="sharing&&detail" :key="\`\$\{detail\.id\}:\$\{userId\}\`"/);
   assert.match(viewer, /watch\(\(\)=>\[props\.photo\.image_hash,props\.userId\],load\)/);
   const fileJobs = await readFile(new URL('../src/fusion/cloud/CloudFileJobs.vue', import.meta.url), 'utf8');
   assert.match(fileJobs, /scope:\[String,Number\]/);

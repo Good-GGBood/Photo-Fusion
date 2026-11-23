@@ -29,7 +29,7 @@
         </template>
       </aside>
     </div>
-    <CloudShareDialog v-if="sharing&&detail" :key="detail.id" :api="api" :user-id="userId" :source="{photos:[photo.image_hash]}" @close="sharing=false" />
+    <CloudShareDialog v-if="sharing&&detail" :key="`${detail.id}:${userId}`" :api="api" :user-id="userId" :source="{photos:[photo.image_hash]}" @close="sharing=false" />
   </div>
 </template>
 <script setup>
