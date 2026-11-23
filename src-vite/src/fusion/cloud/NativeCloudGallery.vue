@@ -8,9 +8,9 @@
     <p v-if="error" class="notice error" role="alert">{{ error }} <button class="btn btn-xs" @click="refresh">重试</button></p><p v-if="message" class="notice" role="status">{{ message }}</p>
     <section v-if="!loading && !profile" class="fusion-panel cloud-empty"><h2>正在准备电脑主图库</h2><p>电脑自动连接本机图库服务。照片直接来自 Photo Fusion，无需额外登录。</p><button class="btn btn-primary rounded-box" @click="emit('settings')">设置图库连接</button></section>
     <template v-if="profile">
-      <CloudFolderTrash v-if="route==='trash'" ref="folderTrash" @changed="refresh" />
+      <CloudFolderTrash v-if="route==='trash'" :key="profileScope" ref="folderTrash" @changed="refresh" />
       <CloudSharing v-if="route==='sharing'" :key="profileScope" ref="sharingHub" :api="api" :user-id="profile.id" />
-      <CloudRuleAlbums v-else-if="route==='smart'" :key="profileScope" ref="ruleGallery" :api="api" :user-id="profile.id" :favorite-min="profile.favorite_min_rating || 1" />
+      <CloudRuleAlbums v-else-if="route==='smart'" :key="profileScope" ref="ruleGallery" :api="api" :user-id="profile.id" :context-scope="profileScope" :favorite-min="profile.favorite_min_rating || 1" />
       <CloudFaceReview v-else-if="route==='people' && reviewing" :key="profileScope" ref="faceReview" :api="api" :user-id="profile.id" @close="reviewing=false;refresh()" />
       <template v-else>
       <button v-if="route==='people'" class="btn btn-sm rounded-box" @click="reviewing=true">整理人脸与合并人物</button>
@@ -44,7 +44,7 @@
     </template>
     <p v-if="loading" role="status" class="cloud-loading"><span class="loading loading-spinner loading-sm" /> 正在读取图库…</p>
     <CloudTaskDetails v-if="selectedJob!==null" :key="`${jobScope}:${selectedJob}`" :job-id="selectedJob" :scope="jobScope" :service="service" @close="selectedJob=null" />
-    <CloudPhotoViewer v-if="viewPhoto && profile" :key="profileScope" :photo="viewPhoto" :photos="photos" :user-id="profile.id" :api="api" :favorite-min="profile.favorite_min_rating || 1" @close="viewPhoto=null" @navigate="viewPhoto=$event" @changed="photoChanged=true" />
+    <CloudPhotoViewer v-if="viewPhoto && profile" :key="profileScope" :photo="viewPhoto" :photos="photos" :user-id="profile.id" :context-scope="profileScope" :api="api" :favorite-min="profile.favorite_min_rating || 1" @close="viewPhoto=null" @navigate="viewPhoto=$event" @changed="photoChanged=true" />
     <CloudShareDialog v-if="shareSource&&profile" :key="`${profileScope}:${shareSource.album_id || shareSource.photos?.join(',') || ''}`" :api="api" :user-id="profile.id" :source="shareSource" @close="shareSource=null" @saved="selectSharing=false;shareSelection=new Set()" />
   </section>
 </template>
@@ -84,6 +84,14 @@ const sharingHub=ref(null),shareSource=ref(null),selectSharing=ref(false),shareS
 routes.splice(routes.length-1,0,{id:'sharing',label:'分享'});
 function toggleShare(photo){const value=new Set(shareSelection.value);if(value.has(photo.image_hash))value.delete(photo.image_hash);else if(value.size<500)value.add(photo.image_hash);else message.value='每次最多分享 500 张照片，也可以分享整个相册。';shareSelection.value=value;}
 const faceReview=ref(null),reviewing=ref(false);
+function resetProfileScopedState(){
+  resetJobs();
+  groups.value=[];cards.value=[];jobs.value=[];moreCards.value=false;cardPage=1;jobCount.value=0;jobMore.value=false;collection.value=null;analysis.value=null;sceneStatus.value=null;newTitle.value='';
+  cancelingJobs.value=new Set();shareSource.value=null;selectSharing.value=false;shareSelection.value=new Set();
+  viewPhoto.value=null;photoChanged.value=false;editTarget.value=null;editTitle.value='';message.value='';error.value='';
+  dayPages.clear();loadingDays.value=new Set();reviewing.value=false;
+}
+watch(profileScope,(next,previous)=>{if(next!==previous)resetProfileScopedState();});
 const photos=computed(()=>uniquePhotos(groups.value.flatMap(g=>g.items)));
 const emptyMessage=computed(()=>route.value==='search'&&!searchText.value.trim()?'输入关键词，开始查找照片。':route.value==='people'?'暂无人物。完成照片扫描和人脸任务后，这里会显示聚类结果。':route.value==='jobs'?'暂无图库任务。':route.value==='events'?'尚无已保存的事件，请在整理中心按时间间隔生成并保存事件。':route.value==='albums'?'暂无相册，可在这里新建。':route.value==='trash'?'回收站为空。原片和元数据会保留，恢复后回到原图库。':route.value==='hidden'?'没有隐藏的照片。':route.value==='tags'?'暂无图库标签。':route.value==='places'?'暂无已记录地点的照片。地点使用电脑原片中的 GPS 和地点信息。':route.value==='scenes'?'此类暂时没有匹配照片。完成共享 AI 索引后会自动分类，也可点击更新重新检查。':'暂无照片。请在电脑相册添加照片目录。');
 function dateLabel(value){if(!value||value==='No timestamp')return route.value==='search'?'搜索结果':'未记录日期';return String(value).slice(0,10);}

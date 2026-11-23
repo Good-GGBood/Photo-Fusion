@@ -13,7 +13,7 @@
       <p v-if="!loading && !error && !photos.length">没有符合规则的照片。</p>
     </template>
     <div class="inline rule-pages"><small>第 {{ history.length+1 }} 页 · 本页 {{ selected?photos.length:cards.length }} / 共 {{ total }} {{ selected?'张照片':'个规则相册' }}</small><button class="btn btn-sm rounded-box" :disabled="loading || !history.length || !!error" @click="previous">上一页</button><button class="btn btn-sm rounded-box" :disabled="loading || !next || !!error" @click="advance">下一页</button></div>
-    <CloudPhotoViewer v-if="view" :photo="view" :photos="photos" :user-id="userId" :api="api" :favorite-min="favoriteMin" @close="closeViewer" @navigate="view=$event" @changed="changed=true" />
+    <CloudPhotoViewer v-if="view" :photo="view" :photos="photos" :user-id="userId" :context-scope="contextScope" :api="api" :favorite-min="favoriteMin" @close="closeViewer" @navigate="view=$event" @changed="changed=true" />
   </section>
 </template>
 <script setup>
@@ -22,7 +22,7 @@ import CloudMedia from './CloudMedia.vue';
 import CloudPhotoViewer from './CloudPhotoViewer.vue';
 import { latestRequest } from './catalog.mjs';
 import { ruleText, smartPage } from './smart.mjs';
-const props=defineProps({api:{type:Function,required:true},userId:{type:Number,required:true},favoriteMin:{type:Number,default:1}});
+const props=defineProps({api:{type:Function,required:true},userId:{type:Number,required:true},contextScope:{type:[String,Number],default:null},favoriteMin:{type:Number,default:1}});
 const cards=ref([]),photos=ref([]),album=ref(null),selected=ref(null),loading=ref(false),error=ref(''),next=ref(null),cursor=ref(null),history=ref([]),total=ref(0),view=ref(null),changed=ref(false);
 const requests=latestRequest();
 async function load(value=null){const n=requests.begin();loading.value=true;error.value='';try{const raw=await props.api(selected.value?'smart-album':'smart-albums',{...(selected.value?{id:selected.value.id}:{}),cursor:value});if(!requests.current(n))return;const page=smartPage(raw,selected.value?.id);cards.value=selected.value?[]:page.results;photos.value=selected.value?page.results:[];album.value=page.album||null;next.value=page.next_cursor;total.value=page.count;cursor.value=value;}catch(e){if(requests.current(n))error.value=String(e?.message||e);}finally{if(requests.current(n))loading.value=false;}}

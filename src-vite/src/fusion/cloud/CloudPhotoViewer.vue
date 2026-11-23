@@ -25,11 +25,11 @@
           <div class="viewer-tags"><button class="btn btn-sm rounded-box" :disabled="busy" @click="hidden">{{ detail.hidden?'取消隐藏':'隐藏照片' }}</button><button class="btn btn-sm rounded-box" :disabled="busy" @click="trash">{{ detail.in_trashcan?'恢复到图库':'移至相册回收站' }}</button></div>
           <small class="viewer-note">相册回收站保留原片、标签和人物信息。可在智能图库的“回收站”中恢复。</small>
           <button class="btn btn-sm rounded-box" :disabled="busy||detail.hidden||detail.in_trashcan" @click="sharing=true">分享这张照片</button>
-          <CloudFileManager v-if="detail.id" :key="`${detail.id}:${userId}`" :photo-id="String(detail.id)" :account-scope="String(userId)" :api="api" @changed="emit('changed')" @deleted="emit('close')" />
+          <CloudFileManager v-if="detail.id" :key="`${detail.id}:${viewerScope}`" :photo-id="String(detail.id)" :account-scope="viewerScope" :api="api" @changed="emit('changed')" @deleted="emit('close')" />
         </template>
       </aside>
     </div>
-    <CloudShareDialog v-if="sharing&&detail" :key="`${detail.id}:${userId}`" :api="api" :user-id="userId" :source="{photos:[photo.image_hash]}" @close="sharing=false" />
+    <CloudShareDialog v-if="sharing&&detail" :key="`${detail.id}:${viewerScope}`" :api="api" :user-id="userId" :source="{photos:[photo.image_hash]}" @close="sharing=false" />
   </div>
 </template>
 <script setup>
@@ -39,7 +39,7 @@ import { convertFileSrc } from '@tauri-apps/api/core';
 import { latestRequest, photoTags } from './catalog.mjs';
 import CloudFileManager from './CloudFileManager.vue';
 import CloudShareDialog from './CloudShareDialog.vue';
-const props=defineProps({photo:Object,photos:Array,userId:[Number,String],api:Function,favoriteMin:{type:Number,default:1}});
+const props=defineProps({photo:Object,photos:Array,userId:[Number,String],contextScope:{type:[String,Number],default:null},api:Function,favoriteMin:{type:Number,default:1}});
 const emit=defineEmits(['close','navigate','changed']);
 const detail=ref(null),loading=ref(false),busy=ref(false),error=ref(''),message=ref(''),caption=ref(''),albums=ref([]),albumId=ref(''),playMotion=ref(false),mediaError=ref(''),dialog=ref(null);
 const newTag=ref(''),activeTags=ref([]);
@@ -51,6 +51,7 @@ const fileName=computed(()=>detail.value?.image_path?.[0]?.split(/[\\/]/).pop() 
 const tags=computed(()=>photoTags(detail.value));
 const motionId=computed(()=>detail.value?.embedded_media?.find(m=>m.type==='video')?.id || '');
 const hasMotion=computed(()=>!!motionId.value);
+const viewerScope=computed(()=>String(props.contextScope ?? props.userId ?? 'default'));
 const media=(kind,hash)=>convertFileSrc(`${props.userId}/${kind}/${hash}`,'cloudmedia');
 const bigSource=computed(()=>media('thumbnails_big',props.photo.image_hash));
 const videoSource=computed(()=>detail.value?.video?media('photos',props.photo.image_hash+'.mp4'):playMotion.value?media('embedded_media',motionId.value):'');
@@ -66,7 +67,7 @@ const hidden=()=>mutate(hash=>props.api('hide',{hash,hidden:!detail.value?.hidde
 function move(delta){if(busy.value)return;const next=props.photos[position.value+delta];if(next)emit('navigate',next);}
 function onKey(event){if(event.target.matches('input,textarea,select,[contenteditable=true]'))return;if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();move(event.key==='ArrowLeft'?-1:1);}}
 function trapFocus(event){const elements=[...dialog.value.querySelectorAll('button:not(:disabled),input:not(:disabled),textarea:not(:disabled),select:not(:disabled),video')].filter(e=>e.getClientRects().length);if(!elements.length)return;const first=elements[0],last=elements.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}
-watch(()=>[props.photo.image_hash,props.userId],load);
+watch(()=>[props.photo.image_hash,props.userId,props.contextScope],load);
 onMounted(async()=>{previousFocus=document.activeElement;await nextTick();dialog.value?.focus();void load();try{let page=1,more=true;while(more&&alive){const result=await props.api('albums',{page});if(!alive)break;albums.value.push(...(result.results||[]).filter(album=>!album.locked));more=!!result.next;page++;}}catch{/* Photo viewing remains available when album listing fails. */}});
 onUnmounted(()=>{alive=false;requests.dispose();previousFocus?.focus?.();});
 </script>
