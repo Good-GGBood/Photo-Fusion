@@ -6,10 +6,11 @@ import { createServer as createViteServer } from '../src-vite/node_modules/vite/
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const require = createRequire(import.meta.url);
-const { chromium } = require(path.join(ROOT, 'work/phase6/browser-tools/node_modules/playwright'));
+const { chromium } = require(path.join(ROOT, 'work/phase6/browser-tools/node_modules/playwright-core'));
 const requests = [];
 let cancelCount = 0;
 const http = createHttpServer((req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
   requests.push(req.url);
   if (req.url === '/cancel/1' && req.method === 'POST') {
     cancelCount += 1;
@@ -82,8 +83,10 @@ try {
   await page.getByText('等待重试', { exact: true }).waitFor();
   await page.getByText('模型尚未就绪，请稍后重试', { exact: true }).waitFor();
   await page.getByRole('button', { name: /任务详情/ }).click();
-  await page.getByRole('dialog', { name: '任务详情' }).waitFor();
-  await page.getByRole('button', { name: '下一页' }).click();
+  const dialog = page.getByRole('dialog', { name: '任务详情' });
+  await dialog.waitFor();
+  await dialog.getByText('错误-1', { exact: true }).waitFor();
+  await dialog.getByRole('button', { name: '下一页' }).click();
   await page.getByText('错误-26', { exact: true }).waitFor();
   await page.getByRole('button', { name: '关闭' }).click();
   assert.equal(await page.getByRole('dialog', { name: '任务详情' }).count(), 0);
