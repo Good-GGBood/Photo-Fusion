@@ -383,3 +383,7 @@ Android 0.6.24 沿用既有 LibrePhotos 手机端 React Native AppState/Expo Net
 ## 0.60.0 第五阶段复核
 
 沿用 Photo Fusion/Lap、固定 MIT LibrePhotos Mobile/API client、TanStack Query 5、Zod 4、libheif 和现有 Vue 组件/原生任务桥。基于现有请求代次、终态 reducer、查询回收和 CMake 静态库搜索实现补修；没有新增依赖、模型、任务服务或另外一份图库。测试公共依赖复用既有协作目录，实际修改及来源范围见 PHASE5-REVIEW.md；原许可证和版权保留。本轮 Android 生产版本保持 0.6.27。
+
+## 0.61.0 第六阶段复核
+
+导入第六阶段 22 个文本提交，完善账号/图库范围的任务、文件草稿、分享和查看器状态隔离，以及等待/恢复状态和取消提交保护。维护者补修实况重试：只重载失败媒体资源，保留播放模式和未保存说明；切图或换账号时重置。继续复用现有 Vue 3.5、Vite、Tauri 和本地服务，不增加产品运行依赖、不更换模型或账号体系。浏览器测试复用既有 Playwright，明确开启沙箱，并改成可配置的测试依赖路径。来源及范围见 PHASE6-REVIEW.md 和 BROWSER-TESTS.md；原许可继续保留。Android 0.6.27、API 和数据库格式未修改。
