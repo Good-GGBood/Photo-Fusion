@@ -33,6 +33,9 @@ test('gallery passes a context scope and guards duplicate cancellation', async (
   assert.match(source, /:scope="jobScope"/);
   assert.ok(source.includes(':key="`${jobScope}:${selectedJob}`"'));
   assert.match(source, /CloudShareDialog v-if="shareSource&&profile" :key="`\$\{profile\.id\}:\$\{shareSource\.album_id \|\| shareSource\.photos\?\.join\(\',\'\) \|\| '\'\}`"/);
+  assert.match(source, /CloudSharing v-if="route==='sharing'" :key="String\(profile\.id\)"/);
+  assert.match(source, /CloudRuleAlbums v-else-if="route==='smart'" :key="String\(profile\.id\)"/);
+  assert.match(source, /CloudFaceReview v-else-if="route==='people' && reviewing" :key="String\(profile\.id\)"/);
   assert.match(source, /cancelingJobs\.value\.has\(key\)/);
 });
 

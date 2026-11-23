@@ -9,9 +9,9 @@
     <section v-if="!loading && !profile" class="fusion-panel cloud-empty"><h2>正在准备电脑主图库</h2><p>电脑自动连接本机图库服务。照片直接来自 Photo Fusion，无需额外登录。</p><button class="btn btn-primary rounded-box" @click="emit('settings')">设置图库连接</button></section>
     <template v-if="profile">
       <CloudFolderTrash v-if="route==='trash'" ref="folderTrash" @changed="refresh" />
-      <CloudSharing v-if="route==='sharing'" ref="sharingHub" :api="api" :user-id="profile.id" />
-      <CloudRuleAlbums v-else-if="route==='smart'" ref="ruleGallery" :api="api" :user-id="profile.id" :favorite-min="profile.favorite_min_rating || 1" />
-      <CloudFaceReview v-else-if="route==='people' && reviewing" ref="faceReview" :api="api" :user-id="profile.id" @close="reviewing=false;refresh()" />
+      <CloudSharing v-if="route==='sharing'" :key="String(profile.id)" ref="sharingHub" :api="api" :user-id="profile.id" />
+      <CloudRuleAlbums v-else-if="route==='smart'" :key="String(profile.id)" ref="ruleGallery" :api="api" :user-id="profile.id" :favorite-min="profile.favorite_min_rating || 1" />
+      <CloudFaceReview v-else-if="route==='people' && reviewing" :key="String(profile.id)" ref="faceReview" :api="api" :user-id="profile.id" @close="reviewing=false;refresh()" />
       <template v-else>
       <button v-if="route==='people'" class="btn btn-sm rounded-box" @click="reviewing=true">整理人脸与合并人物</button>
       <section v-if="!profile.scan_directory" class="notice"><strong>尚未关联扫描目录。</strong>本地相册已有的照片需关联后才能进入智能图库。<button class="btn btn-sm rounded-box" @click="emit('settings')">关联照片目录</button></section>
