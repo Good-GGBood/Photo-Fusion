@@ -196,8 +196,9 @@ test('return drop prevents default and never reaches the importer', async () => 
   const end = content.indexOf('  domDragEnd =', start);
   const handler = ts.transpile(content.slice(start, end), { target: ts.ScriptTarget.ES2022 });
   const calls = [];
-  const drop = new Function('isReturningNativeFileDrag', 'clearDropOverlay', 'let domDrop; ' + handler + '; return domDrop;')(
+  const drop = new Function('isReturningNativeFileDrag', 'clearDropOverlay', 'libConfig', 'config', 'crypto', 'let domDrop; ' + handler + '; return domDrop;')(
     () => true, () => calls.push('clear'),
+    { _libraryId: 'native-drag-test' }, { settings: { groupRawJpegPairs: false } }, { randomUUID: () => 'native-drag-test-batch' },
   );
   await drop({ type: 'drop', preventDefault: () => calls.push('prevent-default') });
   assert.deepEqual(calls, ['prevent-default', 'clear']);

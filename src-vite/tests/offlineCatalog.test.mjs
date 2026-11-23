@@ -6,7 +6,7 @@ import { computed, markRaw, reactive, ref } from 'vue';
 
 function moduleBody(path) {
   const source = fs.readFileSync(new URL(path, import.meta.url), 'utf8');
-  return ts.transpile(source.replace(/^import[\s\S]*?from ['"][^'"]+['"];?\n/gm, '').replace(/export /g, ''), { target: ts.ScriptTarget.ES2022 });
+  return ts.transpile(source.replace(/^import[\s\S]*?from ['"][^'"]+['"];?\r?\n/gm, '').replace(/export /g, ''), { target: ts.ScriptTarget.ES2022 });
 }
 const libConfig = { _libraryId: 'offline-test', album: { id: 1 }, activePane: 'album' };
 const availability = new Function('reactive', 'libConfig', moduleBody('../src/common/availability.ts') + '; return { isOriginalUnavailable, setAlbumAccessibility, setFileAccessibility, setFolderAccessibility, resetFileAccessibility, resetLibraryAccessibility, requiresOriginalAction };')(reactive, libConfig);
@@ -53,7 +53,7 @@ test('single-file menu retains catalog organization and blocks original-file ope
     action(menu.value, name).action();
   }
   assert.deepEqual(called, []);
-  for (const name of ['favorite', 'rating-5', 'tag', 'comment', 'add-to-collection', 'rotate', 'open', 'set-album-cover']) {
+  for (const name of ['favorite', 'culling-pick', 'tag', 'comment', 'add-to-collection', 'rotate', 'open', 'set-album-cover']) {
     assert.equal(action(menu.value, name).disabled, false, name);
     action(menu.value, name).action();
   }
@@ -162,7 +162,8 @@ function dragFixture(collection = false) {
     confirmLargeBatch: async () => { calls.transfers++; return true; },
     addFilesToCollection: async (id, selected) => { calls.added.push([id, selected]); return { added: selected.length, skipped: 0 }; },
     t: key => key, toast: { success: () => {}, info: () => {} },
-    libConfig: { activePane: 'album' },
+    config: { settings: { groupRawJpegPairs: false } },
+    libConfig: { _libraryId: 'offline-drag-test', activePane: 'album' },
   };
   const result = new Function('deps', 'const {' + Object.keys(deps).join(',') + '} = deps; let pointerDragUsesSelection = false; let pointerDragFiles = null; let nativeDragFiles = null; let nativeDragPreview = []; const pointerDropTarget = ' + JSON.stringify({ dataset: collection ? { collectionDropId: '7' } : { fileDropPath: '/destination', fileDropAlbumId: '10' } }) + '; ' + dragBody + '; return { markContentInternalDrag, clearContentInternalDrag };')(deps);
   return { ...result, deps, calls, files };
