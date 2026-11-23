@@ -49,6 +49,8 @@ test('pending file operations are scoped to the active desktop account', async (
   assert.match(viewer, /:account-scope="viewerScope"/);
   assert.match(viewer, /CloudShareDialog v-if="sharing&&detail" :key="\`\$\{detail\.id\}:\$\{viewerScope\}\`"/);
   assert.match(viewer, /playMotion\.value=false;sharing\.value=false/);
+  assert.match(viewer, /retryMedia/);
+  assert.match(viewer, /mediaRevision/);
   assert.match(viewer, /contextScope/);
   assert.match(viewer, /viewerScope=computed/);
   assert.match(viewer, /watch\(\(\)=>\[props\.photo\.image_hash,props\.userId,props\.contextScope\],load\)/);
