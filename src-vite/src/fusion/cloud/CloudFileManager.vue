@@ -41,12 +41,12 @@
   </section>
 </template>
 <script setup>
-import { onMounted,onUnmounted,ref } from 'vue';
+import { computed,onMounted,onUnmounted,ref } from 'vue';
 import { ask } from '@tauri-apps/plugin-dialog';
-const props=defineProps({api:Function,photoId:String});
+const props=defineProps({api:Function,photoId:String,accountScope:{type:[String,Number],default:'default'}});
 const emit=defineEmits(['changed','deleted']);
 const source=ref(null),operation=ref('rename'),name=ref(''),conflict=ref('rename'),listing=ref(null),folderStack=ref([]),preview=ref(null),job=ref(null),pending=ref(null),busy=ref(false),error=ref('');
-const storageKey=`photo-fusion-file-request-v1:${props.photoId}`;
+const storageKey=computed(()=>`photo-fusion-file-request-v1:${String(props.accountScope)}:${props.photoId}`);
 let alive=true,timer,requestGeneration=0;
 const stateLabel=value=>({queued:'等待电脑处理',prepared:'已保存恢复记录',moving:'正在整理原片',committed:'正在清理旧位置',done:'已完成',failed:'未完成，原位置已保留',cancelled:'已取消',needs_attention:'需要检查恢复',recovering:'正在恢复'}[value]||value);
 const current=generation=>alive&&generation===requestGeneration;
@@ -80,7 +80,7 @@ async function openFolder(item){await run(async generation=>{folderStack.value.p
 async function folderBack(){await run(async generation=>{folderStack.value.pop();await readFolders(generation);});}
 function request(){return {photo_id:props.photoId,operation:operation.value,base:source.value.position,...operation.value==='rename'?{name:name.value}:{target_folder:folderStack.value.at(-1)?.path,on_conflict:conflict.value}};}
 async function makePreview(){await run(async generation=>{const value=await props.api('file-preview',request());if(current(generation))preview.value=value;});}
-function store(value){pending.value=value;if(value)localStorage.setItem(storageKey,JSON.stringify(value));else localStorage.removeItem(storageKey);}
+function store(value){pending.value=value;if(value)localStorage.setItem(storageKey.value,JSON.stringify(value));else localStorage.removeItem(storageKey.value);}
 function accept(value,expectedGeneration=requestGeneration,retry=false){
   if(!current(expectedGeneration))return;
   const previous=job.value;
@@ -113,7 +113,7 @@ async function permanentDelete(){
   store({photo_id:props.photoId,operation:'delete',permanent:true,base:source.value.position,operation_id:`desktop-file-${crypto.randomUUID()}`});await submitPending();
 }
 async function jobAction(action){await run(async generation=>accept(await props.api(action,{id:job.value.id}),generation,action==='file-retry'));}
-onMounted(async()=>{try{const value=JSON.parse(localStorage.getItem(storageKey)||'null');if(value?.photo_id===props.photoId)pending.value=value;}catch{/* Ignore an invalid local draft; the server keeps accepted job receipts. */}if(!pending.value)await reset();});
+onMounted(async()=>{try{const value=JSON.parse(localStorage.getItem(storageKey.value)||'null');if(value?.photo_id===props.photoId)pending.value=value;}catch{/* Ignore an invalid local draft; the server keeps accepted job receipts. */}if(!pending.value)await reset();});
 onUnmounted(()=>{alive=false;requestGeneration++;clearTimeout(timer);});
 </script>
 <style scoped>

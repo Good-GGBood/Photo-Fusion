@@ -52,7 +52,7 @@ async function fileManagerComponent(){
   const script=text.match(/<script setup>([\s\S]*?)<\/script>/)[1].replace(/^import .*;\r?\n/gm,'');
   const requests=[],hooks={},timers=new Map(),storage=new Map();let nextTimer=0,nextOperation=0;
   const props={photoId:'photo-test',api:(action,payload)=>new Promise((resolve,reject)=>requests.push({action,payload,resolve,reject}))};
-  const context=vm.createContext({defineProps:()=>props,defineEmits:()=>()=>{},ref:value=>({value}),onMounted:fn=>{hooks.mount=fn;},onUnmounted:fn=>{hooks.unmount=fn;},
+  const context=vm.createContext({defineProps:()=>props,defineEmits:()=>()=>{},ref:value=>({value}),computed:fn=>({get value(){return fn();}}),onMounted:fn=>{hooks.mount=fn;},onUnmounted:fn=>{hooks.unmount=fn;},
     setTimeout:(callback,delay)=>{const id=++nextTimer;timers.set(id,{callback,delay});return id;},clearTimeout:id=>timers.delete(id),
     localStorage:{setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key),getItem:key=>storage.get(key)||null},crypto:{randomUUID:()=> `generated-operation-${++nextOperation}`} });
   vm.runInContext(script+'\n globalThis.qa={job,busy,error,source,name,pending,accept,poll,jobAction,confirm,reset};',context);
