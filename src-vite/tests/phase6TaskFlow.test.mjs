@@ -32,6 +32,7 @@ test('gallery passes a context scope and guards duplicate cancellation', async (
   const source = await readFile(new URL('../src/fusion/cloud/NativeCloudGallery.vue', import.meta.url), 'utf8');
   assert.match(source, /:scope="jobScope"/);
   assert.ok(source.includes(':key="`${jobScope}:${selectedJob}`"'));
+  assert.match(source, /CloudShareDialog v-if="shareSource&&profile" :key="`\$\{profile\.id\}:\$\{shareSource\.album_id \|\| shareSource\.photos\?\.join\(\',\'\) \|\| '\'\}`"/);
   assert.match(source, /cancelingJobs\.value\.has\(key\)/);
 });
 
