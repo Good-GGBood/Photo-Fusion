@@ -9,9 +9,9 @@
     <section v-if="!loading && !profile" class="fusion-panel cloud-empty"><h2>正在准备电脑主图库</h2><p>电脑自动连接本机图库服务。照片直接来自 Photo Fusion，无需额外登录。</p><button class="btn btn-primary rounded-box" @click="emit('settings')">设置图库连接</button></section>
     <template v-if="profile">
       <CloudFolderTrash v-if="route==='trash'" ref="folderTrash" @changed="refresh" />
-      <CloudSharing v-if="route==='sharing'" :key="String(profile.id)" ref="sharingHub" :api="api" :user-id="profile.id" />
-      <CloudRuleAlbums v-else-if="route==='smart'" :key="String(profile.id)" ref="ruleGallery" :api="api" :user-id="profile.id" :favorite-min="profile.favorite_min_rating || 1" />
-      <CloudFaceReview v-else-if="route==='people' && reviewing" :key="String(profile.id)" ref="faceReview" :api="api" :user-id="profile.id" @close="reviewing=false;refresh()" />
+      <CloudSharing v-if="route==='sharing'" :key="profileScope" ref="sharingHub" :api="api" :user-id="profile.id" />
+      <CloudRuleAlbums v-else-if="route==='smart'" :key="profileScope" ref="ruleGallery" :api="api" :user-id="profile.id" :favorite-min="profile.favorite_min_rating || 1" />
+      <CloudFaceReview v-else-if="route==='people' && reviewing" :key="profileScope" ref="faceReview" :api="api" :user-id="profile.id" @close="reviewing=false;refresh()" />
       <template v-else>
       <button v-if="route==='people'" class="btn btn-sm rounded-box" @click="reviewing=true">整理人脸与合并人物</button>
       <section v-if="!profile.scan_directory" class="notice"><strong>尚未关联扫描目录。</strong>本地相册已有的照片需关联后才能进入智能图库。<button class="btn btn-sm rounded-box" @click="emit('settings')">关联照片目录</button></section>
@@ -44,8 +44,8 @@
     </template>
     <p v-if="loading" role="status" class="cloud-loading"><span class="loading loading-spinner loading-sm" /> 正在读取图库…</p>
     <CloudTaskDetails v-if="selectedJob!==null" :key="`${jobScope}:${selectedJob}`" :job-id="selectedJob" :scope="jobScope" :service="service" @close="selectedJob=null" />
-    <CloudPhotoViewer v-if="viewPhoto && profile" :key="String(profile.id)" :photo="viewPhoto" :photos="photos" :user-id="profile.id" :api="api" :favorite-min="profile.favorite_min_rating || 1" @close="viewPhoto=null" @navigate="viewPhoto=$event" @changed="photoChanged=true" />
-    <CloudShareDialog v-if="shareSource&&profile" :key="`${profile.id}:${shareSource.album_id || shareSource.photos?.join(',') || ''}`" :api="api" :user-id="profile.id" :source="shareSource" @close="shareSource=null" @saved="selectSharing=false;shareSelection=new Set()" />
+    <CloudPhotoViewer v-if="viewPhoto && profile" :key="profileScope" :photo="viewPhoto" :photos="photos" :user-id="profile.id" :api="api" :favorite-min="profile.favorite_min_rating || 1" @close="viewPhoto=null" @navigate="viewPhoto=$event" @changed="photoChanged=true" />
+    <CloudShareDialog v-if="shareSource&&profile" :key="`${profileScope}:${shareSource.album_id || shareSource.photos?.join(',') || ''}`" :api="api" :user-id="profile.id" :source="shareSource" @close="shareSource=null" @saved="selectSharing=false;shareSelection=new Set()" />
   </section>
 </template>
 <script setup>
@@ -74,7 +74,8 @@ const service=(action,payload={})=>invoke('cloud_request',{action,payload});
 const requests=latestRequest(),jobPollRequests=latestRequest(),dayPages=new Map(),observedDays=new WeakMap(),loadingDays=ref(new Set());let cardPage=1,jobTimer,alive=true,viewGeneration=0,dayObserver;
 const ruleGallery=ref(null);
 const jobPage=ref(1),jobCount=ref(0),jobMore=ref(false),selectedJob=ref(null),cancelingJobs=ref(new Set());let jobAnchor,jobWindowAnchor;
-const jobScope=computed(()=>`${profile.value?.id ?? 'anonymous'}:${profile.value?.username ?? ''}:${profile.value?.scan_directory ?? ''}:${route.value}`);
+const profileScope=computed(()=>`${profile.value?.id ?? 'anonymous'}:${profile.value?.username ?? ''}:${profile.value?.scan_directory ?? ''}`);
+const jobScope=computed(()=>`${profileScope.value}:${route.value}`);
 const jobPayload=()=>({page:jobPage.value,anchor:jobAnchor});
 function showJobs(value){jobs.value=preserveTerminalJobs(jobs.value,value.results||[]);jobCount.value=value.count||0;jobMore.value=!!value.next;jobWindowAnchor=value.fusion_task_anchor;}
 function resetJobs(){jobPage.value=1;jobAnchor=undefined;jobWindowAnchor=undefined;selectedJob.value=null;}

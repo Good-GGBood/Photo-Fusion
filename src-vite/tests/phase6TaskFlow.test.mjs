@@ -32,11 +32,11 @@ test('gallery passes a context scope and guards duplicate cancellation', async (
   const source = await readFile(new URL('../src/fusion/cloud/NativeCloudGallery.vue', import.meta.url), 'utf8');
   assert.match(source, /:scope="jobScope"/);
   assert.ok(source.includes(':key="`${jobScope}:${selectedJob}`"'));
-  assert.match(source, /CloudShareDialog v-if="shareSource&&profile" :key="`\$\{profile\.id\}:\$\{shareSource\.album_id \|\| shareSource\.photos\?\.join\(\',\'\) \|\| '\'\}`"/);
-  assert.match(source, /CloudSharing v-if="route==='sharing'" :key="String\(profile\.id\)"/);
-  assert.match(source, /CloudRuleAlbums v-else-if="route==='smart'" :key="String\(profile\.id\)"/);
-  assert.match(source, /CloudFaceReview v-else-if="route==='people' && reviewing" :key="String\(profile\.id\)"/);
-  assert.match(source, /CloudPhotoViewer v-if="viewPhoto && profile" :key="String\(profile\.id\)"/);
+  assert.match(source, /CloudShareDialog v-if="shareSource&&profile" :key="`\$\{profileScope\}:\$\{shareSource\.album_id \|\| shareSource\.photos\?\.join\(\',\'\) \|\| '\'\}`"/);
+  assert.match(source, /CloudSharing v-if="route==='sharing'" :key="profileScope"/);
+  assert.match(source, /CloudRuleAlbums v-else-if="route==='smart'" :key="profileScope"/);
+  assert.match(source, /CloudFaceReview v-else-if="route==='people' && reviewing" :key="profileScope"/);
+  assert.match(source, /CloudPhotoViewer v-if="viewPhoto && profile" :key="profileScope"/);
   assert.match(source, /cancelingJobs\.value\.has\(key\)/);
 });
 
