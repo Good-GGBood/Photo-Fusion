@@ -57,7 +57,7 @@ const withRevision=url=>`${url}${url.includes('?')?'&':'?'}r=${mediaRevision.val
 const bigSource=computed(()=>withRevision(media('thumbnails_big',props.photo.image_hash)));
 const videoSource=computed(()=>detail.value?.video?withRevision(media('photos',props.photo.image_hash+'.mp4')):playMotion.value?withRevision(media('embedded_media',motionId.value)):'');
 async function load(){const n=requests.begin();loading.value=true;detail.value=null;error.value='';message.value='';mediaError.value='';playMotion.value=false;sharing.value=false;try{const result=await props.api('photo',{hash:props.photo.image_hash});if(!requests.current(n))return;detail.value=result;caption.value=result.captions_json?.user_caption||'';const assigned=await props.api('photo-tags',{hash:props.photo.image_hash});if(requests.current(n))activeTags.value=assigned.results||[];}catch(e){if(requests.current(n))error.value=String(e);}finally{if(requests.current(n))loading.value=false;}}
-async function retryMedia(){mediaRevision.value++;await load();}
+function retryMedia(){mediaError.value='';mediaRevision.value++;}
 async function mutate(operation){if(busy.value)return;busy.value=true;error.value='';const hash=props.photo.image_hash;const draft=caption.value;const dirty=draft!==(detail.value?.captions_json?.user_caption||'');try{await operation(hash);if(props.photo.image_hash===hash){await load();if(dirty)caption.value=draft;message.value='已保存，与手机图库共用。';}emit('changed');}catch(e){error.value=String(e);}finally{busy.value=false;}}
 const favorite=()=>mutate(hash=>props.api('favorite',{hash,favorite:!isFavorite.value}));
 const saveCaption=()=>{const value=caption.value;return mutate(hash=>props.api('caption',{hash,caption:value}));};

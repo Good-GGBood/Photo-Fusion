@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
 import { createServer as createHttpServer } from 'node:http';
-import { createRequire } from 'node:module';
+import { browserRuntime } from './browser-test-runtime.cjs';
 import path from 'node:path';
 import { createServer as createViteServer } from '../src-vite/node_modules/vite/dist/node/index.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const require = createRequire(import.meta.url);
-const { chromium } = require(path.join(ROOT, 'work/phase6/browser-tools/node_modules/playwright-core'));
+const { chromium, launchOptions } = browserRuntime();
 const requests = [];
 let cancelCount = 0;
 const http = createHttpServer((req, res) => {
@@ -73,7 +72,7 @@ createApp(Root).mount('#app');
 });
 await vite.listen();
 const vitePort = vite.httpServer.address().port;
-const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+const browser = await chromium.launch(launchOptions);
 const context = await browser.newContext({ viewport: { width: 1200, height: 800 } });
 const page = await context.newPage();
 const errors = [];
