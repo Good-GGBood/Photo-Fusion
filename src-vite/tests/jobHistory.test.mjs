@@ -225,7 +225,7 @@ async function fileJobsComponent(){
   const text=await readFile(new URL('../src/fusion/cloud/CloudFileJobs.vue',import.meta.url),'utf8');
   const script=text.match(/<script setup>([\s\S]*?)<\/script>/)[1].replace(/^import .*;\r?\n/gm,'');
   const requests=[],hooks={},props={api:(action,payload)=>new Promise((resolve,reject)=>requests.push({action,payload,resolve,reject}))};
-  const context=vm.createContext({defineProps:()=>props,ref:value=>({value}),onMounted:fn=>{hooks.mount=fn;},onUnmounted:fn=>{hooks.unmount=fn;},watch:()=>{},setInterval:()=>1,clearInterval(){}});
+  const context=vm.createContext({defineProps:()=>props,ref:value=>({value}),onMounted:fn=>{hooks.mount=fn;},onUnmounted:fn=>{hooks.unmount=fn;},watch:(_,fn)=>{hooks.watch=()=>fn();},setInterval:()=>1,clearInterval(){}});
   vm.runInContext(script+'\n globalThis.qa={jobs,busy,error,load,action};',context);
   return {requests,hooks,state:context.qa};
 }
@@ -238,4 +238,18 @@ test('closing the file task list during an action prevents its follow-up refresh
 
 test('a disposed file task list does not start a refresh',async()=>{
   const c=await fileJobsComponent();c.hooks.unmount();const loading=c.state.load();assert.equal(c.requests.length,0);await loading;
+});
+
+test('a late file-task list response cannot repopulate a new account scope',async()=>{
+  const c=await fileJobsComponent();
+  const oldLoad=c.state.load();
+  assert.equal(c.requests.length,1);
+  const scopeLoad=c.hooks.watch();
+  assert.equal(c.requests.length,2);
+  c.requests[0].resolve({results:[{id:31,state:'done'}]});
+  await oldLoad;
+  assert.deepEqual(c.state.jobs.value,[]);
+  c.requests[1].resolve({results:[{id:32,state:'queued'}]});
+  await scopeLoad;
+  assert.deepEqual(c.state.jobs.value,[{id:32,state:'queued'}]);
 });
