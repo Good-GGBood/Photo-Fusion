@@ -8,8 +8,15 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const require = createRequire(import.meta.url);
 const { chromium } = require(path.join(ROOT, 'work/phase6/browser-tools/node_modules/playwright'));
 const requests = [];
+let cancelCount = 0;
 const http = createHttpServer((req, res) => {
   requests.push(req.url);
+  if (req.url === '/cancel/1' && req.method === 'POST') {
+    cancelCount += 1;
+    res.setHeader('Content-Type', 'application/json');
+    setTimeout(() => res.end(JSON.stringify({ id: 1, cancelled: true })), 40);
+    return;
+  }
   if (req.url?.startsWith('/jobs/1')) {
     const offset = Number(new URL(req.url, 'http://127.0.0.1').searchParams.get('offset') || 0);
     const errors = Array.from({ length: 30 }, (_, index) => `错误-${index + 1}`);
@@ -35,9 +42,25 @@ const vite = await createViteServer({
 import { createApp, h, ref } from 'vue';
 import TaskList from '/src/fusion/cloud/CloudTaskList.vue';
 import TaskDetails from '/src/fusion/cloud/CloudTaskDetails.vue';
-const job = { id: 1, job_type_str: '共享 AI 分析', progress_current: 3, progress_target: 3, progress_step: '等待模型', fusion_job: { phase: 'waiting', detail: '模型尚未就绪，请稍后重试', library_name: '隔离图库', error_count: 30 } };
-const service = async (_action, payload) => (await fetch('http://127.0.0.1:${servicePort}/jobs/' + payload.id + '?offset=' + (payload.offset || 0))).json();
-const Root = { setup() { const open = ref(false); return () => h('main', [h(TaskList, { jobs: [job], loading: false, page: 1, count: 1, more: false, onDetails: () => { open.value = true; } }), open.value ? h(TaskDetails, { key: 'fixture-detail', jobId: 1, scope: 'fixture', service, onClose: () => { open.value = false; } }) : null]); } };
+const job = ref({ id: 1, job_type_str: '共享 AI 分析', progress_current: 3, progress_target: 3, progress_step: '等待模型', fusion_job: { phase: 'waiting', detail: '模型尚未就绪，请稍后重试', library_name: '隔离图库', error_count: 30 } });
+const pendingCancel = ref(new Set());
+const service = async (action, payload) => {
+  if (action === 'cancel-job') {
+    const result = await (await fetch('http://127.0.0.1:${servicePort}/cancel/' + payload.id, { method: 'POST' })).json();
+    job.value = { ...job.value, finished: true, cancelled: true, fusion_job: { ...job.value.fusion_job, phase: 'cancelled' } };
+    return result;
+  }
+  return (await fetch('http://127.0.0.1:${servicePort}/jobs/' + payload.id + '?offset=' + (payload.offset || 0))).json();
+};
+const cancel = async (id) => {
+  const key = String(id);
+  if (pendingCancel.value.has(key)) return;
+  pendingCancel.value = new Set([...pendingCancel.value, key]);
+  try { await service('cancel-job', { id }); } finally {
+    const next = new Set(pendingCancel.value); next.delete(key); pendingCancel.value = next;
+  }
+};
+const Root = { setup() { const open = ref(false); return () => h('main', [h(TaskList, { jobs: [job.value], loading: false, page: 1, count: 1, more: false, pendingCancel: pendingCancel.value, onDetails: () => { open.value = true; }, onCancel: cancel }), open.value ? h(TaskDetails, { key: 'fixture-detail', jobId: 1, scope: 'fixture', service, onClose: () => { open.value = false; } }) : null]); } };
 createApp(Root).mount('#app');
 </script></body></html>`;
         res.setHeader('Content-Type', 'text/html');
@@ -64,9 +87,19 @@ try {
   await page.getByText('错误-26', { exact: true }).waitFor();
   await page.getByRole('button', { name: '关闭' }).click();
   assert.equal(await page.getByRole('dialog', { name: '任务详情' }).count(), 0);
-  assert.deepEqual(requests, ['/jobs/1?offset=0', '/jobs/1?offset=25']);
+  await page.getByRole('button', { name: /任务详情/ }).click();
+  await page.getByRole('dialog', { name: '任务详情' }).waitFor();
+  await page.getByRole('button', { name: '关闭' }).click();
+  const cancel = page.getByRole('button', { name: '取消任务' });
+  await cancel.click();
+  await page.getByRole('button', { name: '正在取消…' }).waitFor();
+  await page.getByRole('button', { name: '正在取消…' }).dispatchEvent('click');
+  await page.getByText('已取消', { exact: true }).waitFor();
+  assert.equal(cancelCount, 1);
+  assert.equal(await page.getByRole('button', { name: '取消任务' }).count(), 0);
+  assert.deepEqual(requests, ['/jobs/1?offset=0', '/jobs/1?offset=25', '/jobs/1?offset=0', '/cancel/1']);
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ passed: true, browser: 'installed public Chrome headless', loopbackHttp: true, actualSfc: ['CloudTaskList.vue', 'CloudTaskDetails.vue'], scope: 'Real browser DOM plus isolated loopback HTTP; not Tauri/native/device acceptance.' }));
+  console.log(JSON.stringify({ passed: true, browser: 'installed public Chrome headless', loopbackHttp: true, actualSfc: ['CloudTaskList.vue', 'CloudTaskDetails.vue'], covered: ['waiting detail', 'paged errors', 'close/reopen', 'duplicate cancel guard'], scope: 'Real browser DOM plus isolated loopback HTTP; not Tauri/native/device acceptance.' }));
 } finally {
   await context.close();
   await browser.close();
