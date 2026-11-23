@@ -64,7 +64,9 @@ test('pending file operations are scoped to the active desktop account', async (
 
 test('profile scope reset clears account/library state before the next catalog response', async () => {
   const gallery = await readFile(new URL('../src/fusion/cloud/NativeCloudGallery.vue', import.meta.url), 'utf8');
-  assert.match(gallery, /watch\(profileScope,\(next,previous\)=>\{if\(next!==previous\)resetProfileScopedState\(\);\}\)/);
+  assert.match(gallery, /function applyProfile\(value\)\{const previous=profileScope\.value;profile\.value=value;if\(profileScope\.value!==previous\)resetProfileScopedState\(\);\}/);
+  assert.doesNotMatch(gallery, /watch\(profileScope/);
+  assert.equal((gallery.match(/applyProfile\(user\);await load\(n\);/g) || []).length, 3);
   assert.match(gallery, /CloudFolderTrash v-if="route==='trash'" :key="profileScope"/);
   const reset = gallery.match(/function resetProfileScopedState\(\)\{[\s\S]*?\n\}/)?.[0];
   assert.ok(reset, 'profile reset function is present');

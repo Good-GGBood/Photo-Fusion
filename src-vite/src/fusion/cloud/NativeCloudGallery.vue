@@ -91,14 +91,17 @@ function resetProfileScopedState(){
   viewPhoto.value=null;photoChanged.value=false;editTarget.value=null;editTitle.value='';message.value='';error.value='';
   dayPages.clear();loadingDays.value=new Set();reviewing.value=false;
 }
-watch(profileScope,(next,previous)=>{if(next!==previous)resetProfileScopedState();});
+// Profile writes are the context boundary. Reset synchronously before the new
+// response can load catalog state; execute() has already advanced requests for
+// this refresh, so older list/poll responses remain rejected by latestRequest().
+function applyProfile(value){const previous=profileScope.value;profile.value=value;if(profileScope.value!==previous)resetProfileScopedState();}
 const photos=computed(()=>uniquePhotos(groups.value.flatMap(g=>g.items)));
 const emptyMessage=computed(()=>route.value==='search'&&!searchText.value.trim()?'输入关键词，开始查找照片。':route.value==='people'?'暂无人物。完成照片扫描和人脸任务后，这里会显示聚类结果。':route.value==='jobs'?'暂无图库任务。':route.value==='events'?'尚无已保存的事件，请在整理中心按时间间隔生成并保存事件。':route.value==='albums'?'暂无相册，可在这里新建。':route.value==='trash'?'回收站为空。原片和元数据会保留，恢复后回到原图库。':route.value==='hidden'?'没有隐藏的照片。':route.value==='tags'?'暂无图库标签。':route.value==='places'?'暂无已记录地点的照片。地点使用电脑原片中的 GPS 和地点信息。':route.value==='scenes'?'此类暂时没有匹配照片。完成共享 AI 索引后会自动分类，也可点击更新重新检查。':'暂无照片。请在电脑相册添加照片目录。');
 function dateLabel(value){if(!value||value==='No timestamp')return route.value==='search'?'搜索结果':'未记录日期';return String(value).slice(0,10);}
 const filters=()=>({...route.value==='favorites'?{favorite:true}:{},...route.value==='trash'?{in_trashcan:true}:{},...route.value==='hidden'?{hidden:true}:{},...route.value==='people'&&collection.value?{person:Number(collection.value.id)}:{}});
 async function execute(operation){const n=requests.begin();viewGeneration=n;loadingDays.value=new Set();loading.value=true;error.value='';message.value='';try{await operation(n);}catch(e){if(requests.current(n))error.value=String(e?.message||e);}finally{if(requests.current(n))loading.value=false;}}
 const folderTrash=ref(null);
-async function refresh(){if(route.value==='jobs')resetJobs();if(route.value==='trash')await folderTrash.value?.refresh();await execute(async n=>{const user=await api('preferences');if(!requests.current(n))return;profile.value=user;await load(n);});}
+async function refresh(){if(route.value==='jobs')resetJobs();if(route.value==='trash')await folderTrash.value?.refresh();await execute(async n=>{const user=await api('preferences');if(!requests.current(n))return;applyProfile(user);await load(n);});}
 async function load(n){
   const r=route.value,selected=collection.value;
   if(r==='scenes'){const status=await api('scene-status');if(!requests.current(n))return;sceneStatus.value=status;}
@@ -138,8 +141,8 @@ async function loadDay(group){
  finally{if(requests.current(n)){const next=new Set(loadingDays.value);next.delete(group.id);loadingDays.value=next;}}
 }
 async function search(){groups.value=[];await execute(load);}
-async function setSearchMode(topk){await execute(async n=>{const user=await api('search-settings',{topk});if(!requests.current(n))return;profile.value=user;await load(n);});}
-async function setSearchSimilarity(event){const control=event.target,value=control.value;await execute(async n=>{const user=await api('search-similarity',{threshold:value===''?null:Number(value)});if(!requests.current(n))return;profile.value=user;await load(n);});if(control.isConnected)control.value=String(profile.value?.fusion_search_min_similarity??'');}
+async function setSearchMode(topk){await execute(async n=>{const user=await api('search-settings',{topk});if(!requests.current(n))return;applyProfile(user);await load(n);});}
+async function setSearchSimilarity(event){const control=event.target,value=control.value;await execute(async n=>{const user=await api('search-similarity',{threshold:value===''?null:Number(value)});if(!requests.current(n))return;applyProfile(user);await load(n);});if(control.isConnected)control.value=String(profile.value?.fusion_search_min_similarity??'');}
 async function createAlbum(){await execute(async n=>{await api('album-create',{title:newTitle.value.trim()});if(!requests.current(n))return;newTitle.value='';await readCards(n,1,false);message.value='相册已创建，可在照片查看器中加入照片。';});}
 async function rename(){await execute(async n=>{const title=editTitle.value.trim();await api(route.value==='people'?'person-rename':'album-rename',{id:Number(editTarget.value.id),name:title,title,base_name:editTarget.value.title});if(!requests.current(n))return;collection.value.title=title;editTarget.value=null;message.value='名称已更新，手机端刷新后可见。';});}
 async function scan(){resetJobs();await execute(async n=>{await service('scan');if(!requests.current(n))return;await load(n);message.value='已提交共享 AI 索引任务。';});}
