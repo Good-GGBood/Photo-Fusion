@@ -25,7 +25,7 @@
           <div class="viewer-tags"><button class="btn btn-sm rounded-box" :disabled="busy" @click="hidden">{{ detail.hidden?'取消隐藏':'隐藏照片' }}</button><button class="btn btn-sm rounded-box" :disabled="busy" @click="trash">{{ detail.in_trashcan?'恢复到图库':'移至相册回收站' }}</button></div>
           <small class="viewer-note">相册回收站保留原片、标签和人物信息。可在智能图库的“回收站”中恢复。</small>
           <button class="btn btn-sm rounded-box" :disabled="busy||detail.hidden||detail.in_trashcan" @click="sharing=true">分享这张照片</button>
-          <CloudFileManager v-if="detail.id" :key="detail.id" :photo-id="String(detail.id)" :account-scope="String(userId)" :api="api" @changed="emit('changed')" @deleted="emit('close')" />
+          <CloudFileManager v-if="detail.id" :key="`${detail.id}:${userId}`" :photo-id="String(detail.id)" :account-scope="String(userId)" :api="api" @changed="emit('changed')" @deleted="emit('close')" />
         </template>
       </aside>
     </div>

@@ -40,5 +40,6 @@ test('pending file operations are scoped to the active desktop account', async (
   const viewer = await readFile(new URL('../src/fusion/cloud/CloudPhotoViewer.vue', import.meta.url), 'utf8');
   assert.match(manager, /accountScope/);
   assert.match(manager, /storageKey=computed/);
+  assert.match(viewer, /:key="\`\$\{detail\.id\}:\$\{userId\}\`"/);
   assert.match(viewer, /:account-scope="String\(userId\)"/);
 });
