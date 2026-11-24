@@ -14,8 +14,9 @@ const LIMIT:usize=64*1024*1024;
 static FIXTURE_CACHE:std::sync::OnceLock<PathBuf>=std::sync::OnceLock::new();
 #[cfg(test)]
 pub(crate) fn set_fixture_cache(cache:PathBuf){
- let allowed=PathBuf::from(env!("CARGO_MANIFEST_DIR")).parent().unwrap().join("work/integration-phase17").canonicalize().unwrap();
- fs::create_dir_all(&cache).unwrap();assert!(cache.canonicalize().unwrap().starts_with(allowed));FIXTURE_CACHE.set(cache).unwrap();
+ let manifest=PathBuf::from(env!("CARGO_MANIFEST_DIR"));let root=manifest.parent().unwrap();
+ let allowed=[root.join("work/integration-phase17"),root.join("work/phase7")];
+ fs::create_dir_all(&cache).unwrap();let cache=cache.canonicalize().unwrap();assert!(allowed.into_iter().any(|path|cache.starts_with(path.canonicalize().unwrap())));FIXTURE_CACHE.set(cache).unwrap();
 }
 #[derive(Serialize,Deserialize)]
 struct Context{origin:String,id:String,library:String,folder:i64,target:String,raw:bool,#[serde(default="owned_default")]owned_sources:bool}
