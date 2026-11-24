@@ -259,13 +259,15 @@ def main() -> None:
 
     # The child operation may already have been committed by recovery; every
     # non-cancelled family has exactly one destination and one journal receipt.
-    all_specs = specs + deferred
+    all_specs = specs + deferred + [cancel_spec]
     for spec in all_specs:
         path = Path(spec["resources"][0]["source"])
         assert digest(path) == source_hashes[str(path)]
         destination = Path(spec["target_path"]) / path.name
         if spec["operation_id"] == cancel_spec["operation_id"]:
-            assert not destination.exists()
+            assert not destination.exists(), "Cancelled task published a destination"
+            with Catalog(configs[spec["library"]]).db(spec["library"]) as connection:
+                assert connection.execute("SELECT COUNT(*) FROM afiles WHERE name=?", (path.name,)).fetchone()[0] == 0
             continue
         assert destination.exists() and digest(destination) == source_hashes[str(path)]
         with Catalog(configs[spec["library"]]).db(spec["library"]) as connection:
@@ -284,7 +286,9 @@ def main() -> None:
         seed=SEED,
         eventCount=len(events),
         events=events,
-        operations=len(specs),
+        baseOperations=len(specs),
+        operations=len(all_specs),
+        schedule="Fixed deterministic sequence; seed labels fixture identities, not a random scheduler",
         cancelledOperation=cancel_spec["operation_id"],
         childExitCode=CHILD_EXIT,
         sourceHashesPreserved=True,

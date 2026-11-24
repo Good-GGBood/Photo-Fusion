@@ -31,6 +31,8 @@ mod t_face;
 mod t_file_coord;
 mod t_local_files;
 mod t_copy_files;
+#[cfg(test)]
+mod t_fixture;
 mod t_import_sources;
 mod t_import_tree;
 mod t_organize_sources;

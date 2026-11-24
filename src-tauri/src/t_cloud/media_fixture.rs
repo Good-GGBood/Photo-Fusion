@@ -113,9 +113,7 @@ fn serve(mut stream:TcpStream,token:&str,manifest:&Value)->Result<(),String>{
 #[ignore="explicit generated media fixture with bounded lifetime"]
 fn shared_media_native_fixture_service(){
     let spec:Value=serde_json::from_slice(&fs::read(std::env::var("FUSION_MEDIA_FIXTURE").expect("explicit fixture manifest")).unwrap()).unwrap();
-    let work=PathBuf::from(spec["work"].as_str().unwrap());
-    let allowed=PathBuf::from(env!("CARGO_MANIFEST_DIR")).parent().unwrap().join("work").canonicalize().unwrap();
-    fs::create_dir_all(&work).unwrap();assert!(work.canonicalize().unwrap().starts_with(allowed.join("phase7")));
+    let work=crate::t_fixture::directory(std::path::Path::new(spec["work"].as_str().unwrap()),&["integration-phase17","phase7"]).expect("approved media fixture directory");
     crate::t_import_sources::set_fixture_cache(work.join("cache"));
     crate::t_import_tree::set_fixture_cache(work.join("cache"));
     t_config::set_fixture_cache_dir(work.join("cache"));

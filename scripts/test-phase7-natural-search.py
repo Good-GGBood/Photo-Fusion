@@ -2,8 +2,7 @@
 
 The ten supplied public images are encoded by the existing native ONNX engine;
 this is not a generated-vector or semantic-quality claim. The fixture uses the
-prepared native service's allowed work/phase5 harness path only because the
-unchanged baseline test bridge hardens its generated-root allowlist there.
+native service's validated work/phase7 generated fixture root.
 """
 from pathlib import Path
 import argparse, hashlib, json, os, secrets, shutil, subprocess, sys, time, uuid, math
@@ -30,9 +29,6 @@ def wait(fn,label,seconds=240):
     raise AssertionError('Timed out '+label)
 
 def main(binary):
-    fixture_source=(R/'src-tauri/src/t_cloud/semantic_fixture.rs').read_text(encoding='utf-8')
-    if 'root.join("phase7")' not in fixture_source:
-        raise RuntimeError('The baseline native fixture does not allow work/phase7; compile a fresh source-bound binary after adding that generated-root guard.')
     dataset=read(DATA); photos=dataset['photos']; queries=[q for q in dataset['queries'] if q['language']=='en']
     for row in photos:
         source=R/row['path']; assert source.is_file() and sha(source)==row['sha256'],row['id']

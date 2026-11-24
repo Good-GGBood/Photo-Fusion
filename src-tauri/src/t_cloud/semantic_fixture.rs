@@ -66,9 +66,7 @@ fn serve(mut stream:TcpStream,token:&str,manifest:&Value,engine:&mut AiEngine)->
 #[ignore="Explicit generated catalogs, pinned real weights and bounded service"]
 fn shared_semantic_real_native_fixture_service(){
     let spec:Value=serde_json::from_slice(&fs::read(std::env::var("FUSION_SEMANTIC_FIXTURE").expect("explicit generated manifest")).unwrap()).unwrap();
-    let work=PathBuf::from(spec["work"].as_str().unwrap()).canonicalize().unwrap();
-    let root=PathBuf::from(env!("CARGO_MANIFEST_DIR")).parent().unwrap().join("work").canonicalize().unwrap();
-    assert!(["integration-phase35","integration-phase37","integration-phase38","integration-phase39","integration-phase41","phase5"].iter().any(|name|work.starts_with(root.join(name))) || work.starts_with(root.join("phase7")));
+    let work=crate::t_fixture::directory(std::path::Path::new(spec["work"].as_str().unwrap()),&["integration-phase35","integration-phase37","integration-phase38","integration-phase39","integration-phase41","phase5","phase7"]).expect("approved semantic fixture directory");
     let resources=PathBuf::from(spec["resources"].as_str().unwrap());let mut engine=AiEngine::new();engine.load_models_from_directory(&resources).unwrap();
     let runtime=tokio::runtime::Runtime::new().unwrap();let _entered=runtime.enter();crate::t_video::init_test_ffmpeg_path();
     t_config::set_app_identifier(&format!("local.photofusion.semantic.qa.{}",uuid::Uuid::new_v4()));
