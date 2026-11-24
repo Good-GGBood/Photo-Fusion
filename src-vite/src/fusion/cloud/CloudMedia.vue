@@ -1,6 +1,6 @@
 <template>
   <span class="cloud-media">
-    <img v-if="hash && !failed" ref="mediaElement" :data-media-generation="mediaGeneration" :src="src" alt="" :loading="eager ? 'eager' : 'lazy'" decoding="async" @error="onError" />
+    <img v-if="hash && !failed" :key="`${userId}:${kind}:${hash}`" ref="mediaElement" :data-media-generation="mediaGeneration" :src="src" alt="" :loading="eager ? 'eager' : 'lazy'" decoding="async" @error="onError" />
     <button v-else-if="hash" type="button" class="media-retry" aria-label="重试加载图片" @click.stop="retry">图片暂不可用 ↻</button>
     <span v-else aria-label="暂无封面" class="media-placeholder">▧</span>
   </span>
