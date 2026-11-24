@@ -73,6 +73,9 @@ def main(binary):
         while analysis._step(cat):pass
         job2=analysis.enqueue(cat,'two',1,two)
         while analysis._step(cat):pass
+        # Refresh version/incarnation snapshots after the worker commits each vector.
+        # The pre-index catalog rows intentionally become stale at this point.
+        one=cat.photos({'libraries':'["one"]'});two=cat.photos({'libraries':'["two"]'})
         with cat.db('one') as c:encoded=c.execute('SELECT COUNT(*) FROM afiles WHERE length(embeds)=2048').fetchone()[0]
         assert encoded==10
         passed('10 supplied natural originals were decoded and encoded by actual native ONNX into the existing afiles index')
@@ -101,7 +104,7 @@ def main(binary):
         both_user=desktop.json('POST','/api/fusion/accounts/',json={'username':'phase7-natural-both','password':password,'libraries':['one','two'],'uploadLibrary':'one','enabled':True})
         phone=smoke.Api(desktop.base_url);phone.session.trust_env=False;phone.authenticate(phone.json('POST','/api/auth/token/obtain/',json={'username':'phase7-natural-phone','password':password})['access'])
         both=smoke.Api(desktop.base_url);both.session.trust_env=False;both.authenticate(both.json('POST','/api/auth/token/obtain/',json={'username':'phase7-natural-both','password':password})['access'])
-        for api,user in ((desktop,owner),(phone,phone_user),(both,both_user)):api.json('PATCH',f'/api/user/{user["id"]}/',json={'semantic_search_topk':10})
+        for api,user in ((desktop,owner),(phone,phone_user),(both,both_user)):api.json('PATCH',f'/api/user/{user["id"]}/',json={'semantic_search_topk':100})
         http_query=queries[0]['text'];phone_result=phone.json('GET','/api/photos/searchlist/',params={'search':http_query});both_result=both.json('GET','/api/photos/searchlist/',params={'search':http_query})
         allowed_one={p['uuid'] for p in one};allowed_two={p['uuid'] for p in two}
         assert all(row['id'] in allowed_one for row in phone_result['results']);assert any(row['id'] in allowed_two for row in both_result['results']) or not allowed_two
