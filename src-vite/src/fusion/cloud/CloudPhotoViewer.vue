@@ -3,8 +3,8 @@
     <header><span>{{ position+1 }} / {{ photos.length }}</span><div class="inline"><button class="btn btn-sm rounded-box" :disabled="busy || !detail" @click="favorite">{{ isFavorite ? '♥ 已收藏' : '♡ 收藏' }}</button><button class="btn btn-sm rounded-box" @click="emit('close')" aria-label="关闭照片查看器">关闭 ×</button></div></header>
     <div class="viewer-layout">
       <div class="viewer-canvas">
-        <video v-if="videoSource" :key="videoSource" :src="videoSource" :poster="bigSource" controls autoplay playsinline @error="mediaError='视频暂时无法播放，请返回照片后重试。'" />
-        <img v-else :key="bigSource" :src="bigSource" alt="照片预览" @error="mediaError='预览暂不可用，请重试或等待缩略图任务完成。'" />
+        <video v-if="videoSource" ref="mediaElement" :data-media-generation="mediaGeneration" :key="videoSource" :src="videoSource" :poster="bigSource" controls autoplay playsinline @error="onMediaError" />
+        <img v-else ref="mediaElement" :data-media-generation="mediaGeneration" :key="bigSource" :src="bigSource" alt="照片预览" @error="onMediaError" />
         <p v-if="mediaError" class="viewer-media-error">{{ mediaError }} <button class="btn btn-xs" @click="retryMedia">重试</button></p>
         <button class="viewer-prev btn btn-circle" aria-label="上一张" :disabled="position<=0" @click="move(-1)">‹</button><button class="viewer-next btn btn-circle" aria-label="下一张" :disabled="position>=photos.length-1" @click="move(1)">›</button>
       </div>
@@ -15,7 +15,7 @@
           <h3>{{ fileName }}</h3><small>{{ detail.exif_timestamp ? new Date(detail.exif_timestamp).toLocaleString() : '未记录拍摄时间' }}</small>
           <p>{{ detail.search_location || '未记录地点' }}</p><p>{{ [detail.camera,detail.lens].filter(Boolean).join(' · ') }}</p>
           <p>{{ detail.width || '—' }} × {{ detail.height || '—' }}</p>
-          <button v-if="hasMotion && !detail.video" class="btn btn-sm rounded-box" @click="playMotion=!playMotion; mediaError=''">{{ playMotion ? '返回静态照片' : '播放实况' }}</button>
+          <button v-if="hasMotion && !detail.video" class="btn btn-sm rounded-box" @click="toggleMotion">{{ playMotion ? '返回静态照片' : '播放实况' }}</button>
           <label>照片说明<textarea class="textarea rounded-box" rows="3" v-model="caption" maxlength="4000" :disabled="busy" /></label><button class="btn btn-sm rounded-box" :disabled="busy" @click="saveCaption">保存说明</button>
           <div v-if="!activeTags.length && tags.length" class="viewer-tags"><span class="badge badge-ghost" v-for="tag in tags" :key="tag">{{ tag }}</span></div>
           <div v-if="detail.people?.length"><h3>照片中的人物</h3><p>{{ [...new Set(detail.people.map(p=>p.name))].join('、') }}</p></div>
@@ -41,7 +41,7 @@ import CloudFileManager from './CloudFileManager.vue';
 import CloudShareDialog from './CloudShareDialog.vue';
 const props=defineProps({photo:Object,photos:Array,userId:[Number,String],contextScope:{type:[String,Number],default:null},api:Function,favoriteMin:{type:Number,default:1}});
 const emit=defineEmits(['close','navigate','changed']);
-const detail=ref(null),loading=ref(false),busy=ref(false),error=ref(''),message=ref(''),caption=ref(''),albums=ref([]),albumId=ref(''),playMotion=ref(false),mediaError=ref(''),mediaRevision=ref(0),dialog=ref(null);
+const detail=ref(null),loading=ref(false),busy=ref(false),error=ref(''),message=ref(''),caption=ref(''),albums=ref([]),albumId=ref(''),playMotion=ref(false),mediaError=ref(''),mediaRevision=ref(0),mediaGeneration=ref(0),mediaElement=ref(null),dialog=ref(null);
 const newTag=ref(''),activeTags=ref([]);
 const sharing=ref(false);
 const requests=latestRequest();let previousFocus,alive=true;
@@ -56,8 +56,10 @@ const media=(kind,hash)=>convertFileSrc(`${props.userId}/${kind}/${hash}`,'cloud
 const withRevision=url=>`${url}${url.includes('?')?'&':'?'}r=${mediaRevision.value}`;
 const bigSource=computed(()=>withRevision(media('thumbnails_big',props.photo.image_hash)));
 const videoSource=computed(()=>detail.value?.video?withRevision(media('photos',props.photo.image_hash+'.mp4')):playMotion.value?withRevision(media('embedded_media',motionId.value)):'');
-async function load(){const n=requests.begin();loading.value=true;detail.value=null;error.value='';message.value='';mediaError.value='';playMotion.value=false;sharing.value=false;try{const result=await props.api('photo',{hash:props.photo.image_hash});if(!requests.current(n))return;detail.value=result;caption.value=result.captions_json?.user_caption||'';const assigned=await props.api('photo-tags',{hash:props.photo.image_hash});if(requests.current(n))activeTags.value=assigned.results||[];}catch(e){if(requests.current(n))error.value=String(e);}finally{if(requests.current(n))loading.value=false;}}
-function retryMedia(){mediaError.value='';mediaRevision.value++;}
+async function load(){const n=requests.begin();mediaGeneration.value++;mediaElement.value=null;loading.value=true;detail.value=null;error.value='';message.value='';mediaError.value='';playMotion.value=false;sharing.value=false;try{const result=await props.api('photo',{hash:props.photo.image_hash});if(!requests.current(n))return;detail.value=result;caption.value=result.captions_json?.user_caption||'';const assigned=await props.api('photo-tags',{hash:props.photo.image_hash});if(requests.current(n))activeTags.value=assigned.results||[];}catch(e){if(requests.current(n))error.value=String(e);}finally{if(requests.current(n))loading.value=false;}}
+function onMediaError(event){const element=event.currentTarget;if(element!==mediaElement.value||Number(element?.dataset?.mediaGeneration)!==mediaGeneration.value)return;mediaError.value=videoSource.value?'视频暂时无法播放，请返回照片后重试。':'预览暂不可用，请重试或等待缩略图任务完成。';}
+function retryMedia(){mediaError.value='';mediaGeneration.value++;mediaRevision.value++;}
+function toggleMotion(){playMotion.value=!playMotion.value;mediaError.value='';mediaGeneration.value++;}
 async function mutate(operation){if(busy.value)return;busy.value=true;error.value='';const hash=props.photo.image_hash;const draft=caption.value;const dirty=draft!==(detail.value?.captions_json?.user_caption||'');try{await operation(hash);if(props.photo.image_hash===hash){await load();if(dirty)caption.value=draft;message.value='已保存，与手机图库共用。';}emit('changed');}catch(e){error.value=String(e);}finally{busy.value=false;}}
 const favorite=()=>mutate(hash=>props.api('favorite',{hash,favorite:!isFavorite.value}));
 const saveCaption=()=>{const value=caption.value;return mutate(hash=>props.api('caption',{hash,caption:value}));};
