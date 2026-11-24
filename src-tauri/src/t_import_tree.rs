@@ -7,8 +7,9 @@ use std::{fs,io::Write,path::Path};
 static FIXTURE_CACHE:std::sync::OnceLock<std::path::PathBuf>=std::sync::OnceLock::new();
 #[cfg(test)]
 pub(crate) fn set_fixture_cache(cache:std::path::PathBuf){
- let allowed=std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).parent().unwrap().join("work/integration-phase17").canonicalize().unwrap();
- fs::create_dir_all(&cache).unwrap();assert!(cache.canonicalize().unwrap().starts_with(allowed));FIXTURE_CACHE.set(cache).unwrap();
+ let manifest=std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));let root=manifest.parent().unwrap();
+ let allowed=[root.join("work/integration-phase17"),root.join("work/phase7")];
+ fs::create_dir_all(&cache).unwrap();let cache=cache.canonicalize().unwrap();assert!(allowed.into_iter().any(|path|cache.starts_with(path.canonicalize().unwrap())));FIXTURE_CACHE.set(cache).unwrap();
 }
 pub(crate) fn cache()->Result<std::path::PathBuf,String>{
  #[cfg(test)]if let Some(cache)=FIXTURE_CACHE.get(){return Ok(cache.clone());}
