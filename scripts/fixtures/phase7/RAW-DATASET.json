@@ -1,0 +1,61 @@
+{
+  "dataset": "phase7-public-camera-raw-v1",
+  "repository": "https://raw.pixls.us/json/getrepository.php?set=all",
+  "samples": [
+    {
+      "id": "canon-eos350d",
+      "path": "work/phase7/samples/media/canon-eos350d.CR2",
+      "bytes": 10586467,
+      "sha256": "8cbb84e04d93b005fe082da9c954122a612b5281af00aa088d767850f343fd38",
+      "make": "Canon",
+      "model": "EOS 350D",
+      "mode": "RAW (3:2)",
+      "repositoryRecordDate": "2017-01-03",
+      "source": "https://raw.pixls.us/getfile.php/758/nice/Canon%20-%20EOS%20350D%20-%20RAW%20%283:2%29.CR2",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseEvidence": "https://raw.pixls.us/json/getrepository.php?set=all",
+      "credit": "raw.pixls.us contributor; see exact repository row",
+      "kind": "Public camera RAW; not user originals",
+      "sourceRow": [
+        "Canon",
+        "EOS 350D",
+        "RAW (3:2)",
+        7.96,
+        "",
+        "<a href='https://creativecommons.org/publicdomain/zero/1.0/' title='Creative Commons 0 - Public Domain' class='cc'>co</a>",
+        "2017-01-03",
+        "<a href='https://raw.pixls.us/getfile.php/758/nice/Canon - EOS 350D - RAW (3:2).CR2'>Canon - EOS 350D - RAW (3:2).CR2</a><div class='checksumdata'><span title='sha256 Checksum'>8cbb84e04d93b005fe082da9c954122a612b5281af00aa088d767850f343fd38</span>&nbsp;(10.10MB)</div>",
+        "<a target='_blank' href='https://raw.pixls.us/getfile.php/758/exif/IMG_1707.CR2.exif.txt'>exifdata</a>"
+      ]
+    },
+    {
+      "id": "nikon-d70",
+      "path": "work/phase7/samples/media/nikon-d70.NEF",
+      "bytes": 5488179,
+      "sha256": "dd6405aeb33b0cd5bf66c98ba98ccbb478a765450cfd130810e470dab8d1f4b4",
+      "make": "Nikon",
+      "model": "D70",
+      "mode": "12bit 12bit compressed (Lossy (type 1)) (3:2)",
+      "repositoryRecordDate": "2017-12-09",
+      "source": "https://raw.pixls.us/getfile.php/2060/nice/Nikon%20-%20D70%20-%2012bit%2012bit%20compressed%20%28Lossy%20%28type%201%29%29%20%283:2%29.NEF",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseEvidence": "https://raw.pixls.us/json/getrepository.php?set=all",
+      "credit": "raw.pixls.us contributor; see exact repository row",
+      "kind": "Public camera RAW; not user originals",
+      "sourceRow": [
+        "Nikon",
+        "D70",
+        "12bit 12bit compressed (Lossy (type 1)) (3:2)",
+        6.12,
+        "",
+        "<a href='https://creativecommons.org/publicdomain/zero/1.0/' title='Creative Commons 0 - Public Domain' class='cc'>co</a>",
+        "2017-12-09",
+        "<a href='https://raw.pixls.us/getfile.php/2060/nice/Nikon - D70 - 12bit 12bit compressed (Lossy (type 1)) (3:2).NEF'>Nikon - D70 - 12bit 12bit compressed (Lossy (type 1)) (3:2).NEF</a><div class='checksumdata'><span title='sha256 Checksum'>dd6405aeb33b0cd5bf66c98ba98ccbb478a765450cfd130810e470dab8d1f4b4</span>&nbsp;(5.23MB)</div>",
+        "<a target='_blank' href='https://raw.pixls.us/getfile.php/2060/exif/20170902_0047.NEF.exif.txt'>exifdata</a>"
+      ]
+    }
+  ],
+  "policy": "Keep original fixture bytes immutable; make local copies for operations. Record actual dimensions, orientation, capture-time handling, extracted preview and true decoding/fallback. These two cameras do not prove all RAW/HEIC formats or native GUI acceptance."
+}

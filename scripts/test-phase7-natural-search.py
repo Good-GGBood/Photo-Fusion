@@ -107,6 +107,13 @@ def main(binary):
         assert not ({row['id'] for row in phone_result['results']} & allowed_two)
         passed('Frozen HTTP desktop/phone search maps native IDs to UUIDs and excludes the ungranted second library from the phone result')
         report={'dataset':dataset['dataset'],'sourceHashesVerified':True,'encodedNaturalPhotos':encoded,'syntheticVectors':0,'model':{'visionKey':call(cfg,'status')['vision_key'],'dimensions':512,'provider':'native loaded ONNX fixture service'},'queries':per_query,'metrics':metrics,'http':{'phoneOnlyLibraryResults':len(phone_result['results']),'multiLibraryResults':len(both_result['results']),'unauthorizedIntersection':len({row['id'] for row in phone_result['results']} & allowed_two)},'checks':checks,'nativeBinary':str(binary),'nativeBinarySha256':sha(binary),'actualNativeOnnx':True,'actualFrozenHttp':True,'nativeWindowIpc':False,'physicalPhone':False,'qualityScope':'Ten public samples; not general relevance acceptance.','work':str(home)}
+        report['inputManifestSha256']=sha(DATA)
+        report['model']['files']={name:sha(R/'src-tauri/resources/models'/name) for name in ['vision_model.onnx','text_model.onnx','tokenizer.json']}
+        report['model']['executionProviderConfiguration']='ORT default CPU; no accelerator provider registered by load_session'
+        report['model']['preprocessing']={'version':'photo-fusion-clip-image-preprocessing-v1','resize':[224,224],'filter':'Triangle','rgbScale':255,'mean':[0.48145466,0.4578275,0.40821073],'std':[0.26862954,0.26130258,0.27577711]}
+        report['sourceFiles']={name:sha(R/name) for name in ['src-tauri/src/t_ai.rs','src-tauri/src/t_cloud/semantic_fixture.rs','src-tauri/src/t_fixture.rs','src-tauri/src/t_cloud/catalog-query.json'] if (R/name).is_file()}
+        with cat.db('one') as c:
+            report['vectorSha256']={str(row['id']):hashlib.sha256(row['embeds']).hexdigest() for row in c.execute('SELECT id,embeds FROM afiles WHERE length(embeds)=2048 ORDER BY id')}
         out=W/'natural-benchmark-report.json';out.write_text(json.dumps(report,indent=2,ensure_ascii=False),encoding='utf-8');print('COMPLETE',len(checks),'checks; report='+str(out),flush=True)
     finally:
         if app is not None:smoke.clean_up(app)

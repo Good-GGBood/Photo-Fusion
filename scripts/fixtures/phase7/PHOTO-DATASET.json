@@ -1,0 +1,340 @@
+{
+  "dataset": "phase7-public-natural-photos-v1",
+  "photos": [
+    {
+      "id": "astronaut",
+      "path": "work/phase7/samples/photos/astronaut.png",
+      "bytes": 791555,
+      "sha256": "88431cd9653ccd539741b555fb0a46b61558b301d4110412b5bc28b5e3ea6cb5",
+      "source": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.25.2/skimage/data/astronaut.png",
+      "sourceProjectVersion": "scikit-image v0.25.2",
+      "license": "Public domain",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "licenseEvidence": "https://github.com/scikit-image/scikit-image/blob/v0.25.2/skimage/data/_fetchers.py",
+      "credit": "NASA",
+      "changes": "None by this preparation; upstream sample may already be cropped, rescaled or grayscale as documented.",
+      "acquisition": "existing public bytes verified against upstream registry",
+      "queryEnglish": "a portrait of an astronaut",
+      "queryChinese": "宇航员肖像"
+    },
+    {
+      "id": "camera",
+      "path": "work/phase7/samples/photos/camera.png",
+      "bytes": 139512,
+      "sha256": "b0793d2adda0fa6ae899c03989482bff9a42d3d5690fc7e3648f2795d730c23a",
+      "source": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.25.2/skimage/data/camera.png",
+      "sourceProjectVersion": "scikit-image v0.25.2",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseEvidence": "https://github.com/scikit-image/scikit-image/blob/v0.25.2/skimage/data/_fetchers.py",
+      "credit": "Lav Varshney",
+      "changes": "None by this preparation; upstream sample may already be cropped, rescaled or grayscale as documented.",
+      "acquisition": "existing public bytes verified against upstream registry",
+      "queryEnglish": "a person using a camera on a tripod",
+      "queryChinese": "使用三脚架相机的人"
+    },
+    {
+      "id": "chelsea",
+      "path": "work/phase7/samples/photos/chelsea.png",
+      "bytes": 240512,
+      "sha256": "596aa1e7cb875eb79f437e310381d26b338a81c2da23439704a73c4651e8c4bb",
+      "source": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.25.2/skimage/data/chelsea.png",
+      "sourceProjectVersion": "scikit-image v0.25.2",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseEvidence": "https://github.com/scikit-image/scikit-image/blob/v0.25.2/skimage/data/_fetchers.py",
+      "credit": "Stefan van der Walt",
+      "changes": "None by this preparation; upstream sample may already be cropped, rescaled or grayscale as documented.",
+      "acquisition": "existing public bytes verified against upstream registry",
+      "queryEnglish": "an orange cat",
+      "queryChinese": "一只橘猫"
+    },
+    {
+      "id": "coffee",
+      "path": "work/phase7/samples/photos/coffee.png",
+      "bytes": 466706,
+      "sha256": "cc02f8ca188b167c775a7101b5d767d1e71792cf762c33d6fa15a4599b5a8de7",
+      "source": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.25.2/skimage/data/coffee.png",
+      "sourceProjectVersion": "scikit-image v0.25.2",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseEvidence": "https://github.com/scikit-image/scikit-image/blob/v0.25.2/skimage/data/_fetchers.py",
+      "credit": "Rachel Michetti; Pikolo Espresso Bar",
+      "changes": "None by this preparation; upstream sample may already be cropped, rescaled or grayscale as documented.",
+      "acquisition": "existing public bytes verified against upstream registry",
+      "queryEnglish": "a cup of coffee",
+      "queryChinese": "一杯咖啡"
+    },
+    {
+      "id": "rocket",
+      "path": "work/phase7/samples/photos/rocket.jpg",
+      "bytes": 112525,
+      "sha256": "c2dd0de7c538df8d111e479619b129464d0269d0ae5fd18ca91d33a7fdfea95c",
+      "source": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.25.2/skimage/data/rocket.jpg",
+      "sourceProjectVersion": "scikit-image v0.25.2",
+      "license": "Public domain",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "licenseEvidence": "https://github.com/scikit-image/scikit-image/blob/v0.25.2/skimage/data/_fetchers.py",
+      "credit": "SpaceX",
+      "changes": "None by this preparation; upstream sample may already be cropped, rescaled or grayscale as documented.",
+      "acquisition": "existing public bytes verified against upstream registry",
+      "queryEnglish": "a rocket on a launch pad at night",
+      "queryChinese": "夜间发射台上的火箭"
+    },
+    {
+      "id": "eagle",
+      "path": "work/phase7/samples/photos/eagle.png",
+      "bytes": 1511050,
+      "sha256": "928f1bbe7403b533265f56db3a6b07c835dfa8e2513f5c5075ca2f1960f6179e",
+      "source": "https://gitlab.com/scikit-image/data/-/raw/1e4f62ac31ba4553d176d4473a5967ad1b076d62/eagle.png",
+      "sourceProjectVersion": "scikit-image v0.25.2",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseEvidence": "https://github.com/scikit-image/scikit-image/blob/v0.25.2/skimage/data/_fetchers.py",
+      "credit": "Dayane Machado",
+      "changes": "None by this preparation; upstream sample may already be cropped, rescaled or grayscale as documented.",
+      "acquisition": "anonymous public source download",
+      "queryEnglish": "a golden eagle",
+      "queryChinese": "一只金雕"
+    },
+    {
+      "id": "grass",
+      "path": "work/phase7/samples/photos/grass.png",
+      "bytes": 217893,
+      "sha256": "b6b6022426b38936c43a4ac09635cd78af074e90f42ffa8227ac8b7452d39f89",
+      "source": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.25.2/skimage/data/grass.png",
+      "sourceProjectVersion": "scikit-image v0.25.2",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseEvidence": "https://github.com/scikit-image/scikit-image/blob/v0.25.2/skimage/data/_fetchers.py",
+      "credit": "linolafett; source documented by scikit-image",
+      "changes": "None by this preparation; upstream sample may already be cropped, rescaled or grayscale as documented.",
+      "acquisition": "existing public bytes verified against upstream registry",
+      "queryEnglish": "grass on the ground",
+      "queryChinese": "地上的草"
+    },
+    {
+      "id": "gravel",
+      "path": "work/phase7/samples/photos/gravel.png",
+      "bytes": 194247,
+      "sha256": "c48615b451bf1e606fbd72c0aa9f8cc0f068ab7111ef7d93bb9b0f2586440c12",
+      "source": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.25.2/skimage/data/gravel.png",
+      "sourceProjectVersion": "scikit-image v0.25.2",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseEvidence": "https://github.com/scikit-image/scikit-image/blob/v0.25.2/skimage/data/_fetchers.py",
+      "credit": "CC0Textures; Gravel04",
+      "changes": "None by this preparation; upstream sample may already be cropped, rescaled or grayscale as documented.",
+      "acquisition": "existing public bytes verified against upstream registry",
+      "queryEnglish": "gravel and small stones",
+      "queryChinese": "碎石和小石子"
+    },
+    {
+      "id": "brick",
+      "path": "work/phase7/samples/photos/brick.png",
+      "bytes": 106634,
+      "sha256": "7966caf324f6ba843118d98f7a07746d22f6a343430add0233eca5f6eaaa8fcf",
+      "source": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.25.2/skimage/data/brick.png",
+      "sourceProjectVersion": "scikit-image v0.25.2",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseEvidence": "https://github.com/scikit-image/scikit-image/blob/v0.25.2/skimage/data/_fetchers.py",
+      "credit": "CC0Textures; Bricks25",
+      "changes": "None by this preparation; upstream sample may already be cropped, rescaled or grayscale as documented.",
+      "acquisition": "existing public bytes verified against upstream registry",
+      "queryEnglish": "a brick wall",
+      "queryChinese": "一面砖墙"
+    },
+    {
+      "id": "hubble_deep_field",
+      "path": "work/phase7/samples/photos/hubble_deep_field.jpg",
+      "bytes": 527940,
+      "sha256": "3a19c5dd8a927a9334bb1229a6d63711b1c0c767fb27e2286e7c84a3e2c2f5f4",
+      "source": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.25.2/skimage/data/hubble_deep_field.jpg",
+      "sourceProjectVersion": "scikit-image v0.25.2",
+      "license": "Public domain",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "licenseEvidence": "https://github.com/scikit-image/scikit-image/blob/v0.25.2/skimage/data/_fetchers.py",
+      "credit": "NASA; HubbleSite",
+      "changes": "None by this preparation; upstream sample may already be cropped, rescaled or grayscale as documented.",
+      "acquisition": "existing public bytes verified against upstream registry",
+      "queryEnglish": "galaxies and stars in deep space",
+      "queryChinese": "深空中的星系和恒星"
+    }
+  ],
+  "scope": "Ten public photographic samples, including grayscale crops/textures and space photographs; not generated vectors and not a representative relevance benchmark.",
+  "policy": "Do not train/tune on these queries to force passing results. Encode every photograph with the fixed model. Record actual TopK, scores, ID mapping, visibility and failures. Chinese semantic queries require an actually available matching multilingual model; otherwise record unsupported-language fallback.",
+  "queries": [
+    {
+      "id": "astronaut-en",
+      "text": "a portrait of an astronaut",
+      "expectedRelevantIds": [
+        "astronaut"
+      ],
+      "language": "en"
+    },
+    {
+      "id": "camera-en",
+      "text": "a person using a camera on a tripod",
+      "expectedRelevantIds": [
+        "camera"
+      ],
+      "language": "en"
+    },
+    {
+      "id": "chelsea-en",
+      "text": "an orange cat",
+      "expectedRelevantIds": [
+        "chelsea"
+      ],
+      "language": "en"
+    },
+    {
+      "id": "coffee-en",
+      "text": "a cup of coffee",
+      "expectedRelevantIds": [
+        "coffee"
+      ],
+      "language": "en"
+    },
+    {
+      "id": "rocket-en",
+      "text": "a rocket on a launch pad at night",
+      "expectedRelevantIds": [
+        "rocket"
+      ],
+      "language": "en"
+    },
+    {
+      "id": "eagle-en",
+      "text": "a golden eagle",
+      "expectedRelevantIds": [
+        "eagle"
+      ],
+      "language": "en"
+    },
+    {
+      "id": "grass-en",
+      "text": "grass on the ground",
+      "expectedRelevantIds": [
+        "grass"
+      ],
+      "language": "en"
+    },
+    {
+      "id": "gravel-en",
+      "text": "gravel and small stones",
+      "expectedRelevantIds": [
+        "gravel"
+      ],
+      "language": "en"
+    },
+    {
+      "id": "brick-en",
+      "text": "a brick wall",
+      "expectedRelevantIds": [
+        "brick"
+      ],
+      "language": "en"
+    },
+    {
+      "id": "hubble_deep_field-en",
+      "text": "galaxies and stars in deep space",
+      "expectedRelevantIds": [
+        "hubble_deep_field"
+      ],
+      "language": "en"
+    },
+    {
+      "id": "astronaut-zh",
+      "text": "宇航员肖像",
+      "expectedRelevantIds": [
+        "astronaut"
+      ],
+      "language": "zh",
+      "conditional": "multilingual semantic model available; otherwise metadata/fallback contract only"
+    },
+    {
+      "id": "camera-zh",
+      "text": "使用三脚架相机的人",
+      "expectedRelevantIds": [
+        "camera"
+      ],
+      "language": "zh",
+      "conditional": "multilingual semantic model available; otherwise metadata/fallback contract only"
+    },
+    {
+      "id": "chelsea-zh",
+      "text": "一只橘猫",
+      "expectedRelevantIds": [
+        "chelsea"
+      ],
+      "language": "zh",
+      "conditional": "multilingual semantic model available; otherwise metadata/fallback contract only"
+    },
+    {
+      "id": "coffee-zh",
+      "text": "一杯咖啡",
+      "expectedRelevantIds": [
+        "coffee"
+      ],
+      "language": "zh",
+      "conditional": "multilingual semantic model available; otherwise metadata/fallback contract only"
+    },
+    {
+      "id": "rocket-zh",
+      "text": "夜间发射台上的火箭",
+      "expectedRelevantIds": [
+        "rocket"
+      ],
+      "language": "zh",
+      "conditional": "multilingual semantic model available; otherwise metadata/fallback contract only"
+    },
+    {
+      "id": "eagle-zh",
+      "text": "一只金雕",
+      "expectedRelevantIds": [
+        "eagle"
+      ],
+      "language": "zh",
+      "conditional": "multilingual semantic model available; otherwise metadata/fallback contract only"
+    },
+    {
+      "id": "grass-zh",
+      "text": "地上的草",
+      "expectedRelevantIds": [
+        "grass"
+      ],
+      "language": "zh",
+      "conditional": "multilingual semantic model available; otherwise metadata/fallback contract only"
+    },
+    {
+      "id": "gravel-zh",
+      "text": "碎石和小石子",
+      "expectedRelevantIds": [
+        "gravel"
+      ],
+      "language": "zh",
+      "conditional": "multilingual semantic model available; otherwise metadata/fallback contract only"
+    },
+    {
+      "id": "brick-zh",
+      "text": "一面砖墙",
+      "expectedRelevantIds": [
+        "brick"
+      ],
+      "language": "zh",
+      "conditional": "multilingual semantic model available; otherwise metadata/fallback contract only"
+    },
+    {
+      "id": "hubble_deep_field-zh",
+      "text": "深空中的星系和恒星",
+      "expectedRelevantIds": [
+        "hubble_deep_field"
+      ],
+      "language": "zh",
+      "conditional": "multilingual semantic model available; otherwise metadata/fallback contract only"
+    }
+  ],
+  "annotationReview": "Maintainer visually inspected all ten photos before freezing initial queries; no model relevance run has been performed."
+}
