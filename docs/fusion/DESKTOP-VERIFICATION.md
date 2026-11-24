@@ -486,3 +486,14 @@ I01 仍待原片远程重命名/移动/永久删除和相册并发/创建幂等�
 真实 Windows 文件通知触发生成照片登记、ONNX 向量计算和鉴权手机同步接口更新。持久队列另有 9 项验证，覆盖文件稳定期、监听器中断和溢出补扫。Rust 全套 153 项通过、9 项忽略、2 项既有迁移测试失败。
 
 Windows x64 正式版采用 release 全量 LTO，便携 ZIP 的 17,715 个清单文件逐项通过大小和 SHA-256 核对。同源码的独立标识开发构建实际打开，辅助功能树显示 0.57.0 与空图库。窗口截图两次超时，完整图形界面和实体手机验收仍待完成。测试只写入隔离数据。详见 0.57.0-Verification.json。
+
+
+## 0.62.0 第七阶段复核与交付
+
+导入并复核 12 个协作提交，补修旧/新原生 fixture 目录兼容、创建前路径检查和取消任务断言；媒体上下文迟到错误保护保留实况模式/说明。维护者在本工程重新编译并运行 Rust 172 项（9 ignored），前端 JS 117、TS 26、API 498（9 skipped）、mobile 776（1 个真实服务专项默认跳过）和两端 typecheck 通过；专项通过实际移动模块连接冻结服务进行确认丢失续传、显式完成、唯一登记及原字节下载。
+
+新增实际 NativeCloudGallery/Viewer/FileManager 到当前 Rust 路由、冻结 HTTP 和文件/SQLite journal 的 5 项浏览器验证：H.264 解码尺寸/播放进度/seek、生产 HTTP 206、生成实况、预览不写文件、丢回执同 UUID 重试及页面重载读取终态。Tauri IPC/scheme 仍由测试适配，不宣称完整原生 WebView/设备验收。接收器 7 项、Range HTTP 60 项、4 项新 fixture 边界、6 项 native 身份和 7 项 journal 交互通过；取消负例能正确拒绝注入的意外目标。
+
+10 张公开自然照片实际通过固定本地 ONNX 编码，英文小样本 Recall@1/3 与 MRR=1.0；记录全部模型/tokenizer/预处理/向量摘要。中文默认模型 unsupported_language。Canon CR2/Nikon NEF 实际 LibRaw 元数据/预览与源身份保护通过。不是整体相关性、全相机格式或规模验收。
+
+正式 Windows release 编译通过；独立 QA 窗口、随包检查、最终源码/二进制来源和实际限制以 0.62.0-Verification.json 为准。Android 仍为 0.6.27，未改移动生产代码或 schema/journal 协议。I01/I02/I03/I06/I07 的实体设备、完整原生输入/截图、跨卷/SMB、历史 runtime 和整体质量/规模门槛继续保留。详细修复、反例及可执行后续步骤见 PHASE7-REVIEW.md 和 PHASE7-ACCEPTANCE.md。

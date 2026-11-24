@@ -1,0 +1,1651 @@
+{
+  "version": "0.62.0",
+  "date": "2026-11-25",
+  "sourceCommit": "722bbe14d1e23f80ed32b962d61cd8d87e331ac6",
+  "sourceCommitMeaning": "Compiled production application code; following changes are QA harness and documentation only. Current native tree and production frontend are checked separately.",
+  "workerHead": "09ac8c30c58695607b9fdcadcab8a73ad010fa08",
+  "workerCommitsImported": 12,
+  "productionExeSha256": "70ec4272c600659f9d1fed319d034424101fc2d5a285df1ee3cb31579f5cc82b",
+  "productionExeBytes": 48578560,
+  "productionBuild": "Windows x64 standard release, full LTO and embedded current frontend",
+  "frontendJsTests": 117,
+  "frontendTsTests": 26,
+  "frontendProductionBuild": true,
+  "browser": {
+    "sandboxEnabled": true,
+    "newContexts": true,
+    "taskDomChecks": 4,
+    "mediaControlChecks": 5,
+    "viewerAndContextChecks": 6,
+    "lateMediaChecks": 4,
+    "actualProductionServicePageChecks": 5,
+    "actualDecodedVideo": true,
+    "actualPlaybackProgress": true,
+    "actualSeek": true,
+    "actualHttp206": true,
+    "actualGalleryAndFileJournal": true,
+    "tauriIpcAndSchemeAdapted": true,
+    "physicalDevice": false
+  },
+  "native": {
+    "rustPassed": 172,
+    "rustIgnored": 9,
+    "photoIdentityChecks": 6,
+    "journalIdentityChecks": 7,
+    "provenance": {
+      "binary": "${PROJECT}\\work\\desktop-target\\debug\\deps\\photo_fusion-69481385bd5dcfdc.exe",
+      "sha256": "f3fd67fe235986ab81bfc6fa5f230ffa685eae059410dd6151791221f01c7189",
+      "buildCommit": "3d43f6fa84171ed92f3b297852201a33df55a5d5",
+      "rustTree": "c09d27c3241e0d6752694acd1b3a1200315b554a",
+      "rootProbes": [
+        {
+          "root": "integration-phase17",
+          "accepted": true,
+          "configInsideMaintainerTestProfile": true,
+          "exitCode": 0
+        },
+        {
+          "root": "phase7",
+          "accepted": true,
+          "configInsideMaintainerTestProfile": true,
+          "exitCode": 0
+        }
+      ]
+    }
+  },
+  "api": {
+    "passed": 498,
+    "skipped": 9,
+    "typecheckPassed": true
+  },
+  "mobile": {
+    "suitesPassed": 105,
+    "testsPassed": 776,
+    "suitesSkipped": 1,
+    "testsSkipped": 1,
+    "typecheckPassed": true,
+    "dedicatedActualFrozenServiceIntegrationPassed": true,
+    "platformAdapters": "Node files and multipart sender; actual mobile resumable/API modules, not Expo device IO",
+    "explicitCompletionVerified": true,
+    "revokedTokenRejected": true
+  },
+  "androidVersion": "0.6.27",
+  "androidProductionChanged": false,
+  "mobileChangedPaths": [
+    "mobile-client/apps/mobile/src/sync/upload/__tests__/phase7-http.integration.test.ts",
+    "mobile-client/apps/mobile/src/sync/upload/__tests__/phase7-production.integration.test.ts"
+  ],
+  "apiProductionChanged": false,
+  "deploymentChanged": false,
+  "schemaOrJournalChanged": false,
+  "nativeChanges": "Version and cfg(test) fixture-only code; no production decoder/file executor/authentication change",
+  "benchmark": {
+    "dataset": "phase7-public-natural-photos-v1",
+    "sourceHashesVerified": true,
+    "encodedNaturalPhotos": 10,
+    "syntheticVectors": 0,
+    "model": {
+      "visionKey": "ee3f117bac33ce1a1c381be847fe5236ea566d1ed2eda6b1faf5d83c912500ce",
+      "dimensions": 512,
+      "provider": "native loaded ONNX fixture service",
+      "files": {
+        "vision_model.onnx": "583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9839299",
+        "text_model.onnx": "73baab855d406190da9faa498cfedf65f15cf309f4cc7385b7b032e6d08e5c3a",
+        "tokenizer.json": "b556ac8c99757ffb677208af34bc8c6721572114111a6e0aaf5fa69ff0b8d842"
+      },
+      "executionProviderConfiguration": "ORT default CPU; no accelerator provider registered by load_session",
+      "preprocessing": {
+        "version": "photo-fusion-clip-image-preprocessing-v1",
+        "resize": [
+          224,
+          224
+        ],
+        "filter": "Triangle",
+        "rgbScale": 255,
+        "mean": [
+          0.48145466,
+          0.4578275,
+          0.40821073
+        ],
+        "std": [
+          0.26862954,
+          0.26130258,
+          0.27577711
+        ]
+      }
+    },
+    "queries": [
+      {
+        "id": "astronaut-en",
+        "text": "a portrait of an astronaut",
+        "expectedRelevantIds": [
+          "astronaut"
+        ],
+        "topK": [
+          {
+            "photoId": "redacted",
+            "path": "astronaut.png",
+            "id": 1,
+            "uuid": "redacted",
+            "score": 0.24747583270072937
+          },
+          {
+            "photoId": "redacted",
+            "path": "hubble_deep_field.jpg",
+            "id": 9,
+            "uuid": "redacted",
+            "score": 0.23548641800880432
+          },
+          {
+            "photoId": "redacted",
+            "path": "rocket.jpg",
+            "id": 10,
+            "uuid": "redacted",
+            "score": 0.23146304488182068
+          },
+          {
+            "photoId": "redacted",
+            "path": "chelsea.png",
+            "id": 4,
+            "uuid": "redacted",
+            "score": 0.22976134717464447
+          },
+          {
+            "photoId": "redacted",
+            "path": "eagle.png",
+            "id": 6,
+            "uuid": "redacted",
+            "score": 0.21545039117336273
+          },
+          {
+            "photoId": "redacted",
+            "path": "camera.png",
+            "id": 3,
+            "uuid": "redacted",
+            "score": 0.2138550728559494
+          },
+          {
+            "photoId": "redacted",
+            "path": "grass.png",
+            "id": 7,
+            "uuid": "redacted",
+            "score": 0.21379320323467255
+          },
+          {
+            "photoId": "redacted",
+            "path": "coffee.png",
+            "id": 5,
+            "uuid": "redacted",
+            "score": 0.20648132264614105
+          },
+          {
+            "photoId": "redacted",
+            "path": "brick.png",
+            "id": 2,
+            "uuid": "redacted",
+            "score": 0.19946740567684174
+          },
+          {
+            "photoId": "redacted",
+            "path": "gravel.png",
+            "id": 8,
+            "uuid": "redacted",
+            "score": 0.19936376810073853
+          }
+        ],
+        "recallAt1": 1,
+        "recallAt3": 1,
+        "mrr": 1.0
+      },
+      {
+        "id": "camera-en",
+        "text": "a person using a camera on a tripod",
+        "expectedRelevantIds": [
+          "camera"
+        ],
+        "topK": [
+          {
+            "photoId": "redacted",
+            "path": "camera.png",
+            "id": 3,
+            "uuid": "redacted",
+            "score": 0.2783222496509552
+          },
+          {
+            "photoId": "redacted",
+            "path": "eagle.png",
+            "id": 6,
+            "uuid": "redacted",
+            "score": 0.2608190178871155
+          },
+          {
+            "photoId": "redacted",
+            "path": "chelsea.png",
+            "id": 4,
+            "uuid": "redacted",
+            "score": 0.23618647456169128
+          },
+          {
+            "photoId": "redacted",
+            "path": "grass.png",
+            "id": 7,
+            "uuid": "redacted",
+            "score": 0.22055058181285858
+          },
+          {
+            "photoId": "redacted",
+            "path": "hubble_deep_field.jpg",
+            "id": 9,
+            "uuid": "redacted",
+            "score": 0.21864642202854156
+          },
+          {
+            "photoId": "redacted",
+            "path": "brick.png",
+            "id": 2,
+            "uuid": "redacted",
+            "score": 0.2120329588651657
+          },
+          {
+            "photoId": "redacted",
+            "path": "rocket.jpg",
+            "id": 10,
+            "uuid": "redacted",
+            "score": 0.21156993508338928
+          },
+          {
+            "photoId": "redacted",
+            "path": "coffee.png",
+            "id": 5,
+            "uuid": "redacted",
+            "score": 0.20386844873428345
+          },
+          {
+            "photoId": "redacted",
+            "path": "gravel.png",
+            "id": 8,
+            "uuid": "redacted",
+            "score": 0.19432547688484192
+          },
+          {
+            "photoId": "redacted",
+            "path": "astronaut.png",
+            "id": 1,
+            "uuid": "redacted",
+            "score": 0.1806482970714569
+          }
+        ],
+        "recallAt1": 1,
+        "recallAt3": 1,
+        "mrr": 1.0
+      },
+      {
+        "id": "chelsea-en",
+        "text": "an orange cat",
+        "expectedRelevantIds": [
+          "chelsea"
+        ],
+        "topK": [
+          {
+            "photoId": "redacted",
+            "path": "chelsea.png",
+            "id": 4,
+            "uuid": "redacted",
+            "score": 0.2663801312446594
+          },
+          {
+            "photoId": "redacted",
+            "path": "coffee.png",
+            "id": 5,
+            "uuid": "redacted",
+            "score": 0.22721809148788452
+          },
+          {
+            "photoId": "redacted",
+            "path": "grass.png",
+            "id": 7,
+            "uuid": "redacted",
+            "score": 0.19900822639465332
+          },
+          {
+            "photoId": "redacted",
+            "path": "eagle.png",
+            "id": 6,
+            "uuid": "redacted",
+            "score": 0.19408944249153137
+          },
+          {
+            "photoId": "redacted",
+            "path": "hubble_deep_field.jpg",
+            "id": 9,
+            "uuid": "redacted",
+            "score": 0.19383807480335236
+          },
+          {
+            "photoId": "redacted",
+            "path": "brick.png",
+            "id": 2,
+            "uuid": "redacted",
+            "score": 0.18615728616714478
+          },
+          {
+            "photoId": "redacted",
+            "path": "camera.png",
+            "id": 3,
+            "uuid": "redacted",
+            "score": 0.1858445554971695
+          },
+          {
+            "photoId": "redacted",
+            "path": "gravel.png",
+            "id": 8,
+            "uuid": "redacted",
+            "score": 0.18569009006023407
+          },
+          {
+            "photoId": "redacted",
+            "path": "rocket.jpg",
+            "id": 10,
+            "uuid": "redacted",
+            "score": 0.17291904985904694
+          },
+          {
+            "photoId": "redacted",
+            "path": "astronaut.png",
+            "id": 1,
+            "uuid": "redacted",
+            "score": 0.16624236106872559
+          }
+        ],
+        "recallAt1": 1,
+        "recallAt3": 1,
+        "mrr": 1.0
+      },
+      {
+        "id": "coffee-en",
+        "text": "a cup of coffee",
+        "expectedRelevantIds": [
+          "coffee"
+        ],
+        "topK": [
+          {
+            "photoId": "redacted",
+            "path": "coffee.png",
+            "id": 5,
+            "uuid": "redacted",
+            "score": 0.2881135046482086
+          },
+          {
+            "photoId": "redacted",
+            "path": "gravel.png",
+            "id": 8,
+            "uuid": "redacted",
+            "score": 0.20553359389305115
+          },
+          {
+            "photoId": "redacted",
+            "path": "chelsea.png",
+            "id": 4,
+            "uuid": "redacted",
+            "score": 0.20113173127174377
+          },
+          {
+            "photoId": "redacted",
+            "path": "grass.png",
+            "id": 7,
+            "uuid": "redacted",
+            "score": 0.20061041414737701
+          },
+          {
+            "photoId": "redacted",
+            "path": "hubble_deep_field.jpg",
+            "id": 9,
+            "uuid": "redacted",
+            "score": 0.1980127990245819
+          },
+          {
+            "photoId": "redacted",
+            "path": "brick.png",
+            "id": 2,
+            "uuid": "redacted",
+            "score": 0.19567646086215973
+          },
+          {
+            "photoId": "redacted",
+            "path": "eagle.png",
+            "id": 6,
+            "uuid": "redacted",
+            "score": 0.18264497816562653
+          },
+          {
+            "photoId": "redacted",
+            "path": "camera.png",
+            "id": 3,
+            "uuid": "redacted",
+            "score": 0.17538346350193024
+          },
+          {
+            "photoId": "redacted",
+            "path": "rocket.jpg",
+            "id": 10,
+            "uuid": "redacted",
+            "score": 0.16458918154239655
+          },
+          {
+            "photoId": "redacted",
+            "path": "astronaut.png",
+            "id": 1,
+            "uuid": "redacted",
+            "score": 0.1605740636587143
+          }
+        ],
+        "recallAt1": 1,
+        "recallAt3": 1,
+        "mrr": 1.0
+      },
+      {
+        "id": "rocket-en",
+        "text": "a rocket on a launch pad at night",
+        "expectedRelevantIds": [
+          "rocket"
+        ],
+        "topK": [
+          {
+            "photoId": "redacted",
+            "path": "rocket.jpg",
+            "id": 10,
+            "uuid": "redacted",
+            "score": 0.297852098941803
+          },
+          {
+            "photoId": "redacted",
+            "path": "eagle.png",
+            "id": 6,
+            "uuid": "redacted",
+            "score": 0.21422113478183746
+          },
+          {
+            "photoId": "redacted",
+            "path": "camera.png",
+            "id": 3,
+            "uuid": "redacted",
+            "score": 0.21109290421009064
+          },
+          {
+            "photoId": "redacted",
+            "path": "hubble_deep_field.jpg",
+            "id": 9,
+            "uuid": "redacted",
+            "score": 0.20890164375305176
+          },
+          {
+            "photoId": "redacted",
+            "path": "grass.png",
+            "id": 7,
+            "uuid": "redacted",
+            "score": 0.20537187159061432
+          },
+          {
+            "photoId": "redacted",
+            "path": "gravel.png",
+            "id": 8,
+            "uuid": "redacted",
+            "score": 0.20305904746055603
+          },
+          {
+            "photoId": "redacted",
+            "path": "astronaut.png",
+            "id": 1,
+            "uuid": "redacted",
+            "score": 0.1995144486427307
+          },
+          {
+            "photoId": "redacted",
+            "path": "coffee.png",
+            "id": 5,
+            "uuid": "redacted",
+            "score": 0.19649872183799744
+          },
+          {
+            "photoId": "redacted",
+            "path": "brick.png",
+            "id": 2,
+            "uuid": "redacted",
+            "score": 0.1952149122953415
+          },
+          {
+            "photoId": "redacted",
+            "path": "chelsea.png",
+            "id": 4,
+            "uuid": "redacted",
+            "score": 0.18665029108524323
+          }
+        ],
+        "recallAt1": 1,
+        "recallAt3": 1,
+        "mrr": 1.0
+      },
+      {
+        "id": "eagle-en",
+        "text": "a golden eagle",
+        "expectedRelevantIds": [
+          "eagle"
+        ],
+        "topK": [
+          {
+            "photoId": "redacted",
+            "path": "eagle.png",
+            "id": 6,
+            "uuid": "redacted",
+            "score": 0.24968557059764862
+          },
+          {
+            "photoId": "redacted",
+            "path": "coffee.png",
+            "id": 5,
+            "uuid": "redacted",
+            "score": 0.2189028114080429
+          },
+          {
+            "photoId": "redacted",
+            "path": "chelsea.png",
+            "id": 4,
+            "uuid": "redacted",
+            "score": 0.21416375041007996
+          },
+          {
+            "photoId": "redacted",
+            "path": "grass.png",
+            "id": 7,
+            "uuid": "redacted",
+            "score": 0.2088012844324112
+          },
+          {
+            "photoId": "redacted",
+            "path": "astronaut.png",
+            "id": 1,
+            "uuid": "redacted",
+            "score": 0.2007841169834137
+          },
+          {
+            "photoId": "redacted",
+            "path": "rocket.jpg",
+            "id": 10,
+            "uuid": "redacted",
+            "score": 0.19596096873283386
+          },
+          {
+            "photoId": "redacted",
+            "path": "brick.png",
+            "id": 2,
+            "uuid": "redacted",
+            "score": 0.19512811303138733
+          },
+          {
+            "photoId": "redacted",
+            "path": "hubble_deep_field.jpg",
+            "id": 9,
+            "uuid": "redacted",
+            "score": 0.19156649708747864
+          },
+          {
+            "photoId": "redacted",
+            "path": "gravel.png",
+            "id": 8,
+            "uuid": "redacted",
+            "score": 0.19118079543113708
+          },
+          {
+            "photoId": "redacted",
+            "path": "camera.png",
+            "id": 3,
+            "uuid": "redacted",
+            "score": 0.18931207060813904
+          }
+        ],
+        "recallAt1": 1,
+        "recallAt3": 1,
+        "mrr": 1.0
+      },
+      {
+        "id": "grass-en",
+        "text": "grass on the ground",
+        "expectedRelevantIds": [
+          "grass"
+        ],
+        "topK": [
+          {
+            "photoId": "redacted",
+            "path": "grass.png",
+            "id": 7,
+            "uuid": "redacted",
+            "score": 0.26033517718315125
+          },
+          {
+            "photoId": "redacted",
+            "path": "gravel.png",
+            "id": 8,
+            "uuid": "redacted",
+            "score": 0.2276497185230255
+          },
+          {
+            "photoId": "redacted",
+            "path": "brick.png",
+            "id": 2,
+            "uuid": "redacted",
+            "score": 0.22297926247119904
+          },
+          {
+            "photoId": "redacted",
+            "path": "eagle.png",
+            "id": 6,
+            "uuid": "redacted",
+            "score": 0.20739583671092987
+          },
+          {
+            "photoId": "redacted",
+            "path": "camera.png",
+            "id": 3,
+            "uuid": "redacted",
+            "score": 0.20737026631832123
+          },
+          {
+            "photoId": "redacted",
+            "path": "hubble_deep_field.jpg",
+            "id": 9,
+            "uuid": "redacted",
+            "score": 0.2054843008518219
+          },
+          {
+            "photoId": "redacted",
+            "path": "chelsea.png",
+            "id": 4,
+            "uuid": "redacted",
+            "score": 0.19978724420070648
+          },
+          {
+            "photoId": "redacted",
+            "path": "rocket.jpg",
+            "id": 10,
+            "uuid": "redacted",
+            "score": 0.18613700568675995
+          },
+          {
+            "photoId": "redacted",
+            "path": "coffee.png",
+            "id": 5,
+            "uuid": "redacted",
+            "score": 0.18179403245449066
+          },
+          {
+            "photoId": "redacted",
+            "path": "astronaut.png",
+            "id": 1,
+            "uuid": "redacted",
+            "score": 0.18092650175094604
+          }
+        ],
+        "recallAt1": 1,
+        "recallAt3": 1,
+        "mrr": 1.0
+      },
+      {
+        "id": "gravel-en",
+        "text": "gravel and small stones",
+        "expectedRelevantIds": [
+          "gravel"
+        ],
+        "topK": [
+          {
+            "photoId": "redacted",
+            "path": "gravel.png",
+            "id": 8,
+            "uuid": "redacted",
+            "score": 0.2697601616382599
+          },
+          {
+            "photoId": "redacted",
+            "path": "grass.png",
+            "id": 7,
+            "uuid": "redacted",
+            "score": 0.2379855513572693
+          },
+          {
+            "photoId": "redacted",
+            "path": "brick.png",
+            "id": 2,
+            "uuid": "redacted",
+            "score": 0.2256002128124237
+          },
+          {
+            "photoId": "redacted",
+            "path": "hubble_deep_field.jpg",
+            "id": 9,
+            "uuid": "redacted",
+            "score": 0.21889355778694153
+          },
+          {
+            "photoId": "redacted",
+            "path": "coffee.png",
+            "id": 5,
+            "uuid": "redacted",
+            "score": 0.1968136429786682
+          },
+          {
+            "photoId": "redacted",
+            "path": "chelsea.png",
+            "id": 4,
+            "uuid": "redacted",
+            "score": 0.196664497256279
+          },
+          {
+            "photoId": "redacted",
+            "path": "eagle.png",
+            "id": 6,
+            "uuid": "redacted",
+            "score": 0.18957288563251495
+          },
+          {
+            "photoId": "redacted",
+            "path": "rocket.jpg",
+            "id": 10,
+            "uuid": "redacted",
+            "score": 0.17177315056324005
+          },
+          {
+            "photoId": "redacted",
+            "path": "camera.png",
+            "id": 3,
+            "uuid": "redacted",
+            "score": 0.16633008420467377
+          },
+          {
+            "photoId": "redacted",
+            "path": "astronaut.png",
+            "id": 1,
+            "uuid": "redacted",
+            "score": 0.16048981249332428
+          }
+        ],
+        "recallAt1": 1,
+        "recallAt3": 1,
+        "mrr": 1.0
+      },
+      {
+        "id": "brick-en",
+        "text": "a brick wall",
+        "expectedRelevantIds": [
+          "brick"
+        ],
+        "topK": [
+          {
+            "photoId": "redacted",
+            "path": "brick.png",
+            "id": 2,
+            "uuid": "redacted",
+            "score": 0.2310773879289627
+          },
+          {
+            "photoId": "redacted",
+            "path": "gravel.png",
+            "id": 8,
+            "uuid": "redacted",
+            "score": 0.22479963302612305
+          },
+          {
+            "photoId": "redacted",
+            "path": "grass.png",
+            "id": 7,
+            "uuid": "redacted",
+            "score": 0.2168053686618805
+          },
+          {
+            "photoId": "redacted",
+            "path": "hubble_deep_field.jpg",
+            "id": 9,
+            "uuid": "redacted",
+            "score": 0.19401177763938904
+          },
+          {
+            "photoId": "redacted",
+            "path": "chelsea.png",
+            "id": 4,
+            "uuid": "redacted",
+            "score": 0.1939263641834259
+          },
+          {
+            "photoId": "redacted",
+            "path": "coffee.png",
+            "id": 5,
+            "uuid": "redacted",
+            "score": 0.19266405701637268
+          },
+          {
+            "photoId": "redacted",
+            "path": "eagle.png",
+            "id": 6,
+            "uuid": "redacted",
+            "score": 0.1785254180431366
+          },
+          {
+            "photoId": "redacted",
+            "path": "rocket.jpg",
+            "id": 10,
+            "uuid": "redacted",
+            "score": 0.17689403891563416
+          },
+          {
+            "photoId": "redacted",
+            "path": "camera.png",
+            "id": 3,
+            "uuid": "redacted",
+            "score": 0.17519834637641907
+          },
+          {
+            "photoId": "redacted",
+            "path": "astronaut.png",
+            "id": 1,
+            "uuid": "redacted",
+            "score": 0.16568535566329956
+          }
+        ],
+        "recallAt1": 1,
+        "recallAt3": 1,
+        "mrr": 1.0
+      },
+      {
+        "id": "hubble_deep_field-en",
+        "text": "galaxies and stars in deep space",
+        "expectedRelevantIds": [
+          "hubble_deep_field"
+        ],
+        "topK": [
+          {
+            "photoId": "redacted",
+            "path": "hubble_deep_field.jpg",
+            "id": 9,
+            "uuid": "redacted",
+            "score": 0.29335951805114746
+          },
+          {
+            "photoId": "redacted",
+            "path": "gravel.png",
+            "id": 8,
+            "uuid": "redacted",
+            "score": 0.2053719460964203
+          },
+          {
+            "photoId": "redacted",
+            "path": "grass.png",
+            "id": 7,
+            "uuid": "redacted",
+            "score": 0.2046436220407486
+          },
+          {
+            "photoId": "redacted",
+            "path": "astronaut.png",
+            "id": 1,
+            "uuid": "redacted",
+            "score": 0.19680185616016388
+          },
+          {
+            "photoId": "redacted",
+            "path": "camera.png",
+            "id": 3,
+            "uuid": "redacted",
+            "score": 0.1933087557554245
+          },
+          {
+            "photoId": "redacted",
+            "path": "coffee.png",
+            "id": 5,
+            "uuid": "redacted",
+            "score": 0.19015969336032867
+          },
+          {
+            "photoId": "redacted",
+            "path": "brick.png",
+            "id": 2,
+            "uuid": "redacted",
+            "score": 0.18604253232479095
+          },
+          {
+            "photoId": "redacted",
+            "path": "chelsea.png",
+            "id": 4,
+            "uuid": "redacted",
+            "score": 0.18554110825061798
+          },
+          {
+            "photoId": "redacted",
+            "path": "rocket.jpg",
+            "id": 10,
+            "uuid": "redacted",
+            "score": 0.17889004945755005
+          },
+          {
+            "photoId": "redacted",
+            "path": "eagle.png",
+            "id": 6,
+            "uuid": "redacted",
+            "score": 0.15457038581371307
+          }
+        ],
+        "recallAt1": 1,
+        "recallAt3": 1,
+        "mrr": 1.0
+      }
+    ],
+    "metrics": {
+      "queries": 10,
+      "recallAt1": 1.0,
+      "recallAt3": 1.0,
+      "mrr": 1.0
+    },
+    "http": {
+      "phoneOnlyLibraryResults": 10,
+      "multiLibraryResults": 12,
+      "unauthorizedIntersection": 0
+    },
+    "checks": [
+      "10 supplied natural originals were decoded and encoded by actual native ONNX into the existing afiles index",
+      "Fixed English queries produced native TopK scores and explicit photo ID/path mappings; Recall@1/3 and MRR were computed without changing queries or candidates",
+      "Chinese query is reported as unsupported_language by the default model; no Chinese quality score is claimed",
+      "Frozen HTTP desktop/phone search maps native IDs to UUIDs and excludes the ungranted second library from the phone result"
+    ],
+    "nativeBinary": "${PROJECT}\\work\\desktop-target\\debug\\deps\\photo_fusion-69481385bd5dcfdc.exe",
+    "nativeBinarySha256": "f3fd67fe235986ab81bfc6fa5f230ffa685eae059410dd6151791221f01c7189",
+    "actualNativeOnnx": true,
+    "actualFrozenHttp": true,
+    "nativeWindowIpc": false,
+    "physicalPhone": false,
+    "qualityScope": "Ten public samples; not general relevance acceptance.",
+    "work": "${PROJECT}\\work\\phase7\\native-search-phase7-bbe79169",
+    "inputManifestSha256": "be13a83ace84d0a512fdcd95f7ce15dd914be81d2b15521a0330caf92610cdef",
+    "sourceFiles": {
+      "src-tauri/src/t_ai.rs": "a4a09c70697e9c6228599ea7b0f3001b47b5155cc62b4662afd97b329a697e4e",
+      "src-tauri/src/t_cloud/semantic_fixture.rs": "2c8016e1ca32607c95913591b349701408d4c6fff9039a720651cef94e1f0250",
+      "src-tauri/src/t_fixture.rs": "57337bfcdc374be741c6eb123a461a99b4d1ad554c11112fe45bd0289ca3dc70",
+      "src-tauri/src/t_sqlite.rs": "b0c61b06f68901127792fba16b96dac788e49370ba6656ba911a3182628ce1f9",
+      "src-vite/src/fusion/catalog-query.json": "f967fd8b76bb66db6969c3494540e09dab2101ee717a4a15f98825766a46e684",
+      "deployment/librephotos/fusion_semantic.py": "7126d2af4e5ceb2b2ef8cc982cbf847753b30f6e09aebd888011155dc5bd5bd9"
+    },
+    "vectorSha256": {
+      "1": "8389d72ffbd46341fab35927475a5b0cc032b8f3c4cc3e62acd138552c875d0f",
+      "2": "7968ca6dfed4f2d561d680aac3f41f7f4035487d384a07b8c2f265e77a57e2d5",
+      "3": "52307a363e55ea4eb4be3030354d8a3304d1dc6ea7b5ac393d42c85147f58964",
+      "4": "861c61e732ca2c19647842d1128ccc4508c04545edc1c1f73f1da318454b2039",
+      "5": "f08ba85f6c8759ba8e940b87a6f5eefcd09aa5b3b80861731a51c8be2e0ac92c",
+      "6": "3b0af5b6c40410acdb039b5f57193caf74a60e6900eaf034fbe0408a87f2969c",
+      "7": "ca3cf5231b2a2de6341426fb1bfa30e0fa7638cbcb40a901df064a119ff667f7",
+      "8": "de662622c9c20b370ea41a810eea75a1c0aaf07feae98f45c387e4aadf16f447",
+      "9": "06e9f86d57076e4e4cdc7e63d6a5453bf0a1b706334bf2c427e4507965ae747e",
+      "10": "70506019848ee409e651e97e92f6d28a69c0fe0edff08518e9e6d4d0c0e7b1fb"
+    }
+  },
+  "raw": {
+    "passed": true,
+    "samples": [
+      {
+        "id": "canon-eos350d",
+        "name": "canon-eos350d.CR2",
+        "make": "Canon",
+        "model": "EOS 350D",
+        "sha256": "8cbb84e04d93b005fe082da9c954122a612b5281af00aa088d767850f343fd38",
+        "nativeDimensions": [
+          3474,
+          2314
+        ],
+        "orientation": 1,
+        "eDateTime": "2008:05:23 14:51:02",
+        "takenDate": 1211525462,
+        "formatLabel": "RAW",
+        "previewBytes": 584505,
+        "previewDimensions": [
+          2402,
+          1600
+        ]
+      },
+      {
+        "id": "nikon-d70",
+        "name": "nikon-d70.NEF",
+        "make": "Nikon",
+        "model": "D70",
+        "sha256": "dd6405aeb33b0cd5bf66c98ba98ccbb478a765450cfd130810e470dab8d1f4b4",
+        "nativeDimensions": [
+          3039,
+          2014
+        ],
+        "orientation": 1,
+        "eDateTime": "2017:09:02 16:55:01",
+        "takenDate": 1504342501,
+        "formatLabel": "RAW",
+        "previewBytes": 388445,
+        "previewDimensions": [
+          2415,
+          1600
+        ]
+      }
+    ],
+    "checks": [
+      "Actual native LibRaw metadata and decoded preview succeeded for Canon EOS 350D (canon-eos350d.CR2)",
+      "Source identity guard rejected a same-size RAW mutation and preserved original bytes for canon-eos350d.CR2",
+      "Actual native LibRaw metadata and decoded preview succeeded for Nikon D70 (nikon-d70.NEF)",
+      "Source identity guard rejected a same-size RAW mutation and preserved original bytes for nikon-d70.NEF"
+    ],
+    "actualNativeLibRaw": true,
+    "nativeBinary": "${PROJECT}\\work\\desktop-target\\debug\\deps\\photo_fusion-69481385bd5dcfdc.exe",
+    "nativeBinarySha256": "f3fd67fe235986ab81bfc6fa5f230ffa685eae059410dd6151791221f01c7189",
+    "originalBytesPreserved": true,
+    "nativeWindowIpc": false,
+    "physicalPhone": false,
+    "scope": "Two supplied public camera RAW samples through the real Rust/LibRaw parser and preview path; not all RAW/HEIC formats or GUI/device acceptance."
+  },
+  "productionService": {
+    "passed": true,
+    "work": "work\\phase7\\service-ui\\e90876cd",
+    "checks": [
+      "Actual NativeCloudGallery loads real generated service catalog via current Rust route builder.",
+      "Actual viewer decodes generated H.264, advances playback and seeks through production HTTP 206.",
+      "Generated motion-photo bytes decode in the actual viewer and return to the still image.",
+      "Actual file manager previews without mutation, retries a lost reply with the same UUID and observes one persisted rename.",
+      "Reloaded real gallery/file manager reads the completed receipt and clears the pending request."
+    ],
+    "upload": {
+      "passed": true,
+      "actualProductionFrozenHttp": true,
+      "actualMobileResumableModule": true,
+      "uploadedBytes": 2098142,
+      "md5": "107766fc58573fa2542fd1e5eb4f7b83",
+      "imageHash": "107766fc58573fa2542fd1e5eb4f7b832",
+      "confirmedOffsetAfterLostReply": 2097152,
+      "deduplicated": true,
+      "platformFileAndSenderAdapters": "Node files and multipart fetch; not Expo native IO or device background",
+      "canonicalPhotoUuid": "redacted"
+    },
+    "originalHashesPreserved": true,
+    "uploadCatalogRows": 1,
+    "revokedTokenRejected": true
+  },
+  "fileStress": {
+    "eventCount": 66,
+    "baseOperations": 12,
+    "totalOperations": 15,
+    "childExitCode": 77,
+    "seed": 7042026,
+    "schedule": "Fixed deterministic sequence; seed labels fixture identities, not a random scheduler",
+    "sourceHashesPreserved": true,
+    "cancellationNegativeProbePassed": true
+  },
+  "receiverTests": 7,
+  "httpRangeChecks": 60,
+  "packagedRuntime": {
+    "fileIo": true,
+    "windowsWatcher": true,
+    "rangeStreamChecks": 9
+  },
+  "gui": {
+    "version": "0.62.0",
+    "identifier": "local.photofusion.qa.release062",
+    "pid": 0,
+    "qaExeSha256": "aac38f36a7b106f83698662702dbf90416c39dc8cb56aabaab56fc209671ce5d",
+    "profile": "${USER_LOCAL_APPDATA}/local.photofusion.qa.release062.debug",
+    "windowTitle": "Photo Fusion 0.62.0 · 电脑主图库",
+    "startupObserved": true,
+    "verifiedByWindowsAccessibility": true,
+    "observedText": [
+      "Photo Fusion 0.62.0",
+      "No albums found",
+      "New album"
+    ],
+    "generatedProfileInitiallyEmpty": true,
+    "sameApplicationSourceAsProduction": true,
+    "qaRootOptLevel": 1,
+    "productionPersonalProfileLaunched": false,
+    "personalLibraryWrites": false,
+    "importAttempted": true,
+    "importCompleted": false,
+    "clickBlocker": "Error: coordinate input geometry is unavailable",
+    "screenshotAttempted": false,
+    "completeNativeGuiAcceptance": false,
+    "scope": "Dedicated fresh QA identity; current native window startup/accessibility observed. Coordinate input unavailable; browser/service playback evidence is separate."
+  },
+  "sourceFileSha256": {
+    "mobile-client/apps/mobile/src/sync/upload/__tests__/phase7-http.integration.test.ts": "70c705d6d7ee62f5bd80df167eb12f9f1e77cf86cf9813ba2ed43a4b4ff52ee5",
+    "mobile-client/apps/mobile/src/sync/upload/__tests__/phase7-production.integration.test.ts": "a89e64e2ec90ad3c93f79e49f8ff38fc7a3ffcf59839badd767db825f84f07a5",
+    "package.json": "a1906694b28409721383493803c8fd5827408ecfe754f92a81dd059c9cca02b0",
+    "scripts/build-catalog-test-contract.py": "e37985d9b5e4efc5b758ca85b82c09d2a8a05932bebcfd170598ec707f0b6a19",
+    "scripts/fixtures/phase7/PHOTO-DATASET.json": "be13a83ace84d0a512fdcd95f7ce15dd914be81d2b15521a0330caf92610cdef",
+    "scripts/fixtures/phase7/RAW-DATASET.json": "92175662b3698efbaa675710e83972677b1081d32bc8aa723a136ab1374d1fd8",
+    "scripts/prepare-phase7-media.py": "6f44b21eed729ebf4db47b7a8b7720adb4d25ea69b4a38732eeffed1fbf23076",
+    "scripts/test-mobile-receiver.py": "04e257feb2fc48ab0839196ccb0e84849deeac16539133bf46a1d41caf4099d2",
+    "scripts/test-phase7-event-stress.py": "ca64a7971781f95386aa3d25445fb0d24ebc1e6ac20279455c76434232e8a040",
+    "scripts/test-phase7-media-context.mjs": "e689f89271a5b758b6d889b33729c01eff4f310cd173134374a5a95cd7beea32",
+    "scripts/test-phase7-natural-search.py": "9247492484b55c2e9b9d4cd597768d909328f3a6a83483cf6822b00c1dd3964e",
+    "scripts/test-phase7-raw-media.py": "b6ea28c3c4c27b231eb2096d5eb8ce327094a969bdf182dc5d1ab9bc26e3e31e",
+    "scripts/test-phase7-service-ui.mjs": "88b3403b12be4888f9eaa99df62881dc0dc9c1d11065ff426b578b0ca3e251ae",
+    "scripts/test-phase7-service-ui.py": "2fd44da0ad2c4447e767cff66876eb37332ae6d5bcab82d7bd199326062a2cb0",
+    "scripts/test-watcher-outage-e2e.py": "75e6c835d44bf0ca8ab5ca80a229442702804e623357237ff77cd5dbc4d84af9",
+    "scripts/test-watcher-outage-path-safety.py": "1bcdd2e740075da1775fbfa4963a5e73c4db4c1b4db82ebea1e778dfdcae79f1",
+    "src-tauri/Cargo.lock": "c72f22926915e8c26fb6f20cbb84513fe5ca5d13147828d619d8618743190ae6",
+    "src-tauri/Cargo.toml": "d393be794d865acda4fd55f2624cf7b7c0d3cf87ecb133d62735130c81bacf20",
+    "src-tauri/src/main.rs": "95d189dc98c5e632a8c133c3223a9e37259ac63cfac48922af778f61360c41e9",
+    "src-tauri/src/t_cloud/media_fixture.rs": "d11a8f08f5328679eda9504959bfa48e3b02ffc01d56902b16ed8dba676f295a",
+    "src-tauri/src/t_cloud/semantic_fixture.rs": "2c8016e1ca32607c95913591b349701408d4c6fff9039a720651cef94e1f0250",
+    "src-tauri/src/t_fixture.rs": "57337bfcdc374be741c6eb123a461a99b4d1ad554c11112fe45bd0289ca3dc70",
+    "src-tauri/src/t_import_sources.rs": "26ffad6f2242889807169d55c42bceabe673a20b60e6c31f8eb2732b25efeac3",
+    "src-tauri/src/t_import_tree.rs": "0ad7f3173659bc3bc6f55a236201789d600f163d3ff85a0078717608ad3c55d6",
+    "src-tauri/tauri.conf.json": "fc50c56b8ee015822fdcbb9c006114281bcad109fe980fb605547ac3e8ae664a",
+    "src-vite/src/fusion/cloud/CloudMedia.vue": "be0a71b1720b39e57fc5e2111f3da4bb1dfb2c1f27d09873e4a9826f2ae3b757",
+    "src-vite/src/fusion/cloud/CloudPhotoViewer.vue": "f4c4fef8615dc94e1fa1bb5d1d5499bafc1e726983dfd9bbd5fe1b166214936d"
+  },
+  "commandReceipts": {
+    "rust-unit": {
+      "name": "rust-unit",
+      "code": 0,
+      "reason": null,
+      "seconds": 25.28,
+      "log": "work/release062-tests/rust-unit.log",
+      "cwd": "${PROJECT}",
+      "command": [
+        "${PROJECT}\\work\\desktop-target\\debug\\deps\\photo_fusion-69481385bd5dcfdc.exe",
+        "--test-threads=1"
+      ],
+      "sourceCommit": "3d43f6fa84171ed92f3b297852201a33df55a5d5",
+      "logSha256": "5051d0c35e49f61185a71fbe64e7b1e13fe7ef65a9e14b759998047d06729a6c"
+    },
+    "api-tests-v3": {
+      "name": "api-tests-v3",
+      "code": 0,
+      "reason": null,
+      "seconds": 45.77,
+      "log": "work/release062-tests/api-tests-v3.log",
+      "cwd": "${PROJECT}",
+      "command": [
+        "C:/Program Files/nodejs/node.exe",
+        "C:/Program Files/nodejs/node_modules/npm/bin/npm-cli.js",
+        "--prefix",
+        "mobile-client",
+        "run",
+        "test",
+        "--workspace=@librephotos/api-client",
+        "--",
+        "--maxWorkers=1",
+        "--no-file-parallelism"
+      ],
+      "sourceCommit": "722bbe14d1e23f80ed32b962d61cd8d87e331ac6",
+      "logSha256": "aa664a4b0b1739d3818035ddf2a07e94a57b687df326546e59c77d8a51f3a473"
+    },
+    "api-types": {
+      "name": "api-types",
+      "code": 0,
+      "reason": null,
+      "seconds": 15.02,
+      "log": "work/release062-tests/api-types.log",
+      "cwd": "${PROJECT}",
+      "command": [
+        "C:/Program Files/nodejs/node.exe",
+        "C:/Program Files/nodejs/node_modules/npm/bin/npm-cli.js",
+        "--prefix",
+        "mobile-client",
+        "run",
+        "typecheck",
+        "--workspace=@librephotos/api-client"
+      ],
+      "sourceCommit": "3d43f6fa84171ed92f3b297852201a33df55a5d5",
+      "logSha256": "2a361b288832774a2d0628bd37374dda3b9f198b828ae1a8279d62d603951f58"
+    },
+    "mobile-tests": {
+      "name": "mobile-tests",
+      "code": 0,
+      "reason": null,
+      "seconds": 258.77,
+      "log": "work/release062-tests/mobile-tests.log",
+      "cwd": "${PROJECT}",
+      "command": [
+        "C:/Program Files/nodejs/node.exe",
+        "C:/Program Files/nodejs/node_modules/npm/bin/npm-cli.js",
+        "--prefix",
+        "mobile-client",
+        "run",
+        "test",
+        "--workspace=mobile",
+        "--",
+        "--runInBand"
+      ],
+      "sourceCommit": "722bbe14d1e23f80ed32b962d61cd8d87e331ac6",
+      "logSha256": "f7e105acee5d085b2f1401574374d23159eb18b863559a9e2c756f0a1928e9ee"
+    },
+    "mobile-types": {
+      "name": "mobile-types",
+      "code": 0,
+      "reason": null,
+      "seconds": 34.58,
+      "log": "work/release062-tests/mobile-types.log",
+      "cwd": "${PROJECT}",
+      "command": [
+        "C:/Program Files/nodejs/node.exe",
+        "C:/Program Files/nodejs/node_modules/npm/bin/npm-cli.js",
+        "--prefix",
+        "mobile-client",
+        "run",
+        "typecheck",
+        "--workspace=mobile"
+      ],
+      "sourceCommit": "722bbe14d1e23f80ed32b962d61cd8d87e331ac6",
+      "logSha256": "7e116ec3f097c50bf376ed971e2056604bb665faca028a35a07ef1e13de213bc"
+    },
+    "frontend-js": {
+      "name": "frontend-js",
+      "code": 0,
+      "reason": null,
+      "seconds": 4.19,
+      "log": "work/release062-tests/frontend-js.log",
+      "cwd": "${PROJECT}",
+      "command": [
+        "C:/Program Files/nodejs/node.exe",
+        "--experimental-vm-modules",
+        "--test",
+        "src-vite\\tests\\calendarDate.test.mjs",
+        "src-vite\\tests\\cloudCatalog.test.mjs",
+        "src-vite\\tests\\copyImport.test.mjs",
+        "src-vite\\tests\\fusion.test.mjs",
+        "src-vite\\tests\\imageEditorPersistence.test.mjs",
+        "src-vite\\tests\\imageNavigatorLifecycle.test.mjs",
+        "src-vite\\tests\\importSourceBatches.test.mjs",
+        "src-vite\\tests\\jobHistory.test.mjs",
+        "src-vite\\tests\\montagePersistence.test.mjs",
+        "src-vite\\tests\\nativeDrag.test.mjs",
+        "src-vite\\tests\\offlineCatalog.test.mjs",
+        "src-vite\\tests\\pageViews.test.mjs",
+        "src-vite\\tests\\phase6TaskFlow.test.mjs",
+        "src-vite\\tests\\previewWindow.test.mjs",
+        "src-vite\\tests\\rawDisplay.test.mjs",
+        "src-vite\\tests\\startup.test.mjs",
+        "src-vite\\tests\\videoLifecycle.test.mjs"
+      ],
+      "sourceCommit": "3d43f6fa84171ed92f3b297852201a33df55a5d5",
+      "logSha256": "2bb6721f788d5088976b9ef86281f99d16d270dcf129dcb7a813fb8cdb25c591"
+    },
+    "frontend-ts": {
+      "name": "frontend-ts",
+      "code": 0,
+      "reason": null,
+      "seconds": 0.83,
+      "log": "work/release062-tests/frontend-ts.log",
+      "cwd": "${PROJECT}",
+      "command": [
+        "C:/Program Files/nodejs/node.exe",
+        "--experimental-strip-types",
+        "--test",
+        "src-vite\\tests\\imageNavigator.test.ts",
+        "src-vite\\tests\\montageLayout.test.ts"
+      ],
+      "sourceCommit": "3d43f6fa84171ed92f3b297852201a33df55a5d5",
+      "logSha256": "d518888cacb353b75d48c92d7689fdc572ba0c9c08c38bf421bf66581043d12c"
+    },
+    "task-dom": {
+      "name": "task-dom",
+      "code": 0,
+      "reason": null,
+      "seconds": 7.83,
+      "log": "work/release062-tests/task-dom.log",
+      "cwd": "${PROJECT}",
+      "command": [
+        "C:/Program Files/nodejs/node.exe",
+        "scripts/test-phase6-cloud-task-dom.cjs"
+      ],
+      "sourceCommit": "3d43f6fa84171ed92f3b297852201a33df55a5d5",
+      "logSha256": "7ff8be5b8a24763181cc4fa5bb1cf4f4be63eba652aba856f09d726d80fa2297"
+    },
+    "task-browser": {
+      "name": "task-browser",
+      "code": 0,
+      "reason": null,
+      "seconds": 5.91,
+      "log": "work/release062-tests/task-browser.log",
+      "cwd": "${PROJECT}",
+      "command": [
+        "C:/Program Files/nodejs/node.exe",
+        "scripts/test-phase6-task-browser.mjs"
+      ],
+      "sourceCommit": "3d43f6fa84171ed92f3b297852201a33df55a5d5",
+      "logSha256": "10ae8c9d3c1c73da18d3707cc8fa070d98cd77a9fc29d37476564ba7a9bbb72a"
+    },
+    "media-context": {
+      "name": "media-context",
+      "code": 0,
+      "reason": null,
+      "seconds": 5.62,
+      "log": "work/release062-tests/media-context.log",
+      "cwd": "${PROJECT}",
+      "command": [
+        "C:/Program Files/nodejs/node.exe",
+        "scripts/test-phase7-media-context.mjs"
+      ],
+      "sourceCommit": "3d43f6fa84171ed92f3b297852201a33df55a5d5",
+      "logSha256": "ba5520a284cc61f75a7ae425ee62b49494919f59041466e54b03367f1fbef80e"
+    },
+    "viewer-retry": {
+      "name": "viewer-retry",
+      "code": 0,
+      "reason": null,
+      "seconds": 7.94,
+      "log": "work/release062-tests/viewer-retry.log",
+      "cwd": "${PROJECT}",
+      "command": [
+        "C:/Program Files/nodejs/node.exe",
+        "scripts/test-cloud-viewer-retry.mjs"
+      ],
+      "sourceCommit": "3d43f6fa84171ed92f3b297852201a33df55a5d5",
+      "logSha256": "90dc0904736f38c87056da1138bc4448234fdd1c538d7858d207cc19f81be833"
+    },
+    "media-control": {
+      "name": "media-control",
+      "code": 0,
+      "reason": null,
+      "seconds": 7.75,
+      "log": "work/release062-tests/media-control.log",
+      "cwd": "${PROJECT}",
+      "command": [
+        "C:/Program Files/nodejs/node.exe",
+        "scripts/test-media-control-ui.mjs"
+      ],
+      "sourceCommit": "3d43f6fa84171ed92f3b297852201a33df55a5d5",
+      "logSha256": "856a837268549035d3cc39a775925f31f4a527af8cf1b0c6e9c2ebd3c0243da7"
+    },
+    "real-service-ui-v6": {
+      "name": "real-service-ui-v6",
+      "code": 0,
+      "reason": null,
+      "seconds": 149.94,
+      "log": "work/release062-tests/real-service-ui-v6.log",
+      "cwd": "${PROJECT}",
+      "command": [
+        "C:/Program Files/Python312/python.exe",
+        "scripts/test-phase7-service-ui.py",
+        "--contract",
+        "work/desktop-target/debug/phase7-catalog-contract.exe"
+      ],
+      "sourceCommit": "722bbe14d1e23f80ed32b962d61cd8d87e331ac6",
+      "logSha256": "7ec187d639c6d6df8821e54cc771db8d7fe9e417779bdb9caa38e4c493498573"
+    },
+    "receiver-v2": {
+      "name": "receiver-v2",
+      "code": 0,
+      "reason": null,
+      "seconds": 5.28,
+      "log": "work/release062-tests/receiver-v2.log",
+      "cwd": "${PROJECT}",
+      "command": [
+        "C:/Program Files/Python312/python.exe",
+        "scripts/test-mobile-receiver.py"
+      ],
+      "sourceCommit": "722bbe14d1e23f80ed32b962d61cd8d87e331ac6",
+      "logSha256": "d963c38be28e0d8bd58593ae29c729b794bee92df572482c97334ad0373fc18f"
+    },
+    "http-range": {
+      "name": "http-range",
+      "code": 0,
+      "reason": null,
+      "seconds": 81.55,
+      "log": "work/release062-tests/http-range.log",
+      "cwd": "${PROJECT}",
+      "command": [
+        "C:/Program Files/Python312/python.exe",
+        "scripts/test-media-range-http.py"
+      ],
+      "sourceCommit": "722bbe14d1e23f80ed32b962d61cd8d87e331ac6",
+      "logSha256": "240c860d61f9e3830bdd443dc5ec9a3e7c8afe228fc87e92a20e0c102a2a5945"
+    },
+    "journal-stress": {
+      "name": "journal-stress",
+      "code": 0,
+      "reason": null,
+      "seconds": 7.66,
+      "log": "work/release062-tests/journal-stress.log",
+      "cwd": "${PROJECT}",
+      "command": [
+        "C:/Program Files/Python312/python.exe",
+        "scripts/test-phase7-event-stress.py"
+      ],
+      "sourceCommit": "722bbe14d1e23f80ed32b962d61cd8d87e331ac6",
+      "logSha256": "3fe4b128da1f5addb9498fd547bc8a3d5dd73196c75fe731d870fc9a121dd668"
+    },
+    "natural-search-v2": {
+      "name": "natural-search-v2",
+      "code": 0,
+      "reason": null,
+      "seconds": 83.97,
+      "log": "work/release062-tests/natural-search-v2.log",
+      "cwd": "${PROJECT}",
+      "command": [
+        "C:/Program Files/Python312/python.exe",
+        "scripts/test-phase7-natural-search.py",
+        "work/desktop-target/debug/deps/photo_fusion-69481385bd5dcfdc.exe"
+      ],
+      "sourceCommit": "722bbe14d1e23f80ed32b962d61cd8d87e331ac6",
+      "logSha256": "30a413e4816afbf68bdc2c145262c9ba6d1a151b5750a8edd5bf0d239381a091"
+    },
+    "raw-media": {
+      "name": "raw-media",
+      "code": 0,
+      "reason": null,
+      "seconds": 3.88,
+      "log": "work/release062-tests/raw-media.log",
+      "cwd": "${PROJECT}",
+      "command": [
+        "C:/Program Files/Python312/python.exe",
+        "scripts/test-phase7-raw-media.py",
+        "${PROJECT}\\work\\desktop-target\\debug\\deps\\photo_fusion-69481385bd5dcfdc.exe"
+      ],
+      "sourceCommit": "3d43f6fa84171ed92f3b297852201a33df55a5d5",
+      "logSha256": "ebe92c8d0d5bbf67766814c455bbbf4ecbed6c94128b90ecd2f9d09b77c9e4ba"
+    },
+    "native-photo": {
+      "name": "native-photo",
+      "code": 0,
+      "reason": null,
+      "seconds": 2.89,
+      "log": "work/release062-tests/native-photo.log",
+      "cwd": "${PROJECT}",
+      "command": [
+        "C:/Program Files/Python312/python.exe",
+        "scripts/test-native-photo-identity.py",
+        "--binary",
+        "${PROJECT}\\work\\desktop-target\\debug\\deps\\photo_fusion-69481385bd5dcfdc.exe"
+      ],
+      "sourceCommit": "3d43f6fa84171ed92f3b297852201a33df55a5d5",
+      "logSha256": "c619a18c3aa6daa20d5738972a223ed302b28c79624c8eab24084d98ad489f24"
+    },
+    "native-journal": {
+      "name": "native-journal",
+      "code": 0,
+      "reason": null,
+      "seconds": 12.64,
+      "log": "work/release062-tests/native-journal.log",
+      "cwd": "${PROJECT}",
+      "command": [
+        "C:/Program Files/Python312/python.exe",
+        "scripts/test-native-journal-identity.py",
+        "--binary",
+        "${PROJECT}\\work\\desktop-target\\debug\\deps\\photo_fusion-69481385bd5dcfdc.exe"
+      ],
+      "sourceCommit": "3d43f6fa84171ed92f3b297852201a33df55a5d5",
+      "logSha256": "698711e1f89265a18ed4dafcb922366ed7d3661f6db9a466bc8fc69a41e10f93"
+    },
+    "frontend-build": {
+      "name": "frontend-build",
+      "code": 0,
+      "reason": null,
+      "seconds": 8.33,
+      "log": "work/release062-tests/frontend-build.log",
+      "cwd": "${PROJECT}",
+      "command": [
+        "C:/Program Files/nodejs/node.exe",
+        "src-vite/node_modules/vite/bin/vite.js",
+        "build",
+        "src-vite"
+      ],
+      "sourceCommit": "722bbe14d1e23f80ed32b962d61cd8d87e331ac6",
+      "logSha256": "7945ab2a065481a26483a6f75d2c1d24e4ebb6265e12b11f262540653c909823"
+    },
+    "production-build": {
+      "name": "production-build",
+      "code": 0,
+      "reason": null,
+      "seconds": 1012.59,
+      "log": "work/release062-tests/production-build.log",
+      "cwd": "${PROJECT}",
+      "command": [
+        "C:/Program Files/Python312/python.exe",
+        "work/release062-tools/build.py",
+        "release"
+      ],
+      "sourceCommit": "722bbe14d1e23f80ed32b962d61cd8d87e331ac6",
+      "logSha256": "e0d77b4612111565427cf94730e3fa0b9658579f6f024d4eef662d639d63ae11"
+    },
+    "qa-build": {
+      "name": "qa-build",
+      "code": 0,
+      "reason": null,
+      "seconds": 819.69,
+      "log": "work/release062-tests/qa-build.log",
+      "cwd": "${PROJECT}",
+      "command": [
+        "C:/Program Files/Python312/python.exe",
+        "work/release062-tools/build.py",
+        "qa"
+      ],
+      "sourceCommit": "a7180b4c67eebe95d811d2fe268455fb323758ee",
+      "logSha256": "13a2fc9163569326c7b6468c09546d2d1fa837b61040024e20cf12393343dfe0"
+    },
+    "qa-launch-v2": {
+      "name": "qa-launch-v2",
+      "code": 0,
+      "reason": null,
+      "seconds": 0.78,
+      "log": "work/release062-tests/qa-launch-v2.log",
+      "cwd": "${PROJECT}",
+      "command": [
+        "C:/Program Files/Python312/python.exe",
+        "work/release062-tools/launch-qa.py"
+      ],
+      "sourceCommit": "a7180b4c67eebe95d811d2fe268455fb323758ee",
+      "logSha256": "0da08a0090ef353157e8e045040d69d8ae4276dc002f4f2077a2edb9d27057f9"
+    },
+    "portable-stage": {
+      "name": "portable-stage",
+      "code": 0,
+      "reason": null,
+      "seconds": 122.41,
+      "log": "work/release062-tests/portable-stage.log",
+      "cwd": "${PROJECT}",
+      "command": [
+        "C:/Users/Example/.cache/codex-runtimes/codex-primary-runtime/dependencies/native/powershell/pwsh.exe",
+        "-NoLogo",
+        "-NoProfile",
+        "-NonInteractive",
+        "-File",
+        "${PROJECT}\\scripts\\package-desktop.ps1",
+        "-ReleaseDir",
+        "${PROJECT}\\work\\desktop-target\\release",
+        "-OutputDir",
+        "${ARTIFACTS}",
+        "-LinkResources"
+      ],
+      "sourceCommit": "a7180b4c67eebe95d811d2fe268455fb323758ee",
+      "logSha256": "9f86a422327ca32509687b5835edc7ab56c82dcaea10a0cdf3a09caa24c07c42"
+    },
+    "packaged-file-io": {
+      "name": "packaged-file-io",
+      "code": 0,
+      "reason": null,
+      "seconds": 4.62,
+      "log": "work/release062-tests/packaged-file-io.log",
+      "cwd": "${PROJECT}",
+      "command": [
+        "C:/Program Files/Python312/python.exe",
+        "${PROJECT}\\scripts\\test-frozen-file-io.py",
+        "--exe",
+        "${ARTIFACTS}\\Photo-Fusion-0.62.0-Windows-x64\\librephotos\\librephotos.exe"
+      ],
+      "sourceCommit": "a7180b4c67eebe95d811d2fe268455fb323758ee",
+      "logSha256": "0196ad7a7077afcaf74569f2d321c08b5b4784a21a1cdd20e5850229bec1d38b"
+    },
+    "packaged-watch": {
+      "name": "packaged-watch",
+      "code": 0,
+      "reason": null,
+      "seconds": 3.39,
+      "log": "work/release062-tests/packaged-watch.log",
+      "cwd": "${PROJECT}",
+      "command": [
+        "C:/Program Files/Python312/python.exe",
+        "${PROJECT}\\scripts\\test-frozen-watch.py",
+        "--exe",
+        "${ARTIFACTS}\\Photo-Fusion-0.62.0-Windows-x64\\librephotos\\librephotos.exe"
+      ],
+      "sourceCommit": "a7180b4c67eebe95d811d2fe268455fb323758ee",
+      "logSha256": "bbb9c5e6b9ef23e749ac47f8e0dcf28df0403bb9cb96068b2c77a0c32dff87d3"
+    },
+    "packaged-range-stream": {
+      "name": "packaged-range-stream",
+      "code": 0,
+      "reason": null,
+      "seconds": 2.5,
+      "log": "work/release062-tests/packaged-range-stream.log",
+      "cwd": "${ARTIFACTS}\\Photo-Fusion-0.62.0-Windows-x64\\librephotos",
+      "command": [
+        "${ARTIFACTS}\\Photo-Fusion-0.62.0-Windows-x64\\librephotos\\librephotos.exe",
+        "--data-dir",
+        "${PROJECT}\\work\\release062-stream\\data",
+        "--photos",
+        "${PROJECT}\\work\\release062-stream\\photos",
+        "manage",
+        "shell",
+        "-c",
+        "import runpy,unittest;from pathlib import Path;import fusion_share_media as media;assert Path(media.__file__).resolve().parent==Path('${ARTIFACTS}\\\\Photo-Fusion-0.62.0-Windows-x64\\\\librephotos').resolve();scope=runpy.run_path('${PROJECT}\\\\scripts\\\\test-media-range-stream.py');result=unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(scope['RangeStream']));assert result.wasSuccessful() and result.testsRun==9;print('PACKAGED_RANGE_STREAM_PASS')"
+      ],
+      "sourceCommit": "a7180b4c67eebe95d811d2fe268455fb323758ee",
+      "logSha256": "44bc14bcf4de0db993bf7f44d37d99c15612264e00ce5014938b596ffdd647d9"
+    }
+  },
+  "projectComplete": false,
+  "openIntegrationItems": [
+    "I01",
+    "I02",
+    "I03",
+    "I06",
+    "I07"
+  ],
+  "remaining": [
+    "Physical Android background/lockscreen/process termination",
+    "Complete Tauri native input/capture and physical playback",
+    "Real cross-volume/SMB",
+    "Historical frozen runtime and full compatibility matrix",
+    "Representative natural relevance/scale and broad camera/codec acceptance"
+  ],
+  "testFailureHistory": [
+    {
+      "kind": "import",
+      "reason": "CRLF/LF patch context mismatch; restarted own import with whitespace-tolerant context"
+    },
+    {
+      "kind": "test environment",
+      "reason": "Missing public Jest/Vitest entrypoints; reused existing public dependency trees without copying source/profiles"
+    },
+    {
+      "kind": "new harness",
+      "reason": "Explicit production completion, seed folder identity and phone-alias/canonical UUID mapping corrected"
+    },
+    {
+      "kind": "receiver fixture",
+      "reason": "Embedded Windows Python deep path limit; same-workspace short spelling used"
+    },
+    {
+      "kind": "expected negative",
+      "reason": "Injected cancelled target now correctly rejected with exit 1"
+    }
+  ]
+}
