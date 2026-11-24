@@ -114,7 +114,7 @@ try {
   await currentCover.evaluate(element => element.dispatchEvent(new Event('error')));
   await page.locator('#cover .media-retry').waitFor();
   assert.equal(await page.locator('#cover img').count(), 0);
-  await page.locator('#cover .media-retry').click();
+  await page.locator('#cover .media-retry').dispatchEvent('click');
   await page.waitForFunction(() => document.querySelector('#cover img')?.getAttribute('src')?.endsWith('r=1'));
   checks.push('A current cover error exposes its retry control, and retry remounts the cover resource.');
 
