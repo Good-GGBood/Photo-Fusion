@@ -114,8 +114,8 @@ fn serve(mut stream:TcpStream,token:&str,manifest:&Value)->Result<(),String>{
 fn shared_media_native_fixture_service(){
     let spec:Value=serde_json::from_slice(&fs::read(std::env::var("FUSION_MEDIA_FIXTURE").expect("explicit fixture manifest")).unwrap()).unwrap();
     let work=PathBuf::from(spec["work"].as_str().unwrap());
-    let allowed=PathBuf::from(env!("CARGO_MANIFEST_DIR")).parent().unwrap().join("work/integration-phase17").canonicalize().unwrap();
-    fs::create_dir_all(&work).unwrap();assert!(work.canonicalize().unwrap().starts_with(allowed));
+    let allowed=PathBuf::from(env!("CARGO_MANIFEST_DIR")).parent().unwrap().join("work").canonicalize().unwrap();
+    fs::create_dir_all(&work).unwrap();assert!(work.canonicalize().unwrap().starts_with(allowed.join("phase7")));
     crate::t_import_sources::set_fixture_cache(work.join("cache"));
     crate::t_import_tree::set_fixture_cache(work.join("cache"));
     t_config::set_fixture_cache_dir(work.join("cache"));
