@@ -52,16 +52,16 @@ try{
   await page.goto('http://127.0.0.1:'+vite.httpServer.address().port+'/phase7-service-ui');
   await tile(qa.video).waitFor();pass('Actual NativeCloudGallery loads real generated service catalog via current Rust route builder.');
   await tile(qa.video).click();await page.locator('.viewer-canvas>video').waitFor();
-  await page.waitForFunction(()=>{const v=document.querySelector('.viewer-canvas>video');return v?.readyState>=2&&v.videoWidth===160&&v.videoHeight===120;});
   await page.locator('.viewer-canvas>video').evaluate(async v=>{v.muted=true;await v.play();});
+  await page.waitForFunction(()=>{const v=document.querySelector('.viewer-canvas>video');return v?.readyState>=2&&v.videoWidth===160&&v.videoHeight===120;});
   await page.waitForFunction(()=>document.querySelector('.viewer-canvas>video')?.currentTime>.15);
   await page.locator('.viewer-canvas>video').evaluate(v=>{v.pause();v.currentTime=2.5;});
   await page.waitForFunction(()=>Math.abs(document.querySelector('.viewer-canvas>video').currentTime-2.5)<.15);
   assert.ok(ranges.some(r=>r.status===206&&r.range));pass('Actual viewer decodes generated H.264, advances playback and seeks through production HTTP 206.');
   await page.getByRole('button',{name:'关闭照片查看器',exact:true}).click();
   await tile(qa.motion).click();await page.getByRole('button',{name:'播放实况',exact:true}).click();
-  await page.waitForFunction(()=>document.querySelector('.viewer-canvas>video')?.readyState>=2);
   await page.locator('.viewer-canvas>video').evaluate(async v=>{v.muted=true;await v.play();});
+  await page.waitForFunction(()=>document.querySelector('.viewer-canvas>video')?.readyState>=2);
   await page.waitForFunction(()=>document.querySelector('.viewer-canvas>video')?.currentTime>.15);
   await page.getByRole('button',{name:'返回静态照片',exact:true}).click();assert.equal(await page.locator('.viewer-canvas>video').count(),0);
   pass('Generated motion-photo bytes decode in the actual viewer and return to the still image.');
@@ -85,4 +85,7 @@ try{
   assert.deepEqual(errors,[]);
   await writeFile(path.join(qa.work,'browser-report.json'),JSON.stringify({passed:true,checks,ranges,actions:actions.map(a=>({action:a.action,operationId:a.payload?.operation_id})),errors,
     scope:'Actual gallery/viewer/file-manager, current Rust route builder, frozen production HTTP and SQLite/file journal; generated H.264/motion media; adapted Tauri IPC/scheme, not native window/device/hardware codec acceptance.'},null,2));
+}catch(error){
+  const media=await page.locator('.viewer-canvas>video').evaluateAll(items=>items.map(v=>({src:v.currentSrc,readyState:v.readyState,width:v.videoWidth,height:v.videoHeight,currentTime:v.currentTime,error:v.error&&{code:v.error.code,message:v.error.message},support:v.canPlayType('video/mp4; codecs="avc1.42E01E"')}))).catch(()=>[]);
+  await writeFile(path.join(qa.work,'browser-failure.json'),JSON.stringify({error:String(error),checks,ranges,errors,media},null,2));throw error;
 }finally{await context.close();await browser.close();await vite.close();}

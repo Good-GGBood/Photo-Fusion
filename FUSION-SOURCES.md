@@ -387,3 +387,8 @@ Android 0.6.24 沿用既有 LibrePhotos 手机端 React Native AppState/Expo Net
 ## 0.61.0 第六阶段复核
 
 导入第六阶段 22 个文本提交，完善账号/图库范围的任务、文件草稿、分享和查看器状态隔离，以及等待/恢复状态和取消提交保护。维护者补修实况重试：只重载失败媒体资源，保留播放模式和未保存说明；切图或换账号时重置。继续复用现有 Vue 3.5、Vite、Tauri 和本地服务，不增加产品运行依赖、不更换模型或账号体系。浏览器测试复用既有 Playwright，明确开启沙箱，并改成可配置的测试依赖路径。来源及范围见 PHASE6-REVIEW.md 和 BROWSER-TESTS.md；原许可继续保留。Android 0.6.27、API 和数据库格式未修改。
+
+
+## Phase 7 public QA samples (0.62.0)
+
+Ten natural-photo fixtures use pinned scikit-image v0.25.2 data registry/license records: https://github.com/scikit-image/scikit-image/blob/v0.25.2/skimage/data/_fetchers.py . Two camera RAW fixtures are the individual CC0 Canon EOS 350D (record 758) and Nikon D70 (record 2060) entries from https://raw.pixls.us/ . Exact source URLs, author/credit, upstream transformations, licensing and SHA-256 are retained in scripts/fixtures/phase7/PHOTO-DATASET.json and RAW-DATASET.json. Media bytes are downloaded only into work by prepare-phase7-media.py, not committed; no personal media is supplied. Native model/runtime/license provenance remains the existing pinned distribution.

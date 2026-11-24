@@ -111,7 +111,7 @@ def main(binary):
         report['model']['files']={name:sha(R/'src-tauri/resources/models'/name) for name in ['vision_model.onnx','text_model.onnx','tokenizer.json']}
         report['model']['executionProviderConfiguration']='ORT default CPU; no accelerator provider registered by load_session'
         report['model']['preprocessing']={'version':'photo-fusion-clip-image-preprocessing-v1','resize':[224,224],'filter':'Triangle','rgbScale':255,'mean':[0.48145466,0.4578275,0.40821073],'std':[0.26862954,0.26130258,0.27577711]}
-        report['sourceFiles']={name:sha(R/name) for name in ['src-tauri/src/t_ai.rs','src-tauri/src/t_cloud/semantic_fixture.rs','src-tauri/src/t_fixture.rs','src-tauri/src/t_cloud/catalog-query.json'] if (R/name).is_file()}
+        report['sourceFiles']={name:sha(R/name) for name in ['src-tauri/src/t_ai.rs','src-tauri/src/t_cloud/semantic_fixture.rs','src-tauri/src/t_fixture.rs','src-tauri/src/t_sqlite.rs','src-vite/src/fusion/catalog-query.json','deployment/librephotos/fusion_semantic.py'] if (R/name).is_file()}
         with cat.db('one') as c:
             report['vectorSha256']={str(row['id']):hashlib.sha256(row['embeds']).hexdigest() for row in c.execute('SELECT id,embeds FROM afiles WHERE length(embeds)=2048 ORDER BY id')}
         out=W/'natural-benchmark-report.json';out.write_text(json.dumps(report,indent=2,ensure_ascii=False),encoding='utf-8');print('COMPLETE',len(checks),'checks; report='+str(out),flush=True)

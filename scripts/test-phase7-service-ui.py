@@ -26,7 +26,7 @@ def main(contract):
         phone=host.smoke.Api(qa['url']);phone.session.trust_env=False
         tokens=phone.json('POST','/api/auth/token/obtain/',json=qa['account']);phone.authenticate(tokens['access'])
         user=phone.json('GET',f'/api/user/{qa["shapes"]["user"]["id"]}/');cat=Catalog(cfg)
-        original=cat.photos({'libraries':'["one"]'})[0];source=Path(original['path']).parent
+        original=next(p for p in cat.photos({'libraries':'["one"]'}) if p['id']==1);source=Path(original['path']).parent
         baseline={p['id']:dict(hash=hashlib.sha256(Path(p['path']).read_bytes()).hexdigest(),path=p['path']) for p in cat.photos()}
         video=source/'phase7-codec.mp4'
         subprocess.run([cfg['ffmpeg'],'-v','error','-f','lavfi','-i','testsrc=size=160x120:rate=12','-t','5','-c:v','libx264','-pix_fmt','yuv420p','-movflags','+faststart',str(video)],check=True,capture_output=True,timeout=30,creationflags=subprocess.CREATE_NO_WINDOW)
@@ -39,6 +39,7 @@ def main(contract):
                 connection.execute('INSERT INTO afiles(folder_id,name,size,file_type,width,height,taken_date,created_at,modified_at,duration) VALUES(1,?,?,?,160,120,1700000000,1700000000,1700000000,5000)',(path.name,path.stat().st_size,kind))
             connection.execute("UPDATE afiles SET motion_photo_offset=?,media_subtype='motion_photo' WHERE name=?",(jpeg.stat().st_size,motion.name))
         photos=cat.photos({'libraries':'["one"]'});by_name={p['name']:p for p in photos}
+        assert Path(by_name[video.name]['path']).samefile(video) and Path(by_name[motion.name]['path']).samefile(motion)
         upload_qa=work/'upload-qa-private.json';upload_qa.write_text(json.dumps(dict(url=qa['url'],token=tokens['access'],userId=user['id'],work=str(work),jpeg=str(jpeg))),encoding='utf-8')
         env={**os.environ,'PHOTO_FUSION_UPLOAD_QA':str(upload_qa)}
         node='C:/Program Files/nodejs/node.exe';npm='C:/Program Files/nodejs/node_modules/npm/bin/npm-cli.js'
@@ -52,7 +53,11 @@ def main(contract):
         for photo in cat.photos():
             if photo['id'] in baseline:assert hashlib.sha256(Path(photo['path']).read_bytes()).hexdigest()==baseline[photo['id']]['hash']
         assert not Path(original['path']).exists() and (source/'phase7-reviewed-rename.jpg').is_file()
-        upload=json.loads((work/'upload-result.json').read_text());matches=[p for p in cat.photos() if p['image_hash']==upload['imageHash']];assert len(matches)==1
+        upload=json.loads((work/'upload-result.json').read_text())
+        matches=[p for p in cat.photos() if Path(p['path']).stat().st_size==upload['uploadedBytes'] and hashlib.md5(Path(p['path']).read_bytes()).hexdigest()==upload['md5']]
+        assert len(matches)==1
+        assert phone.json('GET','/api/photos/'+upload['imageHash']+'/')['id']==matches[0]['uuid']
+        upload['canonicalPhotoUuid']=matches[0]['uuid']
         account={**qa['account'],'enabled':False};desktop.json('POST','/api/fusion/accounts/',json=account)
         assert phone.request('GET','/api/sync/photos/').status_code==401
         report=dict(passed=True,work=str(work.relative_to(ROOT)),actualFrozenHttp=True,actualMobileModule=True,browser=json.loads((work/'browser-report.json').read_text(encoding='utf-8')),upload=upload,originalHashesPreserved=True,uploadCatalogRows=1,revokedTokenRejected=True,

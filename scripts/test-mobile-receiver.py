@@ -15,7 +15,15 @@ import urllib.request
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-WORK = ROOT / 'work' / ('receiver-integration-' + str(uuid.uuid4()))
+# Embedded Windows Python needs a short spelling in deep checkout paths.
+WORK_ROOT = ROOT
+if os.name == 'nt':
+    import ctypes
+    buffer = ctypes.create_unicode_buffer(32768)
+    assert ctypes.windll.kernel32.GetShortPathNameW(str(ROOT), buffer, len(buffer))
+    assert os.path.samefile(ROOT, buffer.value)
+    WORK_ROOT = Path(buffer.value)
+WORK = WORK_ROOT / 'work' / ('receiver-' + uuid.uuid4().hex[:8])
 TOKEN = 'b' * 64
 DEVICE = str(uuid.uuid4())
 
