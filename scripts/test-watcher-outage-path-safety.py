@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-WORK = ROOT / 'work/phase5/git-metadata-safety'
+WORK = ROOT / 'work/phase7/git-metadata-safety'
 WORK.mkdir(parents=True, exist_ok=True)
 SPEC = spec_from_file_location('watcher_outage', ROOT / 'scripts/test-watcher-outage-e2e.py')
 MODULE = module_from_spec(SPEC)

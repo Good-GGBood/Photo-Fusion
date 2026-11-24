@@ -19,7 +19,7 @@ import time
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
-WORK = ROOT / 'work/phase5/watcher-outage'
+WORK = ROOT / 'work/phase7/watcher-outage'
 NATIVE_TEST = 't_cloud::semantic_fixture::shared_semantic_real_native_fixture_service'
 
 
