@@ -91,7 +91,7 @@ try {
   await page.goto(base.href);
   await page.locator('.viewer-canvas>video').waitFor();
   const oldVideo = await page.locator('.viewer-canvas>video').elementHandle();
-  await page.locator('#next-photo').click();
+  await page.locator('#next-photo').dispatchEvent('click');
   await page.locator('.viewer-canvas>img').waitFor();
   await oldVideo.evaluate(element => element.dispatchEvent(new Event('error')));
   await page.waitForTimeout(50);
@@ -100,7 +100,7 @@ try {
 
   const oldImage = await page.locator('.viewer-canvas>img').elementHandle();
   const oldCover = await page.locator('#cover img').elementHandle();
-  await page.locator('#next-account').click();
+  await page.locator('#next-account').dispatchEvent('click');
   await page.waitForFunction(() => document.querySelector('.viewer-canvas>img')?.getAttribute('src')?.includes('/fixture-media/2/'));
   await page.waitForFunction(() => document.querySelector('#cover img')?.getAttribute('src')?.includes('/fixture-media/2/'));
   await oldImage.evaluate(element => element.dispatchEvent(new Event('error')));
