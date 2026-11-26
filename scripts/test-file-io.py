@@ -71,6 +71,26 @@ def long_cleanup_path():
     assert not os.path.lexists(io._native_path(parked))
 
 
+def long_copy_ownership():
+    if os.name!='nt':return
+    base=work/('lc-'+uuid.uuid4().hex[:8]);base.mkdir()
+    padding=232-len(str(base))-1
+    assert padding>0,'Fixture checkout is too deep for a short source name'
+    directory=base/('p'*padding);directory.mkdir()
+    source=directory/'source.jpg';source.write_bytes(b'generated CopyFileEx ownership bytes'*4096)
+    temporary=directory/('.photofusion-'+uuid.uuid4().hex+'.part')
+    assert len(str(source))<260<len(str(temporary))
+    expected=io.fingerprint(source);owners=[]
+    io.stage_copy(source,temporary,expected,on_created=owners.append)
+    assert len(owners)==1 and io.owner_matches(temporary,owners[0])
+    assert io.matches(temporary,expected,False) and io.matches(source,expected)
+    actual=io.actual_path(temporary)
+    assert actual is not None and actual.name==temporary.name and actual.parent==temporary.parent
+    assert io.lexists(temporary)
+    io.unlink(actual)
+    assert not io.lexists(temporary) and io.matches(source,expected)
+
+
 def source_replaced():
     d,s,before=fixture();temp=d/'.photofusion-test.part';target=d/'committed.jpg'
     io.stage_copy(s,temp,before);io.rename_no_replace(temp,target)
@@ -130,6 +150,7 @@ for name,action in [
     ('OS same-volume move preserves identity and bytes',real_move),
     ('Staged copy and committed-source cleanup preserve exact bytes',copy_and_cleanup),
     ('Windows extended-length cleanup parks and removes a committed source',long_cleanup_path),
+    ('Windows extended-length copy records ownership and resolves the actual temporary name',long_copy_ownership),
     ('A new file at the source name is retained',source_replaced),
     ('An unknown recovery file is retained',foreign_recovery_file),
     ('Injected creation after parking preserves new contents',new_source_after_park),

@@ -119,7 +119,7 @@ def main():
         json.dumps(dict(phase=args.phase, generatedOnly=True)), encoding='utf-8')
     host_python = Path(sys.executable)
     env = isolated_environment(work / 'profile', bundled)
-    env.update(FUSION_TEST_PHASE=args.phase, FUSION_FOLDER_PHASE=args.phase)
+    env.update(FUSION_TEST_PHASE=args.phase, FUSION_FOLDER_PHASE=args.phase, FUSION_TEST_MOTION_FIELDS='1')
     tracked_inputs = sorted((ROOT / 'deployment/librephotos').glob('*.py'))
     tracked_inputs += [ROOT / 'src-tauri/src/t_sqlite.rs', bundled,
                        ROOT / 'scripts/fusion_test_paths.py', ROOT / 'scripts/test-desktop-host.py', Path(__file__)]

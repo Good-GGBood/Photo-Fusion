@@ -123,7 +123,7 @@ def make_plan(cat,request):
                                   metadata=metadata,expected=row.get('expected'),pair=row.get('pair'),keep_source=True,reuse=bool(duplicate),consume_staged_source=bool(staging and staging['consume'])))
         keys=[r['new_name'].casefold() for r in resources]
         if len(keys)!=len(set(keys)):raise FileOperationError('component_collision','配套文件目标名称相互冲突')
-        collisions=[r for r in resources if os.path.lexists(r['destination']) or r['new_name'].casefold() in names]
+        collisions=[r for r in resources if files.lexists(r['destination']) or r['new_name'].casefold() in names]
         if duplicate or not collisions or spec['policy']=='replace':break
     else:raise FileOperationError('no_free_name','未找到可用的复制名称')
     retired=[];seen=set()
@@ -132,8 +132,8 @@ def make_plan(cat,request):
         for item in resources:
             path=Path(item['destination']);found=next((r for r in existing if Path(r['path']).resolve()==target and r['name'].casefold()==path.name.casefold()),None)
             if os.path.normcase(str(path.resolve())) in seen:continue
-            if not os.path.lexists(path) and not found:continue
-            if os.path.lexists(path) and any(os.path.samefile(r['source'],path) for r in resources):raise FileOperationError('same_file','不能以原片自身或它的硬链接替换原片')
+            if not files.lexists(path) and not found:continue
+            if files.lexists(path) and any(os.path.samefile(files._native_path(r['source']),files._native_path(path)) for r in resources):raise FileOperationError('same_file','不能以原片自身或它的硬链接替换原片')
             old_group=None
             if found:
                 owners=[r for r in existing if r['live_photo_video_id']==found['id']]
@@ -274,7 +274,7 @@ def commit(cat,library,row,plan,checkpoint):
             metadata=item['metadata'];values={key:metadata.get(key) for key in FIELDS if key in supported}
             inode=files.stat_key(item['destination'])['inode']&0xffffffffffffffff
             if inode>=1<<63:inode-=1<<64
-            physical=Path(item['destination']).stat()
+            physical=os.stat(files._native_path(item['destination']))
             values.update(folder_id=plan['folder_id'],name=item['new_name'],name_pinyin=item['name_key'],inode=inode,created_at=int(getattr(physical,'st_birthtime',physical.st_ctime)),modified_at=int(physical.st_mtime),is_favorite=0,rating=0,has_tags=0,last_scan_time=int(time.time()*1000))
             keys=list(values)
             ids[index]=c.execute('INSERT INTO afiles('+','.join(keys)+') VALUES('+','.join('?' for _ in keys)+')',tuple(values[k] for k in keys)).lastrowid

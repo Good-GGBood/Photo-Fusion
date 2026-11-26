@@ -103,7 +103,7 @@ def native_plan(cat, request):
             item['destination'] = str(target / item['new_name']) if action != 'delete' else None
         if action == 'delete':
             break
-        collisions = [r for r in resources if os.path.lexists(r['destination'])
+        collisions = [r for r in resources if files.lexists(r['destination'])
                       and not os.path.samefile(r['source'], r['destination'])]
         if not collisions or policy == 'replace':
             break
@@ -121,7 +121,7 @@ def native_plan(cat, request):
         incoming_paths = {os.path.normcase(r['destination']) for r in resources}
         for item in resources:
             dest = Path(item['destination'])
-            if not os.path.lexists(dest) or os.path.samefile(item['source'], dest):
+            if not files.lexists(dest) or os.path.samefile(files._native_path(item['source']), files._native_path(dest)):
                 continue
             found = next((r for r in rows if Path(r['path']) == dest.parent and r['name'].casefold() == dest.name.casefold()), None)
             old_group = None

@@ -124,7 +124,7 @@ def _prepare(cat, library, row, checkpoint):
         item['parked']=str(source.parent/('.photofusion-'+key+'-'+str(index)+'.cleanup'))
         item['rollback_parked']=str((destination.parent if destination else source.parent)/('.photofusion-'+key+'-'+str(index)+'.rollback'))
         item['name_key']=keys.get(item['new_name'])
-        if any(os.path.lexists(item[field]) for field in ('temporary','parked','rollback_parked')):
+        if any(files.lexists(item[field]) for field in ('temporary','parked','rollback_parked')):
             raise FileOperationError('temporary_exists','文件恢复位置已有内容，未覆盖任何文件',409)
     primary=plan['resources'][0]['original']
     if not files.stat_signature_matches(primary,plan['base']['stat']):
@@ -238,7 +238,7 @@ def _finish(cat, library, row, plan, checkpoint):
     warnings=[]
     for index,item in enumerate(plan['resources']):
         if item['mode']=='delete':
-            if os.path.lexists(item['temporary']):
+            if files.lexists(item['temporary']):
                 if not files.matches(item['temporary'],item['original']):raise files.RecoveryRequired('待清理原片已变化，已保留')
                 _owned_cleanup(item['temporary'],item['original'])
         else:
@@ -302,7 +302,7 @@ def _rollback(cat, library, row, plan, checkpoint):
             if temporary:
                 owner=item.get('temporary_owner')
                 if owner:_owned_cleanup(temporary,owner)
-                elif temporary.stat().st_size==0:temporary.unlink()
+                elif files.stat_key(temporary)['size']==0:files.unlink(temporary)
                 else:raise files.RecoveryRequired('复制临时文件尚未确认身份，已保留')
             destination=files.actual_path(item['destination'])
             if destination and item.get('temporary_owner') and files.owner_matches(destination,item['temporary_owner']):

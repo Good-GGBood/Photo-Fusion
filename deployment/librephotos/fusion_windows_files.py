@@ -173,7 +173,7 @@ def copy(source, destination, on_created=None, check_cancelled=None):
             if not created[0]:
                 created[0] = True
                 if on_created:
-                    value = Path(destination).stat(follow_symlinks=False)
+                    value = Path(win_path(destination)).stat(follow_symlinks=False)
                     on_created(dict(**identity(native_handle=target_handle), size=value.st_size,
                                     mtime_ns=value.st_mtime_ns, identity='windows-file-id-v1'))
             if check_cancelled:

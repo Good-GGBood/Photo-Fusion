@@ -26,6 +26,11 @@ def unlink(path):
     os.unlink(_native_path(path))
 
 
+def lexists(path):
+    """Check private names with the same OS spelling used for IO."""
+    return os.path.lexists(_native_path(path))
+
+
 class FileChanged(Exception):
     pass
 
@@ -123,7 +128,8 @@ def actual_path(path):
     if not os.path.lexists(_native_path(path)):return None
     if os.name!='nt':return path
     try:
-        names=[p for p in path.parent.iterdir() if os.path.normcase(p.name)==os.path.normcase(path.name)]
+        names=[path.parent/p.name for p in Path(_native_path(path.parent)).iterdir()
+               if os.path.normcase(p.name)==os.path.normcase(path.name)]
     except OSError:
         return None
     return next((p for p in names if p.name==path.name),names[0] if len(names)==1 else None)
