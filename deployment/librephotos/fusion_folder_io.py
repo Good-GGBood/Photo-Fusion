@@ -23,7 +23,7 @@ def _io_path(path):
 
 def lexists(path):
     """Include private long names and dangling links in ownership checks."""
-    return os.path.lexists(_io_path(path))
+    return files.lexists(_io_path(path))
 
 
 def identity(path):
@@ -182,7 +182,7 @@ def restore(source, candidates, expected):
         raise files.RecoveryRequired('原目录位置出现其他内容，未覆盖它')
     if found==source and found.name==source.name:return
     if actual:
-        parking=next((Path(p) for p in candidates if p and Path(p)!=found and not os.path.lexists(p)),None)
+        parking=next((Path(p) for p in candidates if p and Path(p)!=found and not lexists(p)),None)
         if parking is None:raise files.RecoveryRequired('目录大小写恢复位置被占用，已保留内容')
         rename(found,parking);rename(parking,source)
     else:rename(found,source)
@@ -191,7 +191,7 @@ def restore(source, candidates, expected):
 def purge_copy(root, owners):
     """Rollback a private partial copy using O(1)-size persisted owner rows."""
     root=_io_path(root)
-    if not os.path.lexists(root):return
+    if not lexists(root):return
     if '.' not in owners or not is_identity(root,owners['.']):
         raise files.RecoveryRequired('复制暂存目录的身份未确认，已保留内容')
     actual=inventory(root,False)
@@ -219,7 +219,7 @@ def delete_remaining(root, tree, key, checkpoint):
     links or new content stop cleanup; no recursive unverified delete is used.
     """
     root=_io_path(root)
-    if not os.path.lexists(root):return
+    if not lexists(root):return
     if not is_identity(root,tree['directories']['.']):raise files.RecoveryRequired('待清理目录已被替换，已保留内容')
     parked={str(Path(rel).parent/('.photofusion-'+key+'-'+str(i)+'.cleanup')).replace('\\','/'):expected
             for i,(rel,expected) in enumerate(tree['files'].items())}
@@ -246,7 +246,7 @@ def delete_remaining(root, tree, key, checkpoint):
         checkpoint('file_cleaned:'+str(index))
     for index,rel in enumerate(reversed(list(tree['directories']))):
         target=root/rel
-        if not os.path.lexists(target):continue
+        if not lexists(target):continue
         if not is_identity(target,tree['directories'][rel]):raise files.RecoveryRequired('子目录身份已变化，已保留内容')
         try:target.rmdir()
         except PermissionError:

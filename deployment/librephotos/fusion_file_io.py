@@ -26,9 +26,26 @@ def unlink(path):
     os.unlink(_native_path(path))
 
 
+def _confirm_missing(path, error):
+    """An unavailable share is not proof that an owned file disappeared."""
+    if os.name != 'nt':
+        return
+    if getattr(error, 'winerror', None) not in (None, 2, 3):
+        raise error
+    anchor = Path(path).anchor
+    if (anchor.startswith('\\\\') and not anchor.startswith('\\\\?\\')
+            or anchor.lower().startswith('\\\\?\\unc\\')):
+        os.stat(_native_path(anchor))
+
+
 def lexists(path):
-    """Check private names with the same OS spelling used for IO."""
-    return os.path.lexists(_native_path(path))
+    """Keep long names/dangling links visible and propagate unavailable IO."""
+    try:
+        os.lstat(_native_path(path))
+    except FileNotFoundError as error:
+        _confirm_missing(path, error)
+        return False
+    return True
 
 
 class FileChanged(Exception):
@@ -125,12 +142,13 @@ def owner_matches(path, expected):
 def actual_path(path):
     """Resolve the actual basename case when Windows aliases an old spelling."""
     path=Path(path)
-    if not os.path.lexists(_native_path(path)):return None
+    if not lexists(path):return None
     if os.name!='nt':return path
     try:
         names=[path.parent/p.name for p in Path(_native_path(path.parent)).iterdir()
                if os.path.normcase(p.name)==os.path.normcase(path.name)]
-    except OSError:
+    except FileNotFoundError as error:
+        _confirm_missing(path, error)
         return None
     return next((p for p in names if p.name==path.name),names[0] if len(names)==1 else None)
 
@@ -207,18 +225,18 @@ def remove_original(source, parked, expected):
     source, parked = Path(source), Path(parked)
     if source.parent != parked.parent or not parked.name.startswith('.photofusion-'):
         raise ValueError('无效的文件恢复位置')
-    if os.path.lexists(_native_path(parked)):
+    if lexists(parked):
         if not matches(parked, expected):
             raise RecoveryRequired('恢复位置的文件已变化，已保留全部内容')
-    elif not os.path.lexists(_native_path(source)):
+    elif not lexists(source):
         return None
     elif not matches(source, expected):
         return '原位置出现新的文件内容，已保留；移动的原片仍在目标文件夹'
     else:
         rename_no_replace(source, parked)
         if not matches(parked, expected):
-            if not os.path.lexists(_native_path(source)):
+            if not lexists(source):
                 rename_no_replace(parked, source)
             raise RecoveryRequired('原片在清理期间变化，已保留全部内容')
     unlink(parked)
-    return '原位置出现新文件，已保留' if os.path.lexists(_native_path(source)) else None
+    return '原位置出现新文件，已保留' if lexists(source) else None
