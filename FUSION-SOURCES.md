@@ -392,3 +392,8 @@ Android 0.6.24 沿用既有 LibrePhotos 手机端 React Native AppState/Expo Net
 ## Phase 7 public QA samples (0.62.0)
 
 Ten natural-photo fixtures use pinned scikit-image v0.25.2 data registry/license records: https://github.com/scikit-image/scikit-image/blob/v0.25.2/skimage/data/_fetchers.py . Two camera RAW fixtures are the individual CC0 Canon EOS 350D (record 758) and Nikon D70 (record 2060) entries from https://raw.pixls.us/ . Exact source URLs, author/credit, upstream transformations, licensing and SHA-256 are retained in scripts/fixtures/phase7/PHOTO-DATASET.json and RAW-DATASET.json. Media bytes are downloaded only into work by prepare-phase7-media.py, not committed; no personal media is supplied. Native model/runtime/license provenance remains the existing pinned distribution.
+
+
+## 0.63.0 / 2026-11-26 Windows 私有路径
+
+维护者继续使用既有 LibrePhotos 固定运行时和 Kernel32 CopyFileEx/Windows 文件身份 helper，统一长私有路径的存在性、所有权、清理与元数据 IO。没有新增第三方依赖、模型或全局系统设置。生成 C/D NTFS 与旧适配代码反例入口、范围和许可来源沿用 WINDOWS-PRIVATE-PATHS.md 与原有说明；旧发行资源使用原子替换保护，未原地修改其硬链接。

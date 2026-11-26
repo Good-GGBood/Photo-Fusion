@@ -497,3 +497,8 @@ Windows x64 正式版采用 release 全量 LTO，便携 ZIP 的 17,715 个清单
 10 张公开自然照片实际通过固定本地 ONNX 编码，英文小样本 Recall@1/3 与 MRR=1.0；记录全部模型/tokenizer/预处理/向量摘要。中文默认模型 unsupported_language。Canon CR2/Nikon NEF 实际 LibRaw 元数据/预览与源身份保护通过。不是整体相关性、全相机格式或规模验收。
 
 正式 Windows release 编译通过；独立 QA 窗口、随包检查、最终源码/二进制来源和实际限制以 0.62.0-Verification.json 为准。Android 仍为 0.6.27，未改移动生产代码或 schema/journal 协议。I01/I02/I03/I06/I07 的实体设备、完整原生输入/截图、跨卷/SMB、历史 runtime 和整体质量/规模门槛继续保留。详细修复、反例及可执行后续步骤见 PHASE7-REVIEW.md 和 PHASE7-ACCEPTANCE.md。
+
+
+## 0.63.0 Windows 私有路径修复
+
+本轮修复真实跨卷验收发现的长私有路径检查与清理问题，补齐真实文件/目录恢复、取消、替换和 NTFS 数据流检查。详细来源、命令和最终包记录见同版 0.63.0-Verification.json，复跑与剩余边界见 WINDOWS-PRIVATE-PATHS.md。完整 Tauri 原生输入、实体 Android、SMB、历史和规模仍分别保留待验，不把浏览器适配测试称为完整原生验收。

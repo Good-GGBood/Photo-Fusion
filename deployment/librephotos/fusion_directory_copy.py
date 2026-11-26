@@ -19,7 +19,7 @@ def manifest(cat,spec):
     if not path.is_absolute() or path.resolve().parent!=root or path.suffix!='.json' or str(uuid.UUID(path.stem))!=path.stem:raise FileOperationError('invalid_metadata','目录媒体输入超出本程序暂存范围')
     fingerprint=files.fingerprint(path)
     if int(fingerprint['size'])>64*1024*1024 or fingerprint['sha256']!=value.get('sha256'):raise FileOperationError('invalid_metadata','目录媒体输入已经变化')
-    raw=path.read_bytes()
+    raw=Path(files._native_path(path)).read_bytes()
     if hashlib.sha256(raw).hexdigest()!=fingerprint['sha256'] or not files.matches(path,fingerprint):raise FileOperationError('invalid_metadata','目录媒体输入在读取时变化')
     data=json.loads(raw)
     if data.get('origin')!='photo-fusion-folder-copy-input-v1' or data.get('library')!=spec['library'] or data.get('target_album_id')!=spec['target_album_id'] or not os.path.samefile(data['source'],spec['folder_path']) or not os.path.samefile(data['target_path'],spec['target_path']):raise FileOperationError('invalid_metadata','目录媒体输入的图库或位置不一致')
@@ -91,7 +91,7 @@ def check_parent(plan):
 def cleanup_input(plan):
     owner=(plan.get('copy_metadata') or {}).get('input_owner')
     if owner and files.matches(owner['path'],owner['fingerprint']):
-        try:Path(owner['path']).unlink()
+        try:files.unlink(owner['path'])
         except OSError:pass
 
 def commit(cat,library,row,plan,checkpoint):
@@ -120,7 +120,7 @@ def commit(cat,library,row,plan,checkpoint):
         if data:
             album=plan['target_album']['id'];root=Path(plan['destination'])
             for name in sorted(data['folders'],key=lambda p:(len(PurePosixPath(p).parts),p)):
-                path=root/Path(name);stat=path.stat();inode=tree_io.identity(path)['inode']&0xffffffffffffffff
+                path=root/Path(name);stat=os.stat(files._native_path(path));inode=tree_io.identity(path)['inode']&0xffffffffffffffff
                 if inode>=1<<63:inode-=1<<64
                 has_children=any(str(PurePosixPath(other).parent)==name for other in data['folders'] if other!=name)
                 folder_ids[name]=c.execute('INSERT INTO afolders(album_id,name,path,created_at,modified_at,is_favorite,is_excluded_from_search,has_subfolders,inode) VALUES(?,?,?,?,?,0,0,?,?)',(album,path.name,str(path),int(getattr(stat,'st_birthtime',stat.st_ctime)),int(stat.st_mtime),int(has_children),inode)).lastrowid
@@ -128,7 +128,7 @@ def commit(cat,library,row,plan,checkpoint):
                 name=item['relative'];path=root/Path(name);m=item['metadata'];values={k:m.get(k) for k in FIELDS}
                 inode=files.stat_key(path)['inode']&0xffffffffffffffff
                 if inode>=1<<63:inode-=1<<64
-                stat=path.stat()
+                stat=os.stat(files._native_path(path))
                 values.update(folder_id=folder_ids[str(PurePosixPath(name).parent)],name=path.name,name_pinyin=keys[path.name],inode=inode,created_at=int(getattr(stat,'st_birthtime',stat.st_ctime)),modified_at=int(stat.st_mtime),is_favorite=0,rating=0,has_tags=0,last_scan_time=int(time.time()*1000))
                 cols=list(values);photo_ids[name]=c.execute('INSERT INTO afiles('+','.join(cols)+') VALUES('+','.join('?' for _ in cols)+')',tuple(values[k] for k in cols)).lastrowid
             for item in data['items']:

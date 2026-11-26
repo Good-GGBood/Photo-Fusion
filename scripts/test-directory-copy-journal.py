@@ -32,7 +32,7 @@ loader=importlib.util.spec_from_file_location('fixture',R/'scripts/test-desktop-
 checks=[];crashes=[]
 def passed(label):checks.append(label);print('PASS',label,flush=True)
 def sha(p):
-    with Path(p).open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+    with Path(files._native_path(p)).open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 def setup(cross=False,replace=False,external=False):
     home=W/uuid.uuid4().hex;home.mkdir();source=home/'Trip';upload=home/'phone';source.mkdir();upload.mkdir();db=home/'catalog.db';fixture.database(db,source,upload)
     # The generated host fixture predates the 0.58 copy journal fields. Keep
@@ -64,7 +64,7 @@ def setup(cross=False,replace=False,external=False):
         data['items'].append(dict(relative=p.name,metadata=metadata,expected=dict(size=p.stat().st_size,mtime_ns=p.stat().st_mtime_ns,sha256=sha(p)),pair_relative='fixture-0.MOV' if p.name=='fixture-0.jpg' else None))
     spec=dict(origin=ORIGIN,scope='folder',library='one',folder_path=str(source),folder_id=1,action='copy',catalog_version=2,operation_id=str(uuid.uuid4()),target_path=str(target),target_album_id=0 if external else 3,policy='replace' if replace else 'keep_both')
     if not external:
-        manifest=home/'cache/native-tree-inputs'/(str(uuid.uuid4())+'.json');manifest.parent.mkdir(parents=True);manifest.write_text(json.dumps(data),encoding='utf-8');spec.update(target_folder_id=3,metadata_manifest=dict(path=str(manifest),sha256=sha(manifest)))
+        manifest=home/'cache/native-tree-inputs'/(str(uuid.uuid4())+'.json');manifest.parent.mkdir(parents=True);Path(files._native_path(manifest)).write_text(json.dumps(data),encoding='utf-8');spec.update(target_folder_id=3,metadata_manifest=dict(path=str(manifest),sha256=sha(manifest)))
     destination=target/source.name
     if replace:
         destination.mkdir();(destination/'old-only.bin').write_bytes(b'original destination bytes')
@@ -87,7 +87,7 @@ def verify(v,value):
         jobs=c.execute('SELECT phase FROM fusion_file_operations WHERE user_id=0').fetchall();assert len(jobs)==1 and jobs[0][0]=='done'
     assert not marker_path(cat,'one').exists()
 
-v=setup();value=perform(v['cat'],v['spec']);verify(v,value);assert perform(v['cat'],v['spec'])==value;assert not Path(v['spec']['metadata_manifest']['path']).exists()
+v=setup();value=perform(v['cat'],v['spec']);verify(v,value);assert perform(v['cat'],v['spec'])==value;assert not files.lexists(v['spec']['metadata_manifest']['path'])
 passed('Complete checked tree, hidden/unknown/sidecar/empty directories and Windows ADS copy; new native IDs/pairs, epoch0; source tags/collections/vectors preserved; same receipt once')
 v=setup();v['destination'].mkdir();(v['destination']/'competing.bin').write_bytes(b'keep this')
 value=perform(v['cat'],v['spec']);verify(v,value);assert Path(value['path']).name=='Trip (1)' and (v['destination']/'competing.bin').read_bytes()==b'keep this'
@@ -102,7 +102,7 @@ else:
     print('SKIP distinct-volume folder copy: no --cross-volume-work supplied; no external volume was accessed',flush=True)
 v=setup(external=True);value=perform(v['cat'],v['spec']);verify(v,value)
 passed('External export uses the same journal and complete directory IO without creating photo or folder records')
-v=setup();enqueue(v['cat'],v['spec']);Path(v['spec']['metadata_manifest']['path']).unlink();recover(v['cat']);verify(v,perform(v['cat'],v['spec']))
+v=setup();enqueue(v['cat'],v['spec']);files.unlink(v['spec']['metadata_manifest']['path']);recover(v['cat']);verify(v,perform(v['cat'],v['spec']))
 passed('Accepted native metadata is sealed in the same SQL receipt; recovery does not depend on the temporary input JSON remaining on disk')
 for kind in ['source-bytes','source-metadata','target-metadata','late-target','cancel','sql-failure','parent-identity']:
     v=setup(replace=kind=='target-metadata');cat=v['cat'];spec=v['spec']
