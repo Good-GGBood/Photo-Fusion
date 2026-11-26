@@ -37,6 +37,7 @@ import time
 import uuid
 
 from fusion_catalog import Catalog
+import fusion_file_io as files
 from fusion_file_plan import FileOperationError, _resources, position, same_position, token, valid_name, plan as shared_plan
 from fusion_file_operations import _json, public, read
 
