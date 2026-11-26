@@ -6,7 +6,7 @@ and SQL failure cases are identified separately in the report.
 """
 from pathlib import Path
 import argparse
-from fusion_test_paths import distinct_volume_root
+from fusion_test_paths import distinct_volume_root, test_phase_root
 import hashlib
 import importlib.util
 import json
@@ -21,7 +21,7 @@ ROOT=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser()
 parser.add_argument('--cross-volume-work',type=Path,help='Explicit external test root for a real second-volume check; omitted in isolated runs')
 args,_unknown=parser.parse_known_args()
-WORK=ROOT/'work/integration-phase9/execution'
+WORK=test_phase_root(ROOT, 'integration-phase9')/'execution'
 sys.path.insert(0,str(ROOT/'deployment/librephotos'))
 from fusion_catalog import Catalog
 from fusion_file_plan import position,token,FileOperationError

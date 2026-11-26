@@ -10,13 +10,13 @@ import os
 import sys
 import uuid
 from unittest.mock import patch
-from fusion_test_paths import distinct_volume_root
+from fusion_test_paths import distinct_volume_root, test_phase_root
 
 ROOT=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser()
 parser.add_argument('--cross-volume-work',type=Path)
 args=parser.parse_args()
-work=ROOT/'work/integration-phase9/io'
+work=test_phase_root(ROOT, 'integration-phase9')/'io'
 work.mkdir(parents=True,exist_ok=True)
 sys.path.insert(0,str(ROOT/'deployment/librephotos'))
 import fusion_file_io as io

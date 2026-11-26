@@ -132,6 +132,9 @@ def verify(v):
     if os.path.normcase(v['source'])!=os.path.normcase(v['destination']) or v['spec']['action']=='delete':
         assert not v['source'].exists(),str(v['source'])
     assert not marker_path(v['cat'],'one').exists()
+    plan=json.loads(jobs[0]['plan'])
+    for key in ('temporary','parked','backup'):
+        assert not trees.lexists(plan[key]),(key,plan[key])
 
 if '--native-fixture' in sys.argv or '--interop-fixture' in sys.argv:
     cross='--interop-fixture' in sys.argv

@@ -1,7 +1,12 @@
 """Real NTFS streams, C/D copy and journal recovery on generated files only."""
 from pathlib import Path
-import hashlib,importlib.util,json,os,subprocess,sys,uuid
-ROOT=Path(__file__).resolve().parents[1];WORK=ROOT/'work/integration-phase21/streams'
+import argparse,hashlib,importlib.util,json,os,subprocess,sys,uuid
+from fusion_test_paths import distinct_volume_root,test_phase_root
+ROOT=Path(__file__).resolve().parents[1]
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--cross-volume-work',type=Path,help='Explicit existing second-volume directory for generated fixtures')
+args,_unknown=parser.parse_known_args()
+REPORT=test_phase_root(ROOT,'integration-phase21');WORK=REPORT/'streams'
 sys.path.insert(0,str(ROOT/'deployment/librephotos'))
 from fusion_catalog import Catalog
 from fusion_local_files import ORIGIN,perform,recover
@@ -14,13 +19,15 @@ if '--child' in sys.argv:
     perform(Catalog(data['config']),data['request'],checkpoint)
     sys.exit(0)
 
-assert os.name=='nt';WORK.mkdir(parents=True,exist_ok=True)
+assert os.name=='nt'
+external=distinct_volume_root(args.cross_volume_work,ROOT)
+WORK.mkdir(parents=True,exist_ok=True)
 module=importlib.util.spec_from_file_location('fixture',ROOT/'scripts/test-desktop-host.py');fixture=importlib.util.module_from_spec(module);module.loader.exec_module(fixture)
 checks=[];crashes=[]
 
 def setup():
     home=WORK/uuid.uuid4().hex;home.mkdir();source=home/'originals';source.mkdir();upload=home/'upload';upload.mkdir();db=home/'native.db';fixture.database(db,source,upload)
-    target=Path('D:/PhotoFusion/work/file-operations-qa/streams-journal')/home.name;assert target.resolve().is_relative_to(Path('D:/PhotoFusion/work').resolve());target.mkdir(parents=True)
+    target=external/home.name;target.mkdir(parents=True)
     assert source.stat().st_dev!=target.stat().st_dev
     cfg=dict(enabled=False,statePath=str(home/'host.db'),currentLibrary='one',cachePath=str(home/'cache'),libraries=[dict(id='one',database=str(db),uploadPath=str(upload))]);cat=Catalog(cfg)
     with cat.db('one',True) as c:
@@ -86,7 +93,7 @@ code="import json,os; from fusion_catalog import Catalog; from fusion_local_file
 frozen=ROOT/'src-tauri/resources/librephotos/librephotos.exe'
 child=subprocess.run([str(frozen),'--data-dir',str(value['manifest'].parent/'service-data'),'--photos',str(value['source'].parent),
                       'manage','shell','-c',code],cwd=frozen.parent,env=env,capture_output=True)
-(ROOT/'work/integration-phase21/stream-frozen-interop.log').write_bytes(child.stdout+child.stderr)
+(REPORT/'stream-frozen-interop.log').write_bytes(child.stdout+child.stderr)
 assert child.returncode==77,(child.returncode,child.stderr[-800:])
 response=subprocess.run([str(python),'-B',str(script)],input=json.dumps(dict(config=value['data']['config'],recover=True)).encode(),capture_output=True,check=True)
 assert json.loads(response.stdout)['ok'],response.stdout[-700:]
@@ -95,4 +102,4 @@ checks.append('real frozen Python 3.11 process exit resumes via bundled Python 3
 
 report=dict(passed=True,checks=checks,actualProcessExitRecovery=crashes,actualDifferentVolumes=True,actualBundledPython=True,generatedOnly=True,physicalDevice=False,realPowerLossTested=False)
 report['actualFrozen311ToBundled313Recovery']=True
-(ROOT/'work/integration-phase21/file-stream-report.json').write_text(json.dumps(report,indent=2),encoding='utf-8');print(json.dumps(dict(passed=True,checks=len(checks),actualProcessExitCases=len(crashes)),indent=2))
+(REPORT/'file-stream-report.json').write_text(json.dumps(report,indent=2),encoding='utf-8');print(json.dumps(dict(passed=True,checks=len(checks),actualProcessExitCases=len(crashes)),indent=2))

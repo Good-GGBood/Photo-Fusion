@@ -50,7 +50,7 @@ def build(cat,spec,checksums,metadata):
         indexed={os.path.normcase(r[0]) for r in c.execute('SELECT path FROM afolders')}
     for attempt in range(1000):
         destination=parent/(source.name+(f' ({attempt})' if attempt else ''))
-        if spec['policy']=='replace' or not os.path.lexists(destination) and os.path.normcase(str(destination)) not in indexed:break
+        if spec['policy']=='replace' or not tree_io.lexists(destination) and os.path.normcase(str(destination)) not in indexed:break
     else:raise FileOperationError('no_free_name','未找到可用的目录名称')
     if destination==source or within(source,destination):raise FileOperationError('invalid_target','复制目标不能覆盖原目录或它的父目录')
     # An export parent may be outside a managed root while its chosen child
@@ -63,7 +63,7 @@ def build(cat,spec,checksums,metadata):
                     raise FileOperationError('managed_target','目标与已配置的图库根目录重叠，请选择该图库内的普通目录',409)
     protect(cat,destination)
     original=tree_io.inventory(source,checksums);retired=None
-    if os.path.lexists(destination):
+    if tree_io.lexists(destination):
         if spec['policy']!='replace' or not destination.is_dir():raise FileOperationError('target_exists','同名目标不是可替换目录')
         retired=tree_io.inventory(destination,checksums)
     retired_catalog=catalog_tree(cat,spec['library'],destination,True)

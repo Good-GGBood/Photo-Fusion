@@ -21,6 +21,11 @@ def _io_path(path):
     return Path(path)
 
 
+def lexists(path):
+    """Include private long names and dangling links in ownership checks."""
+    return os.path.lexists(_io_path(path))
+
+
 def identity(path):
     value = files.stat_key(_io_path(path))
     return dict(device=value['device'], inode=value['inode'], identity='windows-file-id-v1')

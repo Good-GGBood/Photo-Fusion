@@ -14,13 +14,14 @@ import subprocess
 import sys
 import uuid
 import argparse
-from fusion_test_paths import distinct_volume_root
+from fusion_test_paths import distinct_volume_root, test_phase_root
 
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument('--cross-volume-work', type=Path, help='Explicit external test root for a real second-volume check; omitted in isolated runs')
 args, _unknown = parser.parse_known_args()
-WORK = ROOT / 'work/integration-phase21/local-files'
+REPORT = test_phase_root(ROOT, 'integration-phase21')
+WORK = REPORT / 'local-files'
 sys.path.insert(0, str(ROOT / 'deployment/librephotos'))
 from fusion_catalog import Catalog
 from fusion_local_files import ORIGIN, enqueue, perform, recover
@@ -139,9 +140,9 @@ def verify(value):
 
 def native_fixture():
     value = setup()
-    fixture_path = ROOT / 'work/integration-phase21/native-runner-input.json'
+    fixture_path = REPORT / 'native-runner-input.json'
     fixture_path.write_text(json.dumps(value['data']), encoding='utf-8')
-    (ROOT / 'work/integration-phase21/native-runner-expected.json').write_text(json.dumps(dict(originals=value['originals'],
+    (REPORT / 'native-runner-expected.json').write_text(json.dumps(dict(originals=value['originals'],
         source=str(value['source']), database=value['data']['config']['libraries'][0]['database'], fileId=1,
         expectedName='Renamed.jpg', sourceVectorHex=b'vector kept exactly'.hex()), indent=2), encoding='utf-8')
 
@@ -318,5 +319,5 @@ report = dict(passed=True, checks=checks, processExitRecovery=crashes, actualBun
               separateActualVolumes=bool(args.cross_volume_work),
               skipped=[] if args.cross_volume_work else ['distinct-volume local file moves', 'distinct-volume child-exit recovery'],
               scope='Real local one-shot Python/SQLite/files and actual child exits; distinct volumes require explicit provision, collision and SQL failures are injected, not real power loss')
-(ROOT / 'work/integration-phase21/local-file-report.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
+(REPORT / 'local-file-report.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
 print(json.dumps(dict(passed=True, checks=len(checks), actualChildExitCases=len(crashes)), indent=2))

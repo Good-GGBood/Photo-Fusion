@@ -109,7 +109,7 @@ def _build_legacy(cat, spec, checksums=False, copy_metadata=None):
             destination=parent/(source.name+(f' ({attempt})' if attempt else ''))
             with cat.db(library) as c:
                 indexed=any(Path(r[0])==destination for r in c.execute('SELECT path FROM afolders'))
-            if spec['policy']=='replace' or not os.path.lexists(destination) and not indexed:break
+            if spec['policy']=='replace' or not tree_io.lexists(destination) and not indexed:break
         else:raise FileOperationError('no_free_name','未找到可用的目录名称')
     elif action!='delete':raise FileOperationError('invalid_operation','目录任务类型无效')
     retired=None;retired_state=None
@@ -126,7 +126,7 @@ def _build_legacy(cat, spec, checksums=False, copy_metadata=None):
                 if any(not within(other['path'],source) and
                        (within(new_root,other['path']) or within(other['path'],new_root)) for other in state['albums']):
                     raise FileOperationError('overlapping_roots','新根目录与其他资料库重叠，未执行改名')
-        exists=os.path.lexists(destination)
+        exists=tree_io.lexists(destination)
         same=exists and os.path.samefile(source,destination)
         if exists and not same:
             if action=='rename' or spec.get('policy')!='replace':raise FileExistsError(destination)
@@ -214,7 +214,7 @@ def _prepare(cat,library,row,checkpoint):
                 parked=str(source.parent/('.photofusion-'+key+'.folder-cleanup')),
                 backup=str((destination.parent if destination else source.parent)/('.photofusion-'+key+'.folder-backup')),
                 mode='delete' if plan['action']=='delete' else 'copy' if plan['action']=='copy' else 'move' if plan['base']['root']['device']==files.stat_key(destination.parent)['device'] else 'copy')
-    if any(os.path.lexists(plan[k]) for k in ('temporary','parked','backup')):raise FileExistsError('目录暂存位置已被占用')
+    if any(tree_io.lexists(plan[k]) for k in ('temporary','parked','backup')):raise FileExistsError('目录暂存位置已被占用')
     _update(cat,library,row,'prepared',plan=plan);checkpoint('prepared');_write_marker(cat,library,row);checkpoint('marked')
     return plan
 
@@ -318,13 +318,13 @@ def _finish(cat,library,row,plan,checkpoint):
         if not tree_io.matches(plan['destination'],plan['original'],plan['mode']=='move'):
             raise files.RecoveryRequired('新目录已变化或缺失，已保留所有可恢复内容')
         if plan['mode']=='copy' and plan['action']!='copy':
-            if os.path.lexists(plan['parked']):
+            if tree_io.lexists(plan['parked']):
                 if not tree_io.is_identity(plan['parked'],plan['base']['root']):raise files.RecoveryRequired('原目录清理位置已被替换，未删除它')
-            elif os.path.lexists(plan['source']):
+            elif tree_io.lexists(plan['source']):
                 if tree_io.matches(plan['source'],plan['original']):
                     tree_io.rename(plan['source'],plan['parked']);checkpoint('cleanup_parked')
                 else:warnings.append('原位置出现新内容，已保留原目录；移动的照片仍在新目录')
-            if os.path.lexists(plan['parked']):tree_io.delete_remaining(plan['parked'],plan['original'],plan['key'],checkpoint)
+            if tree_io.lexists(plan['parked']):tree_io.delete_remaining(plan['parked'],plan['original'],plan['key'],checkpoint)
     if plan['retired']:tree_io.delete_remaining(plan['backup'],plan['retired'],plan['key']+'r',checkpoint)
     current=read(cat,library,row['user_id'],row['operation_id']);result=json.loads(current['result']);result['warnings']=warnings
     _update(cat,library,row,'done',result=result,error=None);checkpoint('done_recorded');_clear_marker(cat,library,row)
@@ -340,7 +340,7 @@ def _rollback(cat,library,row,plan,checkpoint):
         tree_io.restore(plan['source'],[plan['source'],plan['temporary'],plan['destination']],plan['base']['root'])
     else:
         owners=_owners(cat,library,row)
-        if plan['destination'] and os.path.lexists(plan['destination']) and '.' in owners and tree_io.is_identity(plan['destination'],owners['.']):
+        if plan['destination'] and tree_io.lexists(plan['destination']) and '.' in owners and tree_io.is_identity(plan['destination'],owners['.']):
             if not tree_io.matches(plan['destination'],plan['original'],False):raise files.RecoveryRequired('目标副本已有新内容，原目录和目标均保留')
             tree_io.purge_copy(plan['destination'],owners)
         tree_io.purge_copy(plan['temporary'],owners)

@@ -1,6 +1,15 @@
 """Explicit roots for generated integration fixtures; no implicit external disk."""
 from pathlib import Path
 import os
+import re
+
+
+def test_phase_root(project, default):
+    """Keep an explicitly selected test run separate from older evidence."""
+    phase = os.environ.get('FUSION_TEST_PHASE', default)
+    if re.fullmatch(r'integration-phase[0-9]+', phase) is None:
+        raise ValueError('FUSION_TEST_PHASE must name an integration-phase number')
+    return Path(project) / 'work' / phase
 
 
 def distinct_volume_root(value, source):
