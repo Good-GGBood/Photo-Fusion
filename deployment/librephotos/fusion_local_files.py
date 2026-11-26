@@ -258,6 +258,13 @@ def recover(cat, checkpoint=None):
                 results.append(execute(cat, library['id'], OWNER, row['operation_id'], checkpoint)['phase'])
             except (FileOperationBusy, NativeUnavailable):
                 results.append('pending')
+            except OSError:
+                if row['plan'] or marker_owned(cat, library['id'], row):
+                    _update(cat, library['id'], row, 'needs_attention', error=dict(
+                        code='filesystem_unavailable', message='文件位置暂时不可用，已保留恢复记录，请恢复连接后重试'))
+                    results.append('needs_attention')
+                else:
+                    results.append('pending')
             except RecoveryRequired as error:
                 if row['plan'] or marker_owned(cat, library['id'], row):
                     _update(cat, library['id'], row, 'needs_attention', error=dict(code='recovery_required', message=str(error)))

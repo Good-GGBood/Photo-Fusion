@@ -1,7 +1,8 @@
 """Run existing real journal checks on a provisioned, empty second NTFS volume.
 
 Only generated fixtures are used. This is process-exit recovery, not power-loss,
-SMB, GUI, media decoding or phone acceptance. No models or dependencies download.
+GUI, media decoding or phone acceptance. An UNC address alone does not prove its
+network provider; the dedicated SMB harness records that separately. No downloads.
 """
 from __future__ import annotations
 
@@ -129,9 +130,11 @@ def main():
                   bundledPython=str(bundled.relative_to(ROOT)), bundledPythonSha256=sha(bundled),
                   inputs={str(p.relative_to(ROOT)).replace('\\', '/'): sha(p) for p in tracked_inputs},
                   suites=[], generatedOnly=True, credentialsInherited=False,
-                  scope='Real C/D NTFS IO and production source journal; host Python drives child exits, '
+                  targetAddressKind='UNC' if str(external).startswith('\\\\') else 'local',
+                  scope='Real different-volume NTFS IO and production source journal; host Python drives child exits, '
                         'desktop file/folder suites also invoke the bundled Python worker; '
-                        'synthetic media metadata, no power-loss/SMB/native GUI/phone claim')
+                        'synthetic media metadata, no power-loss/native GUI/phone claim; '
+                        'network provider and share withdrawal require separate recorded evidence')
     result = work / 'cross-volume-report.json'
     try:
         for name, filename, receipt in SUITES:

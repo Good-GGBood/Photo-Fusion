@@ -397,3 +397,7 @@ Ten natural-photo fixtures use pinned scikit-image v0.25.2 data registry/license
 ## 0.63.0 / 2026-11-26 Windows 私有路径
 
 维护者继续使用既有 LibrePhotos 固定运行时和 Kernel32 CopyFileEx/Windows 文件身份 helper，统一长私有路径的存在性、所有权、清理与元数据 IO。没有新增第三方依赖、模型或全局系统设置。生成 C/D NTFS 与旧适配代码反例入口、范围和许可来源沿用 WINDOWS-PRIVATE-PATHS.md 与原有说明；旧发行资源使用原子替换保护，未原地修改其硬链接。
+
+## 0.64.0 / 2026-11-26 SMB 恢复
+
+复用 Python 标准库 lstat/stat、既有 Windows 扩展路径和 journal，以及本机已运行的 Windows SMB 服务及原生 SmbShare cmdlet。修复共享不可达被当作缺失导致的恢复归属丢失；生成临时共享验证正常连接、撤下、恢复和外部内容保护。没有引入依赖或修改其他共享、服务/防火墙/认证配置。可复跑入口、旧版适配反例和同机 SMB 范围见 SMB-RECOVERY-ACCEPTANCE.md；既有上游许可证及固定运行时来源保持。
