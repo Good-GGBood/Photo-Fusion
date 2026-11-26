@@ -1,0 +1,3938 @@
+{
+  "version": "0.64.0",
+  "date": "2026-11-26",
+  "sourceCommit": "6bb5df9d849d927fc9a50a0306d4abd28d6a2b52",
+  "nativeBuildMetadataCommit": "37fa9b4",
+  "nativeTree": "18c1dca504d6837153d5705f10ba67c1ccc45053",
+  "sourceCommitMeaning": "Reviewed IO, worker, harnesses and docs; native tree unchanged after 0.64 version bump. All external backend module digests are bound separately.",
+  "androidVersion": "0.6.27",
+  "androidProductionChanged": false,
+  "schemaOrJournalProtocolChanged": false,
+  "newDependencies": false,
+  "productionExeSha256": "59a85707102e89ca994038b54cc1c148a1e8824cc71e5dbe83f3b965981727c3",
+  "productionExeBytes": 48578560,
+  "productionBuild": "Windows x64 standard full-LTO release",
+  "qaBuild": "Independent QA identifier; dev opt-level 0 / 256 codegen units; no production performance claim",
+  "localNtfs": {
+    "passed": true,
+    "sourceVolume": {
+      "mount": "C:\\",
+      "filesystem": "NTFS",
+      "serial": "redacted",
+      "device": 4338213979620973249,
+      "freeBytes": 13970354176
+    },
+    "targetVolume": {
+      "mount": "D:\\",
+      "filesystem": "NTFS",
+      "serial": "redacted",
+      "device": 16481144157751142243,
+      "freeBytes": 881795072
+    },
+    "phase": "integration-phase103",
+    "driverPythonVersion": "3.12.5 (tags/v3.12.5:ff3bc82, Aug  6 2024, 20:45:27) [MSC v.1940 64 bit (AMD64)]",
+    "driverPythonSha256": "5aba6ec903f2e0e946459f98dc45c8129d3f22187f5adac00713d733191d3a3f",
+    "bundledPython": "src-tauri\\resources\\mobile\\python\\python.exe",
+    "bundledPythonSha256": "31fe10b4ed82a2f960af0ef9931f46a4b84ff286f8b6ffd9dee098cf4f10f17f",
+    "inputs": {
+      "deployment/librephotos/fusion_albums.py": "5dc358502f73d499e84b6ac30aa35284dfea80b7dd3b8ef864a983abec772cd3",
+      "deployment/librephotos/fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+      "deployment/librephotos/fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+      "deployment/librephotos/fusion_capture_time.py": "bb8a369ec57fcb82570acf58a4fa302ac27694119c7a6b8b1cb119b3ca1102ca",
+      "deployment/librephotos/fusion_catalog.py": "d68a8bb0070268a508ff82f15c91ea77773f287f422cdc3039c5d9d9e051ea3f",
+      "deployment/librephotos/fusion_compat.py": "eac3aff618f48c5acd7aa4ae9a9919aa7ea86b931f8cd2678ff6d2c730ace24a",
+      "deployment/librephotos/fusion_conflicts.py": "f03572e9b2179af9ca4133dab4cb65b29b89b2ac112d32f827b62a713301e2a0",
+      "deployment/librephotos/fusion_copy_files.py": "8c0690268495a32ad3ce6411ffa8ba379fadc611c66ae6f56f40417af8978ab2",
+      "deployment/librephotos/fusion_directory_copy.py": "376362875b4663b745d668658588e52dad4b6736f273c00897b30ecef0d32f30",
+      "deployment/librephotos/fusion_discovery.py": "abf9ba9eccdc7fbdd870aa40fc1f9874ee19b344afd3343bee6d8c172882e90e",
+      "deployment/librephotos/fusion_discovery_registration.py": "6b0d84970245e971bf0d053e035ab1bf4dc687edfad2e4e3fb11b8bf721fb376",
+      "deployment/librephotos/fusion_events.py": "ae2d36ebe05886a57bc8c378cff44b447fbd3fe4380a6632312d49075ec4ffac",
+      "deployment/librephotos/fusion_face_jobs.py": "78cf077f91ad532e032aa80679d1b2b47ec156e05e3c6f80b6cb92551b33b61b",
+      "deployment/librephotos/fusion_file_coord.py": "9bb8b5e83a90a81b65b89380a1dfdf847176595da37e97c8c2ce3fc8dc4b73a4",
+      "deployment/librephotos/fusion_file_execution.py": "41a3c93a9c4c1e6ea63466f16745dacca108da7b6d014df0ee02a67d53fe3593",
+      "deployment/librephotos/fusion_file_io.py": "31ed39fa507f61b653f548af274c92627392c2c14e2a619c6c8965b126bb3ac3",
+      "deployment/librephotos/fusion_file_operations.py": "844c9d470a7175365f5284e43a238bfafa398b4bd84a25c27640c3377ce24869",
+      "deployment/librephotos/fusion_file_plan.py": "7fb43d554da391cc7b7e7dd8537896147862e9bac5717f6ee5586b3caec65b40",
+      "deployment/librephotos/fusion_file_routes.py": "1f991c4112b80a2f8058e4e60a304372cf4602a8db9aaa05c8f3f0e83886424a",
+      "deployment/librephotos/fusion_file_worker.py": "b07a850245da76264a05ad6193bcc7d05fd25e7f6f44ca0630c0a29056dec978",
+      "deployment/librephotos/fusion_folder_io.py": "0e706ce80d6775d5dd4f7c30da6f15e0dacf5e9f03816fd92083afe8210ac26c",
+      "deployment/librephotos/fusion_folder_recycle.py": "ae9a1d60ef210a0b9d719421610d35f1139f83916dad0bd8776501e40e88dd34",
+      "deployment/librephotos/fusion_folder_snapshot.py": "be2823972f5662e9ad4439722f49e6d38941ec34647ac256836b6bc6b050de55",
+      "deployment/librephotos/fusion_host.py": "9fb4983db3be64e90add7b5833a7209290d1b513a1c2e81b39653aef4fbb1534",
+      "deployment/librephotos/fusion_job_views.py": "a8a747bff9e3f768fd51ea5083cded1a31124212718a2d0f96ee264253a9f261",
+      "deployment/librephotos/fusion_local_files.py": "b1c41932a7d59873c39c54a9cd095c16616448494065437517a1a444bb16004c",
+      "deployment/librephotos/fusion_local_folders.py": "b8438eb8f450d2f2d8d82b0720fb96a4ca43ff0b964fbdb05913db753b6e62a3",
+      "deployment/librephotos/fusion_media.py": "0ddadb24c429607499e103bf013e75fe01023acee940a102be0836f32ec68ea8",
+      "deployment/librephotos/fusion_media_jobs.py": "3b1f5a47fdcf4fc5897257d1b21ee7ae9362571130895dbcb30322424d378092",
+      "deployment/librephotos/fusion_mutations.py": "209337a86ed6b747713836061cc4c27b699a0c72021e249b7d33c57588a1259d",
+      "deployment/librephotos/fusion_native.py": "5bf73b54464002fffbc41cbd120ebeaa894f39553facb105fbcc4426d6a07d9f",
+      "deployment/librephotos/fusion_organize.py": "92c06ad04beecddad3952fa6e4ff4909eaca531701f7b4e98da9327d4cdbc83e",
+      "deployment/librephotos/fusion_people.py": "0e519ddec0887874ae24931f89ea71de25007731d0ef609f78d6fb3c0cd66d45",
+      "deployment/librephotos/fusion_people_edits.py": "199006d7f40f664ae34f06a383d9d25338b6e3535e9ad511b56a785b794629ac",
+      "deployment/librephotos/fusion_permissions.py": "bd6acba318890aa05ae9c4d0fe129c94c1de42eea73419097b836c45d59dd666",
+      "deployment/librephotos/fusion_photo_tags.py": "58445c6fce68f5fdd38e869aa0ee01b2a2a5d0b978eebe3a5df2c74b47778944",
+      "deployment/librephotos/fusion_scenes.py": "8ce0b8316999eb1861bea1a4a677e23796d1a420eadb787a10ea1e09839d69c7",
+      "deployment/librephotos/fusion_search_settings.py": "cddab76addcb064fd4f6ea35c7f66e14a5158ae7603aef7a7d9fbadaeb859416",
+      "deployment/librephotos/fusion_semantic.py": "7126d2af4e5ceb2b2ef8cc982cbf847753b30f6e09aebd888011155dc5bd5bd9",
+      "deployment/librephotos/fusion_settings.py": "aa0a9a08c09f9f675ed954bdc194bf5aa84014bd6415feb1ee8b38fc1f106a0c",
+      "deployment/librephotos/fusion_share_changes.py": "1eb9a3fcd5ac53a8a97a3c4758866fbbd4a9036f0528315d3a1aae9d157f889c",
+      "deployment/librephotos/fusion_share_http.py": "d523d8e31a52893729444d6356076dd08a63992b20b0f48dd5088411799ed3bd",
+      "deployment/librephotos/fusion_share_media.py": "9caf77d2f65cc59266d901e5571cd6ae75d7570532a03f395a8a66c3162bd9c3",
+      "deployment/librephotos/fusion_share_media_jobs.py": "85a13c09686570deb67ad6a216d57ef64b9a29be5e6fe0047240ca51d967c185",
+      "deployment/librephotos/fusion_share_views.py": "382e71b1f32f343fb44cdf3bc0c6bf8fce54fa719366c3bd75fbe23680670874",
+      "deployment/librephotos/fusion_shares.py": "3e6dc48de1096d64a4ea6eb27ffb4b6419ee20e0780c799cc16f876c2897e731",
+      "deployment/librephotos/fusion_smart.py": "8e2781b1ce059fa15797d2130901049e3ed75f60db8bab7e7ce2ecdc57eb9ee9",
+      "deployment/librephotos/fusion_upload_resume.py": "15f0d1d6759483250ce01d8cf3ca7c5b42b0ab16157d0b3057104963db9987ae",
+      "deployment/librephotos/fusion_watch.py": "fe3f45d1a3ac577bd4455c4f73e27d827c162e28a07ff954f2635ac6ac500093",
+      "deployment/librephotos/fusion_windows_files.py": "cba63dc181cbce143c5f950844b8033d9b4cd0e94628d8ddcc1300f0694f33f9",
+      "src-tauri/src/t_sqlite.rs": "b0c61b06f68901127792fba16b96dac788e49370ba6656ba911a3182628ce1f9",
+      "src-tauri/resources/mobile/python/python.exe": "31fe10b4ed82a2f960af0ef9931f46a4b84ff286f8b6ffd9dee098cf4f10f17f",
+      "scripts/fusion_test_paths.py": "4bb74a6804ead9975bf6e465315c7676fa6454078b22c17981aa137e66195b10",
+      "scripts/test-desktop-host.py": "8eb7ccea1db65ffdb68e7a76c46d18a062d43250cf0d39ef4d1f91ff8d4659c5",
+      "scripts/test-cross-volume-acceptance.py": "6ccd0010040df775f68736581fa7c5d0c8df40674ef2d68fc940c046dafd67bb",
+      "scripts/test-file-io.py": "2b703f4a3bd00e25671f381c56045752e4a2b5def0d93f874c8811db7e9498ea",
+      "scripts/test-file-execution.py": "8c0ed596d4adb46465c622efca61c6e29bb338364df889c8a750a28d163d814a",
+      "scripts/test-local-file-operations.py": "0db8b06b7e52b5cf9cb57eb41674d0a933df24a800fddf26f232a28b4279e39e",
+      "scripts/test-local-folder-operations.py": "3c09196802d417b854abe31d002cbcda1ae33c55653389172de3f0ba73fef8db",
+      "scripts/test-copy-file-journal.py": "3275de714cba12112300b8406d58ebe079b899c64a5ebff36e24b044335248cc",
+      "scripts/test-directory-copy-journal.py": "f95442fd9e93618ecc74c3960f105403a4d31cba16ead5d8028c049136dca17e",
+      "scripts/test-file-streams.py": "870751b89d889f6647608bcb22f150fd1cdf7492443a35241290c8c08777ece6"
+    },
+    "suites": [
+      {
+        "name": "primitives",
+        "script": "test-file-io.py",
+        "exitCode": 0,
+        "seconds": 0.89,
+        "log": "primitives.log",
+        "receipt": "io/report.json",
+        "receiptSha256": "a0ea79d5b9c5ca24c95fd0d044521d794e8966bd11db95d9f325e8d0aea3cdde",
+        "checks": 11,
+        "receiptData": {
+          "passed": true,
+          "checks": [
+            "OS destination collision preserves both files",
+            "OS same-volume move preserves identity and bytes",
+            "Staged copy and committed-source cleanup preserve exact bytes",
+            "Windows extended-length cleanup parks and removes a committed source",
+            "Windows extended-length copy records ownership and resolves the actual temporary name",
+            "A new file at the source name is retained",
+            "An unknown recovery file is retained",
+            "Injected creation after parking preserves new contents",
+            "Injected change before parking is restored",
+            "Changed bytes with restored timestamps fail checksum validation",
+            "Actual distinct-volume staging and cleanup"
+          ],
+          "platform": "win32",
+          "controlledRaceInjections": 2,
+          "longPathBoundary": "passed",
+          "crossVolume": {
+            "passed": true,
+            "separateActualVolumes": true,
+            "bytes": 196608,
+            "sourceDevice": 4338213979620973249,
+            "targetDevice": 16481144157751142243
+          },
+          "personalPhotoWrites": false,
+          "scope": "Actual OS file primitives on generated work files; two separately identified controlled race injections. No full desktop/API/device claim."
+        },
+        "logSha256": "c21bc1c471867587319187ad7152ef7b21cdfc34a091db8f4857a134198fd2a6"
+      },
+      {
+        "name": "shared-file-journal",
+        "script": "test-file-execution.py",
+        "exitCode": 0,
+        "seconds": 45.88,
+        "log": "shared-file-journal.log",
+        "receipt": "execution/report.json",
+        "receiptSha256": "20f5a5031dc862c1857dca68a5f8bc7ee31107cd33adf740bb4b1d2cfd0a5e7c",
+        "checks": 8,
+        "receiptData": {
+          "passed": true,
+          "checks": [
+            "Actual killed processes recover the full native Live/AAE/XMP rename group and one receipt at nine phases",
+            "Case-only Windows group rename recovers its exact requested spelling",
+            "Actual distinct-volume copies recover after process exit at seven IO/SQL/cleanup phases",
+            "Explicit permanent deletion recovers quarantined groups without repeating deletes or resurrecting rows",
+            "Injected late destination collision restores originals and retains the competing file",
+            "Injected native SQL failure rolls the entire physical group back without altering original bytes",
+            "Cancellation during an actual staged copy leaves all originals at their original paths",
+            "A completed receipt never undoes a later native file rename"
+          ],
+          "actualKilledProcessCases": 23,
+          "crashStages": [
+            "prepared",
+            "marked",
+            "moving",
+            "parked:3",
+            "moved:3",
+            "parked:0",
+            "moved:0",
+            "committed",
+            "done_recorded",
+            "moved:0",
+            "copy_created:0",
+            "copied:0",
+            "moving",
+            "moved:0",
+            "committed",
+            "cleaned:0",
+            "done_recorded",
+            "parked:3",
+            "parked:0",
+            "committed",
+            "cleaned:0",
+            "done_recorded",
+            "done_recorded"
+          ],
+          "controlledFailureInjections": 3,
+          "separateActualVolumes": true,
+          "skipped": [],
+          "personalLibraryWrites": false,
+          "scope": "Real generated native PF SQLite catalogs, files and killed Python workers. MOV bytes test grouping only. Three identified controlled failures. No HTTP or full native UI/device claim."
+        },
+        "logSha256": "806be92da3aaf89147636b17fa6a6e4efae9f1391491e60c6b90294e7fbf8262"
+      },
+      {
+        "name": "desktop-file-journal",
+        "script": "test-local-file-operations.py",
+        "exitCode": 0,
+        "seconds": 39.8,
+        "log": "desktop-file-journal.log",
+        "receipt": "local-file-report.json",
+        "receiptSha256": "e81f5a268ffa75dfa6fc697f742dedbf911fa97acd9c705127946ad9c62bc90e",
+        "checks": 16,
+        "receiptData": {
+          "passed": true,
+          "checks": [
+            "rename: actual bundled Python, disabled HTTP config, exact four resource bytes and replay",
+            "move: actual bundled Python, disabled HTTP config, exact four resource bytes and replay",
+            "move_out: actual bundled Python, disabled HTTP config, exact four resource bytes and replay",
+            "delete: actual bundled Python, disabled HTTP config, exact four resource bytes and replay",
+            "move crossVolume=True replace=False: exact grouped bytes and preserved source metadata",
+            "move crossVolume=False replace=True: exact grouped bytes and preserved source metadata",
+            "move crossVolume=True replace=True: exact grouped bytes and preserved source metadata",
+            "Windows case-only native group rename preserves requested spelling",
+            "replace a complete existing Live Photo group without mixing its old sidecars",
+            "injected late destination collision: unrelated file preserved and originals restored",
+            "injected catalog commit failure: incoming group and replaced destination both restored",
+            "stale/mismatched destination ID rejected before IO",
+            "unregistered imported native job cannot execute against disk",
+            "public API parser rejects private native owner plans",
+            "registered native operation recovers its original library after desktop selection changes",
+            "busy scan lock preserves queued native request and resumes it after releasing the lock"
+          ],
+          "processExitRecovery": [
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "prepared",
+              "passed": true
+            },
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "marked",
+              "passed": true
+            },
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "moving",
+              "passed": true
+            },
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "parked:3",
+              "passed": true
+            },
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "moved:3",
+              "passed": true
+            },
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "committed",
+              "passed": true
+            },
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "done_recorded",
+              "passed": true
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "copy_created:0",
+              "passed": true
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "copied:0",
+              "passed": true
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "moving",
+              "passed": true
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "moved:0",
+              "passed": true
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "committed",
+              "passed": true
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": true,
+              "actualProcessExitAt": "parked:4",
+              "passed": true
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": true,
+              "actualProcessExitAt": "moved:3",
+              "passed": true
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": true,
+              "actualProcessExitAt": "committed",
+              "passed": true
+            },
+            {
+              "action": "move_out",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "moving",
+              "passed": true
+            },
+            {
+              "action": "move_out",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "moved:0",
+              "passed": true
+            },
+            {
+              "action": "move_out",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "committed",
+              "passed": true
+            },
+            {
+              "action": "delete",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "parked:3",
+              "passed": true
+            },
+            {
+              "action": "delete",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "committed",
+              "passed": true
+            },
+            {
+              "action": "move_out",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "copied:0",
+              "passed": true
+            },
+            {
+              "action": "move_out",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "moved:0",
+              "passed": true
+            },
+            {
+              "action": "move_out",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "committed",
+              "passed": true
+            }
+          ],
+          "actualBundledPython": true,
+          "actualHttpServerRequired": false,
+          "generatedOnly": true,
+          "physicalDevice": false,
+          "separateActualVolumes": true,
+          "skipped": [],
+          "scope": "Real local one-shot Python/SQLite/files and actual child exits; distinct volumes require explicit provision, collision and SQL failures are injected, not real power loss"
+        },
+        "logSha256": "118b0309379264b49810a927385ed02a4088831b3ffca1303c4b01f10bc3a0dc"
+      },
+      {
+        "name": "desktop-folder-journal",
+        "script": "test-local-folder-operations.py",
+        "exitCode": 0,
+        "seconds": 91.44,
+        "log": "desktop-folder-journal.log",
+        "receipt": "folder-report.json",
+        "receiptSha256": "8ed34274cb9ab8e583ac6e1b531c19867a62ace5631f454e8ec095a80b23a675",
+        "checks": 26,
+        "receiptData": {
+          "passed": true,
+          "checks": [
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "albumRoot": false,
+              "actualBundledPython": true
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": false,
+              "albumRoot": false,
+              "actualBundledPython": true
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "albumRoot": false,
+              "actualBundledPython": true
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": true,
+              "albumRoot": false,
+              "actualBundledPython": true
+            },
+            {
+              "action": "move_out",
+              "crossVolume": true,
+              "replace": false,
+              "albumRoot": false,
+              "actualBundledPython": true
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": true,
+              "albumRoot": false,
+              "actualBundledPython": true
+            },
+            {
+              "action": "move_out",
+              "crossVolume": false,
+              "replace": false,
+              "albumRoot": false,
+              "actualBundledPython": true
+            },
+            {
+              "action": "delete",
+              "crossVolume": false,
+              "replace": false,
+              "albumRoot": false,
+              "actualBundledPython": true
+            },
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "albumRoot": true,
+              "actualBundledPython": true
+            },
+            {
+              "case": "whole registered root transfer keeps configured source and prevents overlapping roots",
+              "action": "move",
+              "crossVolume": false
+            },
+            {
+              "case": "whole registered root transfer keeps configured source and prevents overlapping roots",
+              "action": "move_out",
+              "crossVolume": false
+            },
+            {
+              "case": "whole registered root transfer keeps configured source and prevents overlapping roots",
+              "action": "delete",
+              "crossVolume": false
+            },
+            {
+              "case": "whole registered root transfer keeps configured source and prevents overlapping roots",
+              "action": "move",
+              "crossVolume": true
+            },
+            {
+              "case": "whole registered root transfer keeps configured source and prevents overlapping roots",
+              "action": "move_out",
+              "crossVolume": true
+            },
+            {
+              "case": "read-only file and directory attributes survive move; only checked retired originals are made writable for cleanup",
+              "crossVolume": true
+            },
+            {
+              "case": "entirely empty nested directories and directory named streams move with the journal",
+              "crossVolume": true
+            },
+            {
+              "case": "case-only directory rename keeps exact requested spelling"
+            },
+            {
+              "case": "case-only SQL rollback restores original directory spelling and all resources"
+            },
+            {
+              "case": "replace SQL failure restores incoming and complete old target directory",
+              "crossVolume": true
+            },
+            {
+              "case": "late foreign directory creation never overwrites competing content"
+            },
+            {
+              "case": "replace rollback collision preserves original, full old backup and competing destination for review"
+            },
+            {
+              "case": "new source contents after commit stay intact beside the verified destination",
+              "crossVolume": true
+            },
+            {
+              "case": "wrong album, own descendant and configured backup root are rejected before IO"
+            },
+            {
+              "case": "changed published copy after real process exit retains both trees and requires review",
+              "crossVolume": true
+            },
+            {
+              "case": "an unregistered imported directory job cannot execute disk instructions"
+            },
+            {
+              "case": "real process lock defers phone rename; preserved identity follows same-volume folder move, distinct-volume identity changes conflict",
+              "crossVolume": true
+            }
+          ],
+          "actualProcessExitRecovery": [
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "prepared"
+            },
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "marked"
+            },
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "moving"
+            },
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "source_parked"
+            },
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "published"
+            },
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "committed"
+            },
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "done_recorded"
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "prepared"
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "marked"
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "moving"
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "source_parked"
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "published"
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "committed"
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "done_recorded"
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": true,
+              "actualProcessExitAt": "target_parked"
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": true,
+              "actualProcessExitAt": "source_parked"
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": true,
+              "actualProcessExitAt": "published"
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": true,
+              "actualProcessExitAt": "committed"
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": true,
+              "actualProcessExitAt": "done_recorded"
+            },
+            {
+              "action": "move_out",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "published"
+            },
+            {
+              "action": "move_out",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "committed"
+            },
+            {
+              "action": "delete",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "source_parked"
+            },
+            {
+              "action": "delete",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "committed"
+            },
+            {
+              "action": "delete",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "file_cleaned:0"
+            },
+            {
+              "action": "delete",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "directory_cleaned:0"
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "directory_created:0"
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "copy_created:0"
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "copied:0"
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "moving"
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "published"
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "committed"
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "cleanup_parked"
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "file_cleaned:0"
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "directory_cleaned:0"
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "done_recorded"
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": true,
+              "actualProcessExitAt": "target_parked"
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": true,
+              "actualProcessExitAt": "published"
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": true,
+              "actualProcessExitAt": "committed"
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": true,
+              "actualProcessExitAt": "file_cleaned:0"
+            },
+            {
+              "action": "move_out",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "copy_created:0"
+            },
+            {
+              "action": "move_out",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "published"
+            },
+            {
+              "action": "move_out",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "committed"
+            }
+          ],
+          "actualBundledPython": true,
+          "generatedOnly": true,
+          "physicalDevice": false,
+          "realPowerLossTested": false,
+          "separateActualVolumes": true,
+          "skipped": []
+        },
+        "logSha256": "522366e9507396ede35c2f3072d73d4166b681e8042805f7af9e30c24b0cd7f0"
+      },
+      {
+        "name": "copy-journal",
+        "script": "test-copy-file-journal.py",
+        "exitCode": 0,
+        "seconds": 18.52,
+        "log": "copy-journal.log",
+        "receipt": "copy-state-report.json",
+        "receiptSha256": "a8a5e0c5036e72824309260946b342d3d7e38b6ba28bd381197722e41256d52a",
+        "checks": 14,
+        "receiptData": {
+          "passed": true,
+          "checks": [
+            "Copy retains validated embedded-video bounds and source digest on a migrated catalog",
+            "New native identities and paired rows commit together; source bytes/tags remain, epoch0 retained, same receipt replays once",
+            "Mismatched embedded-video source digest is rejected without publishing or deleting originals",
+            "Changed source after native metadata snapshot is rejected before publishing",
+            "Keep-both chooses one free suffix for all components and retains every competing file",
+            "A real late destination collision survives; owned copies roll back and source remains",
+            "Injected native SQL insert failure rolls back every published copy and clears only its journal barrier",
+            "Replace parks and replaces the complete existing family and native IDs, without treating its own MOV as a conflicting shared resource",
+            "A concurrent target metadata edit invalidates replacement and restores old files without losing the newer comment",
+            "Cancellation after a real staged copy removes only owned temporaries and retains every source",
+            "Export outside all managed roots keeps complete files and source data without creating an unrelated catalog row",
+            "An already accepted job recovers into its pinned library after the active library changes; the other native catalog stays unchanged",
+            "Nine actual child-process exits recover pre/post commit into one complete paired import without deleting its sources",
+            "Actual distinct-volume copy retains the source and Windows alternate stream"
+          ],
+          "actualProcessExitPoints": [
+            "prepared",
+            "marked",
+            "copy_created:0",
+            "copied:0",
+            "moving",
+            "moved:2",
+            "moved:0",
+            "committed",
+            "done_recorded"
+          ],
+          "syntheticMetadataSnapshots": true,
+          "nativeCodecTest": false,
+          "nativeGuiE2E": false,
+          "personalWrites": false,
+          "skipped": []
+        },
+        "logSha256": "59067b26e4cccd8f6d59b099d7f4a90094925ea970f6c5f1076c3f7802230fff"
+      },
+      {
+        "name": "directory-copy-journal",
+        "script": "test-directory-copy-journal.py",
+        "exitCode": 0,
+        "seconds": 28.19,
+        "log": "directory-copy-journal.log",
+        "receipt": "directory-copy-state-report.json",
+        "receiptSha256": "b8ea4a6fbec8cea31bc36efe0b721d0a753c79e3fdfe825a2b0e97c73e746531",
+        "checks": 14,
+        "receiptData": {
+          "passed": true,
+          "checks": [
+            "Complete checked tree, hidden/unknown/sidecar/empty directories and Windows ADS copy; new native IDs/pairs, epoch0; source tags/collections/vectors preserved; same receipt once",
+            "Keep-both chooses one unused directory name for the whole tree without changing a competing destination",
+            "Replace retires the entire old tree and its old photo IDs only after the complete copy/catalog commit",
+            "Actual distinct-volume checked folder copy preserves all source files and named streams",
+            "External export uses the same journal and complete directory IO without creating photo or folder records",
+            "Accepted native metadata is sealed in the same SQL receipt; recovery does not depend on the temporary input JSON remaining on disk",
+            "source-bytes invalidates the old plan or cancels it; source and competing/newer user data survive",
+            "source-metadata invalidates the old plan or cancels it; source and competing/newer user data survive",
+            "target-metadata invalidates the old plan or cancels it; source and competing/newer user data survive",
+            "late-target invalidates the old plan or cancels it; source and competing/newer user data survive",
+            "cancel invalidates the old plan or cancels it; source and competing/newer user data survive",
+            "sql-failure invalidates the old plan or cancels it; source and competing/newer user data survive",
+            "parent-identity invalidates the old plan or cancels it; source and competing/newer user data survive",
+            "Ten actual child-process exits across tree staging/publication/catalog commit recover to exactly one full copy, including replacement backup cleanup"
+          ],
+          "crashPoints": [
+            "prepared",
+            "marked",
+            "directory_created:0",
+            "copy_created:0",
+            "copied:0",
+            "moving",
+            "target_parked",
+            "published",
+            "committed",
+            "done_recorded"
+          ],
+          "skipped": [],
+          "scope": "Real folder IO/catalog recovery with synthetic media metadata/name keys.\n\nNo codec, phone or native-window acceptance claim. Native preparation and real\nHTTP sync have a separate generated-media integration test.\n"
+        },
+        "logSha256": "f4af3cab200a707f28727d48a43665b89c6aaee6d93bd5d98c9baed00bbf3154"
+      },
+      {
+        "name": "ntfs-streams",
+        "script": "test-file-streams.py",
+        "exitCode": 0,
+        "seconds": 14.61,
+        "log": "ntfs-streams.log",
+        "receipt": "file-stream-report.json",
+        "receiptSha256": "e4f71a7ab933b9166080115fe961e96b1116265aa66a79924f9737896d38e77a",
+        "checks": 8,
+        "receiptData": {
+          "passed": true,
+          "checks": [
+            "actual bundled Python and CopyFileEx C/D move preserve primary bytes, two ASCII/CJK named streams and modification time",
+            "five actual process exits restore or finish the same stream-preserving journal",
+            "changed destination stream after a process exit is preserved along with the original, task requires attention",
+            "source named-stream change is rejected before copying old content",
+            "legacy plan without named-stream identity cannot delete a source that now has extra data",
+            "old phone position and old truncated fingerprints stay compatible; new OS-ID fingerprints and incarnations stay strict",
+            "native COPY_FILE_FAIL_IF_EXISTS preserves a competing destination",
+            "real frozen Python 3.11 process exit resumes via bundled Python 3.13 with original and named streams exact"
+          ],
+          "actualProcessExitRecovery": [
+            {
+              "actualProcessExitAt": "copy_created:0",
+              "streamsAndPrimaryExact": true
+            },
+            {
+              "actualProcessExitAt": "copied:0",
+              "streamsAndPrimaryExact": true
+            },
+            {
+              "actualProcessExitAt": "moved:0",
+              "streamsAndPrimaryExact": true
+            },
+            {
+              "actualProcessExitAt": "committed",
+              "streamsAndPrimaryExact": true
+            },
+            {
+              "actualProcessExitAt": "done_recorded",
+              "streamsAndPrimaryExact": true
+            }
+          ],
+          "actualDifferentVolumes": true,
+          "actualBundledPython": true,
+          "generatedOnly": true,
+          "physicalDevice": false,
+          "realPowerLossTested": false,
+          "actualFrozen311ToBundled313Recovery": true
+        },
+        "logSha256": "1d09115bdf4c336bf56f8e026efaa6069fd1af1a0805ad06b7796753b5716544"
+      }
+    ],
+    "generatedOnly": true,
+    "credentialsInherited": false,
+    "targetAddressKind": "local",
+    "scope": "Real different-volume NTFS IO and production source journal; host Python drives child exits, desktop file/folder suites also invoke the bundled Python worker; synthetic media metadata, no power-loss/native GUI/phone claim; network provider and share withdrawal require separate recorded evidence",
+    "checks": 97,
+    "recordedProcessExitCases": 112
+  },
+  "healthySMB": {
+    "passed": true,
+    "sourceVolume": {
+      "mount": "C:\\",
+      "filesystem": "NTFS",
+      "serial": "redacted",
+      "device": 4338213979620973249,
+      "freeBytes": 13970231296
+    },
+    "targetVolume": {
+      "mount": "\\\\localhost\\PhotoFusionQA_b55d66ef\\",
+      "filesystem": "NTFS",
+      "serial": "redacted",
+      "device": 16481144157751142243,
+      "freeBytes": 881795072
+    },
+    "phase": "integration-phase102",
+    "driverPythonVersion": "3.12.5 (tags/v3.12.5:ff3bc82, Aug  6 2024, 20:45:27) [MSC v.1940 64 bit (AMD64)]",
+    "driverPythonSha256": "5aba6ec903f2e0e946459f98dc45c8129d3f22187f5adac00713d733191d3a3f",
+    "bundledPython": "src-tauri\\resources\\mobile\\python\\python.exe",
+    "bundledPythonSha256": "31fe10b4ed82a2f960af0ef9931f46a4b84ff286f8b6ffd9dee098cf4f10f17f",
+    "inputs": {
+      "deployment/librephotos/fusion_albums.py": "5dc358502f73d499e84b6ac30aa35284dfea80b7dd3b8ef864a983abec772cd3",
+      "deployment/librephotos/fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+      "deployment/librephotos/fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+      "deployment/librephotos/fusion_capture_time.py": "bb8a369ec57fcb82570acf58a4fa302ac27694119c7a6b8b1cb119b3ca1102ca",
+      "deployment/librephotos/fusion_catalog.py": "d68a8bb0070268a508ff82f15c91ea77773f287f422cdc3039c5d9d9e051ea3f",
+      "deployment/librephotos/fusion_compat.py": "eac3aff618f48c5acd7aa4ae9a9919aa7ea86b931f8cd2678ff6d2c730ace24a",
+      "deployment/librephotos/fusion_conflicts.py": "f03572e9b2179af9ca4133dab4cb65b29b89b2ac112d32f827b62a713301e2a0",
+      "deployment/librephotos/fusion_copy_files.py": "8c0690268495a32ad3ce6411ffa8ba379fadc611c66ae6f56f40417af8978ab2",
+      "deployment/librephotos/fusion_directory_copy.py": "376362875b4663b745d668658588e52dad4b6736f273c00897b30ecef0d32f30",
+      "deployment/librephotos/fusion_discovery.py": "abf9ba9eccdc7fbdd870aa40fc1f9874ee19b344afd3343bee6d8c172882e90e",
+      "deployment/librephotos/fusion_discovery_registration.py": "6b0d84970245e971bf0d053e035ab1bf4dc687edfad2e4e3fb11b8bf721fb376",
+      "deployment/librephotos/fusion_events.py": "ae2d36ebe05886a57bc8c378cff44b447fbd3fe4380a6632312d49075ec4ffac",
+      "deployment/librephotos/fusion_face_jobs.py": "78cf077f91ad532e032aa80679d1b2b47ec156e05e3c6f80b6cb92551b33b61b",
+      "deployment/librephotos/fusion_file_coord.py": "9bb8b5e83a90a81b65b89380a1dfdf847176595da37e97c8c2ce3fc8dc4b73a4",
+      "deployment/librephotos/fusion_file_execution.py": "41a3c93a9c4c1e6ea63466f16745dacca108da7b6d014df0ee02a67d53fe3593",
+      "deployment/librephotos/fusion_file_io.py": "31ed39fa507f61b653f548af274c92627392c2c14e2a619c6c8965b126bb3ac3",
+      "deployment/librephotos/fusion_file_operations.py": "844c9d470a7175365f5284e43a238bfafa398b4bd84a25c27640c3377ce24869",
+      "deployment/librephotos/fusion_file_plan.py": "7fb43d554da391cc7b7e7dd8537896147862e9bac5717f6ee5586b3caec65b40",
+      "deployment/librephotos/fusion_file_routes.py": "1f991c4112b80a2f8058e4e60a304372cf4602a8db9aaa05c8f3f0e83886424a",
+      "deployment/librephotos/fusion_file_worker.py": "b07a850245da76264a05ad6193bcc7d05fd25e7f6f44ca0630c0a29056dec978",
+      "deployment/librephotos/fusion_folder_io.py": "0e706ce80d6775d5dd4f7c30da6f15e0dacf5e9f03816fd92083afe8210ac26c",
+      "deployment/librephotos/fusion_folder_recycle.py": "ae9a1d60ef210a0b9d719421610d35f1139f83916dad0bd8776501e40e88dd34",
+      "deployment/librephotos/fusion_folder_snapshot.py": "be2823972f5662e9ad4439722f49e6d38941ec34647ac256836b6bc6b050de55",
+      "deployment/librephotos/fusion_host.py": "9fb4983db3be64e90add7b5833a7209290d1b513a1c2e81b39653aef4fbb1534",
+      "deployment/librephotos/fusion_job_views.py": "a8a747bff9e3f768fd51ea5083cded1a31124212718a2d0f96ee264253a9f261",
+      "deployment/librephotos/fusion_local_files.py": "b1c41932a7d59873c39c54a9cd095c16616448494065437517a1a444bb16004c",
+      "deployment/librephotos/fusion_local_folders.py": "b8438eb8f450d2f2d8d82b0720fb96a4ca43ff0b964fbdb05913db753b6e62a3",
+      "deployment/librephotos/fusion_media.py": "0ddadb24c429607499e103bf013e75fe01023acee940a102be0836f32ec68ea8",
+      "deployment/librephotos/fusion_media_jobs.py": "3b1f5a47fdcf4fc5897257d1b21ee7ae9362571130895dbcb30322424d378092",
+      "deployment/librephotos/fusion_mutations.py": "209337a86ed6b747713836061cc4c27b699a0c72021e249b7d33c57588a1259d",
+      "deployment/librephotos/fusion_native.py": "5bf73b54464002fffbc41cbd120ebeaa894f39553facb105fbcc4426d6a07d9f",
+      "deployment/librephotos/fusion_organize.py": "92c06ad04beecddad3952fa6e4ff4909eaca531701f7b4e98da9327d4cdbc83e",
+      "deployment/librephotos/fusion_people.py": "0e519ddec0887874ae24931f89ea71de25007731d0ef609f78d6fb3c0cd66d45",
+      "deployment/librephotos/fusion_people_edits.py": "199006d7f40f664ae34f06a383d9d25338b6e3535e9ad511b56a785b794629ac",
+      "deployment/librephotos/fusion_permissions.py": "bd6acba318890aa05ae9c4d0fe129c94c1de42eea73419097b836c45d59dd666",
+      "deployment/librephotos/fusion_photo_tags.py": "58445c6fce68f5fdd38e869aa0ee01b2a2a5d0b978eebe3a5df2c74b47778944",
+      "deployment/librephotos/fusion_scenes.py": "8ce0b8316999eb1861bea1a4a677e23796d1a420eadb787a10ea1e09839d69c7",
+      "deployment/librephotos/fusion_search_settings.py": "cddab76addcb064fd4f6ea35c7f66e14a5158ae7603aef7a7d9fbadaeb859416",
+      "deployment/librephotos/fusion_semantic.py": "7126d2af4e5ceb2b2ef8cc982cbf847753b30f6e09aebd888011155dc5bd5bd9",
+      "deployment/librephotos/fusion_settings.py": "aa0a9a08c09f9f675ed954bdc194bf5aa84014bd6415feb1ee8b38fc1f106a0c",
+      "deployment/librephotos/fusion_share_changes.py": "1eb9a3fcd5ac53a8a97a3c4758866fbbd4a9036f0528315d3a1aae9d157f889c",
+      "deployment/librephotos/fusion_share_http.py": "d523d8e31a52893729444d6356076dd08a63992b20b0f48dd5088411799ed3bd",
+      "deployment/librephotos/fusion_share_media.py": "9caf77d2f65cc59266d901e5571cd6ae75d7570532a03f395a8a66c3162bd9c3",
+      "deployment/librephotos/fusion_share_media_jobs.py": "85a13c09686570deb67ad6a216d57ef64b9a29be5e6fe0047240ca51d967c185",
+      "deployment/librephotos/fusion_share_views.py": "382e71b1f32f343fb44cdf3bc0c6bf8fce54fa719366c3bd75fbe23680670874",
+      "deployment/librephotos/fusion_shares.py": "3e6dc48de1096d64a4ea6eb27ffb4b6419ee20e0780c799cc16f876c2897e731",
+      "deployment/librephotos/fusion_smart.py": "8e2781b1ce059fa15797d2130901049e3ed75f60db8bab7e7ce2ecdc57eb9ee9",
+      "deployment/librephotos/fusion_upload_resume.py": "15f0d1d6759483250ce01d8cf3ca7c5b42b0ab16157d0b3057104963db9987ae",
+      "deployment/librephotos/fusion_watch.py": "fe3f45d1a3ac577bd4455c4f73e27d827c162e28a07ff954f2635ac6ac500093",
+      "deployment/librephotos/fusion_windows_files.py": "cba63dc181cbce143c5f950844b8033d9b4cd0e94628d8ddcc1300f0694f33f9",
+      "src-tauri/src/t_sqlite.rs": "b0c61b06f68901127792fba16b96dac788e49370ba6656ba911a3182628ce1f9",
+      "src-tauri/resources/mobile/python/python.exe": "31fe10b4ed82a2f960af0ef9931f46a4b84ff286f8b6ffd9dee098cf4f10f17f",
+      "scripts/fusion_test_paths.py": "4bb74a6804ead9975bf6e465315c7676fa6454078b22c17981aa137e66195b10",
+      "scripts/test-desktop-host.py": "8eb7ccea1db65ffdb68e7a76c46d18a062d43250cf0d39ef4d1f91ff8d4659c5",
+      "scripts/test-cross-volume-acceptance.py": "6ccd0010040df775f68736581fa7c5d0c8df40674ef2d68fc940c046dafd67bb",
+      "scripts/test-file-io.py": "2b703f4a3bd00e25671f381c56045752e4a2b5def0d93f874c8811db7e9498ea",
+      "scripts/test-file-execution.py": "8c0ed596d4adb46465c622efca61c6e29bb338364df889c8a750a28d163d814a",
+      "scripts/test-local-file-operations.py": "0db8b06b7e52b5cf9cb57eb41674d0a933df24a800fddf26f232a28b4279e39e",
+      "scripts/test-local-folder-operations.py": "3c09196802d417b854abe31d002cbcda1ae33c55653389172de3f0ba73fef8db",
+      "scripts/test-copy-file-journal.py": "3275de714cba12112300b8406d58ebe079b899c64a5ebff36e24b044335248cc",
+      "scripts/test-directory-copy-journal.py": "f95442fd9e93618ecc74c3960f105403a4d31cba16ead5d8028c049136dca17e",
+      "scripts/test-file-streams.py": "870751b89d889f6647608bcb22f150fd1cdf7492443a35241290c8c08777ece6"
+    },
+    "suites": [
+      {
+        "name": "primitives",
+        "script": "test-file-io.py",
+        "exitCode": 0,
+        "seconds": 0.94,
+        "log": "primitives.log",
+        "receipt": "io/report.json",
+        "receiptSha256": "a0ea79d5b9c5ca24c95fd0d044521d794e8966bd11db95d9f325e8d0aea3cdde",
+        "checks": 11,
+        "receiptData": {
+          "passed": true,
+          "checks": [
+            "OS destination collision preserves both files",
+            "OS same-volume move preserves identity and bytes",
+            "Staged copy and committed-source cleanup preserve exact bytes",
+            "Windows extended-length cleanup parks and removes a committed source",
+            "Windows extended-length copy records ownership and resolves the actual temporary name",
+            "A new file at the source name is retained",
+            "An unknown recovery file is retained",
+            "Injected creation after parking preserves new contents",
+            "Injected change before parking is restored",
+            "Changed bytes with restored timestamps fail checksum validation",
+            "Actual distinct-volume staging and cleanup"
+          ],
+          "platform": "win32",
+          "controlledRaceInjections": 2,
+          "longPathBoundary": "passed",
+          "crossVolume": {
+            "passed": true,
+            "separateActualVolumes": true,
+            "bytes": 196608,
+            "sourceDevice": 4338213979620973249,
+            "targetDevice": 16481144157751142243
+          },
+          "personalPhotoWrites": false,
+          "scope": "Actual OS file primitives on generated work files; two separately identified controlled race injections. No full desktop/API/device claim."
+        },
+        "logSha256": "c21bc1c471867587319187ad7152ef7b21cdfc34a091db8f4857a134198fd2a6"
+      },
+      {
+        "name": "shared-file-journal",
+        "script": "test-file-execution.py",
+        "exitCode": 0,
+        "seconds": 46.86,
+        "log": "shared-file-journal.log",
+        "receipt": "execution/report.json",
+        "receiptSha256": "20f5a5031dc862c1857dca68a5f8bc7ee31107cd33adf740bb4b1d2cfd0a5e7c",
+        "checks": 8,
+        "receiptData": {
+          "passed": true,
+          "checks": [
+            "Actual killed processes recover the full native Live/AAE/XMP rename group and one receipt at nine phases",
+            "Case-only Windows group rename recovers its exact requested spelling",
+            "Actual distinct-volume copies recover after process exit at seven IO/SQL/cleanup phases",
+            "Explicit permanent deletion recovers quarantined groups without repeating deletes or resurrecting rows",
+            "Injected late destination collision restores originals and retains the competing file",
+            "Injected native SQL failure rolls the entire physical group back without altering original bytes",
+            "Cancellation during an actual staged copy leaves all originals at their original paths",
+            "A completed receipt never undoes a later native file rename"
+          ],
+          "actualKilledProcessCases": 23,
+          "crashStages": [
+            "prepared",
+            "marked",
+            "moving",
+            "parked:3",
+            "moved:3",
+            "parked:0",
+            "moved:0",
+            "committed",
+            "done_recorded",
+            "moved:0",
+            "copy_created:0",
+            "copied:0",
+            "moving",
+            "moved:0",
+            "committed",
+            "cleaned:0",
+            "done_recorded",
+            "parked:3",
+            "parked:0",
+            "committed",
+            "cleaned:0",
+            "done_recorded",
+            "done_recorded"
+          ],
+          "controlledFailureInjections": 3,
+          "separateActualVolumes": true,
+          "skipped": [],
+          "personalLibraryWrites": false,
+          "scope": "Real generated native PF SQLite catalogs, files and killed Python workers. MOV bytes test grouping only. Three identified controlled failures. No HTTP or full native UI/device claim."
+        },
+        "logSha256": "806be92da3aaf89147636b17fa6a6e4efae9f1391491e60c6b90294e7fbf8262"
+      },
+      {
+        "name": "desktop-file-journal",
+        "script": "test-local-file-operations.py",
+        "exitCode": 0,
+        "seconds": 43.83,
+        "log": "desktop-file-journal.log",
+        "receipt": "local-file-report.json",
+        "receiptSha256": "e81f5a268ffa75dfa6fc697f742dedbf911fa97acd9c705127946ad9c62bc90e",
+        "checks": 16,
+        "receiptData": {
+          "passed": true,
+          "checks": [
+            "rename: actual bundled Python, disabled HTTP config, exact four resource bytes and replay",
+            "move: actual bundled Python, disabled HTTP config, exact four resource bytes and replay",
+            "move_out: actual bundled Python, disabled HTTP config, exact four resource bytes and replay",
+            "delete: actual bundled Python, disabled HTTP config, exact four resource bytes and replay",
+            "move crossVolume=True replace=False: exact grouped bytes and preserved source metadata",
+            "move crossVolume=False replace=True: exact grouped bytes and preserved source metadata",
+            "move crossVolume=True replace=True: exact grouped bytes and preserved source metadata",
+            "Windows case-only native group rename preserves requested spelling",
+            "replace a complete existing Live Photo group without mixing its old sidecars",
+            "injected late destination collision: unrelated file preserved and originals restored",
+            "injected catalog commit failure: incoming group and replaced destination both restored",
+            "stale/mismatched destination ID rejected before IO",
+            "unregistered imported native job cannot execute against disk",
+            "public API parser rejects private native owner plans",
+            "registered native operation recovers its original library after desktop selection changes",
+            "busy scan lock preserves queued native request and resumes it after releasing the lock"
+          ],
+          "processExitRecovery": [
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "prepared",
+              "passed": true
+            },
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "marked",
+              "passed": true
+            },
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "moving",
+              "passed": true
+            },
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "parked:3",
+              "passed": true
+            },
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "moved:3",
+              "passed": true
+            },
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "committed",
+              "passed": true
+            },
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "done_recorded",
+              "passed": true
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "copy_created:0",
+              "passed": true
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "copied:0",
+              "passed": true
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "moving",
+              "passed": true
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "moved:0",
+              "passed": true
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "committed",
+              "passed": true
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": true,
+              "actualProcessExitAt": "parked:4",
+              "passed": true
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": true,
+              "actualProcessExitAt": "moved:3",
+              "passed": true
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": true,
+              "actualProcessExitAt": "committed",
+              "passed": true
+            },
+            {
+              "action": "move_out",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "moving",
+              "passed": true
+            },
+            {
+              "action": "move_out",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "moved:0",
+              "passed": true
+            },
+            {
+              "action": "move_out",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "committed",
+              "passed": true
+            },
+            {
+              "action": "delete",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "parked:3",
+              "passed": true
+            },
+            {
+              "action": "delete",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "committed",
+              "passed": true
+            },
+            {
+              "action": "move_out",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "copied:0",
+              "passed": true
+            },
+            {
+              "action": "move_out",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "moved:0",
+              "passed": true
+            },
+            {
+              "action": "move_out",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "committed",
+              "passed": true
+            }
+          ],
+          "actualBundledPython": true,
+          "actualHttpServerRequired": false,
+          "generatedOnly": true,
+          "physicalDevice": false,
+          "separateActualVolumes": true,
+          "skipped": [],
+          "scope": "Real local one-shot Python/SQLite/files and actual child exits; distinct volumes require explicit provision, collision and SQL failures are injected, not real power loss"
+        },
+        "logSha256": "118b0309379264b49810a927385ed02a4088831b3ffca1303c4b01f10bc3a0dc"
+      },
+      {
+        "name": "desktop-folder-journal",
+        "script": "test-local-folder-operations.py",
+        "exitCode": 0,
+        "seconds": 101.19,
+        "log": "desktop-folder-journal.log",
+        "receipt": "folder-report.json",
+        "receiptSha256": "8ed34274cb9ab8e583ac6e1b531c19867a62ace5631f454e8ec095a80b23a675",
+        "checks": 26,
+        "receiptData": {
+          "passed": true,
+          "checks": [
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "albumRoot": false,
+              "actualBundledPython": true
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": false,
+              "albumRoot": false,
+              "actualBundledPython": true
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "albumRoot": false,
+              "actualBundledPython": true
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": true,
+              "albumRoot": false,
+              "actualBundledPython": true
+            },
+            {
+              "action": "move_out",
+              "crossVolume": true,
+              "replace": false,
+              "albumRoot": false,
+              "actualBundledPython": true
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": true,
+              "albumRoot": false,
+              "actualBundledPython": true
+            },
+            {
+              "action": "move_out",
+              "crossVolume": false,
+              "replace": false,
+              "albumRoot": false,
+              "actualBundledPython": true
+            },
+            {
+              "action": "delete",
+              "crossVolume": false,
+              "replace": false,
+              "albumRoot": false,
+              "actualBundledPython": true
+            },
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "albumRoot": true,
+              "actualBundledPython": true
+            },
+            {
+              "case": "whole registered root transfer keeps configured source and prevents overlapping roots",
+              "action": "move",
+              "crossVolume": false
+            },
+            {
+              "case": "whole registered root transfer keeps configured source and prevents overlapping roots",
+              "action": "move_out",
+              "crossVolume": false
+            },
+            {
+              "case": "whole registered root transfer keeps configured source and prevents overlapping roots",
+              "action": "delete",
+              "crossVolume": false
+            },
+            {
+              "case": "whole registered root transfer keeps configured source and prevents overlapping roots",
+              "action": "move",
+              "crossVolume": true
+            },
+            {
+              "case": "whole registered root transfer keeps configured source and prevents overlapping roots",
+              "action": "move_out",
+              "crossVolume": true
+            },
+            {
+              "case": "read-only file and directory attributes survive move; only checked retired originals are made writable for cleanup",
+              "crossVolume": true
+            },
+            {
+              "case": "entirely empty nested directories and directory named streams move with the journal",
+              "crossVolume": true
+            },
+            {
+              "case": "case-only directory rename keeps exact requested spelling"
+            },
+            {
+              "case": "case-only SQL rollback restores original directory spelling and all resources"
+            },
+            {
+              "case": "replace SQL failure restores incoming and complete old target directory",
+              "crossVolume": true
+            },
+            {
+              "case": "late foreign directory creation never overwrites competing content"
+            },
+            {
+              "case": "replace rollback collision preserves original, full old backup and competing destination for review"
+            },
+            {
+              "case": "new source contents after commit stay intact beside the verified destination",
+              "crossVolume": true
+            },
+            {
+              "case": "wrong album, own descendant and configured backup root are rejected before IO"
+            },
+            {
+              "case": "changed published copy after real process exit retains both trees and requires review",
+              "crossVolume": true
+            },
+            {
+              "case": "an unregistered imported directory job cannot execute disk instructions"
+            },
+            {
+              "case": "real process lock defers phone rename; preserved identity follows same-volume folder move, distinct-volume identity changes conflict",
+              "crossVolume": true
+            }
+          ],
+          "actualProcessExitRecovery": [
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "prepared"
+            },
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "marked"
+            },
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "moving"
+            },
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "source_parked"
+            },
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "published"
+            },
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "committed"
+            },
+            {
+              "action": "rename",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "done_recorded"
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "prepared"
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "marked"
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "moving"
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "source_parked"
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "published"
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "committed"
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "done_recorded"
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": true,
+              "actualProcessExitAt": "target_parked"
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": true,
+              "actualProcessExitAt": "source_parked"
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": true,
+              "actualProcessExitAt": "published"
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": true,
+              "actualProcessExitAt": "committed"
+            },
+            {
+              "action": "move",
+              "crossVolume": false,
+              "replace": true,
+              "actualProcessExitAt": "done_recorded"
+            },
+            {
+              "action": "move_out",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "published"
+            },
+            {
+              "action": "move_out",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "committed"
+            },
+            {
+              "action": "delete",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "source_parked"
+            },
+            {
+              "action": "delete",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "committed"
+            },
+            {
+              "action": "delete",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "file_cleaned:0"
+            },
+            {
+              "action": "delete",
+              "crossVolume": false,
+              "replace": false,
+              "actualProcessExitAt": "directory_cleaned:0"
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "directory_created:0"
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "copy_created:0"
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "copied:0"
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "moving"
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "published"
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "committed"
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "cleanup_parked"
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "file_cleaned:0"
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "directory_cleaned:0"
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "done_recorded"
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": true,
+              "actualProcessExitAt": "target_parked"
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": true,
+              "actualProcessExitAt": "published"
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": true,
+              "actualProcessExitAt": "committed"
+            },
+            {
+              "action": "move",
+              "crossVolume": true,
+              "replace": true,
+              "actualProcessExitAt": "file_cleaned:0"
+            },
+            {
+              "action": "move_out",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "copy_created:0"
+            },
+            {
+              "action": "move_out",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "published"
+            },
+            {
+              "action": "move_out",
+              "crossVolume": true,
+              "replace": false,
+              "actualProcessExitAt": "committed"
+            }
+          ],
+          "actualBundledPython": true,
+          "generatedOnly": true,
+          "physicalDevice": false,
+          "realPowerLossTested": false,
+          "separateActualVolumes": true,
+          "skipped": []
+        },
+        "logSha256": "522366e9507396ede35c2f3072d73d4166b681e8042805f7af9e30c24b0cd7f0"
+      },
+      {
+        "name": "copy-journal",
+        "script": "test-copy-file-journal.py",
+        "exitCode": 0,
+        "seconds": 19.16,
+        "log": "copy-journal.log",
+        "receipt": "copy-state-report.json",
+        "receiptSha256": "a8a5e0c5036e72824309260946b342d3d7e38b6ba28bd381197722e41256d52a",
+        "checks": 14,
+        "receiptData": {
+          "passed": true,
+          "checks": [
+            "Copy retains validated embedded-video bounds and source digest on a migrated catalog",
+            "New native identities and paired rows commit together; source bytes/tags remain, epoch0 retained, same receipt replays once",
+            "Mismatched embedded-video source digest is rejected without publishing or deleting originals",
+            "Changed source after native metadata snapshot is rejected before publishing",
+            "Keep-both chooses one free suffix for all components and retains every competing file",
+            "A real late destination collision survives; owned copies roll back and source remains",
+            "Injected native SQL insert failure rolls back every published copy and clears only its journal barrier",
+            "Replace parks and replaces the complete existing family and native IDs, without treating its own MOV as a conflicting shared resource",
+            "A concurrent target metadata edit invalidates replacement and restores old files without losing the newer comment",
+            "Cancellation after a real staged copy removes only owned temporaries and retains every source",
+            "Export outside all managed roots keeps complete files and source data without creating an unrelated catalog row",
+            "An already accepted job recovers into its pinned library after the active library changes; the other native catalog stays unchanged",
+            "Nine actual child-process exits recover pre/post commit into one complete paired import without deleting its sources",
+            "Actual distinct-volume copy retains the source and Windows alternate stream"
+          ],
+          "actualProcessExitPoints": [
+            "prepared",
+            "marked",
+            "copy_created:0",
+            "copied:0",
+            "moving",
+            "moved:2",
+            "moved:0",
+            "committed",
+            "done_recorded"
+          ],
+          "syntheticMetadataSnapshots": true,
+          "nativeCodecTest": false,
+          "nativeGuiE2E": false,
+          "personalWrites": false,
+          "skipped": []
+        },
+        "logSha256": "59067b26e4cccd8f6d59b099d7f4a90094925ea970f6c5f1076c3f7802230fff"
+      },
+      {
+        "name": "directory-copy-journal",
+        "script": "test-directory-copy-journal.py",
+        "exitCode": 0,
+        "seconds": 28.23,
+        "log": "directory-copy-journal.log",
+        "receipt": "directory-copy-state-report.json",
+        "receiptSha256": "b8ea4a6fbec8cea31bc36efe0b721d0a753c79e3fdfe825a2b0e97c73e746531",
+        "checks": 14,
+        "receiptData": {
+          "passed": true,
+          "checks": [
+            "Complete checked tree, hidden/unknown/sidecar/empty directories and Windows ADS copy; new native IDs/pairs, epoch0; source tags/collections/vectors preserved; same receipt once",
+            "Keep-both chooses one unused directory name for the whole tree without changing a competing destination",
+            "Replace retires the entire old tree and its old photo IDs only after the complete copy/catalog commit",
+            "Actual distinct-volume checked folder copy preserves all source files and named streams",
+            "External export uses the same journal and complete directory IO without creating photo or folder records",
+            "Accepted native metadata is sealed in the same SQL receipt; recovery does not depend on the temporary input JSON remaining on disk",
+            "source-bytes invalidates the old plan or cancels it; source and competing/newer user data survive",
+            "source-metadata invalidates the old plan or cancels it; source and competing/newer user data survive",
+            "target-metadata invalidates the old plan or cancels it; source and competing/newer user data survive",
+            "late-target invalidates the old plan or cancels it; source and competing/newer user data survive",
+            "cancel invalidates the old plan or cancels it; source and competing/newer user data survive",
+            "sql-failure invalidates the old plan or cancels it; source and competing/newer user data survive",
+            "parent-identity invalidates the old plan or cancels it; source and competing/newer user data survive",
+            "Ten actual child-process exits across tree staging/publication/catalog commit recover to exactly one full copy, including replacement backup cleanup"
+          ],
+          "crashPoints": [
+            "prepared",
+            "marked",
+            "directory_created:0",
+            "copy_created:0",
+            "copied:0",
+            "moving",
+            "target_parked",
+            "published",
+            "committed",
+            "done_recorded"
+          ],
+          "skipped": [],
+          "scope": "Real folder IO/catalog recovery with synthetic media metadata/name keys.\n\nNo codec, phone or native-window acceptance claim. Native preparation and real\nHTTP sync have a separate generated-media integration test.\n"
+        },
+        "logSha256": "f4af3cab200a707f28727d48a43665b89c6aaee6d93bd5d98c9baed00bbf3154"
+      },
+      {
+        "name": "ntfs-streams",
+        "script": "test-file-streams.py",
+        "exitCode": 0,
+        "seconds": 12.66,
+        "log": "ntfs-streams.log",
+        "receipt": "file-stream-report.json",
+        "receiptSha256": "e4f71a7ab933b9166080115fe961e96b1116265aa66a79924f9737896d38e77a",
+        "checks": 8,
+        "receiptData": {
+          "passed": true,
+          "checks": [
+            "actual bundled Python and CopyFileEx C/D move preserve primary bytes, two ASCII/CJK named streams and modification time",
+            "five actual process exits restore or finish the same stream-preserving journal",
+            "changed destination stream after a process exit is preserved along with the original, task requires attention",
+            "source named-stream change is rejected before copying old content",
+            "legacy plan without named-stream identity cannot delete a source that now has extra data",
+            "old phone position and old truncated fingerprints stay compatible; new OS-ID fingerprints and incarnations stay strict",
+            "native COPY_FILE_FAIL_IF_EXISTS preserves a competing destination",
+            "real frozen Python 3.11 process exit resumes via bundled Python 3.13 with original and named streams exact"
+          ],
+          "actualProcessExitRecovery": [
+            {
+              "actualProcessExitAt": "copy_created:0",
+              "streamsAndPrimaryExact": true
+            },
+            {
+              "actualProcessExitAt": "copied:0",
+              "streamsAndPrimaryExact": true
+            },
+            {
+              "actualProcessExitAt": "moved:0",
+              "streamsAndPrimaryExact": true
+            },
+            {
+              "actualProcessExitAt": "committed",
+              "streamsAndPrimaryExact": true
+            },
+            {
+              "actualProcessExitAt": "done_recorded",
+              "streamsAndPrimaryExact": true
+            }
+          ],
+          "actualDifferentVolumes": true,
+          "actualBundledPython": true,
+          "generatedOnly": true,
+          "physicalDevice": false,
+          "realPowerLossTested": false,
+          "actualFrozen311ToBundled313Recovery": true
+        },
+        "logSha256": "1d09115bdf4c336bf56f8e026efaa6069fd1af1a0805ad06b7796753b5716544"
+      }
+    ],
+    "generatedOnly": true,
+    "credentialsInherited": false,
+    "targetAddressKind": "UNC",
+    "scope": "Real different-volume NTFS IO and production source journal; host Python drives child exits, desktop file/folder suites also invoke the bundled Python worker; synthetic media metadata, no power-loss/native GUI/phone claim; network provider and share withdrawal require separate recorded evidence",
+    "checks": 97,
+    "recordedProcessExitCases": 112
+  },
+  "smbDisconnect": {
+    "passed": true,
+    "generatedOnly": true,
+    "actualSMB": true,
+    "loopback": true,
+    "physicalNetworkFailure": false,
+    "actualShareWithdrawal": true,
+    "credentialsRead": false,
+    "serverSettingsChanged": false,
+    "phase": "integration-phase104",
+    "sourceHashes": {
+      "deployment/librephotos/fusion_albums.py": "5dc358502f73d499e84b6ac30aa35284dfea80b7dd3b8ef864a983abec772cd3",
+      "deployment/librephotos/fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+      "deployment/librephotos/fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+      "deployment/librephotos/fusion_capture_time.py": "bb8a369ec57fcb82570acf58a4fa302ac27694119c7a6b8b1cb119b3ca1102ca",
+      "deployment/librephotos/fusion_catalog.py": "d68a8bb0070268a508ff82f15c91ea77773f287f422cdc3039c5d9d9e051ea3f",
+      "deployment/librephotos/fusion_compat.py": "eac3aff618f48c5acd7aa4ae9a9919aa7ea86b931f8cd2678ff6d2c730ace24a",
+      "deployment/librephotos/fusion_conflicts.py": "f03572e9b2179af9ca4133dab4cb65b29b89b2ac112d32f827b62a713301e2a0",
+      "deployment/librephotos/fusion_copy_files.py": "8c0690268495a32ad3ce6411ffa8ba379fadc611c66ae6f56f40417af8978ab2",
+      "deployment/librephotos/fusion_directory_copy.py": "376362875b4663b745d668658588e52dad4b6736f273c00897b30ecef0d32f30",
+      "deployment/librephotos/fusion_discovery.py": "abf9ba9eccdc7fbdd870aa40fc1f9874ee19b344afd3343bee6d8c172882e90e",
+      "deployment/librephotos/fusion_discovery_registration.py": "6b0d84970245e971bf0d053e035ab1bf4dc687edfad2e4e3fb11b8bf721fb376",
+      "deployment/librephotos/fusion_events.py": "ae2d36ebe05886a57bc8c378cff44b447fbd3fe4380a6632312d49075ec4ffac",
+      "deployment/librephotos/fusion_face_jobs.py": "78cf077f91ad532e032aa80679d1b2b47ec156e05e3c6f80b6cb92551b33b61b",
+      "deployment/librephotos/fusion_file_coord.py": "9bb8b5e83a90a81b65b89380a1dfdf847176595da37e97c8c2ce3fc8dc4b73a4",
+      "deployment/librephotos/fusion_file_execution.py": "41a3c93a9c4c1e6ea63466f16745dacca108da7b6d014df0ee02a67d53fe3593",
+      "deployment/librephotos/fusion_file_io.py": "31ed39fa507f61b653f548af274c92627392c2c14e2a619c6c8965b126bb3ac3",
+      "deployment/librephotos/fusion_file_operations.py": "844c9d470a7175365f5284e43a238bfafa398b4bd84a25c27640c3377ce24869",
+      "deployment/librephotos/fusion_file_plan.py": "7fb43d554da391cc7b7e7dd8537896147862e9bac5717f6ee5586b3caec65b40",
+      "deployment/librephotos/fusion_file_routes.py": "1f991c4112b80a2f8058e4e60a304372cf4602a8db9aaa05c8f3f0e83886424a",
+      "deployment/librephotos/fusion_file_worker.py": "b07a850245da76264a05ad6193bcc7d05fd25e7f6f44ca0630c0a29056dec978",
+      "deployment/librephotos/fusion_folder_io.py": "0e706ce80d6775d5dd4f7c30da6f15e0dacf5e9f03816fd92083afe8210ac26c",
+      "deployment/librephotos/fusion_folder_recycle.py": "ae9a1d60ef210a0b9d719421610d35f1139f83916dad0bd8776501e40e88dd34",
+      "deployment/librephotos/fusion_folder_snapshot.py": "be2823972f5662e9ad4439722f49e6d38941ec34647ac256836b6bc6b050de55",
+      "deployment/librephotos/fusion_host.py": "9fb4983db3be64e90add7b5833a7209290d1b513a1c2e81b39653aef4fbb1534",
+      "deployment/librephotos/fusion_job_views.py": "a8a747bff9e3f768fd51ea5083cded1a31124212718a2d0f96ee264253a9f261",
+      "deployment/librephotos/fusion_local_files.py": "b1c41932a7d59873c39c54a9cd095c16616448494065437517a1a444bb16004c",
+      "deployment/librephotos/fusion_local_folders.py": "b8438eb8f450d2f2d8d82b0720fb96a4ca43ff0b964fbdb05913db753b6e62a3",
+      "deployment/librephotos/fusion_media.py": "0ddadb24c429607499e103bf013e75fe01023acee940a102be0836f32ec68ea8",
+      "deployment/librephotos/fusion_media_jobs.py": "3b1f5a47fdcf4fc5897257d1b21ee7ae9362571130895dbcb30322424d378092",
+      "deployment/librephotos/fusion_mutations.py": "209337a86ed6b747713836061cc4c27b699a0c72021e249b7d33c57588a1259d",
+      "deployment/librephotos/fusion_native.py": "5bf73b54464002fffbc41cbd120ebeaa894f39553facb105fbcc4426d6a07d9f",
+      "deployment/librephotos/fusion_organize.py": "92c06ad04beecddad3952fa6e4ff4909eaca531701f7b4e98da9327d4cdbc83e",
+      "deployment/librephotos/fusion_people.py": "0e519ddec0887874ae24931f89ea71de25007731d0ef609f78d6fb3c0cd66d45",
+      "deployment/librephotos/fusion_people_edits.py": "199006d7f40f664ae34f06a383d9d25338b6e3535e9ad511b56a785b794629ac",
+      "deployment/librephotos/fusion_permissions.py": "bd6acba318890aa05ae9c4d0fe129c94c1de42eea73419097b836c45d59dd666",
+      "deployment/librephotos/fusion_photo_tags.py": "58445c6fce68f5fdd38e869aa0ee01b2a2a5d0b978eebe3a5df2c74b47778944",
+      "deployment/librephotos/fusion_scenes.py": "8ce0b8316999eb1861bea1a4a677e23796d1a420eadb787a10ea1e09839d69c7",
+      "deployment/librephotos/fusion_search_settings.py": "cddab76addcb064fd4f6ea35c7f66e14a5158ae7603aef7a7d9fbadaeb859416",
+      "deployment/librephotos/fusion_semantic.py": "7126d2af4e5ceb2b2ef8cc982cbf847753b30f6e09aebd888011155dc5bd5bd9",
+      "deployment/librephotos/fusion_settings.py": "aa0a9a08c09f9f675ed954bdc194bf5aa84014bd6415feb1ee8b38fc1f106a0c",
+      "deployment/librephotos/fusion_share_changes.py": "1eb9a3fcd5ac53a8a97a3c4758866fbbd4a9036f0528315d3a1aae9d157f889c",
+      "deployment/librephotos/fusion_share_http.py": "d523d8e31a52893729444d6356076dd08a63992b20b0f48dd5088411799ed3bd",
+      "deployment/librephotos/fusion_share_media.py": "9caf77d2f65cc59266d901e5571cd6ae75d7570532a03f395a8a66c3162bd9c3",
+      "deployment/librephotos/fusion_share_media_jobs.py": "85a13c09686570deb67ad6a216d57ef64b9a29be5e6fe0047240ca51d967c185",
+      "deployment/librephotos/fusion_share_views.py": "382e71b1f32f343fb44cdf3bc0c6bf8fce54fa719366c3bd75fbe23680670874",
+      "deployment/librephotos/fusion_shares.py": "3e6dc48de1096d64a4ea6eb27ffb4b6419ee20e0780c799cc16f876c2897e731",
+      "deployment/librephotos/fusion_smart.py": "8e2781b1ce059fa15797d2130901049e3ed75f60db8bab7e7ce2ecdc57eb9ee9",
+      "deployment/librephotos/fusion_upload_resume.py": "15f0d1d6759483250ce01d8cf3ca7c5b42b0ab16157d0b3057104963db9987ae",
+      "deployment/librephotos/fusion_watch.py": "fe3f45d1a3ac577bd4455c4f73e27d827c162e28a07ff954f2635ac6ac500093",
+      "deployment/librephotos/fusion_windows_files.py": "cba63dc181cbce143c5f950844b8033d9b4cd0e94628d8ddcc1300f0694f33f9",
+      "scripts/smb-test-share.ps1": "4ebcf396ed876ba14558c9477bbf529881fd9defcaf8f04310eafbd99dca044b",
+      "scripts/test-smb-disconnect.py": "87950905f1f2d41a23c8398469d0f14d2027ce8a8c5fe2bfd7502104a65da361",
+      "src-tauri/resources/mobile/python/python.exe": "31fe10b4ed82a2f960af0ef9931f46a4b84ff286f8b6ffd9dee098cf4f10f17f",
+      "src-tauri/resources/librephotos/librephotos.exe": "56d475818e097f380e3dfa03ab0e6c790af7c7a4bc3c53c8f953dfd6aedd373a",
+      "src-tauri/src/t_sqlite.rs": "b0c61b06f68901127792fba16b96dac788e49370ba6656ba911a3182628ce1f9"
+    },
+    "connectionProof": {
+      "action": "Status",
+      "atUtc": "2026-11-26T14:31:10.5037475Z",
+      "shareName": "redacted",
+      "active": true,
+      "uncReachable": true,
+      "onlyOwnedTemporaryShare": true,
+      "connections": [
+        {
+          "ServerName": "redacted",
+          "ShareName": "redacted",
+          "Dialect": "3.1.1",
+          "Encrypted": false,
+          "NumOpens": 0
+        }
+      ]
+    },
+    "cases": [
+      {
+        "label": "file-partial",
+        "kind": "file",
+        "checkpoint": "copy_created:0",
+        "options": {},
+        "passed": true,
+        "offline": {
+          "phase": "needs_attention",
+          "planRetained": true,
+          "markerRetained": true,
+          "originalBytesPreserved": true,
+          "workerReply": {
+            "ok": true,
+            "value": [
+              "needs_attention"
+            ]
+          }
+        },
+        "finalPhase": "done",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "childBinding": {
+          "python": "3.13.16 (tags/v3.13.16:cbc944f, Sep 30 2026, 19:17:50) [MSC v.1944 64 bit (AMD64)]",
+          "sqlite": "3.50.4",
+          "modules": {
+            "fusion_file_io": "31ed39fa507f61b653f548af274c92627392c2c14e2a619c6c8965b126bb3ac3",
+            "fusion_folder_io": "0e706ce80d6775d5dd4f7c30da6f15e0dacf5e9f03816fd92083afe8210ac26c",
+            "fusion_local_files": "b1c41932a7d59873c39c54a9cd095c16616448494065437517a1a444bb16004c"
+          }
+        },
+        "privateCopiesCleaned": true,
+        "childInterpreter": "bundled Python 3.13"
+      },
+      {
+        "label": "file-published",
+        "kind": "file",
+        "checkpoint": "moved:0",
+        "options": {},
+        "passed": true,
+        "offline": {
+          "phase": "needs_attention",
+          "planRetained": true,
+          "markerRetained": true,
+          "originalBytesPreserved": true,
+          "workerReply": {
+            "ok": true,
+            "value": [
+              "needs_attention"
+            ]
+          }
+        },
+        "finalPhase": "done",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "childBinding": {
+          "python": "3.13.16 (tags/v3.13.16:cbc944f, Sep 30 2026, 19:17:50) [MSC v.1944 64 bit (AMD64)]",
+          "sqlite": "3.50.4",
+          "modules": {
+            "fusion_file_io": "31ed39fa507f61b653f548af274c92627392c2c14e2a619c6c8965b126bb3ac3",
+            "fusion_folder_io": "0e706ce80d6775d5dd4f7c30da6f15e0dacf5e9f03816fd92083afe8210ac26c",
+            "fusion_local_files": "b1c41932a7d59873c39c54a9cd095c16616448494065437517a1a444bb16004c"
+          }
+        },
+        "privateCopiesCleaned": true,
+        "childInterpreter": "bundled Python 3.13"
+      },
+      {
+        "label": "file-committed",
+        "kind": "file",
+        "checkpoint": "committed",
+        "options": {},
+        "passed": true,
+        "offline": {
+          "phase": "needs_attention",
+          "planRetained": true,
+          "markerRetained": true,
+          "originalBytesPreserved": true,
+          "workerReply": {
+            "ok": true,
+            "value": [
+              "needs_attention"
+            ]
+          }
+        },
+        "finalPhase": "done",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "childBinding": {
+          "python": "3.13.16 (tags/v3.13.16:cbc944f, Sep 30 2026, 19:17:50) [MSC v.1944 64 bit (AMD64)]",
+          "sqlite": "3.50.4",
+          "modules": {
+            "fusion_file_io": "31ed39fa507f61b653f548af274c92627392c2c14e2a619c6c8965b126bb3ac3",
+            "fusion_folder_io": "0e706ce80d6775d5dd4f7c30da6f15e0dacf5e9f03816fd92083afe8210ac26c",
+            "fusion_local_files": "b1c41932a7d59873c39c54a9cd095c16616448494065437517a1a444bb16004c"
+          }
+        },
+        "privateCopiesCleaned": true,
+        "childInterpreter": "bundled Python 3.13"
+      },
+      {
+        "label": "file-cancel",
+        "kind": "file",
+        "checkpoint": "copied:0",
+        "options": {
+          "cancel": true
+        },
+        "passed": true,
+        "offline": {
+          "phase": "needs_attention",
+          "planRetained": true,
+          "markerRetained": true,
+          "originalBytesPreserved": true,
+          "workerReply": {
+            "ok": true,
+            "value": [
+              "needs_attention"
+            ]
+          }
+        },
+        "finalPhase": "cancelled",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "childBinding": {
+          "python": "3.13.16 (tags/v3.13.16:cbc944f, Sep 30 2026, 19:17:50) [MSC v.1944 64 bit (AMD64)]",
+          "sqlite": "3.50.4",
+          "modules": {
+            "fusion_file_io": "31ed39fa507f61b653f548af274c92627392c2c14e2a619c6c8965b126bb3ac3",
+            "fusion_folder_io": "0e706ce80d6775d5dd4f7c30da6f15e0dacf5e9f03816fd92083afe8210ac26c",
+            "fusion_local_files": "b1c41932a7d59873c39c54a9cd095c16616448494065437517a1a444bb16004c"
+          }
+        },
+        "privateCopiesCleaned": true,
+        "childInterpreter": "bundled Python 3.13"
+      },
+      {
+        "label": "file-foreign",
+        "kind": "file",
+        "checkpoint": "moved:0",
+        "options": {
+          "foreign": true
+        },
+        "passed": true,
+        "offline": {
+          "phase": "needs_attention",
+          "planRetained": true,
+          "markerRetained": true,
+          "originalBytesPreserved": true,
+          "workerReply": {
+            "ok": true,
+            "value": [
+              "needs_attention"
+            ]
+          }
+        },
+        "finalPhase": "needs_attention",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "childBinding": {
+          "python": "3.13.16 (tags/v3.13.16:cbc944f, Sep 30 2026, 19:17:50) [MSC v.1944 64 bit (AMD64)]",
+          "sqlite": "3.50.4",
+          "modules": {
+            "fusion_file_io": "31ed39fa507f61b653f548af274c92627392c2c14e2a619c6c8965b126bb3ac3",
+            "fusion_folder_io": "0e706ce80d6775d5dd4f7c30da6f15e0dacf5e9f03816fd92083afe8210ac26c",
+            "fusion_local_files": "b1c41932a7d59873c39c54a9cd095c16616448494065437517a1a444bb16004c"
+          }
+        },
+        "privateCopiesCleaned": false,
+        "childInterpreter": "bundled Python 3.13"
+      },
+      {
+        "label": "folder-partial",
+        "kind": "folder",
+        "checkpoint": "copy_created:0",
+        "options": {},
+        "passed": true,
+        "offline": {
+          "phase": "needs_attention",
+          "planRetained": true,
+          "markerRetained": true,
+          "originalBytesPreserved": true,
+          "workerReply": {
+            "ok": true,
+            "value": [
+              "needs_attention"
+            ]
+          }
+        },
+        "finalPhase": "done",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "childBinding": {
+          "python": "3.13.16 (tags/v3.13.16:cbc944f, Sep 30 2026, 19:17:50) [MSC v.1944 64 bit (AMD64)]",
+          "sqlite": "3.50.4",
+          "modules": {
+            "fusion_file_io": "31ed39fa507f61b653f548af274c92627392c2c14e2a619c6c8965b126bb3ac3",
+            "fusion_folder_io": "0e706ce80d6775d5dd4f7c30da6f15e0dacf5e9f03816fd92083afe8210ac26c",
+            "fusion_local_files": "b1c41932a7d59873c39c54a9cd095c16616448494065437517a1a444bb16004c"
+          }
+        },
+        "privateCopiesCleaned": true,
+        "childInterpreter": "bundled Python 3.13"
+      },
+      {
+        "label": "folder-published",
+        "kind": "folder",
+        "checkpoint": "published",
+        "options": {},
+        "passed": true,
+        "offline": {
+          "phase": "needs_attention",
+          "planRetained": true,
+          "markerRetained": true,
+          "originalBytesPreserved": true,
+          "workerReply": {
+            "ok": true,
+            "value": [
+              "needs_attention"
+            ]
+          }
+        },
+        "finalPhase": "done",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "childBinding": {
+          "python": "3.13.16 (tags/v3.13.16:cbc944f, Sep 30 2026, 19:17:50) [MSC v.1944 64 bit (AMD64)]",
+          "sqlite": "3.50.4",
+          "modules": {
+            "fusion_file_io": "31ed39fa507f61b653f548af274c92627392c2c14e2a619c6c8965b126bb3ac3",
+            "fusion_folder_io": "0e706ce80d6775d5dd4f7c30da6f15e0dacf5e9f03816fd92083afe8210ac26c",
+            "fusion_local_files": "b1c41932a7d59873c39c54a9cd095c16616448494065437517a1a444bb16004c"
+          }
+        },
+        "privateCopiesCleaned": true,
+        "childInterpreter": "bundled Python 3.13"
+      },
+      {
+        "label": "folder-committed",
+        "kind": "folder",
+        "checkpoint": "committed",
+        "options": {},
+        "passed": true,
+        "offline": {
+          "phase": "needs_attention",
+          "planRetained": true,
+          "markerRetained": true,
+          "originalBytesPreserved": true,
+          "workerReply": {
+            "ok": true,
+            "value": [
+              "needs_attention"
+            ]
+          }
+        },
+        "finalPhase": "done",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "childBinding": {
+          "python": "3.13.16 (tags/v3.13.16:cbc944f, Sep 30 2026, 19:17:50) [MSC v.1944 64 bit (AMD64)]",
+          "sqlite": "3.50.4",
+          "modules": {
+            "fusion_file_io": "31ed39fa507f61b653f548af274c92627392c2c14e2a619c6c8965b126bb3ac3",
+            "fusion_folder_io": "0e706ce80d6775d5dd4f7c30da6f15e0dacf5e9f03816fd92083afe8210ac26c",
+            "fusion_local_files": "b1c41932a7d59873c39c54a9cd095c16616448494065437517a1a444bb16004c"
+          }
+        },
+        "privateCopiesCleaned": true,
+        "childInterpreter": "bundled Python 3.13"
+      },
+      {
+        "label": "folder-cancel",
+        "kind": "folder",
+        "checkpoint": "copy_created:0",
+        "options": {
+          "cancel": true
+        },
+        "passed": true,
+        "offline": {
+          "phase": "needs_attention",
+          "planRetained": true,
+          "markerRetained": true,
+          "originalBytesPreserved": true,
+          "workerReply": {
+            "ok": true,
+            "value": [
+              "needs_attention"
+            ]
+          }
+        },
+        "finalPhase": "cancelled",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "childBinding": {
+          "python": "3.13.16 (tags/v3.13.16:cbc944f, Sep 30 2026, 19:17:50) [MSC v.1944 64 bit (AMD64)]",
+          "sqlite": "3.50.4",
+          "modules": {
+            "fusion_file_io": "31ed39fa507f61b653f548af274c92627392c2c14e2a619c6c8965b126bb3ac3",
+            "fusion_folder_io": "0e706ce80d6775d5dd4f7c30da6f15e0dacf5e9f03816fd92083afe8210ac26c",
+            "fusion_local_files": "b1c41932a7d59873c39c54a9cd095c16616448494065437517a1a444bb16004c"
+          }
+        },
+        "privateCopiesCleaned": true,
+        "childInterpreter": "bundled Python 3.13"
+      },
+      {
+        "label": "folder-foreign",
+        "kind": "folder",
+        "checkpoint": "published",
+        "options": {
+          "foreign": true
+        },
+        "passed": true,
+        "offline": {
+          "phase": "needs_attention",
+          "planRetained": true,
+          "markerRetained": true,
+          "originalBytesPreserved": true,
+          "workerReply": {
+            "ok": true,
+            "value": [
+              "needs_attention"
+            ]
+          }
+        },
+        "finalPhase": "needs_attention",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "childBinding": {
+          "python": "3.13.16 (tags/v3.13.16:cbc944f, Sep 30 2026, 19:17:50) [MSC v.1944 64 bit (AMD64)]",
+          "sqlite": "3.50.4",
+          "modules": {
+            "fusion_file_io": "31ed39fa507f61b653f548af274c92627392c2c14e2a619c6c8965b126bb3ac3",
+            "fusion_folder_io": "0e706ce80d6775d5dd4f7c30da6f15e0dacf5e9f03816fd92083afe8210ac26c",
+            "fusion_local_files": "b1c41932a7d59873c39c54a9cd095c16616448494065437517a1a444bb16004c"
+          }
+        },
+        "privateCopiesCleaned": false,
+        "childInterpreter": "bundled Python 3.13"
+      },
+      {
+        "label": "frozen-file-partial",
+        "kind": "file",
+        "checkpoint": "copy_created:0",
+        "options": {
+          "frozen": true
+        },
+        "passed": true,
+        "offline": {
+          "phase": "needs_attention",
+          "planRetained": true,
+          "markerRetained": true,
+          "originalBytesPreserved": true,
+          "workerReply": {
+            "ok": true,
+            "value": [
+              "needs_attention"
+            ]
+          }
+        },
+        "finalPhase": "done",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "childBinding": {
+          "python": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+          "sqlite": "3.45.1",
+          "modules": {
+            "fusion_file_io": "31ed39fa507f61b653f548af274c92627392c2c14e2a619c6c8965b126bb3ac3",
+            "fusion_folder_io": "0e706ce80d6775d5dd4f7c30da6f15e0dacf5e9f03816fd92083afe8210ac26c",
+            "fusion_local_files": "b1c41932a7d59873c39c54a9cd095c16616448494065437517a1a444bb16004c"
+          }
+        },
+        "privateCopiesCleaned": true,
+        "childInterpreter": "frozen Python 3.11"
+      },
+      {
+        "label": "file-process-exit",
+        "kind": "file",
+        "checkpoint": "moved:0",
+        "options": {
+          "processExit": true
+        },
+        "passed": true,
+        "offline": {
+          "phase": "needs_attention",
+          "planRetained": true,
+          "markerRetained": true,
+          "originalBytesPreserved": true,
+          "workerReply": {
+            "ok": true,
+            "value": [
+              "needs_attention"
+            ]
+          }
+        },
+        "finalPhase": "done",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "childBinding": {
+          "python": "3.13.16 (tags/v3.13.16:cbc944f, Sep 30 2026, 19:17:50) [MSC v.1944 64 bit (AMD64)]",
+          "sqlite": "3.50.4",
+          "modules": {
+            "fusion_file_io": "31ed39fa507f61b653f548af274c92627392c2c14e2a619c6c8965b126bb3ac3",
+            "fusion_folder_io": "0e706ce80d6775d5dd4f7c30da6f15e0dacf5e9f03816fd92083afe8210ac26c",
+            "fusion_local_files": "b1c41932a7d59873c39c54a9cd095c16616448494065437517a1a444bb16004c"
+          }
+        },
+        "privateCopiesCleaned": true,
+        "childInterpreter": "bundled Python 3.13"
+      },
+      {
+        "label": "folder-process-exit",
+        "kind": "folder",
+        "checkpoint": "published",
+        "options": {
+          "processExit": true
+        },
+        "passed": true,
+        "offline": {
+          "phase": "needs_attention",
+          "planRetained": true,
+          "markerRetained": true,
+          "originalBytesPreserved": true,
+          "workerReply": {
+            "ok": true,
+            "value": [
+              "needs_attention"
+            ]
+          }
+        },
+        "finalPhase": "done",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "childBinding": {
+          "python": "3.13.16 (tags/v3.13.16:cbc944f, Sep 30 2026, 19:17:50) [MSC v.1944 64 bit (AMD64)]",
+          "sqlite": "3.50.4",
+          "modules": {
+            "fusion_file_io": "31ed39fa507f61b653f548af274c92627392c2c14e2a619c6c8965b126bb3ac3",
+            "fusion_folder_io": "0e706ce80d6775d5dd4f7c30da6f15e0dacf5e9f03816fd92083afe8210ac26c",
+            "fusion_local_files": "b1c41932a7d59873c39c54a9cd095c16616448494065437517a1a444bb16004c"
+          }
+        },
+        "privateCopiesCleaned": true,
+        "childInterpreter": "bundled Python 3.13"
+      },
+      {
+        "label": "reverse-file-committed",
+        "kind": "file",
+        "checkpoint": "committed",
+        "options": {
+          "reverse": true
+        },
+        "passed": true,
+        "offline": {
+          "phase": "needs_attention",
+          "planRetained": true,
+          "markerRetained": true,
+          "originalBytesPreserved": true,
+          "workerReply": {
+            "ok": true,
+            "value": [
+              "needs_attention"
+            ]
+          }
+        },
+        "finalPhase": "done",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "childBinding": {
+          "python": "3.13.16 (tags/v3.13.16:cbc944f, Sep 30 2026, 19:17:50) [MSC v.1944 64 bit (AMD64)]",
+          "sqlite": "3.50.4",
+          "modules": {
+            "fusion_file_io": "31ed39fa507f61b653f548af274c92627392c2c14e2a619c6c8965b126bb3ac3",
+            "fusion_folder_io": "0e706ce80d6775d5dd4f7c30da6f15e0dacf5e9f03816fd92083afe8210ac26c",
+            "fusion_local_files": "b1c41932a7d59873c39c54a9cd095c16616448494065437517a1a444bb16004c"
+          }
+        },
+        "privateCopiesCleaned": true,
+        "childInterpreter": "bundled Python 3.13"
+      },
+      {
+        "label": "reverse-folder-committed",
+        "kind": "folder",
+        "checkpoint": "committed",
+        "options": {
+          "reverse": true
+        },
+        "passed": true,
+        "offline": {
+          "phase": "needs_attention",
+          "planRetained": true,
+          "markerRetained": true,
+          "originalBytesPreserved": true,
+          "workerReply": {
+            "ok": true,
+            "value": [
+              "needs_attention"
+            ]
+          }
+        },
+        "finalPhase": "done",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "childBinding": {
+          "python": "3.13.16 (tags/v3.13.16:cbc944f, Sep 30 2026, 19:17:50) [MSC v.1944 64 bit (AMD64)]",
+          "sqlite": "3.50.4",
+          "modules": {
+            "fusion_file_io": "31ed39fa507f61b653f548af274c92627392c2c14e2a619c6c8965b126bb3ac3",
+            "fusion_folder_io": "0e706ce80d6775d5dd4f7c30da6f15e0dacf5e9f03816fd92083afe8210ac26c",
+            "fusion_local_files": "b1c41932a7d59873c39c54a9cd095c16616448494065437517a1a444bb16004c"
+          }
+        },
+        "privateCopiesCleaned": true,
+        "childInterpreter": "bundled Python 3.13"
+      },
+      {
+        "label": "remote-delete-committed",
+        "kind": "file",
+        "checkpoint": "committed",
+        "options": {
+          "reverse": true,
+          "delete": true
+        },
+        "passed": true,
+        "offline": {
+          "phase": "needs_attention",
+          "planRetained": true,
+          "markerRetained": true,
+          "originalBytesPreserved": true,
+          "workerReply": {
+            "ok": true,
+            "value": [
+              "needs_attention"
+            ]
+          }
+        },
+        "finalPhase": "done",
+        "oneReceipt": true,
+        "metadataPreserved": false,
+        "deletionCommitted": true,
+        "childBinding": {
+          "python": "3.13.16 (tags/v3.13.16:cbc944f, Sep 30 2026, 19:17:50) [MSC v.1944 64 bit (AMD64)]",
+          "sqlite": "3.50.4",
+          "modules": {
+            "fusion_file_io": "31ed39fa507f61b653f548af274c92627392c2c14e2a619c6c8965b126bb3ac3",
+            "fusion_folder_io": "0e706ce80d6775d5dd4f7c30da6f15e0dacf5e9f03816fd92083afe8210ac26c",
+            "fusion_local_files": "b1c41932a7d59873c39c54a9cd095c16616448494065437517a1a444bb16004c"
+          }
+        },
+        "privateCopiesCleaned": true,
+        "childInterpreter": "bundled Python 3.13"
+      }
+    ],
+    "events": [
+      {
+        "action": "Status",
+        "atUtc": "2026-11-26T14:31:10.5037475Z",
+        "shareName": "redacted",
+        "active": true,
+        "uncReachable": true,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Disable",
+        "atUtc": "2026-11-26T14:31:13.7476443Z",
+        "shareName": "redacted",
+        "active": false,
+        "uncReachable": false,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 1
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Enable",
+        "atUtc": "2026-11-26T14:31:15.7354336Z",
+        "shareName": "redacted",
+        "active": true,
+        "uncReachable": true,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Disable",
+        "atUtc": "2026-11-26T14:31:19.4039194Z",
+        "shareName": "redacted",
+        "active": false,
+        "uncReachable": false,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Enable",
+        "atUtc": "2026-11-26T14:31:22.5034269Z",
+        "shareName": "redacted",
+        "active": true,
+        "uncReachable": true,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Disable",
+        "atUtc": "2026-11-26T14:31:25.6040325Z",
+        "shareName": "redacted",
+        "active": false,
+        "uncReachable": false,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Enable",
+        "atUtc": "2026-11-26T14:31:27.8195259Z",
+        "shareName": "redacted",
+        "active": true,
+        "uncReachable": true,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Disable",
+        "atUtc": "2026-11-26T14:31:31.1027775Z",
+        "shareName": "redacted",
+        "active": false,
+        "uncReachable": false,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Enable",
+        "atUtc": "2026-11-26T14:31:33.3161212Z",
+        "shareName": "redacted",
+        "active": true,
+        "uncReachable": true,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Disable",
+        "atUtc": "2026-11-26T14:31:36.4717518Z",
+        "shareName": "redacted",
+        "active": false,
+        "uncReachable": false,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Enable",
+        "atUtc": "2026-11-26T14:31:38.7904511Z",
+        "shareName": "redacted",
+        "active": true,
+        "uncReachable": true,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Disable",
+        "atUtc": "2026-11-26T14:31:41.8324139Z",
+        "shareName": "redacted",
+        "active": false,
+        "uncReachable": false,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 1
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Enable",
+        "atUtc": "2026-11-26T14:31:44.0218055Z",
+        "shareName": "redacted",
+        "active": true,
+        "uncReachable": true,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Disable",
+        "atUtc": "2026-11-26T14:31:47.7819987Z",
+        "shareName": "redacted",
+        "active": false,
+        "uncReachable": false,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Enable",
+        "atUtc": "2026-11-26T14:31:50.0169020Z",
+        "shareName": "redacted",
+        "active": true,
+        "uncReachable": true,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Disable",
+        "atUtc": "2026-11-26T14:31:53.3839282Z",
+        "shareName": "redacted",
+        "active": false,
+        "uncReachable": false,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Enable",
+        "atUtc": "2026-11-26T14:31:55.2038803Z",
+        "shareName": "redacted",
+        "active": true,
+        "uncReachable": true,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Disable",
+        "atUtc": "2026-11-26T14:31:57.7490784Z",
+        "shareName": "redacted",
+        "active": false,
+        "uncReachable": false,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 1
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Enable",
+        "atUtc": "2026-11-26T14:31:59.5257679Z",
+        "shareName": "redacted",
+        "active": true,
+        "uncReachable": true,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Disable",
+        "atUtc": "2026-11-26T14:32:02.1830099Z",
+        "shareName": "redacted",
+        "active": false,
+        "uncReachable": false,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Enable",
+        "atUtc": "2026-11-26T14:32:03.9724196Z",
+        "shareName": "redacted",
+        "active": true,
+        "uncReachable": true,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Disable",
+        "atUtc": "2026-11-26T14:32:08.1568834Z",
+        "shareName": "redacted",
+        "active": false,
+        "uncReachable": false,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 1
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Enable",
+        "atUtc": "2026-11-26T14:32:10.3881089Z",
+        "shareName": "redacted",
+        "active": true,
+        "uncReachable": true,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Disable",
+        "atUtc": "2026-11-26T14:32:13.1064466Z",
+        "shareName": "redacted",
+        "active": false,
+        "uncReachable": false,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Enable",
+        "atUtc": "2026-11-26T14:32:15.1028126Z",
+        "shareName": "redacted",
+        "active": true,
+        "uncReachable": true,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Disable",
+        "atUtc": "2026-11-26T14:32:18.2659400Z",
+        "shareName": "redacted",
+        "active": false,
+        "uncReachable": false,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Enable",
+        "atUtc": "2026-11-26T14:32:20.9907186Z",
+        "shareName": "redacted",
+        "active": true,
+        "uncReachable": true,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Disable",
+        "atUtc": "2026-11-26T14:32:24.3775325Z",
+        "shareName": "redacted",
+        "active": false,
+        "uncReachable": false,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Enable",
+        "atUtc": "2026-11-26T14:32:26.8300332Z",
+        "shareName": "redacted",
+        "active": true,
+        "uncReachable": true,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Disable",
+        "atUtc": "2026-11-26T14:32:30.7168148Z",
+        "shareName": "redacted",
+        "active": false,
+        "uncReachable": false,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Enable",
+        "atUtc": "2026-11-26T14:32:33.3937703Z",
+        "shareName": "redacted",
+        "active": true,
+        "uncReachable": true,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Disable",
+        "atUtc": "2026-11-26T14:32:36.7257827Z",
+        "shareName": "redacted",
+        "active": false,
+        "uncReachable": false,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Enable",
+        "atUtc": "2026-11-26T14:32:38.8343946Z",
+        "shareName": "redacted",
+        "active": true,
+        "uncReachable": true,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      },
+      {
+        "action": "Enable",
+        "atUtc": "2026-11-26T14:32:40.6662900Z",
+        "shareName": "redacted",
+        "active": true,
+        "uncReachable": true,
+        "onlyOwnedTemporaryShare": true,
+        "connections": [
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          },
+          {
+            "ServerName": "redacted",
+            "ShareName": "redacted",
+            "Dialect": "3.1.1",
+            "Encrypted": false,
+            "NumOpens": 0
+          }
+        ]
+      }
+    ]
+  },
+  "checksPerHealthyTransport": 97,
+  "recordedProcessExitsPerHealthyTransport": 112,
+  "actualDisconnectMatrixProcessExits": 2,
+  "actualShareWithdrawal": true,
+  "loopbackSMB": true,
+  "physicalNetworkFailureTested": false,
+  "legacy063Negative": {
+    "report": {
+      "passed": false,
+      "home": "<PROJECT>\\work\\smb-acceptance-20261126\\fault-e34cd17e",
+      "stop": "copy_created:0",
+      "offline": {
+        "phase": "failed",
+        "planRetained": false,
+        "resultCommitted": false,
+        "originalExact": true,
+        "markerRetained": false,
+        "workerReply": {
+          "ok": true,
+          "value": []
+        }
+      },
+      "finalPhase": "failed",
+      "bundledRecovery": {
+        "ok": true,
+        "value": []
+      },
+      "sourcePresent": true,
+      "targetPresent": false,
+      "privatePaths": [
+        ".photofusion-f41166e7bf29526c8dfe27aa18f8026d-0.part"
+      ],
+      "actualSMB": true,
+      "actualShareWithdrawal": true,
+      "physicalNetworkFailure": false,
+      "generatedOnly": true,
+      "adapterHashes": {
+        "fusion_file_io": "49c2a04ca16b825a8a78e1bf05ffeb097c4a0331b63e7b4c80b3a56b57ad1d58",
+        "fusion_local_files": "6d8663c7d879b9134d038c2b83455871c435323850f3502cce830f294f617c28",
+        "fusion_file_execution": "41a3c93a9c4c1e6ea63466f16745dacca108da7b6d014df0ee02a67d53fe3593"
+      }
+    },
+    "expectedExit": 1,
+    "command": {
+      "name": "legacy-smb-negative",
+      "code": 1,
+      "reason": null,
+      "seconds": 8.92,
+      "log": "work/release064-tests/legacy-smb-negative.log",
+      "cwd": "<PROJECT>",
+      "command": [
+        "C:/Program Files/Python312/python.exe",
+        "-B",
+        "work/smb-acceptance-20261126/legacy-negative.py"
+      ],
+      "sourceCommit": "37fa9b4292081b38ceab6165e4bbd094b9f2183d"
+    },
+    "actualChildAdapterHashes": {
+      "fusion_file_io": "49c2a04ca16b825a8a78e1bf05ffeb097c4a0331b63e7b4c80b3a56b57ad1d58",
+      "fusion_local_files": "6d8663c7d879b9134d038c2b83455871c435323850f3502cce830f294f617c28",
+      "fusion_file_execution": "41a3c93a9c4c1e6ea63466f16745dacca108da7b6d014df0ee02a67d53fe3593"
+    },
+    "logSha256": "f94e925815a49909f13d6958a49216df27ccbb5ca1cad71e26a3a5c715a2eee6",
+    "scope": "Public old adapters on generated current-schema fixtures; not a historical personal database or full old frozen distribution upgrade"
+  },
+  "actualServiceRegression": {
+    "passed": true,
+    "checks": [
+      "Actual NativeCloudGallery loads real generated service catalog via current Rust route builder.",
+      "Actual viewer decodes generated H.264, advances playback and seeks through production HTTP 206.",
+      "Generated motion-photo bytes decode in the actual viewer and return to the still image.",
+      "Actual file manager previews without mutation, retries a lost reply with the same UUID and observes one persisted rename.",
+      "Reloaded real gallery/file manager reads the completed receipt and clears the pending request."
+    ],
+    "actualFrozenHttp": true,
+    "actualMobileModules": true,
+    "platformFileAndTransportAdapters": "Node",
+    "tauriIpcAndSchemeAdapted": true,
+    "originalHashesPreserved": true,
+    "uploadCatalogRows": 1,
+    "revokedTokenRejected": true
+  },
+  "frontendDistSha256": {
+    "index.html": "8be7c843f5068a3446a3930f44c53e04e036291daad02e6995b9f69cd75dd761",
+    "assets/arrow-down-C8pd2ezA.js": "5f517bbce6010c939ed0f8d1064a5b30e77dab1ec4153be23f444a00c4576ef5",
+    "assets/arrow-right-D0iluMyp.js": "bd746462ec5202657729b265bf9947f7b0889a1df1a14ad2877bb0d96f5f19fb",
+    "assets/calendar-day-ClLnkGmk.js": "0f66d91f4e6b51aa57308381c37f9e4b39eead30c0bf866fa4e8478cf2112027",
+    "assets/Calendar-DdL6lNIu.js": "cde0500330d7fde6ffac09d89f273d739fea6f36055c6f70f0c16d2d7d1be952",
+    "assets/camera-aperture-CvP4EhZe.js": "f8825d62e46a3009526bc7c6fd20f0153fe2365aa240bd5cc579170357b1a6a3",
+    "assets/Camera-D57_XXAJ.js": "88684524d807c2f7a12dd8d388be91fcf2b2dbb45d6682d3842c383f84a7ab44",
+    "assets/close-BSBtvY3m.js": "6140cbc22c5858e64b5d196d49680c318c965a3277bc744af9cfd9266d4ae914",
+    "assets/ContextMenu-CM-X2mSx.js": "70b270c3a46707788b27d162722e0d28b5ad0c18acc6640b166f235b5b8149fd",
+    "assets/core-DEDjNmDM.js": "e1a039433de85e8e365c66ac7ca5350364417bb18015ff4653e07e6b5898e9ca",
+    "assets/crop-landscape-DJz_vpgM.js": "a9d10bd6688602068cce52573d454816bc7de4b9af9b119b82494b4a801ffb6a",
+    "assets/de-DNEvllYL.js": "671ac2112f5683032225dc90c1a6d93442f783259742a058aebb4eea0b851d9b",
+    "assets/DiscoveryViewer-CL_Ik1ym.css": "c19aba5f3feff30d7224c348f49cf339bd217b3a6b100c092c7bcb21a9bbae91",
+    "assets/DiscoveryViewer-DwTYmRvm.js": "28b76ed4520f5e4f8f3a83dc92459b3b6db20d52931217782c3ca5b8fdbd5e09",
+    "assets/DiskDiscovery-D0f7E6vf.js": "a4680d7f4697caab0072fbf2607194abe03bf8b0965cd03bfaef710f00242410",
+    "assets/DiskDiscovery-VoR9MvkB.css": "4d034bc42043d044539b4302c008fadd49bd2d8d2c3d035866cf7a7c1986c8b2",
+    "assets/dist-js-ycTARBHU.js": "a5e3e92e2a5563930c6dcb4985fed66e9b2ca6959c80af8fc1b19c7c130bf908",
+    "assets/dot-D-8IVgN-.js": "12221c9f85eeb5d6ff56d2400fd66dd9f73c0d8b517e2af138d41fe910177e59",
+    "assets/DropDownSelect-CTgo07dI.js": "c305060f10a982e9b7f4fb232fc6018058911f6910f1532575ae4944e70ca91c",
+    "assets/en-D9TyNDCl.js": "b2f68d26c6ea0f97bab2023ca03c0e7230085c1168f83bab483c38ae79890342",
+    "assets/es-K87arRn_.js": "eef932e44e25dbb5ffc781ba57b8dd1ad4756f71853b4e80bd369ad59a23cd2d",
+    "assets/external-e6wFfqXQ.js": "135f3355e41fdf2f6502f84956b0b22a0aa225cf460b3d973ff5930929e84f5d",
+    "assets/fileInfoRefresh-Bhr9dHFD.js": "7af1a48a44ab5c0a753795a5f31d952f12cd42d98306e8517db5c6cf497b7946",
+    "assets/fr-Dw3YNj4D.js": "afaa6bd9fe76d702f83d789e913198b359c3e1212d4306addc4bd8dcbb428b8c",
+    "assets/FusionWorkspace-BK7Y_aGI.js": "5505602d246e1b894604edcc7dd5935798b629ab71dc4474ed3d04b0eae7a464",
+    "assets/Home-Cl1xI2J4.js": "43eae6d1b3e9c44b3c7adf19e833b017163a97436f51332c9d0687b7fac79799",
+    "assets/Home-CTsGeSNN.css": "108fa11ac697a2bebfff82c32733d7e6d0521186774a601a785d0594a6ac9d6d",
+    "assets/hu-ChOxwnCc.js": "34aef4197a65fb3b5e2303a6ee77661a04d498bb9a6a5f944c68ad90399e33e3",
+    "assets/icon-a-cYETD1.png": "c360fee108c1a7188aaeb8f75104cb93befa7e0608606d1f17fb0eb9af9d15e2",
+    "assets/icon-CPB6DJKF.js": "65817f0fe179703f6c133b1dce95794ba07cdd48f4eb6de8c3965b07e4922fb9",
+    "assets/Image-1P4r1q8b.js": "5f2ce8935af41cc9746cc87df3cd78568f72b7085a5f066255ead6eb91d86dd6",
+    "assets/Image-CXvMDOkz.css": "14cef338ccfd597ce79227c3d6f836f01511118737d9bba7e58698c611269dd5",
+    "assets/image-file-D_-fXNSN.png": "fde836bdc3703dc780621a0104866fda354efe35cbc9b2ab1362e7691caea03c",
+    "assets/ImageEditor-BaqD3avi.js": "a4cbb2c2dcbe65591c1c24b18b23fb055df7bbf12498e1f9a7b32caa31779373",
+    "assets/ImageEditor-CfeSN359.css": "433524e804956b9b7837d4a769ca9c56e7c7a53f4daee15906173068c3bb0741",
+    "assets/ImageHistogram-D6MTLv9o.js": "f4a4a224c4163ace2e9a36dc5c064916d98b7a6d7b8b799be29ceeaa7acb2aa9",
+    "assets/ImageSearch-Ccc9O6D8.js": "dd7784ae0094f6d7257787bb4c2fa97692ffeacb187dd36830c2702258ba0ef1",
+    "assets/ImageViewer-CJhPcIQ_.css": "e3f2c459aadfeafef18f7a0f8402d9d9c78313822caa0bcb080bcce1b50d48bd",
+    "assets/ImageViewer-D8XTlb5x.js": "9db8c626cf3c32f6644ce26ef4bfc04d6d5607c172bd9717216609e9cda44410",
+    "assets/index-qXm-GzCg.js": "5a73b3f09e290a9598a8b8b4d789a0a187c41bd658dc5714b5583158c57b0f62",
+    "assets/index-sPdeL5F1.css": "39171ab48749ddebc72c8bc3e6ae4eb22c8929a9c0d3e6b4c9dd7df8513a547f",
+    "assets/it-8WphaBVu.js": "7a379c231de35f4cd5ed69570c7742d2eb04e909579cbf76ff3ded2ddc2afb1e",
+    "assets/ja-BCjDfFdT.js": "2ca3e971ea0c82f28b83f2a371d79a87784ffc67ead4b699a170193c9626a32d",
+    "assets/ko-DK4rpEpN.js": "354d7a8cc1297a9008408c371ab3c0f8b902321f6fdeaca38a8b4d0547c4dcfe",
+    "assets/layout-C_bedMap.js": "6ba5389dbb24b70a4cdc57b126e643d4f1efe44c08264c882888f372e49a0cb4",
+    "assets/layout-DQKCmrG_.css": "0e15c53611f8c368f81aeb8fcd1e28d47dd72967f8c0cdce7858f8fcd724cab1",
+    "assets/libraryStore-yaX7gBs6.js": "4714f85a7ac9bb8c5f5d9650a7ff3305d122d435a6d368a3ea38ade340151996",
+    "assets/LibrePhotosConnect-BAHFyaBw.css": "2a577230989635a4309123e02b7e8eb28015e9a61d80dd7884fe4781b5fddc48",
+    "assets/LibrePhotosConnect-ebQ5ZUDd.js": "8531fe399a5aa5d945cbff68c8b5792be3533f6fe689e6c67b7c90350189d98a",
+    "assets/Location-Dp-RzWEj.js": "f887a3b3045c25845dfdc771c165696ea684288a0227f46deb75ac6d68800541",
+    "assets/ManageLibraries-CPe7Bq_c.css": "31088249089d1143c1fd9d950a29dc68ec1b3f707b6c7cc41e69ab55f553cd75",
+    "assets/ManageLibraries-D1W_taRH.js": "5d5b61eea13743a0173fc7614cfd646d3733e16dc9d4a528594cefc9753f555f",
+    "assets/map-pin-ZxzS6WkQ.js": "f834db74669f0b385ae4b4264ec3f997af8bc0b518d82b76f9d45bc26a91930d",
+    "assets/mapClusters.worker-BvQlsLwy.js": "147783b8a795b05a5bab2a15b38f1bdb1f06434833813b07209ada17848f629c",
+    "assets/mapProviders-BqyX5xh4.js": "d708e513827fa5c114ca5d25537ef3fec8a4f398e907e32dc34c34dea9c48e2b",
+    "assets/mapProviders-vh-t_kPv.css": "86d3d093fad979e1d185c8a93258f5f124d863fd13ca894c0b9f50bb68b66997",
+    "assets/MessageBox-BOosvYyL.js": "f73fddece8c48a01822a6d2248e3dd1472f7e4ce390dbb4e2df890a6a805c635",
+    "assets/minus--aE0B0Au.js": "b33c377fab8b08c983a2293d472bd1f2556dfcbbf17eb0d77568b3bf11db9d0d",
+    "assets/ModalDialog-B8vbUpZj.css": "7457553287a867041a93f4f022d02fa1f60a515ccceb793fda052f811fb2312d",
+    "assets/ModalDialog-DjmV4HbZ.js": "8b41ebe8011a40d2314966600941991a60d27d862dff0a3d5f7846e4581e023c",
+    "assets/Montage-DwMYXyn3.js": "7bbb032745cc12dabe15d156f5faaa84ccb863d73328ea2429bb8231e742156a",
+    "assets/NativeCloudGallery-BcabL1tz.js": "d4d0d74a23b3a34027a8f22e7a985b6f230dd289eab4c92c442f172dfacb1763",
+    "assets/NativeCloudGallery-D99-zj4e.css": "8da9291edcf8a53e6068e25bc5896cc1d8219a51a516c6a9734badd61895a164",
+    "assets/NativeCloudGallery-e0R_zOSs.js": "1cbbc1def98b27719edd31714b04c28d0c98b5c7d44c82d6012e4ca9ce9efd87",
+    "assets/nl-CxLLvMF-.js": "9b82dd296d99eb7ec71030497e51b7e250e9d465060e8fa827715e27e9be6a94",
+    "assets/ok-hV4WKs6T.js": "e1ba91b6866b56767ccb59368ba33a908b780a24599e27a9923bfe53b36f5812",
+    "assets/OrganizeSidebar-DrOjUTKt.js": "55ddb49d94ee620c13e19693e1dd481d406df6bd42500f4711354fdb1af7147b",
+    "assets/palette-DqVChdkT.js": "5884947d80a354b531dfda1be06c63507cff88b603243d2fc5b8d4c6eecd52db",
+    "assets/Person-epc5DR9o.js": "ce9c1506fb00f4c50f7c7a187850ef2e295601d58e166a1cc3a8887f76696ca2",
+    "assets/photo-all-BeB-TKXS.js": "157764b4a5694d0d7498c9bbc3a8668c0028dd094f5ffac4e78ce9f424837f23",
+    "assets/PhotoMapView-CtHDa6OC.js": "aaa8d574fcf204c32c55867f0f5a6dea78f7d8cbe954712a7b90c4f942689aa8",
+    "assets/pl-i3X8vxG_.js": "6276c8bf7cdf86eb6f7aad8e5eac4d88a17340db1f8fc9fd97a37135fe453253",
+    "assets/plus-DU3ZaCKt.js": "746fca7c14c5f8630d230676480ace5fbf9a44764126ac9a386ffb2410941a34",
+    "assets/preload-helper-D4M6sveU.js": "0c88c6aaef07b19239a2eac9faef82584f9e733114f85dc190e98dcea60b1753",
+    "assets/pt-1hGR_29N.js": "b9b0fdefc05383f415a84e88e5919f592edd91b12963885ced5fa7e2064a4d6c",
+    "assets/rename-BdJKeZGI.js": "3e74cbc4b9abe65894f7b842f8e241a0446e938db1850dcc4d10f620d6ac9a57",
+    "assets/restore-DkfcbzrO.js": "4ec3fd04da27ea40d64f69ba7fee769e2047d5bc84c7246f5ad5141bae929e31",
+    "assets/rotate-right-DOgVzvq6.js": "0f28a022ef2e06efc42884f97e4b56bca5b9f3ecee2cba5b25540298dec94b1d",
+    "assets/ru-CDOuffoz.js": "3d097144dfe55f71a49642c36750ac3442d7557956a3df7b712a30bc94942580",
+    "assets/search-BqOxUuha.js": "d5078192634fdc0ae9e7253ad26e3dd82a13107ab7d9384767c0fa335274fd00",
+    "assets/Settings-BVy5GpZF.css": "47c99735bb5e5d3882e461ce1a0a93d3b9c890704929bd6f0639aa03d0b0e58b",
+    "assets/Settings-Lsbfppv1.js": "7a01a49547aa19b836088abfdbea3f93b26a460a50c83d96148a166424807623",
+    "assets/shortcuts-1r-EvW4v.js": "93bba0e354d30fd5586ec829ff1d7c7ac79e78b1829f5f9f088622b6fbdc5825",
+    "assets/SliderInput-DxXpERbD.js": "2787289374f3a7b2cffbbbc01e9a99c0e3829887e2ad4140405797b91e6ac8da",
+    "assets/SortMenuButton-bh2Hr4rF.js": "6bba55f6ab44ae9551bf9970294a127259635e335a92324660eb82b0feff8504",
+    "assets/StatusBar-CQSJT_Nq.js": "45520275f5e365d84385931bc7e12b0f9f77b6d38e9ec72ebc9c9878a0eef93c",
+    "assets/StatusBar-vrh1o1RJ.css": "fd5a4dc4e9a03bda12b5da887bea01adcb8ae2abf8709530fa46b04f1466cb18",
+    "assets/tagGroups-C3ojW9jl.js": "1bf29cfa3e198ee803f06396107b0695cf46efbc5820777fd24f75aaf89260fb",
+    "assets/TButton-BpLgoays.js": "d251634ec3d684c1a3c566acfbf4468aed41aef28ea17caefac20c1ca2331ec9",
+    "assets/thumbnailProfiles-BLu7roas.js": "75abeed86be625a9942bcc59adde4f7f18e4e34b261b04ff221e194f759e525f",
+    "assets/TitleBar-BMpljF7P.css": "d98b1986f2f94b0db01bbf7c5f71696a13cf15114e4056cb2bf5400b02e89f1b",
+    "assets/TitleBar-gaUo7xBQ.js": "4cc17035aac36c42a46a12ae422cc49ed35902c5f7a422bd0a0c3483cbe9eb29",
+    "assets/uk-LD2zKw-5.js": "7c40d77b15cd4637215afae911c70fa3f1b4570d9b943bcf3dce0431f28b63b9",
+    "assets/update-DnZKECcT.js": "ca1c8fbb2594a98653c440ea30f8ad2b2bd42df56581c3d51ca3cbbbaf7c3b53",
+    "assets/UsbImport-CVH5I48m.css": "450135f1c7501de507f6f005b9d0dad46ee7ce28fe5b2beb82ded1e0a932fcc3",
+    "assets/UsbImport-x8UZGosR.js": "3e8788594b82634a5949810bfd2c400eaec111a1f534ce6d834853c8b1236cc8",
+    "assets/user-CEZY6EsU.js": "6f4c4243e4a6be20c5c1a0d1a3d9ae26ad8c3d729afb6b6dde94f46bf3f9235c",
+    "assets/Video-CkTN-9jq.css": "cf41b0d865f150398a6034e911e7f5e248f2cb5ed2db7877ec26c5af1546998b",
+    "assets/video-DE91cgiK.js": "244d7a31820049284ffab55a0e06bb090cf11c40a70480ecdfc71f90a0d661f7",
+    "assets/Video-G6n1VWwr.js": "342b1b7bafb756ed21f2f2c028dcc40ba3f673ff0e1f51c1f3599b3a9e3d31dd",
+    "assets/vue-draggable-plus-APICjpKN.js": "e5dacc2febd206fe5fe25e858283486935912c737a4eb3dcc1ea17f8090298d2",
+    "assets/vue-router-CCmKoxeo.js": "9d905bc22c36182a58be9d03ecb05db6c894fd8c94f62429590a3270f27edaf3",
+    "assets/webviewWindow-DZj-xt7F.js": "6338a0a2e1933f483e48fcfb95e6dfb3a0a98356a007f874f88a9218c30b2660",
+    "assets/window-restore-Cimusuj2.js": "4282bf6542dafceeb89859d842a8d32f2272aec17aa2c88d62df8e625a9159b4",
+    "assets/zh-CN-CGEEYbm9.js": "bd8ded5b929d3df942741fedd0e15c21b6c6839ed3d23a068c55b2c0b28f64a2",
+    "assets/zh-TW-BHTfT9-m.js": "6b16581a947c54ee521889ded9e3d4d93c7fcaebff4ea9d4fd07801978d1a809",
+    "assets/zoom-out-rExnL53m.js": "7c4c1ec8afffecd1a0bdf41b9d65388e3bd62a1af06840956150798a86b4a1dc",
+    "assets/_plugin-vue_export-helper-1r9tKl2A.js": "27e87fe62aa760227b7529576953d8314891fd2aec28e0a3f03aece406f2d7d7"
+  },
+  "frontendBuildPassed": true,
+  "broaderNativeApiMobileSuiteBaseline": "0.62.0; broad suites not rerun for this Python IO/worker-only fix",
+  "packagedRuntime": {
+    "fileIo": true,
+    "windowsWatcher": true,
+    "rangeStreamChecks": 9
+  },
+  "gui": {
+    "version": "0.64.0",
+    "date": "2026-11-26",
+    "identifier": "local.photofusion.qa.release064",
+    "opened": true,
+    "accessibilityRead": true,
+    "observedTitle": "Photo Fusion 0.64.0 · 电脑主图库",
+    "observedEmptyAlbumList": true,
+    "attemptedAction": "New album",
+    "inputError": "Error: coordinate input geometry is unavailable",
+    "importCompleted": false,
+    "nativeGuiAcceptancePassed": false,
+    "personalProfileLaunched": false,
+    "pid": 0,
+    "qaExeSha256": "644eb735178da12e7e429a2affb155fe36a4b9e44082b1c6e01cbd6a8e46b87f"
+  },
+  "productionModuleSha256": {
+    "fusion_albums.py": "5dc358502f73d499e84b6ac30aa35284dfea80b7dd3b8ef864a983abec772cd3",
+    "fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+    "fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+    "fusion_capture_time.py": "bb8a369ec57fcb82570acf58a4fa302ac27694119c7a6b8b1cb119b3ca1102ca",
+    "fusion_catalog.py": "d68a8bb0070268a508ff82f15c91ea77773f287f422cdc3039c5d9d9e051ea3f",
+    "fusion_compat.py": "eac3aff618f48c5acd7aa4ae9a9919aa7ea86b931f8cd2678ff6d2c730ace24a",
+    "fusion_conflicts.py": "f03572e9b2179af9ca4133dab4cb65b29b89b2ac112d32f827b62a713301e2a0",
+    "fusion_copy_files.py": "8c0690268495a32ad3ce6411ffa8ba379fadc611c66ae6f56f40417af8978ab2",
+    "fusion_directory_copy.py": "376362875b4663b745d668658588e52dad4b6736f273c00897b30ecef0d32f30",
+    "fusion_discovery.py": "abf9ba9eccdc7fbdd870aa40fc1f9874ee19b344afd3343bee6d8c172882e90e",
+    "fusion_discovery_registration.py": "6b0d84970245e971bf0d053e035ab1bf4dc687edfad2e4e3fb11b8bf721fb376",
+    "fusion_events.py": "ae2d36ebe05886a57bc8c378cff44b447fbd3fe4380a6632312d49075ec4ffac",
+    "fusion_face_jobs.py": "78cf077f91ad532e032aa80679d1b2b47ec156e05e3c6f80b6cb92551b33b61b",
+    "fusion_file_coord.py": "9bb8b5e83a90a81b65b89380a1dfdf847176595da37e97c8c2ce3fc8dc4b73a4",
+    "fusion_file_execution.py": "41a3c93a9c4c1e6ea63466f16745dacca108da7b6d014df0ee02a67d53fe3593",
+    "fusion_file_io.py": "31ed39fa507f61b653f548af274c92627392c2c14e2a619c6c8965b126bb3ac3",
+    "fusion_file_operations.py": "844c9d470a7175365f5284e43a238bfafa398b4bd84a25c27640c3377ce24869",
+    "fusion_file_plan.py": "7fb43d554da391cc7b7e7dd8537896147862e9bac5717f6ee5586b3caec65b40",
+    "fusion_file_routes.py": "1f991c4112b80a2f8058e4e60a304372cf4602a8db9aaa05c8f3f0e83886424a",
+    "fusion_file_worker.py": "b07a850245da76264a05ad6193bcc7d05fd25e7f6f44ca0630c0a29056dec978",
+    "fusion_folder_io.py": "0e706ce80d6775d5dd4f7c30da6f15e0dacf5e9f03816fd92083afe8210ac26c",
+    "fusion_folder_recycle.py": "ae9a1d60ef210a0b9d719421610d35f1139f83916dad0bd8776501e40e88dd34",
+    "fusion_folder_snapshot.py": "be2823972f5662e9ad4439722f49e6d38941ec34647ac256836b6bc6b050de55",
+    "fusion_host.py": "9fb4983db3be64e90add7b5833a7209290d1b513a1c2e81b39653aef4fbb1534",
+    "fusion_job_views.py": "a8a747bff9e3f768fd51ea5083cded1a31124212718a2d0f96ee264253a9f261",
+    "fusion_local_files.py": "b1c41932a7d59873c39c54a9cd095c16616448494065437517a1a444bb16004c",
+    "fusion_local_folders.py": "b8438eb8f450d2f2d8d82b0720fb96a4ca43ff0b964fbdb05913db753b6e62a3",
+    "fusion_media.py": "0ddadb24c429607499e103bf013e75fe01023acee940a102be0836f32ec68ea8",
+    "fusion_media_jobs.py": "3b1f5a47fdcf4fc5897257d1b21ee7ae9362571130895dbcb30322424d378092",
+    "fusion_mutations.py": "209337a86ed6b747713836061cc4c27b699a0c72021e249b7d33c57588a1259d",
+    "fusion_native.py": "5bf73b54464002fffbc41cbd120ebeaa894f39553facb105fbcc4426d6a07d9f",
+    "fusion_organize.py": "92c06ad04beecddad3952fa6e4ff4909eaca531701f7b4e98da9327d4cdbc83e",
+    "fusion_people.py": "0e519ddec0887874ae24931f89ea71de25007731d0ef609f78d6fb3c0cd66d45",
+    "fusion_people_edits.py": "199006d7f40f664ae34f06a383d9d25338b6e3535e9ad511b56a785b794629ac",
+    "fusion_permissions.py": "bd6acba318890aa05ae9c4d0fe129c94c1de42eea73419097b836c45d59dd666",
+    "fusion_photo_tags.py": "58445c6fce68f5fdd38e869aa0ee01b2a2a5d0b978eebe3a5df2c74b47778944",
+    "fusion_scenes.py": "8ce0b8316999eb1861bea1a4a677e23796d1a420eadb787a10ea1e09839d69c7",
+    "fusion_search_settings.py": "cddab76addcb064fd4f6ea35c7f66e14a5158ae7603aef7a7d9fbadaeb859416",
+    "fusion_semantic.py": "7126d2af4e5ceb2b2ef8cc982cbf847753b30f6e09aebd888011155dc5bd5bd9",
+    "fusion_settings.py": "aa0a9a08c09f9f675ed954bdc194bf5aa84014bd6415feb1ee8b38fc1f106a0c",
+    "fusion_shares.py": "3e6dc48de1096d64a4ea6eb27ffb4b6419ee20e0780c799cc16f876c2897e731",
+    "fusion_share_changes.py": "1eb9a3fcd5ac53a8a97a3c4758866fbbd4a9036f0528315d3a1aae9d157f889c",
+    "fusion_share_http.py": "d523d8e31a52893729444d6356076dd08a63992b20b0f48dd5088411799ed3bd",
+    "fusion_share_media.py": "9caf77d2f65cc59266d901e5571cd6ae75d7570532a03f395a8a66c3162bd9c3",
+    "fusion_share_media_jobs.py": "85a13c09686570deb67ad6a216d57ef64b9a29be5e6fe0047240ca51d967c185",
+    "fusion_share_views.py": "382e71b1f32f343fb44cdf3bc0c6bf8fce54fa719366c3bd75fbe23680670874",
+    "fusion_smart.py": "8e2781b1ce059fa15797d2130901049e3ed75f60db8bab7e7ce2ecdc57eb9ee9",
+    "fusion_upload_resume.py": "15f0d1d6759483250ce01d8cf3ca7c5b42b0ab16157d0b3057104963db9987ae",
+    "fusion_watch.py": "fe3f45d1a3ac577bd4455c4f73e27d827c162e28a07ff954f2635ac6ac500093",
+    "fusion_windows_files.py": "cba63dc181cbce143c5f950844b8033d9b4cd0e94628d8ddcc1300f0694f33f9"
+  },
+  "sourceFileSha256": {
+    "deployment/librephotos/fusion_file_io.py": "31ed39fa507f61b653f548af274c92627392c2c14e2a619c6c8965b126bb3ac3",
+    "deployment/librephotos/fusion_folder_io.py": "0e706ce80d6775d5dd4f7c30da6f15e0dacf5e9f03816fd92083afe8210ac26c",
+    "deployment/librephotos/fusion_local_files.py": "b1c41932a7d59873c39c54a9cd095c16616448494065437517a1a444bb16004c",
+    "package.json": "68265f46a3b0303d0b7cab01537d2ebe5aa60ee7df87a3b885bdc405ae3c3b23",
+    "scripts/smb-test-share.ps1": "4ebcf396ed876ba14558c9477bbf529881fd9defcaf8f04310eafbd99dca044b",
+    "scripts/test-cross-volume-acceptance.py": "6ccd0010040df775f68736581fa7c5d0c8df40674ef2d68fc940c046dafd67bb",
+    "scripts/test-smb-disconnect.py": "87950905f1f2d41a23c8398469d0f14d2027ce8a8c5fe2bfd7502104a65da361",
+    "src-tauri/Cargo.lock": "0269f54e35a3e4cf0b1aacc183416750d29fbfd7de7712ca646d4679e28acb45",
+    "src-tauri/Cargo.toml": "017d556211c543954e2bbf4c8ee7f4850b8eccd190ab83b26ad5ccb8215a60cb",
+    "src-tauri/tauri.conf.json": "7c6959a294c943f2eb0f81edbc6b25aa71c35c9c5d8ee5c82c25cba385295d29"
+  },
+  "commandReceipts": {
+    "frontend-build-v2": {
+      "name": "frontend-build-v2",
+      "code": 0,
+      "reason": null,
+      "seconds": 9.62,
+      "log": "work/release064-tests/frontend-build-v2.log",
+      "cwd": "<PROJECT>",
+      "command": [
+        "C:/Program Files/nodejs/node.exe",
+        "src-vite/node_modules/vite/bin/vite.js",
+        "build",
+        "src-vite"
+      ],
+      "sourceCommit": "37fa9b4292081b38ceab6165e4bbd094b9f2183d",
+      "logSha256": "9f32dfce707a70b0e92e3aa52b115143032a17e48e5783ad2abf8f02858c1f7a"
+    },
+    "production-build": {
+      "name": "production-build",
+      "code": 0,
+      "reason": null,
+      "seconds": 510.41,
+      "log": "work/release064-tests/production-build.log",
+      "cwd": "<PROJECT>",
+      "command": [
+        "C:/Program Files/Python312/python.exe",
+        "-B",
+        "work/release064-tools/build.py",
+        "release"
+      ],
+      "sourceCommit": "37fa9b4292081b38ceab6165e4bbd094b9f2183d",
+      "logSha256": "7282e448221c26b38bcfcad01794aec0762a4d96b1e5fda6de5a92d4d0757384"
+    },
+    "qa-build": {
+      "name": "qa-build",
+      "code": 0,
+      "reason": null,
+      "seconds": 175.91,
+      "log": "work/release064-tests/qa-build.log",
+      "cwd": "<PROJECT>",
+      "command": [
+        "C:/Program Files/Python312/python.exe",
+        "-B",
+        "work/release064-tools/build.py",
+        "qa"
+      ],
+      "sourceCommit": "37fa9b4292081b38ceab6165e4bbd094b9f2183d",
+      "logSha256": "74829f1807c830ff3011487b5080da38a61ac48e9ccfacc45a0456bd3b2f2aed"
+    },
+    "qa-launch": {
+      "name": "qa-launch",
+      "code": 0,
+      "reason": null,
+      "seconds": 1.17,
+      "log": "work/release064-tests/qa-launch.log",
+      "cwd": "<PROJECT>",
+      "command": [
+        "C:/Program Files/Python312/python.exe",
+        "-B",
+        "work/release064-tools/launch-qa.py"
+      ],
+      "sourceCommit": "37fa9b4292081b38ceab6165e4bbd094b9f2183d",
+      "logSha256": "16fec03aa1e3606d98449cae522026b771882b35b91b7adf3462ca0a5be9cbdb"
+    },
+    "smb-disconnect-final": {
+      "name": "smb-disconnect-final",
+      "code": 0,
+      "reason": null,
+      "seconds": 93.03,
+      "log": "work/release064-tests/smb-disconnect-final.log",
+      "cwd": "<PROJECT>",
+      "command": [
+        "C:/Program Files/Python312/python.exe",
+        "-B",
+        "scripts/test-smb-disconnect.py",
+        "--share-manifest",
+        "work/smb-acceptance-20261126/share.json",
+        "--powershell",
+        "C:/Users/Example/.cache/codex-runtimes/codex-primary-runtime/dependencies/native/powershell/pwsh.exe",
+        "--phase",
+        "integration-phase104"
+      ],
+      "sourceCommit": "37fa9b4292081b38ceab6165e4bbd094b9f2183d",
+      "logSha256": "7c27e3e26b06259fbdb14c75725ad67c3b21e8c8ff9b8e3e31f8c28c6e8f03dd"
+    },
+    "smb-healthy-final": {
+      "name": "smb-healthy-final",
+      "code": 0,
+      "reason": null,
+      "seconds": 253.44,
+      "log": "work/release064-tests/smb-healthy-final.log",
+      "cwd": "<PROJECT>",
+      "command": [
+        "C:/Program Files/Python312/python.exe",
+        "-B",
+        "scripts/test-cross-volume-acceptance.py",
+        "--cross-volume-work",
+        "\\\\localhost\\PhotoFusionQA_b55d66ef\\healthy-final",
+        "--phase",
+        "integration-phase102"
+      ],
+      "sourceCommit": "37fa9b4292081b38ceab6165e4bbd094b9f2183d",
+      "logSha256": "2f485d174b133b933a14376f2823210a9388e720e30073ca974f9fa8c0ba8f25"
+    },
+    "local-ntfs-final": {
+      "name": "local-ntfs-final",
+      "code": 0,
+      "reason": null,
+      "seconds": 240.02,
+      "log": "work/release064-tests/local-ntfs-final.log",
+      "cwd": "<PROJECT>",
+      "command": [
+        "C:/Program Files/Python312/python.exe",
+        "-B",
+        "scripts/test-cross-volume-acceptance.py",
+        "--cross-volume-work",
+        "D:/PhotoFusionQA-20261126-103",
+        "--phase",
+        "integration-phase103"
+      ],
+      "sourceCommit": "37fa9b4292081b38ceab6165e4bbd094b9f2183d",
+      "logSha256": "2545a13313b3c87e733e93e73819a872acd97e0b26d077c819ae14303962f982"
+    },
+    "real-service-ui": {
+      "name": "real-service-ui",
+      "code": 0,
+      "reason": null,
+      "seconds": 84.53,
+      "log": "work/release064-tests/real-service-ui.log",
+      "cwd": "<PROJECT>",
+      "command": [
+        "C:/Program Files/Python312/python.exe",
+        "-B",
+        "scripts/test-phase7-service-ui.py",
+        "--contract",
+        "work/desktop-target/debug/phase7-catalog-contract.exe"
+      ],
+      "sourceCommit": "37fa9b4292081b38ceab6165e4bbd094b9f2183d",
+      "logSha256": "ef9e4df5b9b6094c0e70bfb1e7ee64ec25d5ec8989d56a1c242869a79c39fe7b"
+    },
+    "portable-stage": {
+      "name": "portable-stage",
+      "code": 0,
+      "reason": null,
+      "seconds": 233.0,
+      "log": "work/release064-tests/portable-stage.log",
+      "cwd": "<PROJECT>",
+      "command": [
+        "C:/Users/Example/.cache/codex-runtimes/codex-primary-runtime/dependencies/native/powershell/pwsh.exe",
+        "-NoLogo",
+        "-NoProfile",
+        "-NonInteractive",
+        "-File",
+        "<PROJECT>\\scripts\\package-desktop.ps1",
+        "-ReleaseDir",
+        "<PROJECT>\\work\\desktop-target\\release",
+        "-OutputDir",
+        "<ARTIFACTS>",
+        "-LinkResources"
+      ],
+      "sourceCommit": "37fa9b4292081b38ceab6165e4bbd094b9f2183d",
+      "logSha256": "6a71967f15b20a12f0a904d4150f20ad9bdb80964b4379927e09aa89564a8569"
+    },
+    "packaged-file-io": {
+      "name": "packaged-file-io",
+      "code": 0,
+      "reason": null,
+      "seconds": 4.44,
+      "log": "work/release064-tests/packaged-file-io.log",
+      "cwd": "<PROJECT>",
+      "command": [
+        "C:/Program Files/Python312/python.exe",
+        "<PROJECT>\\scripts\\test-frozen-file-io.py",
+        "--exe",
+        "<ARTIFACTS>\\Photo-Fusion-0.64.0-Windows-x64\\librephotos\\librephotos.exe"
+      ],
+      "sourceCommit": "37fa9b4292081b38ceab6165e4bbd094b9f2183d",
+      "logSha256": "9813b20994122861265599ebde4d10f6e62b9dce9eeb901a6fb8db7748d8ea37"
+    },
+    "packaged-watch": {
+      "name": "packaged-watch",
+      "code": 0,
+      "reason": null,
+      "seconds": 2.66,
+      "log": "work/release064-tests/packaged-watch.log",
+      "cwd": "<PROJECT>",
+      "command": [
+        "C:/Program Files/Python312/python.exe",
+        "<PROJECT>\\scripts\\test-frozen-watch.py",
+        "--exe",
+        "<ARTIFACTS>\\Photo-Fusion-0.64.0-Windows-x64\\librephotos\\librephotos.exe"
+      ],
+      "sourceCommit": "37fa9b4292081b38ceab6165e4bbd094b9f2183d",
+      "logSha256": "bbb9c5e6b9ef23e749ac47f8e0dcf28df0403bb9cb96068b2c77a0c32dff87d3"
+    },
+    "packaged-range-stream": {
+      "name": "packaged-range-stream",
+      "code": 0,
+      "reason": null,
+      "seconds": 1.94,
+      "log": "work/release064-tests/packaged-range-stream.log",
+      "cwd": "<ARTIFACTS>\\Photo-Fusion-0.64.0-Windows-x64\\librephotos",
+      "command": [
+        "<ARTIFACTS>\\Photo-Fusion-0.64.0-Windows-x64\\librephotos\\librephotos.exe",
+        "--data-dir",
+        "<PROJECT>\\work\\release064-stream\\data",
+        "--photos",
+        "<PROJECT>\\work\\release064-stream\\photos",
+        "manage",
+        "shell",
+        "-c",
+        "import runpy,unittest;from pathlib import Path;import fusion_share_media as media;assert Path(media.__file__).resolve().parent==Path('<ARTIFACTS>\\\\Photo-Fusion-0.64.0-Windows-x64\\\\librephotos').resolve();scope=runpy.run_path('<PROJECT>\\\\scripts\\\\test-media-range-stream.py');result=unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(scope['RangeStream']));assert result.wasSuccessful() and result.testsRun==9;print('PACKAGED_RANGE_STREAM_PASS')"
+      ],
+      "sourceCommit": "37fa9b4292081b38ceab6165e4bbd094b9f2183d",
+      "logSha256": "cca30bbc13c9ef5bae0550f9e9548d490aa5ce7fff412e056f348a287d2c2d2c"
+    },
+    "portable-zip": {
+      "name": "portable-zip",
+      "code": 0,
+      "reason": null,
+      "seconds": 224.74,
+      "log": "work/release064-tests/portable-zip.log",
+      "cwd": "<PROJECT>",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "-B",
+        "<PROJECT>\\work\\package-064.py",
+        "portable"
+      ],
+      "sourceCommit": "37fa9b4292081b38ceab6165e4bbd094b9f2183d",
+      "logSha256": "a1a39669a3dac04c74c5959e6955da33fae49d4f0a2959f963c12f89d681e895"
+    }
+  },
+  "oldReleasesUnchanged": true,
+  "protectedRollbackFiles": 204,
+  "ownedTemporaryShareRemoved": {
+    "action": "Remove",
+    "atUtc": "2026-11-26T14:53:49.5882684Z",
+    "shareName": "redacted",
+    "active": false,
+    "uncReachable": false,
+    "onlyOwnedTemporaryShare": true,
+    "connections": []
+  },
+  "controllerLifecycleProbe": {
+    "prepare": {
+      "action": "Prepare",
+      "atUtc": "2026-11-26T14:48:24.2459034Z",
+      "shareName": "redacted",
+      "active": true,
+      "uncReachable": true,
+      "onlyOwnedTemporaryShare": true,
+      "connections": [
+        {
+          "ServerName": "redacted",
+          "ShareName": "redacted",
+          "Dialect": "3.1.1",
+          "Encrypted": false,
+          "NumOpens": 0
+        }
+      ]
+    },
+    "remove": {
+      "action": "Remove",
+      "atUtc": "2026-11-26T14:48:25.3504090Z",
+      "shareName": "redacted",
+      "active": false,
+      "uncReachable": false,
+      "onlyOwnedTemporaryShare": true,
+      "connections": [
+        {
+          "ServerName": "redacted",
+          "ShareName": "redacted",
+          "Dialect": "3.1.1",
+          "Encrypted": false,
+          "NumOpens": 0
+        }
+      ]
+    }
+  },
+  "personalAppDataUsedForWrites": false,
+  "systemServiceFirewallAndCredentialSettingsChanged": false,
+  "projectComplete": false,
+  "openIntegrationItems": [
+    "I01",
+    "I02",
+    "I03",
+    "I06",
+    "I07"
+  ],
+  "remaining": [
+    "Physical Android background/lockscreen/process termination",
+    "Complete Tauri native input/capture and physical playback",
+    "Inter-machine SMB/NAS, physical network/server failure and broader provider/timeout/credential behavior",
+    "Full historical frozen runtime/database compatibility matrix",
+    "Representative natural relevance/scale and broad camera/hardware-codec acceptance"
+  ],
+  "failureHistory": [
+    "Generated controller helper initially missed scripts import path; corrected before actual negative/positive proof.",
+    "Initial old 0.63 execution lost the plan and marker during real share withdrawal; original retained and private part left on reconnect.",
+    "Strict IO first retained the plan but offline worker returned a generic error; worker now reports needs_attention.",
+    "Maintainer initially requested nonexistent npm build-only; Vite command corrected and passed before the only formal release build.",
+    "Explicit old-adapter negative expected exit 1 and exact reconnect assertion; not counted as a product test pass."
+  ]
+}
