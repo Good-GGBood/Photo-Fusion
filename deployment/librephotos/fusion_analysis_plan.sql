@@ -63,3 +63,7 @@ CREATE INDEX IF NOT EXISTS analysis_missing_error_count ON analysis_jobs(id) WHE
 UPDATE analysis_jobs SET legacy_error_count=CASE WHEN json_valid(errors)
  THEN CASE WHEN json_type(errors)='array' THEN json_array_length(errors) ELSE -1 END ELSE -1 END WHERE legacy_error_count IS NULL;
 CREATE INDEX IF NOT EXISTS analysis_job_library_order ON analysis_jobs(library,id DESC);
+-- Scheduling seeks only active semantic tasks, including after wrapping its
+-- durable round-robin cursor; completed history must not be walked per turn.
+CREATE INDEX IF NOT EXISTS analysis_semantic_active_id ON analysis_jobs(id)
+ WHERE kind='semantic' AND cancel=0 AND state IN ('pending','running');

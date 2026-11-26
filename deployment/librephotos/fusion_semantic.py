@@ -20,6 +20,9 @@ from fusion_media import VIDEO
 import fusion_analysis_plan as plans
 
 HEX=re.compile('[a-f0-9]{64}')
+SCHEDULER_KEY='native_semantic_last_turn'
+ELIGIBLE="""kind='semantic' AND cancel=0 AND state IN ('pending','running')
+ AND ((state='pending' AND updated<=?) OR (state='running' AND updated<?))"""
 
 def schema(cat):
     with cat.state() as c:
@@ -213,11 +216,26 @@ def _encode(cat,photo,content):
     if not isinstance(vision,str) or not HEX.fullmatch(vision):raise NativeUnavailable('电脑图像模型版本不可用，请使用新版桌面服务')
     return struct.pack('<'+'f'*len(vector),*vector),vision
 
+def _next_turn(c,now):
+    saved=c.execute('SELECT value FROM settings WHERE key=?',(SCHEDULER_KEY,)).fetchone()
+    try:last=json.loads(saved[0]) if saved else 0
+    except (ValueError,TypeError):last=0
+    if type(last) is not int or not 0<=last<2**63:last=0
+    # Advance one existing task at a time, even when another library has a
+    # much larger preparation/encoding plan. The cursor shares the lease txn.
+    row=c.execute('SELECT id FROM analysis_jobs WHERE '+ELIGIBLE+' AND id>? ORDER BY id LIMIT 1',(now,now-120,last)).fetchone()
+    if row is None:
+        row=c.execute('SELECT id FROM analysis_jobs WHERE '+ELIGIBLE+' AND id<=? ORDER BY id LIMIT 1',(now,now-120,last)).fetchone()
+    if row:
+        c.execute('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',(SCHEDULER_KEY,str(row['id'])))
+    return row
+
+
 def step(cat):
     now=int(time.time());lease=uuid.uuid4().hex
     with cat.state() as c:
         c.execute('BEGIN IMMEDIATE')
-        row=c.execute("SELECT id FROM analysis_jobs WHERE kind='semantic' AND cancel=0 AND ((state='pending' AND updated<=?) OR (state='running' AND updated<?)) ORDER BY id LIMIT 1",(now,now-120)).fetchone()
+        row=_next_turn(c,now)
         if not row:return False
         try:plans.ensure(c,row['id'])
         except ValueError as error:
