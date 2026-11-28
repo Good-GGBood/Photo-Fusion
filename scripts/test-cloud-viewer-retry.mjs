@@ -24,7 +24,7 @@ const server=await createServer({root:path.join(root,'src-vite'),configFile:path
 await server.listen();
 const browser=await chromium.launch(launchOptions);
 const context=await browser.newContext();const page=await context.newPage();page.setDefaultTimeout(8000);
-const checks=[],findings=[],errors=[];let mode='still',account=1,cancelCount=0,cancelled=false,releaseCancel;
+const checks=[],findings=[],errors=[];let mode='still',account=1,cancelCount=0,cancelled=false,releaseCancel,delayPreferences=false,releasePreferences;
 page.on('pageerror',e=>errors.push(e.message));
 await page.route('**/fixture-media/**',route=>route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jp1sAAAAASUVORK5CYII=','base64')}));
 await page.exposeFunction('__invoke',async(command,args={})=>{
@@ -37,7 +37,11 @@ await page.exposeFunction('__invoke',async(command,args={})=>{
     if(action==='photo-tags'||action==='albums'||action==='dates'||action==='file-jobs')return {results:[]};
     if(action==='file-source')return {position:{name:'fixture.jpg',path:'fixture.jpg'}};
     if(action==='file-folders')return {results:[]};
-    if(action==='preferences')return {id:account,username:'review-account-'+account,scan_directory:'generated-fixtures',photo_count:0};
+    if(action==='preferences'){
+      const snapshot=account;
+      if(delayPreferences){delayPreferences=false;await new Promise(resolve=>{releasePreferences=resolve;});}
+      return {id:snapshot,username:'review-account-'+snapshot,scan_directory:'generated-fixtures',photo_count:0};
+    }
     if(action==='analysis-status')return {loaded:true,indexed:0,total:0,model:{activeModel:0}};
   }
   if(command==='cloud_request'){
@@ -95,7 +99,17 @@ try{
   account=2;await page.locator('.native-header').getByRole('button',{name:'刷新',exact:true}).click();
   await page.getByText('review-account-2-analysis',{exact:true}).waitFor();assert.equal(await page.getByText('review-account-1-analysis',{exact:true}).count(),0);assert.equal(await page.getByRole('dialog',{name:'任务详情'}).count(),0);
   checks.push('Actual gallery refresh changes account context, clears the previous task row and closes old task details.');
+  account=1;delayPreferences=true;await open('gallery');
+  while(!releasePreferences)await new Promise(resolve=>setTimeout(resolve,10));
+  account=2;await page.getByRole('navigation',{name:'智能图库导航'}).getByRole('button',{name:'任务',exact:true}).click();
+  await page.getByText('review-account-2-analysis',{exact:true}).waitFor();
+  releasePreferences();releasePreferences=null;
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  assert.equal(await page.getByText('review-account-1-analysis',{exact:true}).count(),0);
+  assert.equal(await page.getByRole('heading',{name:'正在准备电脑主图库',exact:true}).count(),0);
+  assert.match(await page.locator('.native-header small').innerText(),/review-account-2/);
+  checks.push('Navigation during delayed initial preferences loads the current profile and rejects the late previous profile instead of leaving the gallery uninitialized.');
   assert.deepEqual(errors,[]);
   const result={scope:'Actual Vue SFCs and headless sandboxed Chrome with generated metadata, mocked Tauri IPC, and dispatched media error events; no native Tauri/codec/device claim.',checks,findings,pageErrors:errors};
   await writeFile(path.join(work,'report.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result));
-}finally{if(releaseCancel)releaseCancel();await context.close();await browser.close();await server.close();}
+}finally{if(releaseCancel)releaseCancel();if(releasePreferences)releasePreferences();await context.close();await browser.close();await server.close();}

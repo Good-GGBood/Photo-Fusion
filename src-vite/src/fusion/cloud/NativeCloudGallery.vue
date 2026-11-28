@@ -127,7 +127,7 @@ async function load(n){
   for(const g of groups.value)dayPages.set(g.id,g.items.length?1:0);
   if(r==='search')emit('count',{query:searchText.value.trim(),count:photos.value.length});
 }
-async function navigate(value){resetJobs();selectSharing.value=false;shareSelection.value=new Set();shareSource.value=null;if(loading.value)requests.cancel();route.value=value;collection.value=null;viewPhoto.value=null;editTarget.value=null;groups.value=[];cards.value=[];jobs.value=[];moreCards.value=false;await execute(load);}
+async function navigate(value){resetJobs();selectSharing.value=false;shareSelection.value=new Set();shareSource.value=null;if(loading.value)requests.cancel();route.value=value;collection.value=null;viewPhoto.value=null;editTarget.value=null;groups.value=[];cards.value=[];jobs.value=[];moreCards.value=false;if(profile.value)await execute(load);else await refresh();}
 async function readCards(n,page,append){const value=await api(route.value,{page});if(!requests.current(n))return;const result=listPage(value);const rows=result.rows.map(card=>({id:card.id,locked:card.locked,title:card.title||card.name||'未命名',count:card.photo_count??card.face_count??0,cover:route.value==='people'?mediaFileName(card.face_url):card.cover_photo?.image_hash||card.cover_photos?.[0]?.image_hash||card.photos?.image_hash||'',kind:route.value==='people'?'faces':'thumbnails_big'}));cards.value=append?[...cards.value,...rows]:rows;moreCards.value=result.more;cardPage=page;}
 async function loadCards(append){await execute(n=>readCards(n,append?cardPage+1:1,append));}
 async function openCollection(card){collection.value={...card};cards.value=[];groups.value=[];moreCards.value=false;await execute(load);}

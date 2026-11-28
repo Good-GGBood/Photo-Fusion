@@ -18,15 +18,25 @@ pub async fn cloud_catalog(app:tauri::AppHandle,state:tauri::State<'_,CloudState
     Ok(value)
 }
 
+fn media_path(path:&str)->Result<(i64,String,String),String>{
+    // Tauri convertFileSrc encodes the complete logical path, including '/'.
+    // Decode once before validating its three components. Remaining escapes,
+    // traversal and extra components cannot pass the media-key whitelist.
+    let path=percent_encoding::percent_decode_str(path).decode_utf8().map_err(|_|"媒体请求无效")?;
+    let segments:Vec<_>=path.strip_prefix('/').unwrap_or(&path).split('/').collect();
+    if segments.len()!=3 {return Err("媒体请求无效".into());}
+    let user=segments[0].parse::<i64>().ok().filter(|user|*user>0).ok_or("账号无效")?;
+    let kind=segments[1];let key=segments[2];
+    if !catalog_contract::media_key(key) || !matches!(kind,"square_thumbnails_small"|"square_thumbnails"|"thumbnails_big"|"photos"|"embedded_media"|"faces"|"sharing") {return Err("媒体编号无效".into());}
+    Ok((user,kind.into(),key.into()))
+}
+
 /// A bounded authenticated media proxy. Tokens never enter image URLs or Vue.
 /// Video byte ranges are capped, including browsers' open-ended range requests.
 pub async fn media(app:tauri::AppHandle,request:http::Request<Vec<u8>>)->Result<http::Response<Vec<u8>>,String>{
-    let segments:Vec<_>=request.uri().path().trim_start_matches('/').split('/').collect();
-    if request.method()!=http::Method::GET || segments.len()!=3 {return Err("媒体请求无效".into());}
-    let user=segments[0].parse::<i64>().map_err(|_|"账号无效")?;
-    let kind=segments[1];let key=segments[2];
-    if !catalog_contract::media_key(key) || !matches!(kind,"square_thumbnails_small"|"square_thumbnails"|"thumbnails_big"|"photos"|"embedded_media"|"faces"|"sharing") {return Err("媒体编号无效".into());}
-    let (path,video)=if kind=="sharing" {super::sharing_contract::media_path(key)?}else{(format!("/media/{kind}/{key}"),kind=="embedded_media"||key.ends_with(".mp4"))};
+    if request.method()!=http::Method::GET {return Err("媒体请求无效".into());}
+    let (user,kind,key)=media_path(request.uri().path())?;
+    let (path,video)=if kind=="sharing" {super::sharing_contract::media_path(&key)?}else{(format!("/media/{kind}/{key}"),kind=="embedded_media"||key.ends_with(".mp4"))};
     let state=app.state::<CloudState>();
     let mut session=api::read_session(&app,&state)?;
     if session.user_id!=user {return Err("图库账号已切换".into());}
@@ -73,4 +83,25 @@ pub async fn media(app:tauri::AppHandle,request:http::Request<Vec<u8>>)->Result<
         return builder.body(bytes).map_err(|_|"媒体响应失败".into());
     }
     Err("媒体登录会话已失效".into())
+}
+
+#[cfg(test)]
+mod media_path_tests {
+    use super::*;
+    #[test]
+    fn tauri_encoded_and_raw_media_paths_use_the_same_account_and_resource(){
+        for kind in ["square_thumbnails_small","square_thumbnails","thumbnails_big","photos","embedded_media","faces","sharing"] {
+            let raw=format!("/12/{kind}/photo-1.mp4");
+            let encoded=format!("/12%2F{kind}%2Fphoto-1.mp4");
+            assert_eq!(media_path(&raw).unwrap(),(12,kind.into(),"photo-1.mp4".into()));
+            assert_eq!(media_path(&encoded).unwrap(),media_path(&raw).unwrap());
+            assert_eq!(media_path(&encoded.replace("%2F","%2f")).unwrap(),media_path(&raw).unwrap());
+        }
+    }
+    #[test]
+    fn invalid_or_double_encoded_media_paths_cannot_become_resources(){
+        for path in ["/1%252Fphotos%252Fphoto-1","/1/photos/%2E%2E","/1/photos/%252e%252e","/1%2Fphotos%2F..%2Fphoto-1","/1/photos/photo%00","/1/photos/%ff","/1/photos/%zz","/1/photos/photo%3Ftoken","/0/photos/photo-1","/-1/photos/photo-1","//1/photos/photo-1","/1/other/photo-1","/1/photos/photo-1/extra"] {
+            assert!(media_path(path).is_err(),"{path}");
+        }
+    }
 }
