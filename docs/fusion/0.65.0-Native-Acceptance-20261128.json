@@ -1,0 +1,635 @@
+{
+  "version": "0.65.0",
+  "date": "2026-11-28",
+  "acceptanceOnly": true,
+  "reviewBaselineCommit": "8eec50e377d6023257721a19fcd54800505a123a",
+  "nativeBuildSourceCommit": "8eec50e377d6023257721a19fcd54800505a123a",
+  "nativeTree": "308e4156275001a918df503f10b61b93f8b944d0",
+  "nativeTestBinarySha256": "10243f934a68bd4806e0d1879ef0d264000e9550715053ebfdd2577aeb497643",
+  "oldNativeOnnxUpgrade": {
+    "passed": true,
+    "cases": [
+      {
+        "passed": true,
+        "oldVersion": "0.55.0",
+        "checkpoint": "after-vector-before-finish",
+        "oldProcessExit": 78,
+        "oldEncoderCalls": 1,
+        "currentEncoderCalls": 2,
+        "firstCompletedVectorPreserved": true,
+        "sameTaskUuidAndEntries": true,
+        "metadataAndPhotoUuidsPreserved": true,
+        "dimensions": 512,
+        "actualOnnx": true,
+        "oldPython": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+        "currentPython": "3.13.16 (tags/v3.13.16:cbc944f, Sep 30 2026, 19:17:50) [MSC v.1944 64 bit (AMD64)]",
+        "currentMode": "bundled",
+        "explicitLeaseExpiry": true,
+        "naturalLeaseWait": false,
+        "oldModuleHashes": {
+          "fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+          "fusion_semantic.py": "2c4af8c8221091a19269afe96e350057805effc791e35165fca082eb646e4d49",
+          "fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+          "fusion_analysis_plan.sql": "35eb37d5822144e529e262cca9ec8e9fcdee0fdc200e2eb7e2be52a4431c92c8"
+        },
+        "currentModuleHashes": {
+          "fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+          "fusion_semantic.py": "7a7788894fed4faa42fafc15810eeb05fa1005121384593e9912c52e79c38093",
+          "fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+          "fusion_analysis_plan.sql": "058157041305ccf78c2bc15466ea2a2f621ada9b0872c7505a754bd30ed508d3"
+        }
+      },
+      {
+        "passed": true,
+        "oldVersion": "0.55.0",
+        "checkpoint": "after-next-real-encode",
+        "oldProcessExit": 79,
+        "oldEncoderCalls": 2,
+        "currentEncoderCalls": 2,
+        "firstCompletedVectorPreserved": true,
+        "sameTaskUuidAndEntries": true,
+        "metadataAndPhotoUuidsPreserved": true,
+        "dimensions": 512,
+        "actualOnnx": true,
+        "oldPython": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+        "currentPython": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+        "currentMode": "frozen",
+        "explicitLeaseExpiry": true,
+        "naturalLeaseWait": false,
+        "oldModuleHashes": {
+          "fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+          "fusion_semantic.py": "2c4af8c8221091a19269afe96e350057805effc791e35165fca082eb646e4d49",
+          "fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+          "fusion_analysis_plan.sql": "35eb37d5822144e529e262cca9ec8e9fcdee0fdc200e2eb7e2be52a4431c92c8"
+        },
+        "currentModuleHashes": {
+          "fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+          "fusion_semantic.py": "7a7788894fed4faa42fafc15810eeb05fa1005121384593e9912c52e79c38093",
+          "fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+          "fusion_analysis_plan.sql": "058157041305ccf78c2bc15466ea2a2f621ada9b0872c7505a754bd30ed508d3"
+        }
+      },
+      {
+        "passed": true,
+        "oldVersion": "0.56.0",
+        "checkpoint": "after-vector-before-finish",
+        "oldProcessExit": 78,
+        "oldEncoderCalls": 1,
+        "currentEncoderCalls": 2,
+        "firstCompletedVectorPreserved": true,
+        "sameTaskUuidAndEntries": true,
+        "metadataAndPhotoUuidsPreserved": true,
+        "dimensions": 512,
+        "actualOnnx": true,
+        "oldPython": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+        "currentPython": "3.13.16 (tags/v3.13.16:cbc944f, Sep 30 2026, 19:17:50) [MSC v.1944 64 bit (AMD64)]",
+        "currentMode": "bundled",
+        "explicitLeaseExpiry": true,
+        "naturalLeaseWait": false,
+        "oldModuleHashes": {
+          "fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+          "fusion_semantic.py": "2c4af8c8221091a19269afe96e350057805effc791e35165fca082eb646e4d49",
+          "fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+          "fusion_analysis_plan.sql": "35eb37d5822144e529e262cca9ec8e9fcdee0fdc200e2eb7e2be52a4431c92c8"
+        },
+        "currentModuleHashes": {
+          "fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+          "fusion_semantic.py": "7a7788894fed4faa42fafc15810eeb05fa1005121384593e9912c52e79c38093",
+          "fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+          "fusion_analysis_plan.sql": "058157041305ccf78c2bc15466ea2a2f621ada9b0872c7505a754bd30ed508d3"
+        }
+      },
+      {
+        "passed": true,
+        "oldVersion": "0.56.0",
+        "checkpoint": "after-next-real-encode",
+        "oldProcessExit": 79,
+        "oldEncoderCalls": 2,
+        "currentEncoderCalls": 2,
+        "firstCompletedVectorPreserved": true,
+        "sameTaskUuidAndEntries": true,
+        "metadataAndPhotoUuidsPreserved": true,
+        "dimensions": 512,
+        "actualOnnx": true,
+        "oldPython": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+        "currentPython": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+        "currentMode": "frozen",
+        "explicitLeaseExpiry": true,
+        "naturalLeaseWait": false,
+        "oldModuleHashes": {
+          "fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+          "fusion_semantic.py": "2c4af8c8221091a19269afe96e350057805effc791e35165fca082eb646e4d49",
+          "fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+          "fusion_analysis_plan.sql": "35eb37d5822144e529e262cca9ec8e9fcdee0fdc200e2eb7e2be52a4431c92c8"
+        },
+        "currentModuleHashes": {
+          "fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+          "fusion_semantic.py": "7a7788894fed4faa42fafc15810eeb05fa1005121384593e9912c52e79c38093",
+          "fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+          "fusion_analysis_plan.sql": "058157041305ccf78c2bc15466ea2a2f621ada9b0872c7505a754bd30ed508d3"
+        }
+      },
+      {
+        "passed": true,
+        "oldVersion": "0.58.0",
+        "checkpoint": "after-vector-before-finish",
+        "oldProcessExit": 78,
+        "oldEncoderCalls": 1,
+        "currentEncoderCalls": 2,
+        "firstCompletedVectorPreserved": true,
+        "sameTaskUuidAndEntries": true,
+        "metadataAndPhotoUuidsPreserved": true,
+        "dimensions": 512,
+        "actualOnnx": true,
+        "oldPython": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+        "currentPython": "3.13.16 (tags/v3.13.16:cbc944f, Sep 30 2026, 19:17:50) [MSC v.1944 64 bit (AMD64)]",
+        "currentMode": "bundled",
+        "explicitLeaseExpiry": true,
+        "naturalLeaseWait": false,
+        "oldModuleHashes": {
+          "fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+          "fusion_semantic.py": "7126d2af4e5ceb2b2ef8cc982cbf847753b30f6e09aebd888011155dc5bd5bd9",
+          "fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+          "fusion_analysis_plan.sql": "35eb37d5822144e529e262cca9ec8e9fcdee0fdc200e2eb7e2be52a4431c92c8"
+        },
+        "currentModuleHashes": {
+          "fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+          "fusion_semantic.py": "7a7788894fed4faa42fafc15810eeb05fa1005121384593e9912c52e79c38093",
+          "fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+          "fusion_analysis_plan.sql": "058157041305ccf78c2bc15466ea2a2f621ada9b0872c7505a754bd30ed508d3"
+        }
+      },
+      {
+        "passed": true,
+        "oldVersion": "0.58.0",
+        "checkpoint": "after-next-real-encode",
+        "oldProcessExit": 79,
+        "oldEncoderCalls": 2,
+        "currentEncoderCalls": 2,
+        "firstCompletedVectorPreserved": true,
+        "sameTaskUuidAndEntries": true,
+        "metadataAndPhotoUuidsPreserved": true,
+        "dimensions": 512,
+        "actualOnnx": true,
+        "oldPython": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+        "currentPython": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+        "currentMode": "frozen",
+        "explicitLeaseExpiry": true,
+        "naturalLeaseWait": false,
+        "oldModuleHashes": {
+          "fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+          "fusion_semantic.py": "7126d2af4e5ceb2b2ef8cc982cbf847753b30f6e09aebd888011155dc5bd5bd9",
+          "fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+          "fusion_analysis_plan.sql": "35eb37d5822144e529e262cca9ec8e9fcdee0fdc200e2eb7e2be52a4431c92c8"
+        },
+        "currentModuleHashes": {
+          "fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+          "fusion_semantic.py": "7a7788894fed4faa42fafc15810eeb05fa1005121384593e9912c52e79c38093",
+          "fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+          "fusion_analysis_plan.sql": "058157041305ccf78c2bc15466ea2a2f621ada9b0872c7505a754bd30ed508d3"
+        }
+      },
+      {
+        "passed": true,
+        "oldVersion": "0.60.0",
+        "checkpoint": "after-vector-before-finish",
+        "oldProcessExit": 78,
+        "oldEncoderCalls": 1,
+        "currentEncoderCalls": 2,
+        "firstCompletedVectorPreserved": true,
+        "sameTaskUuidAndEntries": true,
+        "metadataAndPhotoUuidsPreserved": true,
+        "dimensions": 512,
+        "actualOnnx": true,
+        "oldPython": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+        "currentPython": "3.13.16 (tags/v3.13.16:cbc944f, Sep 30 2026, 19:17:50) [MSC v.1944 64 bit (AMD64)]",
+        "currentMode": "bundled",
+        "explicitLeaseExpiry": true,
+        "naturalLeaseWait": false,
+        "oldModuleHashes": {
+          "fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+          "fusion_semantic.py": "7126d2af4e5ceb2b2ef8cc982cbf847753b30f6e09aebd888011155dc5bd5bd9",
+          "fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+          "fusion_analysis_plan.sql": "35eb37d5822144e529e262cca9ec8e9fcdee0fdc200e2eb7e2be52a4431c92c8"
+        },
+        "currentModuleHashes": {
+          "fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+          "fusion_semantic.py": "7a7788894fed4faa42fafc15810eeb05fa1005121384593e9912c52e79c38093",
+          "fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+          "fusion_analysis_plan.sql": "058157041305ccf78c2bc15466ea2a2f621ada9b0872c7505a754bd30ed508d3"
+        }
+      },
+      {
+        "passed": true,
+        "oldVersion": "0.60.0",
+        "checkpoint": "after-next-real-encode",
+        "oldProcessExit": 79,
+        "oldEncoderCalls": 2,
+        "currentEncoderCalls": 2,
+        "firstCompletedVectorPreserved": true,
+        "sameTaskUuidAndEntries": true,
+        "metadataAndPhotoUuidsPreserved": true,
+        "dimensions": 512,
+        "actualOnnx": true,
+        "oldPython": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+        "currentPython": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+        "currentMode": "frozen",
+        "explicitLeaseExpiry": true,
+        "naturalLeaseWait": false,
+        "oldModuleHashes": {
+          "fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+          "fusion_semantic.py": "7126d2af4e5ceb2b2ef8cc982cbf847753b30f6e09aebd888011155dc5bd5bd9",
+          "fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+          "fusion_analysis_plan.sql": "35eb37d5822144e529e262cca9ec8e9fcdee0fdc200e2eb7e2be52a4431c92c8"
+        },
+        "currentModuleHashes": {
+          "fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+          "fusion_semantic.py": "7a7788894fed4faa42fafc15810eeb05fa1005121384593e9912c52e79c38093",
+          "fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+          "fusion_analysis_plan.sql": "058157041305ccf78c2bc15466ea2a2f621ada9b0872c7505a754bd30ed508d3"
+        }
+      },
+      {
+        "passed": true,
+        "oldVersion": "0.63.0",
+        "checkpoint": "after-vector-before-finish",
+        "oldProcessExit": 78,
+        "oldEncoderCalls": 1,
+        "currentEncoderCalls": 2,
+        "firstCompletedVectorPreserved": true,
+        "sameTaskUuidAndEntries": true,
+        "metadataAndPhotoUuidsPreserved": true,
+        "dimensions": 512,
+        "actualOnnx": true,
+        "oldPython": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+        "currentPython": "3.13.16 (tags/v3.13.16:cbc944f, Sep 30 2026, 19:17:50) [MSC v.1944 64 bit (AMD64)]",
+        "currentMode": "bundled",
+        "explicitLeaseExpiry": true,
+        "naturalLeaseWait": false,
+        "oldModuleHashes": {
+          "fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+          "fusion_semantic.py": "7126d2af4e5ceb2b2ef8cc982cbf847753b30f6e09aebd888011155dc5bd5bd9",
+          "fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+          "fusion_analysis_plan.sql": "35eb37d5822144e529e262cca9ec8e9fcdee0fdc200e2eb7e2be52a4431c92c8"
+        },
+        "currentModuleHashes": {
+          "fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+          "fusion_semantic.py": "7a7788894fed4faa42fafc15810eeb05fa1005121384593e9912c52e79c38093",
+          "fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+          "fusion_analysis_plan.sql": "058157041305ccf78c2bc15466ea2a2f621ada9b0872c7505a754bd30ed508d3"
+        }
+      },
+      {
+        "passed": true,
+        "oldVersion": "0.63.0",
+        "checkpoint": "after-next-real-encode",
+        "oldProcessExit": 79,
+        "oldEncoderCalls": 2,
+        "currentEncoderCalls": 2,
+        "firstCompletedVectorPreserved": true,
+        "sameTaskUuidAndEntries": true,
+        "metadataAndPhotoUuidsPreserved": true,
+        "dimensions": 512,
+        "actualOnnx": true,
+        "oldPython": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+        "currentPython": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+        "currentMode": "frozen",
+        "explicitLeaseExpiry": true,
+        "naturalLeaseWait": false,
+        "oldModuleHashes": {
+          "fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+          "fusion_semantic.py": "7126d2af4e5ceb2b2ef8cc982cbf847753b30f6e09aebd888011155dc5bd5bd9",
+          "fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+          "fusion_analysis_plan.sql": "35eb37d5822144e529e262cca9ec8e9fcdee0fdc200e2eb7e2be52a4431c92c8"
+        },
+        "currentModuleHashes": {
+          "fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+          "fusion_semantic.py": "7a7788894fed4faa42fafc15810eeb05fa1005121384593e9912c52e79c38093",
+          "fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+          "fusion_analysis_plan.sql": "058157041305ccf78c2bc15466ea2a2f621ada9b0872c7505a754bd30ed508d3"
+        }
+      },
+      {
+        "passed": true,
+        "oldVersion": "0.64.0",
+        "checkpoint": "after-vector-before-finish",
+        "oldProcessExit": 78,
+        "oldEncoderCalls": 1,
+        "currentEncoderCalls": 2,
+        "firstCompletedVectorPreserved": true,
+        "sameTaskUuidAndEntries": true,
+        "metadataAndPhotoUuidsPreserved": true,
+        "dimensions": 512,
+        "actualOnnx": true,
+        "oldPython": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+        "currentPython": "3.13.16 (tags/v3.13.16:cbc944f, Sep 30 2026, 19:17:50) [MSC v.1944 64 bit (AMD64)]",
+        "currentMode": "bundled",
+        "explicitLeaseExpiry": true,
+        "naturalLeaseWait": false,
+        "oldModuleHashes": {
+          "fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+          "fusion_semantic.py": "7126d2af4e5ceb2b2ef8cc982cbf847753b30f6e09aebd888011155dc5bd5bd9",
+          "fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+          "fusion_analysis_plan.sql": "35eb37d5822144e529e262cca9ec8e9fcdee0fdc200e2eb7e2be52a4431c92c8"
+        },
+        "currentModuleHashes": {
+          "fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+          "fusion_semantic.py": "7a7788894fed4faa42fafc15810eeb05fa1005121384593e9912c52e79c38093",
+          "fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+          "fusion_analysis_plan.sql": "058157041305ccf78c2bc15466ea2a2f621ada9b0872c7505a754bd30ed508d3"
+        }
+      },
+      {
+        "passed": true,
+        "oldVersion": "0.64.0",
+        "checkpoint": "after-next-real-encode",
+        "oldProcessExit": 79,
+        "oldEncoderCalls": 2,
+        "currentEncoderCalls": 2,
+        "firstCompletedVectorPreserved": true,
+        "sameTaskUuidAndEntries": true,
+        "metadataAndPhotoUuidsPreserved": true,
+        "dimensions": 512,
+        "actualOnnx": true,
+        "oldPython": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+        "currentPython": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+        "currentMode": "frozen",
+        "explicitLeaseExpiry": true,
+        "naturalLeaseWait": false,
+        "oldModuleHashes": {
+          "fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+          "fusion_semantic.py": "7126d2af4e5ceb2b2ef8cc982cbf847753b30f6e09aebd888011155dc5bd5bd9",
+          "fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+          "fusion_analysis_plan.sql": "35eb37d5822144e529e262cca9ec8e9fcdee0fdc200e2eb7e2be52a4431c92c8"
+        },
+        "currentModuleHashes": {
+          "fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+          "fusion_semantic.py": "7a7788894fed4faa42fafc15810eeb05fa1005121384593e9912c52e79c38093",
+          "fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+          "fusion_analysis_plan.sql": "058157041305ccf78c2bc15466ea2a2f621ada9b0872c7505a754bd30ed508d3"
+        }
+      }
+    ],
+    "generatedOnly": true,
+    "scope": "Actual shipped old adapters, process exits and current native ONNX recovery.\n\nGenerated current native catalogs plus task DBs created by the old backends;\nnot historical native desktop/profile migration or natural-photo quality.\nCounters transparently call the real encoder; no inference result is stubbed.\n",
+    "nativeBinarySha256": "10243f934a68bd4806e0d1879ef0d264000e9550715053ebfdd2577aeb497643",
+    "nativeVersion": "0.65.0",
+    "visionKey": "ee3f117bac33ce1a1c381be847fe5236ea566d1ed2eda6b1faf5d83c912500ce",
+    "runtimeAudit": [
+      {
+        "runtime": "Photo-Fusion-0.55.0-Windows-x64",
+        "filesChecked": 438,
+        "manifestSha256": "efced7c4b2c4ffabada8d2b4c224bde3bcf673b186d931e436eebfe94ccacd2a"
+      },
+      {
+        "runtime": "Photo-Fusion-0.56.0-Windows-x64",
+        "filesChecked": 438,
+        "manifestSha256": "098aae4671ac16acde1dc6aa0a064bc5922b14a17c7c278836194f1b2b695b91"
+      },
+      {
+        "runtime": "Photo-Fusion-0.58.0-Windows-x64",
+        "filesChecked": 439,
+        "manifestSha256": "3c0ca5f2acbba14e04373f65a2e89ebe2c6cf9a9c0e1207bdd338e07ee355557"
+      },
+      {
+        "runtime": "Photo-Fusion-0.60.0-Windows-x64",
+        "filesChecked": 439,
+        "manifestSha256": "129d11f1da1dba5dfdd80d5069c7b9cc05be93d9f0bae446a914656c58889a7d"
+      },
+      {
+        "runtime": "Photo-Fusion-0.63.0-Windows-x64",
+        "filesChecked": 439,
+        "manifestSha256": "7a8dbfe9b781b4c55571bf138ccfca14041dc2ea36a79cf2ec688e2bb08d1f3d"
+      },
+      {
+        "runtime": "Photo-Fusion-0.64.0-Windows-x64",
+        "filesChecked": 439,
+        "manifestSha256": "49d7fa6024605f203374ba842d303737868724f07b7a467940b37b994ce19878"
+      },
+      {
+        "runtime": "Photo-Fusion-0.65.0-Windows-x64",
+        "filesChecked": 439,
+        "manifestSha256": "5d2783fe588d26ff40cbf648b9ffc6c0836a30c3ed2eda4dc2a4338dffd02bd8"
+      }
+    ],
+    "actualOldProcessExits": 12,
+    "originalBytesPreserved": true,
+    "currentCatalogSchema": true,
+    "oldTaskSchemasCreatedByShippedAdapters": true,
+    "historicalNativeDesktopMigration": false,
+    "nativeGui": false,
+    "physicalPhone": false,
+    "qualityBenchmark": false,
+    "newDependencies": false
+  },
+  "realOnnxFairness": {
+    "passed": true,
+    "cases": [
+      {
+        "passed": true,
+        "currentMode": "bundled",
+        "currentPython": "3.13.16 (tags/v3.13.16:cbc944f, Sep 30 2026, 19:17:50) [MSC v.1944 64 bit (AMD64)]",
+        "preparationBatch": 64,
+        "largePlan": 130,
+        "smallPlan": 3,
+        "firstWorkerActualEncodes": 2,
+        "freshWorkerActualEncodes": 2,
+        "freshWorkerPreviewOrder": [
+          {
+            "library": "two",
+            "fileId": 1
+          },
+          {
+            "library": "one",
+            "fileId": 9
+          }
+        ],
+        "smallCompletedBeforeLargeSecondEncode": true,
+        "largeCancelledCursor": 1,
+        "largePlanPreserved": true,
+        "sameTaskUuids": true,
+        "actualOnnx": true,
+        "inferenceStubbed": false,
+        "qualityBenchmark": false,
+        "nativeGui": false,
+        "physicalPhone": false,
+        "moduleHashes": {
+          "fusion_semantic.py": "7a7788894fed4faa42fafc15810eeb05fa1005121384593e9912c52e79c38093",
+          "fusion_analysis_plan.sql": "058157041305ccf78c2bc15466ea2a2f621ada9b0872c7505a754bd30ed508d3"
+        }
+      },
+      {
+        "passed": true,
+        "currentMode": "frozen",
+        "currentPython": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+        "preparationBatch": 64,
+        "largePlan": 130,
+        "smallPlan": 3,
+        "firstWorkerActualEncodes": 2,
+        "freshWorkerActualEncodes": 2,
+        "freshWorkerPreviewOrder": [
+          {
+            "library": "two",
+            "fileId": 1
+          },
+          {
+            "library": "one",
+            "fileId": 9
+          }
+        ],
+        "smallCompletedBeforeLargeSecondEncode": true,
+        "largeCancelledCursor": 1,
+        "largePlanPreserved": true,
+        "sameTaskUuids": true,
+        "actualOnnx": true,
+        "inferenceStubbed": false,
+        "qualityBenchmark": false,
+        "nativeGui": false,
+        "physicalPhone": false,
+        "moduleHashes": {
+          "fusion_semantic.py": "7a7788894fed4faa42fafc15810eeb05fa1005121384593e9912c52e79c38093",
+          "fusion_analysis_plan.sql": "058157041305ccf78c2bc15466ea2a2f621ada9b0872c7505a754bd30ed508d3"
+        }
+      }
+    ],
+    "scope": "Current real ONNX turns across two generated libraries and a fresh worker.\n\n130 generated file paths in A (three colour sources and 127 hardlinks) and\nthree colour sources in B test scheduling,\nnot representative relevance or 130-photo encoding throughput. Each run encodes\nthree B originals and one A original, then cancels A while retaining its plan.\n",
+    "generatedOnly": true,
+    "nativeBinarySha256": "10243f934a68bd4806e0d1879ef0d264000e9550715053ebfdd2577aeb497643",
+    "nativeVersion": "0.65.0",
+    "visionKey": "ee3f117bac33ce1a1c381be847fe5236ea566d1ed2eda6b1faf5d83c912500ce",
+    "actualEncoderCalls": 8,
+    "generatedOriginalPaths": 133,
+    "uniqueGeneratedSources": 6,
+    "hardlinkAliases": 127,
+    "originalBytesPreserved": true
+  },
+  "formalRealEncoderCalls": 50,
+  "additionalFairnessRepeat": {
+    "passed": true,
+    "realEncoderCalls": 8,
+    "scope": "Same two-case fairness matrix before a report field naming clarification"
+  },
+  "runtimeAndProductionPostCheck": {
+    "passed": true,
+    "runtimeAuditsAfter": [
+      {
+        "runtime": "Photo-Fusion-0.55.0-Windows-x64",
+        "filesChecked": 438,
+        "manifestSha256": "efced7c4b2c4ffabada8d2b4c224bde3bcf673b186d931e436eebfe94ccacd2a"
+      },
+      {
+        "runtime": "Photo-Fusion-0.56.0-Windows-x64",
+        "filesChecked": 438,
+        "manifestSha256": "098aae4671ac16acde1dc6aa0a064bc5922b14a17c7c278836194f1b2b695b91"
+      },
+      {
+        "runtime": "Photo-Fusion-0.58.0-Windows-x64",
+        "filesChecked": 439,
+        "manifestSha256": "3c0ca5f2acbba14e04373f65a2e89ebe2c6cf9a9c0e1207bdd338e07ee355557"
+      },
+      {
+        "runtime": "Photo-Fusion-0.60.0-Windows-x64",
+        "filesChecked": 439,
+        "manifestSha256": "129d11f1da1dba5dfdd80d5069c7b9cc05be93d9f0bae446a914656c58889a7d"
+      },
+      {
+        "runtime": "Photo-Fusion-0.63.0-Windows-x64",
+        "filesChecked": 439,
+        "manifestSha256": "7a8dbfe9b781b4c55571bf138ccfca14041dc2ea36a79cf2ec688e2bb08d1f3d"
+      },
+      {
+        "runtime": "Photo-Fusion-0.64.0-Windows-x64",
+        "filesChecked": 439,
+        "manifestSha256": "49d7fa6024605f203374ba842d303737868724f07b7a467940b37b994ce19878"
+      },
+      {
+        "runtime": "Photo-Fusion-0.65.0-Windows-x64",
+        "filesChecked": 439,
+        "manifestSha256": "5d2783fe588d26ff40cbf648b9ffc6c0836a30c3ed2eda4dc2a4338dffd02bd8"
+      }
+    ],
+    "productionResourcesUnchanged": 62,
+    "productionExeUnchanged": true,
+    "nativeTreeUnchanged": true,
+    "generatedProfilesIdentified": 3,
+    "formalOldEncoderCalls": 18,
+    "formalCurrentUpgradeEncoderCalls": 24,
+    "formalFairnessEncoderCalls": 8
+  },
+  "productionCodeChanged": false,
+  "androidVersion": "0.6.27",
+  "androidProductionChanged": false,
+  "newDependencies": false,
+  "newModelDownloads": false,
+  "reusedProduction": {
+    "version": "0.65.0",
+    "exeSha256": "9eb1e3591399cc779ab6f164b277bc18b430a619031f582c7bd6799789d25e1e",
+    "exeBytes": 48578560,
+    "fullLtoPreviouslyBuiltAndVerified": true,
+    "fullLtoRebuiltThisRound": false,
+    "productionSourceAndResourcesUnchanged": true
+  },
+  "currentQa": {
+    "newlyCompiled": true,
+    "identifier": "local.photofusion.qa.native20261128",
+    "exeSha256": "fb8e67c9a2b55fd34ac405e2d1160ce75e027b840b034b4b20183698d432bac8",
+    "opened": true,
+    "observedTitle": "Photo Fusion 0.65.0 \u00b7 \u7535\u8111\u4e3b\u56fe\u5e93",
+    "accessibilityRead": true,
+    "emptyAlbumListObserved": true,
+    "inputActionsAttemptedThisRound": false,
+    "completeNativeGuiAcceptance": false,
+    "personalProfileLaunched": false
+  },
+  "commands": {
+    "native-upgrade-build": {
+      "code": 0,
+      "seconds": 306.7,
+      "sourceCommit": "8eec50e377d6023257721a19fcd54800505a123a"
+    },
+    "native-upgrade-real": {
+      "code": 0,
+      "seconds": 103.69,
+      "sourceCommit": "8eec50e377d6023257721a19fcd54800505a123a"
+    },
+    "native-fairness-final": {
+      "code": 0,
+      "seconds": 8.86,
+      "sourceCommit": "8eec50e377d6023257721a19fcd54800505a123a"
+    },
+    "native-acceptance-qa-build": {
+      "code": 0,
+      "seconds": 252.95,
+      "sourceCommit": "8eec50e377d6023257721a19fcd54800505a123a"
+    }
+  },
+  "sourceSha256": {
+    "scripts/test-native-upgrade.py": "8a5712945e3691978ff097655875ce32d6032f443032d44c5d9aa7b988f7f8b0",
+    "scripts/test-native-fairness.py": "284876073081aee26bff0efeccc07bc28d3d1014589300a103bf949ee9582c59",
+    "docs/fusion/NATIVE-UPGRADE-ACCEPTANCE.md": "ef437266d2a02b1593ac6c82fa942f6cd0544425f2be53d044e28187f7d3c20e"
+  },
+  "generatedDataOnly": true,
+  "currentNativeCatalogSchema": true,
+  "oldTaskStateDatabasesCreatedByActualOldBackends": true,
+  "historicalNativeDesktopMigration": false,
+  "actualOld046Runtime": false,
+  "inferenceStubbed": false,
+  "physicalPhone": false,
+  "qualityBenchmark": false,
+  "rustUnitSuiteRerun": false,
+  "projectComplete": false,
+  "openIntegrationItems": [
+    "I01",
+    "I02",
+    "I03",
+    "I06",
+    "I07"
+  ],
+  "remaining": [
+    "Physical Android/device/background acceptance",
+    "Complete native GUI input/capture",
+    "Inter-machine NAS/physical network outages",
+    "Full historical native/profile migration and older runtime matrix",
+    "Representative natural quality/real-photo scale and wider media coverage"
+  ]
+}
