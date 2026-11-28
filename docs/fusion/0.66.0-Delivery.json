@@ -1,0 +1,96 @@
+{
+  "version": "0.66.0",
+  "completedAtUnix": 1795895575.2933793,
+  "softwareRoundComplete": true,
+  "projectComplete": false,
+  "release": {
+    "complete": true,
+    "version": "0.66.0",
+    "mainCommit": "ace8d48d28919cc8dd71201f83b4fa445f8afe8e",
+    "releaseId": 0,
+    "url": "https://github.com/Good-GGBood/Photo-Fusion/releases",
+    "private": true,
+    "draft": true,
+    "assets": 569,
+    "parts": 560,
+    "allServerDigestsMatched": true,
+    "allBodiesComparedByteForByte": true,
+    "allLocalArchiveJoinsVerified": true,
+    "portableDirectoryRestorationVerified": true,
+    "targetFiles": 17717,
+    "source": {
+      "name": "Photo-Fusion-Desktop-0.66.0-Source.zip",
+      "bytes": 36030850,
+      "sha256": "a82d2166fa875f874c13d2afc5cfd715bcce5a39c8a1b66f0362f39e2ee951ea",
+      "verifiedMembers": 5950,
+      "crcAndAllSourceBytes": true,
+      "sourceCommit": "ace8d48d28919cc8dd71201f83b4fa445f8afe8e"
+    },
+    "delta": {
+      "name": "Photo-Fusion-0.66.0-Windows-x64-Delta-from-0.63.0.zip",
+      "bytes": 18880847,
+      "sha256": "718aa10c459834f3ad8e9388569f88861df82368a23e19079ccc3cf18731ff7f",
+      "changedFiles": 10,
+      "removedFiles": 0,
+      "targetFiles": 17717,
+      "targetManifestSha256": "c1d3da45b9dc5d1b61ac8622cf37b7a3e779d0c3c12a42e73ac3cd7922375710",
+      "baseManifestSha256": "7a8dbfe9b781b4c55571bf138ccfca14041dc2ea36a79cf2ec688e2bb08d1f3d",
+      "baseReleaseUrl": "https://github.com/Good-GGBood/Photo-Fusion/releases",
+      "baseArchiveSha256": "a8d83ee12fcca13dc71052c58fd67b922de2b698296f0d0df71ecf01d58f28fa",
+      "allDeltaMemberBytesVerified": true
+    },
+    "remoteWholeArchivesRedownloaded": false,
+    "reassemblyProof": "Each remote part directly equals its contiguous local archive range; actual published local joins matched complete archive SHA",
+    "projectComplete": false
+  },
+  "portable": {
+    "localDirectory": "C:\\PhotoFusion\\outputs\\Photo-Fusion-0.66.0-Windows-x64",
+    "exeSha256": "6791eb4a96101261c7c1ced0b8d36a8161dacc1425a8e966b7fe389380774d1d",
+    "manifestSha256": "c1d3da45b9dc5d1b61ac8622cf37b7a3e779d0c3c12a42e73ac3cd7922375710"
+  },
+  "sourceArchiveCommit": "ace8d48d28919cc8dd71201f83b4fa445f8afe8e",
+  "nativeBuildCommit": "ad74cb9130d7f23608ddecc73eb6c88a26b337d7",
+  "sourceArchiveNote": "The complete source ZIP corresponds exactly to ace8d48. This subsequent delivery metadata document is separate from the compiled source and archive.",
+  "actualNormalQa": {
+    "version": "0.66.0",
+    "binarySha256": "04fb7235447d607f835dc9c404a765482bde1b4ccfafa2ff977606fefb79a7a1",
+    "debugEndpointClosed": true,
+    "windowObservedWithComputerUse": true,
+    "nativeTitle": "Photo Fusion 0.66.0 · 电脑主图库",
+    "renderedVersionText": "Photo Fusion 0.66.0",
+    "osMouseKeyboardTested": false
+  },
+  "finalNaturalData": {
+    "passed": true,
+    "naturalPhotoCount": 1000,
+    "allOriginalNaturalPhotoHashesUnchanged": true,
+    "allNativeVectorsUnchanged": true,
+    "vectorSha256": "29f799188bb9e159b38152c6d2c611777eb5a18765fbb738aeb8219e5b152098",
+    "onlyNaturalQaLibraryRetained": true,
+    "personalProfileTouched": false,
+    "atUnix": 1795893088.1718047
+  },
+  "cleanup": {
+    "beforeFreeBytes": 6900740096,
+    "afterFreeBytes": 8902774784,
+    "observedFreeChangeBytes": 2002034688,
+    "removedEntries": 26,
+    "currentProgramSourceAndRollbackRetained": true,
+    "installedQaMultilingualModelRetained": true,
+    "personalDataTouched": false
+  },
+  "phone": {
+    "adbReady": false,
+    "desktopLauncher": "Photo Fusion 测试手机.lnk",
+    "powershellScriptTextAssociationExplained": true,
+    "manualAndroidBootNotConfirmed": true
+  },
+  "openAcceptance": [
+    "Current dedicated Android emulator cannot boot / ADB offline",
+    "Physical Android lockscreen and OEM background restrictions",
+    "No external NAS/SMB test share per user; cross-machine disconnect untested",
+    "Full Windows global keyboard/mouse/file-picker acceptance",
+    "Whole historical native-profile migration; old frozen-worker recovery evidence has narrower scope",
+    "More representative/large real-photo and network scale, more vendors/codecs"
+  ]
+}
