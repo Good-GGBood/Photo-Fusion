@@ -1,0 +1,14 @@
+// Explicit QA builds share the native cache and use a separate Android identity.
+gradle.beforeProject { project ->
+    project.plugins.withId('com.android.application') {
+        if (project.findProperty('photoFusionIsolatedQa') != 'true') {
+            throw new GradleException('Isolated QA init requires photoFusionIsolatedQa=true')
+        }
+        project.extensions.getByName('androidComponents').finalizeDsl { android ->
+            if (android.defaultConfig.applicationId != 'local.photofusion.mobile') {
+                throw new GradleException('Unexpected base application ID for isolated QA')
+            }
+            android.buildTypes.getByName('release').applicationIdSuffix = '.qa'
+        }
+    }
+}

@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-import { act, renderHook } from "@testing-library/react-native";
+import { act, cleanupAsync, renderHook } from "@testing-library/react-native";
 import { DbProvider } from "@/db/provider";
 import { createTestDb, type TestDb } from "@/db/test-db";
 import { insertLocalAlbum, insertLocalAsset, remotePhoto, seedRemotePhotos } from "@/db/__tests__/fixtures";
 import type { ViewerSlide } from "@/db/queries/detail";
+import * as timeline from "@/db/queries/timeline";
 import { useViewerWindow } from "./useViewerWindow";
 import {createViewerContext,clearViewerContexts} from './context';
 
@@ -18,7 +19,7 @@ import {createViewerContext,clearViewerContexts} from './context';
 const DAY = 86_400_000;
 const N = 200;
 
-function renderWindow(db: TestDb["db"], args: { id: string; seed?: ViewerSlide | null; context?:string }) {
+function renderWindow(db: TestDb["db"], args: { id: string; seed?: ViewerSlide | null; context?:string; deferInitialFrame?: boolean }) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <DbProvider db={db} subscribe={() => () => {}}>
       {children}
@@ -29,6 +30,9 @@ function renderWindow(db: TestDb["db"], args: { id: string; seed?: ViewerSlide |
       useViewerWindow({ id: args.id, seed: args.seed ?? null, currentIndex,context:args.context }),
     { wrapper, initialProps: { currentIndex: 0 } }
   );
+  const frame = () => act(() => jest.advanceTimersByTime(20));
+  if (!args.deferInitialFrame) frame();
+  const rerender = (props: { currentIndex: number }) => { view.rerender(props); frame(); };
   /**
    * What `PhotoViewerScreen` does whenever the window re-anchors: scroll the
    * pager to the new index, report it back, and acknowledge the restore. The
@@ -41,8 +45,9 @@ function renderWindow(db: TestDb["db"], args: { id: string; seed?: ViewerSlide |
     // its new index first, and only then acknowledges the restore.
     view.rerender({ currentIndex: target });
     act(() => view.result.current.restored());
+    frame();
   };
-  return { ...view, settle };
+  return { ...view, rerender, settle };
 }
 
 describe("useViewerWindow", () => {
@@ -51,6 +56,7 @@ describe("useViewerWindow", () => {
   const id = (i: number) => `p${String(i).padStart(3, "0")}`;
 
   beforeEach(() => {
+    jest.useFakeTimers();
     clearViewerContexts();
     t = createTestDb();
     seedRemotePhotos(
@@ -60,7 +66,34 @@ describe("useViewerWindow", () => {
       )
     );
   });
-  afterEach(() => t.close());
+  afterEach(async () => { await cleanupAsync(); t.close(); jest.useRealTimers(); jest.restoreAllMocks(); });
+
+  it("paints one photo before querying its bounded window on the next frame", () => {
+    const { result } = renderWindow(t.db, { id: id(100), deferInitialFrame: true });
+    expect(result.current.slides.map(s => s.key)).toEqual([id(100)]);
+    expect(result.current.restoreIndex).toBeNull();
+    act(() => jest.advanceTimersByTime(20));
+    expect(result.current.slides).toHaveLength(41);
+    expect(result.current.restoreIndex).toBe(20);
+  });
+
+  it("does not query the database after a pending viewer frame is unmounted", () => {
+    const page = jest.spyOn(timeline, "timelinePage");
+    const view = renderWindow(t.db, { id: id(100), deferInitialFrame: true });
+    view.unmount();
+    act(() => jest.runOnlyPendingTimers());
+    expect(page).not.toHaveBeenCalled();
+  });
+
+  it("holds edge extension until the pager acknowledges its restored index", () => {
+    const { result, rerender, settle } = renderWindow(t.db, { id: id(100) });
+    rerender({ currentIndex: 0 });
+    expect(result.current.slides).toHaveLength(41);
+    expect(result.current.restoreIndex).toBe(20);
+    settle();
+    rerender({ currentIndex: 0 });
+    expect(result.current.slides).toHaveLength(61);
+  });
 
   it('keeps an album snapshot bounded and in its displayed order at either edge',()=>{
     const context=createViewerContext([{key:id(20),photoId:id(20),imageHash:'h20'},{key:id(100),photoId:id(100),imageHash:'h100'}]);
@@ -164,7 +197,7 @@ describe("useViewerWindow", () => {
     expect(result.current.slides.length).toBeGreaterThan(1); // still a pager
   });
 
-  it("paints the seeded slide with no timeline row to stand on", () => {
+  it("paints the seeded slide with no timeline row to stand on", async () => {
     const empty = createTestDb();
     try {
       const seed: ViewerSlide = {
@@ -180,6 +213,7 @@ describe("useViewerWindow", () => {
       expect(result.current.atStart).toBe(true);
       expect(result.current.atEnd).toBe(true);
     } finally {
+      await cleanupAsync();
       empty.close();
     }
   });

@@ -2,7 +2,8 @@ param(
     [string]$Tools = 'D:/PhotoFusion/work/android',
     [string]$Architectures = 'arm64-v8a,x86_64',
     [switch]$SkipPrebuild,
-    [switch]$Offline
+    [switch]$Offline,
+    [switch]$IsolatedQa
 )
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path $PSScriptRoot -Parent
@@ -35,10 +36,13 @@ if (!(Test-Path "$sourceRoot/node_modules/expo/package.json") -or !(Test-Path "$
 }
 node "$repoRoot/mobile-client/scripts/patch-background-task.cjs" $sourceRoot
 if ($LASTEXITCODE -ne 0) { throw 'Pinned background scheduler patch failed' }
-node "$PSScriptRoot/collect-android-licenses.mjs" $sourceRoot
-if ($LASTEXITCODE -ne 0) { throw 'License inventory failed' }
+if (!$IsolatedQa) {
+    node "$PSScriptRoot/collect-android-licenses.mjs" $sourceRoot
+    if ($LASTEXITCODE -ne 0) { throw 'License inventory failed' }
+}
 Copy-Item -LiteralPath "$repoRoot/mobile-client/apps/mobile/src/features/fusion/licenses.generated.json" -Destination "$sourceRoot/apps/mobile/src/features/fusion/licenses.generated.json"
-$signingRoot = Join-Path $env:LOCALAPPDATA 'PhotoFusion/mobile-signing'
+$signingFolder = if ($IsolatedQa) { 'PhotoFusion/mobile-qa-signing' } else { 'PhotoFusion/mobile-signing' }
+$signingRoot = Join-Path $env:LOCALAPPDATA $signingFolder
 New-Item -ItemType Directory -Force -Path $signingRoot | Out-Null
 $currentSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 & icacls.exe $signingRoot /inheritance:r /grant:r "*${currentSid}:(OI)(CI)F" '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
@@ -49,7 +53,8 @@ if (!(Test-Path $keyFile)) {
     $password = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32)).ToLowerInvariant()
     $password | ConvertTo-SecureString -AsPlainText -Force | ConvertFrom-SecureString | Set-Content -LiteralPath $passwordFile
     $env:FUSION_KEY_PASSWORD = $password
-    & "$env:JAVA_HOME/bin/keytool.exe" -genkeypair -keystore $keyFile -alias 'photo-fusion-mobile' -keyalg RSA -keysize 3072 -validity 10000 -dname 'CN=Photo Fusion Mobile, OU=Local Development, O=Photo Fusion' -storepass:env FUSION_KEY_PASSWORD -keypass:env FUSION_KEY_PASSWORD
+    $distinguishedName = if ($IsolatedQa) { 'CN=Photo Fusion QA Mobile, OU=Isolated QA, O=Photo Fusion' } else { 'CN=Photo Fusion Mobile, OU=Local Development, O=Photo Fusion' }
+    & "$env:JAVA_HOME/bin/keytool.exe" -genkeypair -keystore $keyFile -alias 'photo-fusion-mobile' -keyalg RSA -keysize 3072 -validity 10000 -dname $distinguishedName -storepass:env FUSION_KEY_PASSWORD -keypass:env FUSION_KEY_PASSWORD
     if ($LASTEXITCODE -ne 0) { throw 'Key generation failed' }
 } else {
     $securePassword = (Get-Content -LiteralPath $passwordFile -Raw).Trim() | ConvertTo-SecureString
@@ -75,18 +80,34 @@ if (!$SkipPrebuild) {
     if ($updatedText -cne $gradleText) { [System.IO.File]::WriteAllText($gradleFile, $updatedText, [System.Text.UTF8Encoding]::new($false)) }
 }
 'sdk.dir=' + $env:ANDROID_HOME.Replace('\', '/') | Set-Content -LiteralPath android/local.properties -Encoding ascii
+$appSpec = Get-Content -LiteralPath 'app.json' -Raw | ConvertFrom-Json
+$label = [string]$appSpec.expo.name
+if ($IsolatedQa) { $label += ' QA' }
+$escapedLabel = [System.Security.SecurityElement]::Escape($label)
+$stringsFile = Join-Path (Get-Location) 'android/app/src/main/res/values/strings.xml'
+$strings = [System.IO.File]::ReadAllText($stringsFile)
+$labelPattern = '<string name="app_name">[^<]*</string>'
+if ([regex]::Matches($strings, $labelPattern).Count -ne 1) { throw 'Expected one Android app_name resource' }
+$newStrings = [regex]::Replace($strings, $labelPattern, ('<string name="app_name">' + $escapedLabel + '</string>'))
+if ($newStrings -cne $strings) { [System.IO.File]::WriteAllText($stringsFile, $newStrings, [System.Text.UTF8Encoding]::new($false)) }
 Set-Location android
 try {
     $toolchainArgs = @()
     $offlineArgs = @()
     if ($Offline) { $offlineArgs = @('--offline') }
+    $qaArgs = @()
+    if ($IsolatedQa) { $qaArgs = @('--init-script', "$PSScriptRoot/android-isolated-qa.init.gradle", '-PphotoFusionIsolatedQa=true') }
     if (Test-Path "$Tools/jdk17/bin/java.exe") {
         $toolchainArgs = @("-Porg.gradle.java.installations.paths=$Tools/jdk17", '-Porg.gradle.java.installations.auto-download=false')
     }
     # Gradle 9.3.1's native file watcher crashed in gradle-fileevents.dll on this
     # Windows host. A release build needs no continuous filesystem watcher.
-    & ./gradlew.bat app:assembleRelease --init-script "$PSScriptRoot/android-repositories.init.gradle" --no-daemon --no-watch-fs --console=plain --max-workers=2 @toolchainArgs @offlineArgs "-PreactNativeArchitectures=$Architectures" '-Dorg.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=768m' '-Dorg.gradle.parallel=false' '-Pkotlin.compiler.execution.strategy=in-process'
+    & ./gradlew.bat app:assembleRelease --init-script "$PSScriptRoot/android-repositories.init.gradle" --no-daemon --no-watch-fs --console=plain --max-workers=2 @toolchainArgs @offlineArgs @qaArgs "-PreactNativeArchitectures=$Architectures" '-Dorg.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=768m' '-Dorg.gradle.parallel=false' '-Pkotlin.compiler.execution.strategy=in-process'
     if ($LASTEXITCODE -ne 0) { throw 'Android release build failed' }
+    if ($IsolatedQa) {
+        $metadata = Get-Content -LiteralPath 'app/build/outputs/apk/release/output-metadata.json' -Raw | ConvertFrom-Json
+        if ($metadata.applicationId -ne 'local.photofusion.mobile.qa') { throw 'Isolated QA package identity does not match' }
+    }
 } finally {
     Remove-Item Env:ORG_GRADLE_PROJECT_FUSION_STORE_PASSWORD -ErrorAction SilentlyContinue
     Remove-Item Env:FUSION_KEY_PASSWORD -ErrorAction SilentlyContinue

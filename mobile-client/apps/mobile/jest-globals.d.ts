@@ -15,6 +15,14 @@ declare var __mockSearchParams: Record<string, string | string[]> | undefined;
 /** Returned by the expo-router mock's `router.canGoBack()` (default true). */
 declare var __mockCanGoBack: boolean | undefined;
 
+/** Native pager layout and scroll observations are controlled independently. */
+declare var __mockViewerPagerDeferLayout: boolean | undefined;
+declare var __mockViewerPagerDeferContentSize: boolean | undefined;
+declare var __mockViewerPagerDeferScrollEvent: boolean | undefined;
+declare var __mockViewerPagerScrollToIndex:
+  | jest.Mock<void, [{ index: number; animated?: boolean }]>
+  | undefined;
+
 /** The router the expo-router mock's `useRouter` hands every screen. */
 declare var __mockRouter:
   | {

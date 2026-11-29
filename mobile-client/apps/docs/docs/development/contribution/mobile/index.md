@@ -41,6 +41,35 @@ output. To refresh pinned inputs, provide both `--leaflet-package` and
 validated before source files are replaced. Authored application code still uses
 the existing strict lint rules.
 
+The mobile lint command rejects warnings as well as errors with
+`--max-warnings 0`. Metadata reads use cancellable, account-scoped queries;
+refreshing a tag editor preserves the base revision of an edited selection.
+
+### Isolated Photo Fusion Android QA
+
+From the outer Photo Fusion repository root on Windows, reuse the prepared
+native cache for JavaScript-only QA builds:
+
+```powershell
+./scripts/build-android.ps1 -Offline -SkipPrebuild -Architectures x86_64 -IsolatedQa
+```
+
+The QA application is named **Photo Fusion Mobile QA** and has application ID
+`local.photofusion.mobile.qa`. It installs alongside `local.photofusion.mobile`.
+Its persistent test signing key is kept separately in
+`PhotoFusion/mobile-qa-signing` under the build environment's local app-data
+directory; its password is protected with Windows DPAPI. Retain these QA signing
+files to update the same test installation. Use generated photos and dedicated
+test accounts for device checks.
+
+The offline command requires the existing SDK, JDK, dependencies and Gradle
+artifacts in the selected tools directory. `-SkipPrebuild` is for changes that
+keep the generated native project compatible. QA builds reuse the committed
+license inventory; dependency changes require refreshing that inventory before
+building. The init script checks the base application ID and adds the QA suffix
+before Android variants are finalized, and the builder verifies the resulting
+package identity.
+
 The shared API client has its own checks:
 
 ```bash

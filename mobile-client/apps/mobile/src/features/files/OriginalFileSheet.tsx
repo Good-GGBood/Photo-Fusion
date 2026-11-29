@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   Modal,
   Pressable,
@@ -14,8 +15,6 @@ import {
   ApiError,
   type FusionFilePreview,
   type FusionFileRequest,
-  type FusionFileSource,
-  type FusionFileFolderListing,
 } from "@librephotos/api-client";
 import { useDb, useReactiveQuery } from "@/db/provider";
 import { currentFileScope, fusionFileClient } from "@/lib/fusionFileClient";
@@ -50,10 +49,19 @@ export function OriginalFileSheet({
     router = useRouter();
   const online = useOnlineStatus();
   const [scope] = useState(currentFileScope);
-  const [source, setSource] = useState<FusionFileSource | null>(() =>
-    scope ? fileSource(db, scope, photoId) : null,
+  const sourceSubject = JSON.stringify([
+    scope?.apiRoot,
+    scope?.ownerId,
+    photoId,
+  ]);
+  const cachedSourceState = useReactiveQuery(
+    (d) => ({
+      subject: sourceSubject,
+      value: scope ? fileSource(d, scope, photoId) : null,
+    }),
+    [sourceSubject],
+    ["app_meta"],
   );
-  const [listing, setListing] = useState<FusionFileFolderListing | null>(null);
   const [trail, setTrail] = useState<{ path: string; name: string }[]>([]);
   const [mode, setMode] = useState<"home" | "rename" | "folders" | "confirm">(
     "home",
@@ -64,15 +72,19 @@ export function OriginalFileSheet({
     request: FusionFileRequest;
     preview: FusionFilePreview | null;
   } | null>(null);
-  const [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+  const [preparing, setPreparing] = useState(false),
+    [actionError, setError] = useState("");
   const abort = useRef<AbortController | null>(null);
   const mounted = useRef(false);
-  const pending = useReactiveQuery(
-    (d) => pendingFileOperation(d, photoId),
+  const pendingStateForPhoto = useReactiveQuery(
+    (d) => ({ photoId, value: pendingFileOperation(d, photoId) }),
     [photoId],
     ["outbox"],
   );
+  const pending =
+    pendingStateForPhoto.photoId === photoId
+      ? pendingStateForPhoto.value
+      : pendingFileOperation(db, photoId);
   const receipts = useReactiveQuery(
     (d) =>
       scope
@@ -84,6 +96,27 @@ export function OriginalFileSheet({
     ["app_meta"],
   );
   const path = trail.at(-1)?.path ?? null;
+  const folderSubject = JSON.stringify([sourceSubject, path]);
+  const cachedFolderState = useReactiveQuery(
+    (d) => ({
+      subject: folderSubject,
+      value: scope ? fileFolders(d, scope, photoId, path) : null,
+    }),
+    [folderSubject],
+    ["app_meta"],
+  );
+  const cachedSource =
+    cachedSourceState.subject === sourceSubject
+      ? cachedSourceState.value
+      : scope
+        ? fileSource(db, scope, photoId)
+        : null;
+  const cachedFolders =
+    cachedFolderState.subject === folderSubject
+      ? cachedFolderState.value
+      : scope
+        ? fileFolders(db, scope, photoId, path)
+        : null;
   const pendingId = pending?.id;
   useEffect(() => {
     mounted.current = true;
@@ -106,72 +139,83 @@ export function OriginalFileSheet({
   );
   // A fresh source is mandatory for online work. Offline work may use only a
   // snapshot the phone has actually read; server preconditions still decide.
-  useEffect(() => {
-    if (!scope || !online || pendingId !== undefined) {
-      setBusy(false);
-      return;
-    }
-    const controller = new AbortController();
-    setBusy(true);
-    void endpoints
-      .fetchFusionFileSource(
+  const sourceQuery = useQuery({
+    queryKey: [
+      "fusion-file-source",
+      scope,
+      photoId,
+      online,
+      pendingId,
+      receipts,
+    ],
+    enabled: !!scope && online && pendingId === undefined,
+    queryFn: async ({ signal }) => {
+      if (!scope) throw new Error("fusion.files.connectionChanged");
+      const value = await endpoints.fetchFusionFileSource(
         fusionFileClient(scope),
         photoId,
-        controller.signal,
-      )
-      .then((s) => {
-        if (controller.signal.aborted) return;
-        rememberFileSource(db, scope, s);
-        setSource(s);
-        setError("");
-      })
-      .catch((err) => {
-        if (!controller.signal.aborted) setError(message(err));
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setBusy(false);
-      });
-    return () => controller.abort();
-  }, [db, scope, photoId, online, message, pendingId, receipts]);
-  useEffect(() => {
-    if (mode !== "folders" || !scope) return;
-    const cached = fileFolders(db, scope, photoId, path);
-    setListing(cached);
-    if (!online) {
-      setBusy(false);
-      if (!cached) setError(t("fusion.files.refreshFolders"));
-      return;
-    }
-    const controller = new AbortController();
-    setBusy(true);
-    void endpoints
-      .fetchFusionFileFolders(
+        signal,
+      );
+      if (!signal.aborted) rememberFileSource(db, scope, value);
+      return value;
+    },
+    retry: false,
+    gcTime: 0,
+    staleTime: 0,
+    refetchOnMount: "always",
+    placeholderData: undefined,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  const foldersActive = mode === "folders";
+  const foldersQuery = useQuery({
+    queryKey: [
+      "fusion-file-folders",
+      scope,
+      photoId,
+      path,
+      online,
+      foldersActive,
+    ],
+    enabled: !!scope && online && foldersActive,
+    queryFn: async ({ signal }) => {
+      if (!scope) throw new Error("fusion.files.connectionChanged");
+      const value = await endpoints.fetchFusionFileFolders(
         fusionFileClient(scope),
         photoId,
         path,
-        controller.signal,
-      )
-      .then((folders) => {
-        if (controller.signal.aborted) return;
-        rememberFileFolders(db, scope, photoId, folders);
-        setListing(folders);
-        setError("");
-      })
-      .catch((err) => {
-        if (!controller.signal.aborted) setError(message(err));
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setBusy(false);
-      });
-    return () => controller.abort();
-  }, [db, scope, mode, photoId, path, online, message, t]);
+        signal,
+      );
+      if (!signal.aborted) rememberFileFolders(db, scope, photoId, value);
+      return value;
+    },
+    retry: false,
+    gcTime: 0,
+    staleTime: 0,
+    refetchOnMount: "always",
+    placeholderData: undefined,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  const source = sourceQuery.data ?? cachedSource;
+  const listing = foldersQuery.data ?? cachedFolders;
+  // Each request owns its loading state; one completed read must not enable
+  // destructive actions while another read or preview is still running.
+  const busy = preparing || sourceQuery.isFetching || foldersQuery.isFetching;
+  const error =
+    actionError ||
+    (sourceQuery.error ? message(sourceQuery.error) : "") ||
+    (foldersQuery.error ? message(foldersQuery.error) : "") ||
+    (foldersActive && !online && !listing
+      ? t("fusion.files.refreshFolders")
+      : "");
   async function prepare(request: FusionFileRequest) {
     if (!scope) return;
     abort.current?.abort();
     const controller = new AbortController();
     abort.current = controller;
     const signal = controller.signal;
-    setBusy(true);
+    setPreparing(true);
     setError("");
     try {
       const preview = online
@@ -188,7 +232,7 @@ export function OriginalFileSheet({
     } catch (err) {
       if (!signal.aborted) setError(message(err));
     } finally {
-      if (!signal.aborted) setBusy(false);
+      if (!signal.aborted) setPreparing(false);
     }
   }
   function request(operation: "rename" | "move" | "delete") {

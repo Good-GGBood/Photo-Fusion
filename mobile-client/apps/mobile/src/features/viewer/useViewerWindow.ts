@@ -23,9 +23,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDb } from "@/db/provider";
 import { viewerSlideById, type ViewerSlide } from "@/db/queries/detail";
-import { timelineCursorFor, timelinePage, timelineRowKey, type TimelineCursor } from "@/db/queries/timeline";
+import {
+  timelineCursorFor,
+  timelinePage,
+  timelineRowKey,
+  type TimelineCursor,
+} from "@/db/queries/timeline";
 import type { MergedTimelineRow } from "@/db/types";
-import {viewerContext} from './context';
+import { viewerContext } from "./context";
 
 /** Slides loaded either side of the tapped photo. */
 const HALF = 20;
@@ -72,7 +77,10 @@ export function rowToSlide(r: MergedTimelineRow): ViewerSlide {
 /** Does this slide answer to the given route param? */
 export function matchesId(slide: ViewerSlide, id: string): boolean {
   return (
-    slide.key === id || slide.remote_id === id || slide.local_id === id || slide.image_hash === id
+    slide.key === id ||
+    slide.remote_id === id ||
+    slide.local_id === id ||
+    slide.image_hash === id
   );
 }
 
@@ -87,7 +95,7 @@ export function useViewerWindow({
   seed: ViewerSlide | null;
   /** Index of the slide the user is on, so the window knows where to grow. */
   currentIndex: number;
-  context?:string;
+  context?: string;
 }): ViewerWindow {
   const db = useDb();
 
@@ -112,44 +120,62 @@ export function useViewerWindow({
   /* ---- the window itself, one frame after the photo ------------------- */
 
   useEffect(() => {
-    if(context!==undefined){
-      const slides=viewerContext(context,id);
-      if(slides?.length)setState({slides,head:null,tail:null,atStart:true,atEnd:true,restoreIndex:Math.max(0,slides.findIndex(s=>matchesId(s,id)))});
-      else setState(s=>({...s,atStart:true,atEnd:true}));
-      return;
-    }
-    const anchor = id ? timelineCursorFor(db, id) : null;
-    if (!anchor) {
-      // Not in the timeline at all: a hidden photo, a trashed one, a deep link
-      // to something outside the visible set. One slide is the whole context.
-      setState((s) => ({ ...s, atStart: true, atEnd: true }));
-      return;
-    }
-    const older = timelinePage(db, {
-      limit: HALF + 1,
-      cursor: anchor,
-      direction: "older",
-      inclusive: true,
+    const frame = requestAnimationFrame(() => {
+      if (context !== undefined) {
+        const slides = viewerContext(context, id);
+        if (slides?.length)
+          setState({
+            slides,
+            head: null,
+            tail: null,
+            atStart: true,
+            atEnd: true,
+            restoreIndex: Math.max(
+              0,
+              slides.findIndex((s) => matchesId(s, id)),
+            ),
+          });
+        else setState((s) => ({ ...s, atStart: true, atEnd: true }));
+        return;
+      }
+      const anchor = id ? timelineCursorFor(db, id) : null;
+      if (!anchor) {
+        // Not in the timeline at all: a hidden photo, a trashed one, a deep link
+        // to something outside the visible set. One slide is the whole context.
+        setState((s) => ({ ...s, atStart: true, atEnd: true }));
+        return;
+      }
+      const older = timelinePage(db, {
+        limit: HALF + 1,
+        cursor: anchor,
+        direction: "older",
+        inclusive: true,
+      });
+      const newer = timelinePage(db, {
+        limit: HALF,
+        cursor: anchor,
+        direction: "newer",
+      });
+      const slides = [...newer.rows, ...older.rows].map(rowToSlide);
+      if (slides.length === 0) {
+        setState((s) => ({ ...s, atStart: true, atEnd: true }));
+        return;
+      }
+      const anchorIndex = Math.max(
+        0,
+        slides.findIndex((s) => matchesId(s, id)),
+      );
+      spent.current = new Set();
+      setState({
+        slides,
+        head: newer.nextCursor,
+        tail: older.nextCursor,
+        atStart: newer.nextCursor == null,
+        atEnd: older.nextCursor == null,
+        restoreIndex: anchorIndex,
+      });
     });
-    const newer = timelinePage(db, { limit: HALF, cursor: anchor, direction: "newer" });
-    const slides = [...newer.rows, ...older.rows].map(rowToSlide);
-    if (slides.length === 0) {
-      setState((s) => ({ ...s, atStart: true, atEnd: true }));
-      return;
-    }
-    const anchorIndex = Math.max(
-      0,
-      slides.findIndex((s) => matchesId(s, id))
-    );
-    spent.current = new Set();
-    setState({
-      slides,
-      head: newer.nextCursor,
-      tail: older.nextCursor,
-      atStart: newer.nextCursor == null,
-      atEnd: older.nextCursor == null,
-      restoreIndex: anchorIndex,
-    });
+    return () => cancelAnimationFrame(frame);
   }, [db, id, context]);
 
   /* ---- extension ------------------------------------------------------ */
@@ -163,46 +189,64 @@ export function useViewerWindow({
     // photo in the middle, but the pager reports index 0 until it has moved.
     if (restoreIndex != null) return;
 
-    const nearEnd = currentIndex >= slides.length - 1 - EDGE;
-    const nearStart = currentIndex <= EDGE;
+    const frame = requestAnimationFrame(() => {
+      const nearEnd = currentIndex >= slides.length - 1 - EDGE;
+      const nearStart = currentIndex <= EDGE;
 
-    if (nearEnd && !atEnd && tail && !spent.current.has(key("older", tail))) {
-      spent.current.add(key("older", tail));
-      const page = timelinePage(db, { limit: EXTEND, cursor: tail, direction: "older" });
-      setState((s) =>
-        s.tail !== tail
-          ? s
-          : {
-              ...s,
-              slides: [...s.slides, ...page.rows.map(rowToSlide)],
-              tail: page.nextCursor,
-              atEnd: page.nextCursor == null,
-            }
-      );
-      return;
-    }
+      if (nearEnd && !atEnd && tail && !spent.current.has(key("older", tail))) {
+        spent.current.add(key("older", tail));
+        const page = timelinePage(db, {
+          limit: EXTEND,
+          cursor: tail,
+          direction: "older",
+        });
+        setState((s) =>
+          s.tail !== tail
+            ? s
+            : {
+                ...s,
+                slides: [...s.slides, ...page.rows.map(rowToSlide)],
+                tail: page.nextCursor,
+                atEnd: page.nextCursor == null,
+              },
+        );
+        return;
+      }
 
-    if (nearStart && !atStart && head && !spent.current.has(key("newer", head))) {
-      spent.current.add(key("newer", head));
-      const page = timelinePage(db, { limit: EXTEND, cursor: head, direction: "newer" });
-      const added = page.rows.length;
-      setState((s) =>
-        s.head !== head
-          ? s
-          : {
-              ...s,
-              slides: [...page.rows.map(rowToSlide), ...s.slides],
-              head: page.nextCursor,
-              atStart: page.nextCursor == null,
-              // Everything shifted right by `added`; the pager must follow.
-              restoreIndex: added > 0 ? currentIndex + added : s.restoreIndex,
-            }
-      );
-    }
+      if (
+        nearStart &&
+        !atStart &&
+        head &&
+        !spent.current.has(key("newer", head))
+      ) {
+        spent.current.add(key("newer", head));
+        const page = timelinePage(db, {
+          limit: EXTEND,
+          cursor: head,
+          direction: "newer",
+        });
+        const added = page.rows.length;
+        setState((s) =>
+          s.head !== head
+            ? s
+            : {
+                ...s,
+                slides: [...page.rows.map(rowToSlide), ...s.slides],
+                head: page.nextCursor,
+                atStart: page.nextCursor == null,
+                // Everything shifted right by `added`; the pager must follow.
+                restoreIndex: added > 0 ? currentIndex + added : s.restoreIndex,
+              },
+        );
+      }
+    });
+    return () => cancelAnimationFrame(frame);
   }, [db, state, currentIndex]);
 
   const restored = useCallback(() => {
-    setState((s) => (s.restoreIndex == null ? s : { ...s, restoreIndex: null }));
+    setState((s) =>
+      s.restoreIndex == null ? s : { ...s, restoreIndex: null },
+    );
   }, []);
 
   return {

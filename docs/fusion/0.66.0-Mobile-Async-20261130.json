@@ -1,0 +1,888 @@
+{
+  "date": "2026-11-30",
+  "desktopVersion": "0.66.0",
+  "androidVersion": "0.6.27",
+  "baseCommit": "1072bb8ee1a2be9810d475e997595cbded89e323",
+  "sourceCommitPendingUntilCommit": true,
+  "projectComplete": false,
+  "checks": {
+    "mobile": {
+      "passed": true,
+      "exitCode": 0,
+      "mode": "mobile-check",
+      "seconds": 395.81,
+      "suites": 107,
+      "testsPassed": 802,
+      "testsSkipped": 1,
+      "lintFiles": 392,
+      "lintErrors": 0,
+      "lintWarnings": 0,
+      "strictWarningGate": true
+    },
+    "api": {
+      "passed": true,
+      "exitCode": 0,
+      "mode": "api-check",
+      "seconds": 117.28,
+      "suites": 40,
+      "testsPassed": 498,
+      "testsSkipped": 9
+    },
+    "lintPolicy": {
+      "passed": true,
+      "ruleAndIgnoreBehaviorUnchanged": true,
+      "configurationEditIsCommentOnly": true,
+      "maxWarnings": 0
+    },
+    "windowsBuild": {
+      "passed": true,
+      "exitCode": 0,
+      "mode": "qa-build",
+      "seconds": 654.97
+    },
+    "androidBuild": {
+      "passed": true,
+      "exitCode": 0,
+      "mode": "android-qa-build",
+      "seconds": 410.2
+    },
+    "fullDocusaurusBuildPassed": false,
+    "docusaurusLimitation": "@docusaurus/core is not installed; six release-post checks passed; no full site build claimed",
+    "jestConsoleActWarningsObserved": true
+  },
+  "apk": {
+    "passed": true,
+    "package": "local.photofusion.mobile.qa",
+    "activity": "local.photofusion.mobile.MainActivity",
+    "label": "Photo Fusion Mobile QA",
+    "version": "0.6.27",
+    "versionCode": 627,
+    "architecture": "x86_64",
+    "debuggable": false,
+    "qaCertificateOnly": true,
+    "certificateSha256": "5f67a681dd68546dd67ee4c7a3e2e378db55eed6676e9d7f5837db75b52a2979",
+    "productionSigningKeyAccessed": false,
+    "privateSigningFilesPackaged": false,
+    "apk": "C:\\PhotoFusion\\outputs\\Photo-Fusion-Android-0.6.27-x86_64-Isolated-QA-20261130-d2a6269eb87f.apk",
+    "bytes": 59391476,
+    "sha256": "d2a6269eb87ffe01afce9904afc5e4304eb4d0e5db6fac0b41eaada5005cf679",
+    "matchedProductionFiles": 384,
+    "originalQaApkUnchanged": true
+  },
+  "sourceSnapshot": {
+    "matchedFiles": 384,
+    "sha256": "c42982ed6e57f3e54a282842b3d42da655ce081462c18d593c3cd9a2b215e236",
+    "fullFileInventory": "apk-verified.json inside private evidence backup"
+  },
+  "installation": {
+    "passed": true,
+    "device": "emulator-5588",
+    "virtualPhoneOnly": true,
+    "package": "local.photofusion.mobile.qa",
+    "activity": "local.photofusion.mobile.MainActivity",
+    "version": "0.6.27",
+    "apkSha256": "d2a6269eb87ffe01afce9904afc5e4304eb4d0e5db6fac0b41eaada5005cf679",
+    "originalPackageRetained": true,
+    "originalPackageVersionAndPathUnchanged": true,
+    "oldApplicationUninstalled": false,
+    "newQaInstalled": true
+  },
+  "device": {
+    "uiAssertionsPassed": true,
+    "visualScreenshotsReviewed": true,
+    "device": "emulator-5588",
+    "virtualPhoneOnly": true,
+    "qaOnly": true,
+    "loginRetainedAfterApkUpgrade": true,
+    "syncedPhotosRetainedAfterApkUpgrade": true,
+    "cases": [
+      {
+        "language": "english",
+        "query": "A person riding skis on top of a snow covered slope near a dog.",
+        "semanticStatus": true,
+        "orderedUuidsChecked": 6,
+        "observedUuids": [
+          "sample-29695485ee",
+          "sample-906e56bec7",
+          "sample-356a2879ba",
+          "sample-404cfa9f11",
+          "sample-a6bc013689",
+          "sample-02d98d2af0"
+        ],
+        "expectedUuids": [
+          "sample-29695485ee",
+          "sample-906e56bec7",
+          "sample-356a2879ba",
+          "sample-404cfa9f11",
+          "sample-a6bc013689",
+          "sample-02d98d2af0"
+        ],
+        "viewerInitialIndex": 1,
+        "viewerUuid": "sample-906e56bec7",
+        "viewerNativeId": 851,
+        "viewerNextUuid": "sample-356a2879ba",
+        "filmstripRoundTripPassed": true
+      },
+      {
+        "language": "chinese",
+        "query": "一位女士穿着滑雪板站在雪地上。",
+        "semanticStatus": true,
+        "orderedUuidsChecked": 6,
+        "observedUuids": [
+          "sample-404cfa9f11",
+          "sample-89da5ed577",
+          "sample-a6bc013689",
+          "sample-fcc6a510d5",
+          "sample-356a2879ba",
+          "sample-29054f6af0"
+        ],
+        "expectedUuids": [
+          "sample-404cfa9f11",
+          "sample-89da5ed577",
+          "sample-a6bc013689",
+          "sample-fcc6a510d5",
+          "sample-356a2879ba",
+          "sample-29054f6af0"
+        ],
+        "viewerInitialIndex": 1,
+        "viewerUuid": "sample-89da5ed577",
+        "viewerNativeId": 752,
+        "viewerNextUuid": "sample-a6bc013689",
+        "filmstripRoundTripPassed": true
+      },
+      {
+        "language": "english",
+        "query": "A person riding skis on top of a snow covered slope near a dog.",
+        "semanticStatus": true,
+        "orderedUuidsChecked": 6,
+        "observedUuids": [
+          "sample-29695485ee",
+          "sample-906e56bec7",
+          "sample-356a2879ba",
+          "sample-404cfa9f11",
+          "sample-a6bc013689",
+          "sample-02d98d2af0"
+        ],
+        "expectedUuids": [
+          "sample-29695485ee",
+          "sample-906e56bec7",
+          "sample-356a2879ba",
+          "sample-404cfa9f11",
+          "sample-a6bc013689",
+          "sample-02d98d2af0"
+        ],
+        "viewerInitialIndex": 1,
+        "viewerUuid": "sample-906e56bec7",
+        "viewerNativeId": 851,
+        "viewerNextUuid": "sample-356a2879ba",
+        "filmstripRoundTripPassed": true
+      },
+      {
+        "language": "chinese",
+        "query": "一位女士穿着滑雪板站在雪地上。",
+        "semanticStatus": true,
+        "orderedUuidsChecked": 6,
+        "observedUuids": [
+          "sample-404cfa9f11",
+          "sample-89da5ed577",
+          "sample-a6bc013689",
+          "sample-fcc6a510d5",
+          "sample-356a2879ba",
+          "sample-29054f6af0"
+        ],
+        "expectedUuids": [
+          "sample-404cfa9f11",
+          "sample-89da5ed577",
+          "sample-a6bc013689",
+          "sample-fcc6a510d5",
+          "sample-356a2879ba",
+          "sample-29054f6af0"
+        ],
+        "viewerInitialIndex": 1,
+        "viewerUuid": "sample-89da5ed577",
+        "viewerNativeId": 752,
+        "viewerNextUuid": "sample-a6bc013689",
+        "filmstripRoundTripPassed": true
+      }
+    ],
+    "nativeFullImageDecodeEvents": [
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_851",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_565",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_160",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_931",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_565",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_851",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_160",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_931",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_565",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_851",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_931",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_614",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_851",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_160",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "MEMORY_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_565",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "MEMORY_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_931",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_851",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_160",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "MEMORY_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_565",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "MEMORY_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_851",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "MEMORY_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_931",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "MEMORY_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_614",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_614",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_160",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_851",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_565",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_160",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_931",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_851",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_160",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "MEMORY_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_931",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_614",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_570",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_752",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_931",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_752",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_614",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_570",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_931",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_752",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_570",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_160",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_752",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_614",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "MEMORY_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_931",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "MEMORY_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_570",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_752",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_614",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_160",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_614",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_752",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "MEMORY_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_931",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "MEMORY_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_752",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "MEMORY_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_570",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "MEMORY_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_160",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_614",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "MEMORY_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_931",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "MEMORY_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_614",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "MEMORY_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_570",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_752",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_614",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_851",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_565",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_160",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_931",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_851",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_565",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_160",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_931",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_565",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_851",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_931",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_614",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_851",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_160",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_614",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "MEMORY_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_565",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "MEMORY_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_931",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_160",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_851",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_160",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "MEMORY_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_931",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "MEMORY_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_614",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_570",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_752",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_931",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_614",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_570",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_931",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_752",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_570",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_160",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_752",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_614",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_752",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_614",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_160",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "MEMORY_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_931",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "MEMORY_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_570",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_614",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "MEMORY_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_931",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "MEMORY_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_570",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_752",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_752",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_614",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_160",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "MEMORY_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_931",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "MEMORY_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_614",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "MEMORY_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_570",
+        "decodedSize": "-2147483648x-2147483648"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_752",
+        "decodedSize": "720x1280"
+      },
+      {
+        "source": "DATA_DISK_CACHE",
+        "mediaPath": "/media/thumbnails_big/pf_8e3693c3136d5d668a783ec6fecafa85_614",
+        "decodedSize": "720x1280"
+      }
+    ],
+    "queryEntry": "previously verified bilingual recent searches",
+    "loginRetainedAfterProcessRestart": true,
+    "englishAndChineseRecentsRetained": true,
+    "semanticModeRetained": true,
+    "similarityOffRetained": true,
+    "originalImeRestored": true,
+    "temporaryImeUninstalled": true,
+    "installedApkSha256": "d2a6269eb87ffe01afce9904afc5e4304eb4d0e5db6fac0b41eaada5005cf679",
+    "fullImageNativeDecodesVerified": true,
+    "fullViewportImageBoundsVerified": true,
+    "fullImageNativeIds": [
+      851,
+      160,
+      752,
+      614
+    ],
+    "repeatedNonzeroEntries": 4,
+    "firstCandidateMediaErrorRetained": true
+  },
+  "metadataPanels": {
+    "passed": true,
+    "apkSha256": "d2a6269eb87ffe01afce9904afc5e4304eb4d0e5db6fac0b41eaada5005cf679",
+    "sourcePhotoUuid": "sample-906e56bec7",
+    "sourcePhotoName": "redacted",
+    "tagSourceRead": true,
+    "unsavedByNameDraftSelected": true,
+    "cancelAndReopenDiscardedDraft": true,
+    "tagSaveTestedOnDevice": false,
+    "tagRefreshWhileDirtyTestedOnDevice": false,
+    "originalSourceRead": true,
+    "folderListingRead": true,
+    "visibleFolderControls": [
+      "original-folder-pf-folder:3"
+    ],
+    "folderSelectionCancelled": true,
+    "renameMoveDeleteSubmitted": false,
+    "frozenPhotosModified": false,
+    "nativeLatinImeOnly": true
+  },
+  "windows": {
+    "opened": true,
+    "pid": 0,
+    "identifier": "local.photofusion.qa.native20261128",
+    "version": "0.66.0",
+    "exeSha256": "ee579e4e9825aadd8697cdf8512a7a98b69824f88a1c94c16064da6b24d46ea3",
+    "remoteDebuggingEnabled": false,
+    "personalProfileLaunched": false,
+    "log": "work\\mobile-async-20261130\\qa-window-1795989174794378600.log",
+    "ui": {
+      "version": "0.66.0",
+      "identifier": "local.photofusion.qa.native20261128",
+      "actualNativeWindow": true,
+      "qaProfileOnly": true,
+      "unobscuredGridVisuallyReviewed": true,
+      "displayedFiles": 1000,
+      "enterOpenedFullImage": "sample-image.jpg",
+      "rightArrowOpenedNextImage": "sample-image.jpg",
+      "escapeReturnedToGrid": true,
+      "doubleClickDidNotOpenViewer": true,
+      "folderPanelClickBlockedByOtherWindow": true,
+      "subsequentScreenshotOccluded": true,
+      "filePickerPassed": false,
+      "fullGlobalInputAcceptancePassed": false,
+      "personalWindowInteractedWith": false
+    }
+  },
+  "native": {
+    "engine": "photo-fusion-native",
+    "loaded": true,
+    "model": {
+      "activeModel": 1,
+      "download": {
+        "downloadId": 1795886283166,
+        "downloadedBytes": 543571767,
+        "error": null,
+        "file": "complete",
+        "progress": 100,
+        "state": "complete",
+        "totalBytes": 543571767
+      },
+      "multilingualAvailable": true
+    },
+    "version": "0.66.0",
+    "vision_key": "ee3f117bac33ce1a1c381be847fe5236ea566d1ed2eda6b1faf5d83c912500ce",
+    "indexed": 1000,
+    "total": 1000,
+    "vectorIntegrity": {
+      "passed": true,
+      "photos": 1000,
+      "vectorSha256": "29f799188bb9e159b38152c6d2c611777eb5a18765fbb738aeb8219e5b152098",
+      "readOnly": true,
+      "matchesFrozenBenchmark": true
+    }
+  },
+  "protection": {
+    "personalProfileLaunched": false,
+    "originalAndroidPackageRetained": true,
+    "productionSigningKeyAccessed": false,
+    "qaPrivateSigningFilesUploaded": false,
+    "credentialsInGitOrArtifacts": false,
+    "workerWorkspaceChanged": false
+  },
+  "cleanup": {
+    "attempted": true,
+    "removed": false,
+    "target": "work/desktop-target/debug/incremental",
+    "kind": "Regenerable Cargo incremental cache",
+    "measuredMiB": 9394.78,
+    "measuredFiles": 3062,
+    "approvalReviewRejected": true,
+    "reason": "blocked by policy",
+    "retainedWithoutAlternativeDeletionAttempt": true,
+    "qaTemporarilyClosedForMemory": true,
+    "qaReopened": true
+  },
+  "artifactUploadVerified": false,
+  "remaining": [
+    "实体 Android/OEM 后台及锁屏备份",
+    "跨机器 NAS/SMB 及可控制断连（用户当前没有测试共享）",
+    "完整 Windows 全局输入、文件选择器及高级界面（基础 Enter/方向键/Escape 已通过，随后窗口遮挡）",
+    "完整旧原生主库迁移",
+    "更大真实图库和网络规模、更多实体资源及厂商编解码"
+  ]
+}

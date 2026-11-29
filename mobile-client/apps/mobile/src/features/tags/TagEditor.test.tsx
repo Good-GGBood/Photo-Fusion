@@ -1,14 +1,17 @@
-import { act, fireEvent, waitFor } from "@testing-library/react-native";
+import { act, cleanupAsync, fireEvent, waitFor } from "@testing-library/react-native";
+import { useLayoutEffect } from "react";
 import { Pressable, Text, View } from "react-native";
 import { ApiError, type FusionPhotoTags } from "@librephotos/api-client";
 import { sql } from "drizzle-orm";
 import { createTestDb, type TestDb } from "@/db/test-db";
 import { grantTestAccount } from "@/test/grants";
+import { makeQueryClient } from "@/providers/AppProviders";
 import { remotePhoto, seedRemotePhotos } from "@/db/__tests__/fixtures";
 import { jsonResponse, makeMockClient, renderWithDb } from "@/test/test-utils";
 import { fusionFileClient, currentFileScope } from "@/lib/fusionFileClient";
 import {
   rememberPhotoTags,
+  photoTagSnapshot,
   pendingTagSet,
   queuePhotoTags,
 } from "@/mutations/tags";
@@ -54,7 +57,8 @@ beforeEach(() => {
       ),
     );
 });
-afterEach(() => {
+afterEach(async () => {
+  await cleanupAsync();
   db.close();
   jest.clearAllMocks();
 });
@@ -77,11 +81,12 @@ it("uses the native snapshot, removes membership, adds a typed name and persists
   expect(notifyOutboxWrite).toHaveBeenCalledTimes(1);
   expect(onClose).toHaveBeenCalledTimes(1);
 });
-function Harness({ reviewId }: { reviewId?: number }) {
-  const state = useTagEditor(photoId, "hashA", reviewId);
+function Harness({ reviewId, subjectId = photoId, imageHash = "hashA" }: { reviewId?: number; subjectId?: string; imageHash?: string }) {
+  const state = useTagEditor(subjectId, imageHash, reviewId);
   return (
     <View>
       <Text testID="base">{JSON.stringify(state.base)}</Text>
+      <Text testID="selection">{state.selected.map(tag => tag.name).join(",")}</Text>
       <Text testID="choices">{state.choices.map((t) => t.name).join(",")}</Text>
       <Text testID="can-save">{String(state.canSave)}</Text>
       <Pressable
@@ -119,7 +124,7 @@ it("queues with an observed offline base and refuses an unknown offline source",
   fireEvent.press(ui.getByTestId("dirty"));
   fireEvent.press(ui.getByTestId("save"));
   expect(pendingTagSet(db.db, photoId)?.payload.request.base).toEqual([tag]);
-  ui.unmount();
+  await ui.unmountAsync();
   db.close();
   db = createTestDb();
   seedRemotePhotos(db.db, [remotePhoto({ id: photoId, imageHash: "hashA" })]);
@@ -235,9 +240,11 @@ it("late pagination for an old search cannot append rows to the new query", asyn
   });
   expect(ui.getByTestId("choices").props.children).toBe("New query");
 });
-function StatusHarness() {
-  const status = usePhotoTags(photoId, false);
-  return <Text testID="needs-review">{String(status.needsReview)}</Text>;
+type StatusCommit = { subject: string; source: string | null; tags: string[]; pending: boolean };
+function StatusHarness({ active = false, subjectId = photoId, onCommit }: { active?: boolean; subjectId?: string; onCommit?: (value: StatusCommit) => void }) {
+  const status = usePhotoTags(subjectId, active);
+  useLayoutEffect(() => { onCommit?.({ subject: subjectId, source: status.source?.photo_id ?? null, tags: status.tags?.map(tag => tag.name ?? "") ?? [], pending: status.pending }); }, [onCommit, subjectId, status.source, status.tags, status.pending]);
+  return <View><Text testID="needs-review">{String(status.needsReview)}</Text><Text testID="status-revision">{status.source?.revision ?? ""}</Text></View>;
 }
 it.each([
   { state: "failed", attempts: 1, review: false },
@@ -249,4 +256,80 @@ it.each([
   db.db.run(sql`UPDATE outbox SET state=${state},attempts=${attempts} WHERE id=${id}`);
   const ui = renderWithDb(<StatusHarness />, db.db);
   expect(ui.getByTestId("needs-review").props.children).toBe(String(review));
+});
+
+it("never commits the previous photo's offline tags or pending selection after a subject change", async () => {
+  globalThis.__mockNetworkConnected = false;
+  const otherId = "22222222-2222-4222-8222-222222222222";
+  seedRemotePhotos(db.db, [remotePhoto({ id: otherId, imageHash: "hashB" })]);
+  rememberPhotoTags(db.db, scope, source);
+  rememberPhotoTags(db.db, scope, { ...source, photo_id: otherId, tags: [{ ...tag, id: 10, name: "Other photo" }] });
+  queuePhotoTags(db.db, scope, "hashA", source, [{ name: "Old pending selection" }]);
+  const committed = jest.fn<void, [StatusCommit]>();
+  const ui = renderWithDb(<StatusHarness onCommit={committed} />, db.db);
+  await act(async () => {});
+  committed.mockClear();
+  ui.rerender(<StatusHarness subjectId={otherId} onCommit={committed} />);
+  const snapshots = committed.mock.calls.map(([value]) => value).filter(value => value.subject === otherId);
+  expect(snapshots.length).toBeGreaterThan(0);
+  expect(snapshots.every(value => value.source === otherId && !value.pending && value.tags.join(",") === "Other photo")).toBe(true);
+});
+
+it("refreshes authoritative metadata on mount despite the app's five-minute query cache", async () => {
+  let latest = source;
+  const client = makeMockClient(async () => jsonResponse(latest));
+  jest.mocked(fusionFileClient).mockReturnValue(client);
+  const queries = makeQueryClient("fixture");
+  const ui = renderWithDb(<View><StatusHarness key="first" active /></View>, db.db, client, queries);
+  await waitFor(() => expect(ui.getByTestId("status-revision")).toHaveTextContent("9"));
+  latest = { ...source, revision: "10" };
+  ui.rerender(<View><StatusHarness key="first" active /><StatusHarness key="second" active /></View>);
+  await waitFor(() => {
+    const revisions = ui.getAllByTestId("status-revision");
+    expect(revisions).toHaveLength(2);
+    for (const node of revisions) expect(node).toHaveTextContent("10");
+  });
+});
+
+it("clears an edited base and selection before a different photo finishes loading", async () => {
+  const otherId = "22222222-2222-4222-8222-222222222222";
+  seedRemotePhotos(db.db, [remotePhoto({ id: otherId, imageHash: "hashB" })]);
+  let reply: ((response: Response) => void) | undefined;
+  const client = makeMockClient(async (url) => {
+    if (url.includes("/choices/")) return jsonResponse({ results: [], next_cursor: null });
+    if (url.includes(otherId)) return new Promise<Response>(resolve => { reply = resolve; });
+    return jsonResponse(source);
+  });
+  jest.mocked(fusionFileClient).mockReturnValue(client);
+  const queries = makeQueryClient("fixture");
+  queries.setDefaultOptions({ queries: { ...queries.getDefaultOptions().queries, placeholderData: (previous: unknown) => previous } });
+  const ui = renderWithDb(<Harness />, db.db, client, queries);
+  await waitFor(() => expect(ui.getByTestId("can-save")).toHaveTextContent("true"));
+  fireEvent.press(ui.getByTestId("dirty"));
+  expect(ui.getByTestId("selection")).toHaveTextContent(/Phone draft/);
+  ui.rerender(<Harness subjectId={otherId} imageHash="hashB" />);
+  expect(ui.getByTestId("base")).toHaveTextContent("null");
+  expect(ui.getByTestId("selection")).toHaveTextContent("");
+  expect(ui.getByTestId("can-save")).toHaveTextContent("false");
+  await waitFor(() => expect(reply).toBeDefined());
+  await act(async () => { reply?.(jsonResponse({ ...source, photo_id: otherId, tags: [] })); });
+  await waitFor(() => expect(ui.getByTestId("can-save")).toHaveTextContent("true"));
+  expect(ui.getByTestId("base")).toHaveTextContent(new RegExp(otherId));
+  expect(ui.getByTestId("selection")).not.toHaveTextContent(/Phone draft/);
+});
+
+it("cancels hidden tag reads and ignores a late response instead of writing it to the cache", async () => {
+  let signal: AbortSignal | null | undefined;
+  let reply: ((response: Response) => void) | undefined;
+  jest.mocked(fusionFileClient).mockReturnValue(makeMockClient(async (_url, init) => {
+    signal = init?.signal;
+    return new Promise<Response>(resolve => { reply = resolve; });
+  }));
+  const ui = renderWithDb(<StatusHarness active />, db.db);
+  await waitFor(() => expect(signal).toBeDefined());
+  expect(signal?.aborted).toBe(false);
+  ui.rerender(<StatusHarness />);
+  expect(signal?.aborted).toBe(true);
+  await act(async () => { reply?.(jsonResponse(source)); });
+  expect(photoTagSnapshot(db.db, scope, photoId)).toBeNull();
 });

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import {
   ApiError,
   endpoints,
@@ -24,8 +25,15 @@ import { notifyOutboxWrite } from "@/sync/triggers";
 import { useAuthStore } from "@/stores/auth";
 
 type Choice = FusionTagChoices["results"][number];
+type Draft = {
+  subject: string;
+  base: FusionPhotoTags | null;
+  selected: FusionTagSelection[];
+};
 function selectionKey(tag: FusionTagSelection) {
-  return "id" in tag ? `id:${tag.id}:${tag.incarnation}` : `name:${tag.name}`;
+  return "id" in tag
+    ? "id:" + tag.id + ":" + tag.incarnation
+    : "name:" + tag.name;
 }
 export function useTagEditor(
   photoId: string,
@@ -40,44 +48,27 @@ export function useTagEditor(
     () => (scope ? fusionFileClient(scope) : null),
     [scope],
   );
-  const [base, setBase] = useState<FusionPhotoTags | null>(() =>
-    scope ? photoTagSnapshot(db, scope, photoId) : null,
-  );
-  const [selected, setSelected] = useState<FusionTagSelection[]>(() => {
-    const pending = pendingTagSet(db, photoId);
-    return pending && sameFileScope(scope, pending.payload.scope)
-      ? pending.payload.request.tags
-      : (base?.tags ?? []);
-  });
-  const pending = useReactiveQuery(
-    (d) => pendingTagSet(d, photoId),
+  const subject = JSON.stringify([photoId, imageHash]);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  if (draft && draft.subject !== subject) setDraft(null);
+  const pendingState = useReactiveQuery(
+    (d) => ({ photoId, value: pendingTagSet(d, photoId) }),
     [photoId],
     ["outbox"],
   );
+  // A subscription still committing a new subject must never expose the old one.
+  const pending =
+    pendingState.photoId === photoId
+      ? pendingState.value
+      : pendingTagSet(db, photoId);
   const replacing =
     !!pending &&
     pending.row.id === reviewId &&
     ["failed", "conflict"].includes(pending.row.state);
-  const [query, setQuery] = useState(""),
-    [choices, setChoices] = useState<Choice[]>([]),
-    [next, setNext] = useState<number | null>(null);
-  const [sourceLoading, setSourceLoading] = useState(online),
-    [choicesLoading, setChoicesLoading] = useState(false);
-  const [fresh, setFresh] = useState(false),
-    [denied, setDenied] = useState(false),
-    [error, setError] = useState("");
+  const [query, setQuery] = useState("");
   const [reload, setReload] = useState(0),
     [saving, setSaving] = useState(false);
-  const dirty = useRef(false),
-    alive = useRef(true),
-    choicesGeneration = useRef(0),
-    pageController = useRef<AbortController | null>(null);
-  useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-    };
-  }, []);
+  const [actionError, setError] = useState("");
   const message = useCallback(
     (err: unknown) => {
       const value =
@@ -90,141 +81,120 @@ export function useTagEditor(
     },
     [t],
   );
-  useEffect(() => {
-    if (!client || !scope || !online) {
-      setSourceLoading(false);
-      setFresh(false);
-      return;
-    }
-    const controller = new AbortController();
-    setSourceLoading(true);
-    setFresh(false);
-    void endpoints
-      .fetchFusionPhotoTags(client, photoId, controller.signal)
-      .then((snapshot) => {
-        if (controller.signal.aborted) return;
-        rememberPhotoTags(db, scope, snapshot);
-        setFresh(true);
-        setDenied(false);
-        setError("");
-        if (!dirty.current) {
-          setBase(snapshot);
-          const saved = pendingTagSet(db, photoId);
-          setSelected(
-            saved && sameFileScope(scope, saved.payload.scope)
-              ? saved.payload.request.tags
-              : snapshot.tags,
-          );
-        }
-      })
-      .catch((err) => {
-        if (!controller.signal.aborted) {
-          setError(message(err));
-          setDenied(
-            err instanceof ApiError &&
-              [401, 403, 404, 409].includes(err.status),
-          );
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setSourceLoading(false);
-      });
-    return () => controller.abort();
-  }, [client, db, scope, photoId, online, reload, message]);
-  useEffect(() => {
-    const generation = ++choicesGeneration.current;
-    pageController.current?.abort();
-    if (!scope) return;
-    const local = cachedTagChoices(db, scope, photoId).filter((tag) =>
-      tag.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
-    );
-    setChoices(local);
-    setNext(null);
-    if (!client || !online) {
-      setChoicesLoading(false);
-      return;
-    }
-    const controller = new AbortController();
-    setChoicesLoading(true);
-    void endpoints
-      .fetchFusionTagChoices(
+  const sourceQuery = useQuery({
+    queryKey: ["fusion-tag-editor-source", scope, photoId, online, reload],
+    enabled: !!client && !!scope && online,
+    queryFn: async ({ signal }) => {
+      if (!client || !scope) throw new Error("fusion.files.connectionChanged");
+      const snapshot = await endpoints.fetchFusionPhotoTags(
         client,
         photoId,
-        query.trim(),
-        0,
-        controller.signal,
-      )
-      .then((page) => {
-        if (!controller.signal.aborted) {
-          rememberTagChoices(db, scope, photoId, page);
-          setChoices(page.results);
-          setNext(page.next_cursor);
-        }
-      })
-      .catch((err) => {
-        if (!controller.signal.aborted) setError(message(err));
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setChoicesLoading(false);
-      });
-    return () => {
-      controller.abort();
-      if (choicesGeneration.current === generation) {
-        ++choicesGeneration.current;
-        pageController.current?.abort();
-      }
-    };
-  }, [client, db, scope, photoId, online, query, message, reload]);
-  async function more() {
-    if (!client || !scope || !online || next === null || choicesLoading) return;
-    const generation = choicesGeneration.current,
-      controller = new AbortController();
-    pageController.current = controller;
-    setChoicesLoading(true);
-    try {
+        signal,
+      );
+      if (!signal.aborted) rememberPhotoTags(db, scope, snapshot);
+      return snapshot;
+    },
+    retry: false,
+    gcTime: 0,
+    staleTime: 0,
+    refetchOnMount: "always",
+    placeholderData: undefined,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  const currentDraft = draft?.subject === subject ? draft : null;
+  const base = currentDraft
+    ? currentDraft.base
+    : (sourceQuery.data ??
+      (scope ? photoTagSnapshot(db, scope, photoId) : null));
+  const selected = currentDraft
+    ? currentDraft.selected
+    : pending && sameFileScope(scope, pending.payload.scope)
+      ? pending.payload.request.tags
+      : (base?.tags ?? []);
+  const choicesQuery = useInfiniteQuery({
+    queryKey: [
+      "fusion-tag-editor-choices",
+      scope,
+      photoId,
+      query.trim(),
+      online,
+      reload,
+    ],
+    enabled: !!client && !!scope && online,
+    queryFn: async ({ signal, pageParam }) => {
+      if (!client || !scope) throw new Error("fusion.files.connectionChanged");
       const page = await endpoints.fetchFusionTagChoices(
         client,
         photoId,
         query.trim(),
-        next,
-        controller.signal,
+        pageParam,
+        signal,
       );
-      if (
-        !alive.current ||
-        controller.signal.aborted ||
-        choicesGeneration.current !== generation
-      )
-        return;
-      rememberTagChoices(db, scope, photoId, page);
-      setChoices((previous) => [
-        ...new Map(
-          [...previous, ...page.results].map((tag) => [tag.id, tag]),
-        ).values(),
-      ]);
-      setNext(page.next_cursor);
-    } catch (err) {
-      if (
-        alive.current &&
-        !controller.signal.aborted &&
-        choicesGeneration.current === generation
-      )
-        setError(message(err));
-    } finally {
-      if (
-        alive.current &&
-        !controller.signal.aborted &&
-        choicesGeneration.current === generation
-      )
-        setChoicesLoading(false);
-    }
+      if (!signal.aborted) rememberTagChoices(db, scope, photoId, page);
+      return page;
+    },
+    initialPageParam: 0,
+    getNextPageParam: (page) => page.next_cursor ?? undefined,
+    retry: false,
+    gcTime: 0,
+    staleTime: 0,
+    refetchOnMount: "always",
+    placeholderData: undefined,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  const pages = choicesQuery.data?.pages;
+  const networkChoices = useMemo(
+    () =>
+      pages
+        ? [
+            ...new Map(
+              pages.flatMap((page) => page.results).map((tag) => [tag.id, tag]),
+            ).values(),
+          ]
+        : null,
+    [pages],
+  );
+  const choices =
+    networkChoices ??
+    (scope
+      ? cachedTagChoices(db, scope, photoId).filter((tag) =>
+          tag.name
+            .toLocaleLowerCase()
+            .includes(query.trim().toLocaleLowerCase()),
+        )
+      : []);
+  const next = online ? (pages?.at(-1)?.next_cursor ?? null) : null;
+  const sourceLoading = sourceQuery.isFetching,
+    choicesLoading = choicesQuery.isFetching;
+  const fresh = online && sourceQuery.isSuccess && !sourceLoading;
+  const denied =
+    sourceQuery.error instanceof ApiError &&
+    [401, 403, 404, 409].includes(sourceQuery.error.status);
+  const error =
+    actionError ||
+    (sourceQuery.error ? message(sourceQuery.error) : "") ||
+    (choicesQuery.error ? message(choicesQuery.error) : "");
+  async function more() {
+    if (!online || next === null || choicesLoading) return;
+    await choicesQuery.fetchNextPage({ cancelRefetch: false });
   }
   function toggle(tag: FusionTagSelection) {
-    dirty.current = true;
-    setSelected((previous) =>
-      previous.some((item) => selectionKey(item) === selectionKey(tag))
-        ? previous.filter((item) => selectionKey(item) !== selectionKey(tag))
-        : [...previous, tag],
-    );
+    setDraft((previous) => {
+      const before =
+        previous?.subject === subject ? previous : { subject, base, selected };
+      return {
+        ...before,
+        selected: before.selected.some(
+          (item) => selectionKey(item) === selectionKey(tag),
+        )
+          ? before.selected.filter(
+              (item) => selectionKey(item) !== selectionKey(tag),
+            )
+          : [...before.selected, tag],
+      };
+    });
   }
   function choose(tag: Choice) {
     toggle({ id: tag.id, name: tag.name, incarnation: tag.incarnation });
@@ -232,8 +202,11 @@ export function useTagEditor(
   function byName() {
     const name = query.trim();
     if (!name || selected.some((tag) => tag.name === name)) return;
-    dirty.current = true;
-    setSelected((previous) => [...previous, { name }]);
+    setDraft((previous) => {
+      const before =
+        previous?.subject === subject ? previous : { subject, base, selected };
+      return { ...before, selected: [...before.selected, { name }] };
+    });
     setQuery("");
   }
   const blocked = !scope
@@ -298,6 +271,9 @@ export function useTagEditor(
     toggle,
     byName,
     more,
-    refresh: () => setReload((value) => value + 1),
+    refresh: () => {
+      setError("");
+      setReload((value) => value + 1);
+    },
   };
 }

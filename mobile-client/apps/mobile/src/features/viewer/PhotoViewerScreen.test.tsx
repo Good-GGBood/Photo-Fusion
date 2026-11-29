@@ -3,6 +3,7 @@ import { rememberCaptureTime } from "@/db/captureTime";
 import { grantTestAccount, TEST_PERMISSIONS } from "@/test/grants";
 import {
   act,
+  cleanupAsync,
   fireEvent,
   waitFor,
   type RenderResult,
@@ -126,6 +127,7 @@ function lastNativePlayer(): ReturnType<typeof useVideoPlayer> {
 describe("PhotoViewerScreen", () => {
   let t: TestDb;
   beforeEach(() => {
+    globalThis.__mockViewerPagerScrollToIndex?.mockReset();
     useSettingsStore.setState({ serverUrl: "https://test.local" });
     globalThis.__mockSearchParams = { id: "hashA" };
     t = createTestDb();
@@ -208,7 +210,8 @@ describe("PhotoViewerScreen", () => {
     expect(body).toMatchObject({ photos: ["hashA"] });
     expect(urls.some((url) => url.includes("/photosedit/"))).toBe(false);
   });
-  afterEach(() => {
+  afterEach(async () => {
+    await cleanupAsync();
     t.close();
     globalThis.__mockSearchParams = undefined;
     globalThis.__mockNetworkConnected = undefined;
@@ -226,7 +229,7 @@ describe("PhotoViewerScreen", () => {
    * all — the grid hands over the slide it was already drawing.
    */
   describe("first paint", () => {
-    it("paints the tapped photo from the route params with an empty mirror", () => {
+    it("paints the tapped photo from the route params with an empty mirror", async () => {
       const empty = createTestDb();
       try {
         globalThis.__mockSearchParams = {
@@ -240,6 +243,7 @@ describe("PhotoViewerScreen", () => {
           uri: "ph://L9",
         });
       } finally {
+        await cleanupAsync();
         empty.close();
       }
     });
@@ -249,7 +253,7 @@ describe("PhotoViewerScreen", () => {
      * sort, and 500 filmstrip tiles — before it could show one photo. It now
      * loads a window around the tapped photo and grows it on demand.
      */
-    it("loads a window around the tapped photo, not the whole timeline", () => {
+    it("loads a window around the tapped photo, not the whole timeline", async () => {
       const many = createTestDb();
       try {
         seedRemotePhotos(
@@ -268,13 +272,14 @@ describe("PhotoViewerScreen", () => {
           many.db,
         );
 
-        expect(getByTestId("viewer-filmstrip-p100")).toBeTruthy();
-        expect(getByTestId("viewer-filmstrip-p120")).toBeTruthy(); // window edge
+        await waitFor(() => expect(getByTestId("viewer-filmstrip-p100")).toBeTruthy());
+        await waitFor(() => expect(getByTestId("viewer-filmstrip-p120")).toBeTruthy()); // window edge
         expect(getByTestId("viewer-filmstrip-p080")).toBeTruthy();
         // …and not the rest of the library.
         expect(queryByTestId("viewer-filmstrip-p199")).toBeNull();
         expect(queryByTestId("viewer-filmstrip-p000")).toBeNull();
       } finally {
+        await cleanupAsync();
         many.close();
       }
     });
@@ -284,6 +289,65 @@ describe("PhotoViewerScreen", () => {
    * A single tap is the platform gesture for "get the furniture out of my way",
    * not for "show me metadata". The info surface has its own button.
    */
+  it("waits for observed native position before allowing an edge to extend the pager", async () => {
+    globalThis.__mockViewerPagerDeferScrollEvent = true;
+    const many = createTestDb();
+    const scroll = globalThis.__mockViewerPagerScrollToIndex;
+    if (!scroll) throw new Error("Missing native pager mock");
+    seedRemotePhotos(many.db, Array.from({ length: 200 }, (_, i) => remotePhoto({ id: `p${String(i).padStart(3, "0")}`, imageHash: `wh${i}`, timestamp: Date.UTC(2024, 0, 1) + i * 86_400_000 })));
+    globalThis.__mockSearchParams = { id: "wh100" };
+    const ui = renderWithDb(<PhotoViewerScreen />, many.db);
+    try {
+      await waitFor(() => expect(scroll).toHaveBeenCalledWith({ index: 20, animated: false }));
+      fireEvent(ui.getByTestId("viewer-pager"), "viewableItemsChanged", { viewableItems: [{ key: "p120", index: 0 }] });
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 40)); });
+      expect(ui.queryByTestId("viewer-filmstrip-p140")).toBeNull();
+      fireEvent(ui.getByTestId("viewer-pager"), "scroll", { nativeEvent: { contentOffset: { x: 20 * Dimensions.get("window").width, y: 0 } } });
+      fireEvent(ui.getByTestId("viewer-pager"), "viewableItemsChanged", { viewableItems: [{ key: "p120", index: 0 }] });
+      await waitFor(() => expect(ui.getByTestId("viewer-filmstrip-p140")).toBeTruthy());
+    } finally { delete globalThis.__mockViewerPagerDeferScrollEvent; await ui.unmountAsync(); many.close(); }
+  });
+
+  it("waits for measured list load and ignores old-window visibility during restoration", async () => {
+    globalThis.__mockViewerPagerDeferLayout = true;
+    globalThis.__mockViewerPagerDeferContentSize = true;
+    globalThis.__mockViewerPagerDeferScrollEvent = true;
+    const many = createTestDb();
+    const scroll = globalThis.__mockViewerPagerScrollToIndex;
+    if (!scroll) throw new Error("Missing native pager mock");
+    seedRemotePhotos(many.db, Array.from({ length: 80 }, (_, i) => remotePhoto({ id: `p${String(i).padStart(3, "0")}`, imageHash: `lh${i}`, timestamp: Date.UTC(2024, 0, 1) + i * 86_400_000 })));
+    globalThis.__mockSearchParams = { id: "lh40" };
+    const ui = renderWithDb(<PhotoViewerScreen />, many.db);
+    try {
+      await waitFor(() => expect(ui.getByTestId("viewer-filmstrip-p060")).toBeTruthy());
+      expect(scroll).not.toHaveBeenCalled();
+      const pager = ui.getByTestId("viewer-pager");
+      fireEvent(pager, "viewableItemsChanged", { viewableItems: [{ key: "p060", index: 0 }] });
+      expect(ui.getByTestId("viewer-filmstrip-p040")).toBeSelected();
+      fireEvent(pager, "layout", { nativeEvent: { layout: { width: Dimensions.get("window").width, height: 1000, x: 0, y: 0 } } });
+      const pageWidth = Dimensions.get("window").width;
+      fireEvent(pager, "contentSizeChange", 20 * pageWidth, 1000);
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 40)); });
+      expect(scroll).not.toHaveBeenCalled();
+      fireEvent(pager, "contentSizeChange", 41 * pageWidth, 1000);
+      await waitFor(() => expect(scroll).toHaveBeenCalledWith({ index: 20, animated: false }));
+      fireEvent(pager, "viewableItemsChanged", { viewableItems: [{ key: "p060", index: 0 }] });
+      expect(ui.getByTestId("viewer-filmstrip-p040")).toBeSelected();
+      fireEvent(pager, "scroll", { nativeEvent: { contentOffset: { x: 0, y: 0 } } });
+      fireEvent(pager, "viewableItemsChanged", { viewableItems: [{ key: "p060", index: 0 }] });
+      expect(ui.getByTestId("viewer-filmstrip-p040")).toBeSelected();
+      expect(ui.queryByTestId("viewer-filmstrip-p079")).toBeNull();
+      fireEvent(pager, "scroll", { nativeEvent: { contentOffset: { x: 20 * pageWidth, y: 0 } } });
+      fireEvent(ui.getByTestId("viewer-pager"), "viewableItemsChanged", { viewableItems: [{ key: "p060", index: 0 }] });
+      await waitFor(() => expect(ui.getByTestId("viewer-filmstrip-p079")).toBeTruthy());
+    } finally {
+      delete globalThis.__mockViewerPagerDeferLayout;
+      delete globalThis.__mockViewerPagerDeferContentSize;
+      delete globalThis.__mockViewerPagerDeferScrollEvent;
+      await ui.unmountAsync();many.close();
+    }
+  });
+
   it("toggles chrome on tap and opens the sheet from the info button", async () => {
     const { getByTestId, queryByTestId } = renderWithDb(
       <PhotoViewerScreen />,
@@ -692,7 +756,7 @@ describe("PhotoViewerScreen", () => {
       const view = utils.getByTestId("viewer-video-hashV");
       expect(view).toBeTruthy();
       // Both slides exist, but only one player is ever mounted.
-      expect(utils.getByTestId("viewer-image-hashA")).toBeTruthy();
+      await waitFor(() => expect(utils.getByTestId("viewer-image-hashA")).toBeTruthy());
     });
 
     /**
@@ -718,7 +782,7 @@ describe("PhotoViewerScreen", () => {
     });
   });
 
-  it("offers a filmstrip over the pager window", () => {
+  it("offers a filmstrip over the pager window", async () => {
     seedRemotePhotos(t.db, [
       remotePhoto({
         id: "33333333-3333-4333-8333-333333333333",
@@ -727,7 +791,7 @@ describe("PhotoViewerScreen", () => {
       }),
     ]);
     const utils = renderWithDb(<PhotoViewerScreen />, t.db);
-    expect(utils.getByTestId("viewer-filmstrip")).toBeTruthy();
+    await waitFor(() => expect(utils.getByTestId("viewer-filmstrip")).toBeTruthy());
     expect(
       utils.getByTestId(
         "viewer-filmstrip-33333333-3333-4333-8333-333333333333",

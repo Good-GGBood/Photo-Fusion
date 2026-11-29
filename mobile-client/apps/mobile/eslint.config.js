@@ -11,12 +11,9 @@ module.exports = defineConfig([
   {
     rules: {
       "import/order": "off",
-      // eslint-config-expo 57 turns on the React Compiler rule set. A violation
-      // does not break anything: the compiler just skips that component. The
-      // sites that predate the rules (ref reads during render in the db
-      // providers, setState-in-effect in the viewer, reanimated `.value`
-      // writes in BottomSheet) are kept visible as warnings until they are
-      // reworked one by one, rather than rewritten blind in an SDK bump.
+      // Keep Expo 57's React Compiler diagnostics visible at warning severity.
+      // The lint command rejects warnings as well as errors, so regressions
+      // fail the same quality gate without weakening these rules.
       "react-hooks/refs": "warn",
       "react-hooks/set-state-in-effect": "warn",
       "react-hooks/immutability": "warn",

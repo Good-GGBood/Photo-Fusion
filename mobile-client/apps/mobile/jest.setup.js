@@ -32,14 +32,14 @@ jest.mock("@shopify/flash-list", () => {
   const React = require("react");
   const { View } = require("react-native");
   const asNode = (C) => (C == null ? null : React.isValidElement(C) ? C : React.createElement(C));
-  const FlashList = ({ data = [], renderItem, ListEmptyComponent, ListHeaderComponent, testID, onViewableItemsChanged }) => {
+  const FlashList = ({ data = [], renderItem, ListEmptyComponent, ListHeaderComponent, testID }) => {
     const header = asNode(ListHeaderComponent);
     if (data.length === 0) {
       return React.createElement(View, { testID }, header, asNode(ListEmptyComponent));
     }
     return React.createElement(
       View,
-      { testID, onViewableItemsChanged },
+      { testID },
       header,
       data.map((item, index) =>
         React.createElement(React.Fragment, { key: index }, renderItem({ item, index }))
@@ -47,6 +47,29 @@ jest.mock("@shopify/flash-list", () => {
     );
   };
   return { FlashList, MasonryFlashList: FlashList };
+});
+
+// Viewer native events are independent: a dispatched scroll is not position proof.
+jest.mock("./src/features/viewer/ViewerPager", () => {
+  const React = require("react"), { View } = require("react-native");
+  globalThis.__mockViewerPagerScrollToIndex = jest.fn();
+  const ViewerPager = React.forwardRef(function MockViewerPager({ data = [], renderItem, testID, width, onViewableItemsChanged, onLayout, onContentSizeChange, onScroll }, ref) {
+    React.useImperativeHandle(ref, () => ({
+      scrollToIndex: params => {
+        globalThis.__mockViewerPagerScrollToIndex(params);
+        if (!globalThis.__mockViewerPagerDeferScrollEvent) onScroll?.({ nativeEvent: { contentOffset: { x: params.index * width, y: 0 } } });
+      },
+    }), [onScroll, width]);
+    React.useEffect(() => {
+      if (!globalThis.__mockViewerPagerDeferLayout) onLayout?.({ nativeEvent: { layout: { width, height: 1000, x: 0, y: 0 } } });
+    }, [onLayout, width]);
+    React.useEffect(() => {
+      if (!globalThis.__mockViewerPagerDeferContentSize) onContentSizeChange?.(data.length * width, 1000);
+    }, [data.length, onContentSizeChange, width]);
+    return React.createElement(View, { testID, onViewableItemsChanged, onLayout, onContentSizeChange, onScroll },
+      data.map((item,index) => React.createElement(React.Fragment,{ key:item.key },renderItem({item,index}))));
+  });
+  return { ViewerPager };
 });
 
 // expo-network → connectivity flag (default connected; override via global).

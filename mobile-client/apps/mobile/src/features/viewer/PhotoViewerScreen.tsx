@@ -6,8 +6,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { View, useWindowDimensions } from "react-native";
-import { FlashList, type FlashListRef } from "@shopify/flash-list";
+import { View, useWindowDimensions, type FlatList, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { ViewerPager } from "./ViewerPager";
 import { Image } from "expo-image";
 import { useTranslation } from "react-i18next";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -156,7 +156,27 @@ export function PhotoViewerScreen() {
     return Number.isSafeInteger(value) && value > 0 ? value : undefined;
   });
 
-  const listRef = useRef<FlashListRef<ViewerSlide>>(null);
+  const listRef = useRef<FlatList<ViewerSlide>>(null);
+  const [pagerLoaded, setPagerLoaded] = useState(false);
+  const onPagerLayout = useCallback(() => setPagerLoaded(true), []);
+  const [pagerContentWidth, setPagerContentWidth] = useState(0);
+  const onPagerContentSizeChange = useCallback((value: number) => setPagerContentWidth(value), []);
+  const lastPagerOffset = useRef(0);
+  const pendingRestore = useRef<{
+    offset: number;
+    nativeConfirmed: boolean;
+    completed: boolean;
+    finish: () => void;
+  } | null>(null);
+  const onPagerScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const offset = event.nativeEvent.contentOffset.x;
+    lastPagerOffset.current = offset;
+    const pending = pendingRestore.current;
+    if (pending) {
+      pending.nativeConfirmed = Math.abs(offset - pending.offset) < 1;
+      if (pending.nativeConfirmed && pending.completed) pending.finish();
+    }
+  }, []);
   const ready = useAfterFirstPaint();
 
   // Pager context: a window of the timeline (mirror) *around* the tapped photo,
@@ -173,9 +193,9 @@ export function PhotoViewerScreen() {
   const current = useMemo(
     () =>
       slides.find((s) => s.key === currentKey) ??
-      slides[currentIndex] ??
+      slides[restoreIndex ?? currentIndex] ??
       slides[0],
-    [slides, currentKey, currentIndex],
+    [slides, currentKey, currentIndex, restoreIndex],
   );
   const hash = current?.image_hash ?? null;
 
@@ -185,30 +205,57 @@ export function PhotoViewerScreen() {
     }: {
       viewableItems: { key?: string | number | null; index?: number | null }[];
     }) => {
+      if (restoreIndex !== null) return;
       const first = viewableItems[0];
       if (typeof first?.key === "string") setCurrentKey(first.key);
       if (typeof first?.index === "number") setCurrentIndex(first.index);
     },
-    [],
+    [restoreIndex],
   );
 
   /**
    * The window grows at both ends, and growth at the *start* shifts every index
-   * under the pager — FlashList only maintains visible content position for
-   * vertical lists, so a horizontal pager has to re-anchor itself. Slides are
-   * exactly one screen wide, so the target index is unambiguous. This also
-   * covers the first hand-off, from the single seeded slide to the real window.
+   * under the pager. Exact fixed-width offsets avoid cell-measurement races.
+   * Wait for the native content to be scrollable, then confirm the actual
+   * native offset before releasing the seed-to-window or prepend guard.
    */
   useLayoutEffect(() => {
-    if (restoreIndex == null) return;
-    if (restoreIndex !== currentIndex) {
-      listRef.current?.scrollToIndex({ index: restoreIndex, animated: false });
-      setCurrentIndex(restoreIndex);
+    if (restoreIndex == null || !pagerLoaded || pagerContentWidth + 1 < (restoreIndex + 1) * width) return;
+    const target = restoreIndex;
+    let active = true;
+    const pending = {
+      offset: target * width,
+      nativeConfirmed: Math.abs(lastPagerOffset.current - target * width) < 1,
+      completed: false,
+      finish: () => {
+        if (!active) return;
+        pendingRestore.current = null;
+        setCurrentKey(slides[target]?.key);
+        setCurrentIndex(target);
+        restored();
+      },
+    };
+    pendingRestore.current = pending;
+    function restore() {
+      try {
+        const list = listRef.current;
+        if (!list) return;
+        list.scrollToIndex({ index: target, animated: false });
+        if (active) {
+          pending.completed = true;
+          if (pending.nativeConfirmed) pending.finish();
+        }
+      } catch (error) {
+        if (active) console.warn("Viewer index restoration failed", error);
+      }
     }
-    restored();
-    // `currentIndex` is the value being corrected, not an input to the correction.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [restoreIndex, restored]);
+    const frame = requestAnimationFrame(() => { void restore(); });
+    return () => {
+      active = false;
+      if (pendingRestore.current === pending) pendingRestore.current = null;
+      cancelAnimationFrame(frame);
+    };
+  }, [restoreIndex, restored, pagerLoaded, pagerContentWidth, slides, width]);
 
   // A new slide is a new subject: a face box from the previous photo would be
   // drawn over an unrelated one.
@@ -513,17 +560,15 @@ export function PhotoViewerScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: "#000" }}>
-      <FlashList
+      <ViewerPager
         ref={listRef}
         testID="viewer-pager"
         data={slides}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        // Read once, at FlashList's first layout. If the window has landed by
-        // then (the common case) the pager opens on the tapped photo with no
-        // scroll at all; if not, the layout effect above re-anchors it.
-        initialScrollIndex={restoreIndex ?? currentIndex}
+        width={width}
+        onLayout={onPagerLayout}
+        onContentSizeChange={onPagerContentSizeChange}
+        onScroll={onPagerScroll}
+        scrollEventThrottle={16}
         keyExtractor={(s) => s.key}
         onViewableItemsChanged={onViewableItemsChanged}
         renderItem={renderSlide}
