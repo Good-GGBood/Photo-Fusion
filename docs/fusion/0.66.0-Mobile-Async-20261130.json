@@ -3,7 +3,6 @@
   "desktopVersion": "0.66.0",
   "androidVersion": "0.6.27",
   "baseCommit": "1072bb8ee1a2be9810d475e997595cbded89e323",
-  "sourceCommitPendingUntilCommit": true,
   "projectComplete": false,
   "checks": {
     "mobile": {
@@ -779,7 +778,8 @@
       614
     ],
     "repeatedNonzeroEntries": 4,
-    "firstCandidateMediaErrorRetained": true
+    "firstCandidateMediaErrorRetained": true,
+    "physicalAndroidTested": false
   },
   "metadataPanels": {
     "passed": true,
@@ -826,7 +826,9 @@
       "filePickerPassed": false,
       "fullGlobalInputAcceptancePassed": false,
       "personalWindowInteractedWith": false
-    }
+    },
+    "finalReopenRunning": true,
+    "finalCaptureStillOccluded": true
   },
   "native": {
     "engine": "photo-fusion-native",
@@ -862,7 +864,10 @@
     "productionSigningKeyAccessed": false,
     "qaPrivateSigningFilesUploaded": false,
     "credentialsInGitOrArtifacts": false,
-    "workerWorkspaceChanged": false
+    "workerWorkspaceChanged": false,
+    "formalWindowsSha256": "6791eb4a96101261c7c1ced0b8d36a8161dacc1425a8e966b7fe389380774d1d",
+    "originalQaApkSha256": "e72cf3354dddd912420d13d23430d6bc21948fb338e777f4f56e5fb5d68782bf",
+    "protectedArtifactsRecheckedUnchanged": true
   },
   "cleanup": {
     "attempted": true,
@@ -875,14 +880,53 @@
     "reason": "blocked by policy",
     "retainedWithoutAlternativeDeletionAttempt": true,
     "qaTemporarilyClosedForMemory": true,
-    "qaReopened": true
+    "qaReopened": true,
+    "verifiedDeliveryDuplicates": {
+      "passed": true,
+      "removedFiles": 403,
+      "removedBytes": 412800026.0,
+      "recursiveDeleteUsed": false,
+      "latestApkRetained": true,
+      "restoreToolsAndAuditRetained": true,
+      "dependenciesModelsDeviceAndProfilesKept": true,
+      "rejectedIncrementalCacheUntouched": true
+    }
   },
-  "artifactUploadVerified": false,
+  "artifactUploadVerified": true,
   "remaining": [
     "实体 Android/OEM 后台及锁屏备份",
     "跨机器 NAS/SMB 及可控制断连（用户当前没有测试共享）",
     "完整 Windows 全局输入、文件选择器及高级界面（基础 Enter/方向键/Escape 已通过，随后窗口遮挡）",
     "完整旧原生主库迁移",
     "更大真实图库和网络规模、更多实体资源及厂商编解码"
-  ]
+  ],
+  "sourceCommit": "f6e5decf446edff09b0344036fe3fb892c739fbe",
+  "backup": {
+    "passed": true,
+    "private": true,
+    "draft": true,
+    "sourceCommit": "f6e5decf446edff09b0344036fe3fb892c739fbe",
+    "releaseId": 0,
+    "url": "https://github.com/Good-GGBood/Photo-Fusion/releases",
+    "assets": 398,
+    "parts": 394,
+    "allServerDigestsMatched": true,
+    "allBodiesComparedByteForByte": true,
+    "localFullRestorePassed": true,
+    "archives": [
+      {
+        "name": "Photo-Fusion-Isolated-QA-20261130.zip",
+        "bytes": 35365565,
+        "sha256": "df7d9758f87a9c7b15a0c6471b959bad0ec6d9dc17e10e6bb1839b27a8a0c728"
+      },
+      {
+        "name": "Photo-Fusion-Mobile-Async-20261130-Evidence.zip",
+        "bytes": 3254157,
+        "sha256": "eb27dd6ba0234ff908282706e064a52e27fe28667c60692c202fe42e1f2f0541"
+      }
+    ],
+    "auditAsset": "Mobile-Async-20261130-Verified.json",
+    "remoteWholeArchivesRedownloaded": false,
+    "verificationMethod": "Every remote part/tool/audit body equals its local bytes; published local parts were fully joined and restored before duplicate cleanup."
+  }
 }
