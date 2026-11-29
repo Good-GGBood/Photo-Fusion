@@ -34,7 +34,12 @@ command verifies all six source/license files and checks that the four embedded
 strings in `map-assets.generated.ts` match. The verifier also rejects unexpected
 files in the vendor directory. Use `scripts/prepare-mobile-map.py` from the Photo
 Fusion repository root to regenerate the embedded assets after an intentional
-vendor update. Authored application code still uses the existing strict lint rules.
+vendor update. Its default generation and `--check` mode work offline from the
+committed inputs, without earlier work-directory caches. `--check` never rewrites
+output. To refresh pinned inputs, provide both `--leaflet-package` and
+`--markercluster-archive`; versions, archive integrity and every file digest are
+validated before source files are replaced. Authored application code still uses
+the existing strict lint rules.
 
 The shared API client has its own checks:
 
