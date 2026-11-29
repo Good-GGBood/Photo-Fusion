@@ -51,6 +51,8 @@ export function SearchScreen() {
   const semantic = !!user.data?.semantic_search_topk;
 
   const [text, setText] = useState("");
+  const [expandedOptions, setExpandedOptions] = useState(false);
+  const showDetails = !text.trim() || expandedOptions;
   const [query, flushQuery] = useDebounced(text.trim(), 300);
 
   const recent = useReactiveQuery(d => getRecentSearches(d), []);
@@ -122,11 +124,18 @@ export function SearchScreen() {
           placeholder={t("search.placeholder")}
           clearAccessibilityLabel={t("search.clearField")}
         />
-        <View style={{ flexDirection:"row",gap:8 }}>
+        <View style={{ flexDirection:"row",gap:8,alignItems:"center" }}>
           {([false,true] as const).map(value=><Pressable key={String(value)} testID={value ? "search-mode-ai" : "search-mode-text"} accessibilityRole="button" accessibilityState={{selected:semantic===value,disabled:changingMode||!isOnline||!user.data}} disabled={changingMode||!isOnline||!user.data} onPress={()=>void changeMode(value)} style={{paddingHorizontal:14,paddingVertical:8,borderRadius:10,backgroundColor:semantic===value?theme.brand:theme.card}}><Text style={{color:semantic===value?"#fff":theme.text}}>{t(value?"search.aiMode":"search.textMode")}</Text></Pressable>)}
+          {semantic && user.data?.fusion_search_min_similarity !== undefined && text.trim() ? <Pressable testID="search-options-toggle" accessibilityRole="button"
+            accessibilityLabel={t("search.similarityLabel")}
+            accessibilityState={{expanded:expandedOptions}}
+            onPress={()=>setExpandedOptions(value=>!value)}
+            style={{flex:1,minHeight:44,justifyContent:"center",alignItems:"flex-end",paddingHorizontal:8}}>
+            <Text style={{color:theme.brand}}>{t(expandedOptions?"common.showLess":"search.similarityLabel")}</Text>
+          </Pressable> : null}
         </View>
-        <Text style={{color:theme.muted,fontSize:12}}>{t(semantic?"search.aiHint":"search.textHint")}</Text>
-        {semantic && user.data?.fusion_search_min_similarity !== undefined ? <View>
+        {showDetails ? <Text style={{color:theme.muted,fontSize:12}}>{t(semantic?"search.aiHint":"search.textHint")}</Text> : null}
+        {showDetails && semantic && user.data?.fusion_search_min_similarity !== undefined ? <View>
           <Text style={{color:theme.muted,fontSize:12}}>{t("search.similarityLabel")}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingTop:6}}>
             {([null,0.255,0.26,0.29,0.32] as const).map((value,index) => <Pressable key={String(value)}
