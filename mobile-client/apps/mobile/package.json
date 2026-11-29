@@ -78,7 +78,7 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "lint": "eslint .",
+    "lint": "node --test scripts/check-map-assets.test.mjs && node scripts/check-map-assets.mjs && eslint .",
     "check": "npm run typecheck && npm run lint && npm run test",
     "db:generate": "drizzle-kit generate && node scripts/inline-migrations.mjs"
   },

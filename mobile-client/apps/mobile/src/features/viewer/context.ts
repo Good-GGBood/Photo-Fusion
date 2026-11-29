@@ -20,7 +20,7 @@ export function createViewerContext(items:readonly ViewerSeedSource[]):string {
   slides.push({key,remote_id:item.photoId??null,local_id:!item.photoId&&item.localUri?item.key:null,image_hash:item.imageHash??null,local_uri:item.localUri??null,type:item.type??null});
  }
  contexts.set(token,slides);
- while(contexts.size>MAX_CONTEXTS)contexts.delete(contexts.keys().next().value!);
+ while(contexts.size>MAX_CONTEXTS){const oldest=contexts.keys().next();if(oldest.done)break;contexts.delete(oldest.value);}
  return token;
 }
 

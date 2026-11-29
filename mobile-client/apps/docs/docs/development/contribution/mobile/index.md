@@ -27,6 +27,15 @@ Every pull request that touches `apps/mobile/`, `packages/` or the root `package
 npm run check --workspace apps/mobile
 ```
 
+Photo Fusion keeps the pinned Leaflet and MarkerCluster distribution scripts as
+raw `.js.txt` generator inputs in `assets/maps`. Their original bytes, versions,
+licenses and SHA-256 values remain in `SOURCES.json`. Before ESLint runs, the lint
+command verifies all six source/license files and checks that the four embedded
+strings in `map-assets.generated.ts` match. The verifier also rejects unexpected
+files in the vendor directory. Use `scripts/prepare-mobile-map.py` from the Photo
+Fusion repository root to regenerate the embedded assets after an intentional
+vendor update. Authored application code still uses the existing strict lint rules.
+
 The shared API client has its own checks:
 
 ```bash

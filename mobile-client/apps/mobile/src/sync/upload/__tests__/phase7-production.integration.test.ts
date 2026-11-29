@@ -4,15 +4,16 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { createApiClient, endpoints } from "@librephotos/api-client";
 import { resumeUpload, type ChunkSender, type ChunkSource } from "../resumable";
+import { z } from "zod";
+import { isRecord } from "@/lib/guards";
 
 // A generated, short-lived fixture prepared by test-phase7-service-ui.py.
 // Default unit runs explicitly skip this real frozen-service integration.
-const qaFile = process.env.PHOTO_FUSION_UPLOAD_QA;
-(qaFile ? describe : describe.skip)("Actual mobile upload to the frozen production service", () => {
+const qaFile:unknown = process.env.PHOTO_FUSION_UPLOAD_QA;
+(typeof qaFile==="string"&&qaFile ? describe : describe.skip)("Actual mobile upload to the frozen production service", () => {
   it("recovers lost acknowledgement and publishes exact bytes once", async () => {
-    const qa = JSON.parse(await fs.readFile(qaFile!, "utf8")) as {
-      url: string; token: string; userId: number; work: string; jpeg: string;
-    };
+    if (typeof qaFile!=="string"||!qaFile) throw new Error("An explicit generated QA fixture is required");
+    const qa=z.object({url:z.string(),token:z.string(),userId:z.number().int().positive(),work:z.string(),jpeg:z.string()}).parse(JSON.parse(await fs.readFile(qaFile,"utf8")));
     expect(new URL(qa.url).hostname).toBe("127.0.0.1");
     const bytes = Buffer.concat([await fs.readFile(qa.jpeg), Buffer.alloc(2 * 1024 * 1024 + 41, 0x5a)]);
     const md5 = createHash("md5").update(bytes).digest("hex");
@@ -35,8 +36,9 @@ const qaFile = process.env.PHOTO_FUSION_UPLOAD_QA;
       form.append("user", String(qa.userId));
       const response = await fetch(`${qa.url}/api/upload/`, { method: "POST",
         headers: { authorization: `Bearer ${qa.token}`, "content-range": `bytes ${input.offset}-${input.offset + input.length - 1}/${input.size}` }, body: form });
-      const value = await response.json() as { upload_id: string; offset: number; detail?: string };
-      if (!response.ok) throw new Error(`Production upload HTTP ${response.status}: ${value.detail ?? ""}`);
+      const body:unknown=await response.json();
+      if (!response.ok) throw new Error(`Production upload HTTP ${response.status}: ${isRecord(body)&&typeof body.detail==="string"?body.detail:""}`);
+      const value=z.object({upload_id:z.string(),offset:z.number().int().nonnegative()}).parse(body);
       if (!dropped) { dropped = true; throw new Error("generated lost acknowledgement"); }
       return value;
     };

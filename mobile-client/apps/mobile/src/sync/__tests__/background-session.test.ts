@@ -1,7 +1,6 @@
 /** @jest-environment node */
 import { sql } from "drizzle-orm";
 import { createTestDb, type TestDb } from "@/db/test-db";
-import { openDb } from "@/db/client";
 import { tokenStorage } from "@/lib/tokenStorage";
 import { useSettingsStore } from "@/stores/settings";
 import { runSync } from "../run";
@@ -9,7 +8,8 @@ import { runBackgroundPass } from "../background/tasks";
 jest.mock("expo-task-manager",()=>({defineTask:jest.fn()}));
 jest.mock("expo-background-task",()=>({BackgroundTaskResult:{Success:1,Failed:2}}));
 jest.mock("@librephotos/api-client",()=>({userIdFromAccessToken:jest.fn(()=>7)}));
-jest.mock("@/db/client",()=>({openDb:jest.fn()}));
+const mockOpenDbHandle=jest.fn<Pick<TestDb,"db"|"sqlite">,[]>();
+jest.mock("@/db/client",()=>({openDb:()=>mockOpenDbHandle()}));
 jest.mock("@/db/migrate",()=>({runMigrations:jest.fn(async()=>({ok:true,wiped:false}))}));
 jest.mock("@/lib/tokenStorage",()=>({tokenStorage:{getRefreshToken:jest.fn(async()=>"refresh"),getAccessToken:jest.fn(async()=>"access")}}));
 jest.mock("@/stores/settings",()=>({useSettingsStore:{getState:jest.fn()}}));
@@ -20,7 +20,7 @@ function settings(hydrateServerUrl:()=>Promise<string|null>):ReturnType<typeof u
  return value;
 }
 let t:TestDb;
-beforeEach(()=>{jest.clearAllMocks();t=createTestDb();jest.mocked(openDb).mockReturnValue({db:t.db,sqlite:t.sqlite} as unknown as ReturnType<typeof openDb>);});
+beforeEach(()=>{jest.clearAllMocks();t=createTestDb();mockOpenDbHandle.mockReturnValue({db:t.db,sqlite:t.sqlite});});
 afterEach(()=>t.close());
 it("restores the persisted server address before a cold headless sync",async()=>{
  const order:string[]=[];const hydrate=jest.fn(async()=>{order.push("hydrate");return "http://computer:8000";});

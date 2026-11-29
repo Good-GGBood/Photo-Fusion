@@ -5,18 +5,17 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { createApiClient, endpoints, type PhotoFusionUploadSession } from "@librephotos/api-client";
 import { resumeUpload, type ChunkSender, type ChunkSource } from "../resumable";
+import { z } from "zod";
 
 const WORK = path.resolve(process.cwd(), "work/phase7/upload-http-fixture");
 const TOKEN = "phase7-generated-loopback-token";
-type Session = {
-  upload_id: string;
-  md5: string;
-  size: number;
-  offset: number;
-  chunk_bytes: number;
-  bytes: string;
-};
-type Store = { next: number; sessions: Record<string, Session> };
+const sessionSchema=z.object({upload_id:z.string(),md5:z.string(),size:z.number().int().nonnegative(),offset:z.number().int().nonnegative(),chunk_bytes:z.number().int().positive(),bytes:z.string()});
+const storeSchema=z.object({next:z.number().int().positive(),sessions:z.record(z.string(),sessionSchema)});
+const beginSchema=z.object({md5:z.string(),size:z.number().int().nonnegative()});
+const ackSchema=z.object({upload_id:z.string(),offset:z.number().int().nonnegative()});
+type Session = z.infer<typeof sessionSchema>;
+type Store = z.infer<typeof storeSchema>;
+const readStore=(storePath:string)=>fs.readFile(storePath,"utf8").then(text=>storeSchema.parse(JSON.parse(text)));
 
 function json(res: ServerResponse, status: number, value: unknown) {
   const body = Buffer.from(JSON.stringify(value));
@@ -25,7 +24,11 @@ function json(res: ServerResponse, status: number, value: unknown) {
 }
 async function readBody(req: IncomingMessage): Promise<Buffer> {
   const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.from(chunk));
+  for await (const chunk of req) {
+    const value:unknown=chunk;
+    if (!(value instanceof Uint8Array)) throw new Error("Unexpected HTTP body chunk");
+    chunks.push(Buffer.from(value));
+  }
   return Buffer.concat(chunks);
 }
 function multipart(body: Buffer, contentType: string): Record<string, Buffer> {
@@ -64,7 +67,7 @@ function sessionView(s: Session): PhotoFusionUploadSession {
 }
 async function startFixture(): Promise<{ server: Server; baseUrl: string; stop: () => Promise<void> }> {
   const storePath = path.join(WORK, "service-store.json");
-  const store: Store = await fs.readFile(storePath, "utf8").then(JSON.parse).catch(() => ({ next: 1, sessions: {} }));
+  const store: Store = await readStore(storePath).catch(() => ({ next: 1, sessions: {} }));
   let saveTail = Promise.resolve();
   const save = () => {
     saveTail = saveTail.then(() => fs.writeFile(storePath, JSON.stringify(store)));
@@ -74,7 +77,7 @@ async function startFixture(): Promise<{ server: Server; baseUrl: string; stop: 
     if (req.headers.authorization !== `Bearer ${TOKEN}`) return json(res, 401, { detail: "unauthorized" });
     const url = new URL(req.url ?? "/", "http://127.0.0.1");
     if (req.method === "POST" && url.pathname === "/api/fusion-upload-resume/") {
-      const input = JSON.parse((await readBody(req)).toString("utf8")) as { md5: string; size: number };
+      const input = beginSchema.parse(JSON.parse((await readBody(req)).toString("utf8")));
       const found = Object.values(store.sessions).find(s => s.md5 === input.md5 && s.size === input.size);
       const session = found ?? (() => {
         const id = store.next.toString(16).padStart(32, "0");
@@ -153,8 +156,8 @@ function sender(loseOnce?: { uploadId: string; lost: boolean }): ChunkSender {
       },
       body: form,
     });
-    const payload = await response.json() as { upload_id: string; offset: number };
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const payload = ackSchema.parse(await response.json());
     if (loseOnce && loseOnce.uploadId === input.uploadId && !loseOnce.lost) {
       loseOnce.lost = true;
       throw new Error("simulated response lost after server accepted bytes");
@@ -180,7 +183,7 @@ describe("Phase 7 real HTTP upload/resume integration", () => {
     const fault = { uploadId: session.upload_id, lost: false };
     await expect(resumeUpload({ client: firstClient, session, source: source(bytes, "first"), send: sender(fault) }))
       .rejects.toThrow("simulated response lost");
-    const acceptedBeforeRestart = await fs.readFile(path.join(WORK, "service-store.json"), "utf8").then(JSON.parse) as Store;
+    const acceptedBeforeRestart = await readStore(path.join(WORK,"service-store.json"));
     expect(acceptedBeforeRestart.sessions[session.upload_id].offset).toBe(5);
 
     await fixture.stop();
@@ -190,7 +193,7 @@ describe("Phase 7 real HTTP upload/resume integration", () => {
     const recovered = await endpoints.fetchPhotoFusionUpload(restartedClient, session.upload_id);
     expect(recovered.offset).toBe(5);
     await resumeUpload({ client: restartedClient, session: recovered, source: source(bytes, "first-restart"), send: sender() });
-    expect(Buffer.from((await fs.readFile(path.join(WORK, "service-store.json"), "utf8").then(JSON.parse) as Store).sessions[session.upload_id].bytes, "base64")).toEqual(bytes);
+    expect(Buffer.from((await readStore(path.join(WORK,"service-store.json"))).sessions[session.upload_id].bytes, "base64")).toEqual(bytes);
 
     const duplicate = await endpoints.beginPhotoFusionUpload(restartedClient, { md5, size: bytes.length });
     expect(duplicate).toMatchObject({ upload_id: session.upload_id, state: "done", offset: bytes.length });
@@ -214,7 +217,7 @@ describe("Phase 7 real HTTP upload/resume integration", () => {
       resumeUpload({ client: restartedClient, session: sa, source: source(a, "parallel-a"), send: sender() }),
       resumeUpload({ client: restartedClient, session: sb, source: source(b, "parallel-b"), send: sender() }),
     ]);
-    const finalStore = await fs.readFile(path.join(WORK, "service-store.json"), "utf8").then(JSON.parse) as Store;
+    const finalStore = await readStore(path.join(WORK,"service-store.json"));
     expect(Buffer.from(finalStore.sessions[sa.upload_id].bytes, "base64")).toEqual(a);
     expect(Buffer.from(finalStore.sessions[sb.upload_id].bytes, "base64")).toEqual(b);
     await fixture.stop();

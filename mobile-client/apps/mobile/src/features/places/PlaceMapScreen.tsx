@@ -16,6 +16,7 @@ import {goBackOr} from '@/lib/navigation';
 import {pigPhotoToItem} from '@/lib/pigPhoto';
 import {OnlinePhotoGrid} from '@/components/OnlinePhotoGrid';
 import {mapGroups,mapHtml} from './map-html';
+import {parseMapMessage} from './map-message';
 
 export function PlaceMapScreen(){
  const {t}=useTranslation(),theme=useTheme(),router=useRouter(),api=useApiClient();
@@ -45,8 +46,8 @@ export function PlaceMapScreen(){
   {tileError&&!selected?<Text testID="place-map-tile-error" style={{paddingHorizontal:16,color:theme.muted}}>{t('placesMap.tileError')}</Text>:null}
   {mapError?<Pressable accessibilityRole="button" onPress={retry}><Text style={{padding:20,color:theme.brand}}>{t('common.retry')}</Text></Pressable>:null}
   {!disabled&&groups.length>0?<View style={{flex:1,display:selected?'none':'flex'}}><WebView key={generation} ref={web} testID="place-map-webview" source={{html,baseUrl:'https://photofusion.local/'}} applicationNameForUserAgent="PhotoFusionMobile/0.6.9" originWhitelist={['https://photofusion.local','about:blank']} onShouldStartLoadWithRequest={request=>request.url==='about:blank'||request.url.startsWith('https://photofusion.local/')} javaScriptEnabled cacheEnabled domStorageEnabled={false} sharedCookiesEnabled={false} thirdPartyCookiesEnabled={false} allowFileAccess={false} allowFileAccessFromFileURLs={false} allowUniversalAccessFromFileURLs={false} setSupportMultipleWindows={false} onError={()=>setMapError(true)} onRenderProcessGone={()=>setMapError(true)} onMessage={event=>{
-   if(event.nativeEvent.data.length>512)return;
-   try{const message=JSON.parse(event.nativeEvent.data);if(message.type==='select'&&groups.some(g=>g.key===message.key))setSelected(message.key);else if(message.type==='tileerror')setTileError(true);else if(message.type==='attribution')void Linking.openURL('https://www.openstreetmap.org/copyright');}catch{/* Ignore messages outside the map's typed bridge. */}
+   const message=parseMapMessage(event.nativeEvent.data);
+   if(message?.type==='select'&&groups.some(g=>g.key===message.key))setSelected(message.key);else if(message?.type==='tileerror')setTileError(true);else if(message?.type==='attribution')void Linking.openURL('https://www.openstreetmap.org/copyright');
   }} style={{flex:1,backgroundColor:theme.card}}/></View>:null}
   {selected?<View style={{flex:1}}><OnlinePhotoGrid testID="place-map-photos" items={items} isLoading={false} isError={false}/></View>:null}
  </SafeAreaView>;

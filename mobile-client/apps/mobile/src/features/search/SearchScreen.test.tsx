@@ -8,6 +8,7 @@ import { getRecentSearches, pushRecentSearch } from "@/db/queries/search";
 import type { AppDatabase } from "@/db/types";
 import { useAuthStore } from "@/stores/auth";
 import SELF_USER from "../../../../../packages/api-client/src/__tests__/fixtures/user.json";
+import { z } from "zod";
 
 function setOnline(v: boolean) {
   globalThis.__mockNetworkConnected = v;
@@ -66,7 +67,7 @@ describe("SearchScreen", () => {
     let topk=0;
     const client=makeMockClient(async(url,init)=>{
       if(url.includes('/user/1/')) {
-        if(init?.method==='PATCH')topk=JSON.parse(String(init.body)).semantic_search_topk;
+        if(init?.method==='PATCH')topk=z.object({semantic_search_topk:z.number()}).parse(JSON.parse(String(init.body))).semantic_search_topk;
         return jsonResponse({...SELF_USER,semantic_search_topk:topk});
       }
       if(url.includes('/photos/searchlist/'))return jsonResponse({results:topk?[{id:'00000000-0000-4000-8000-000000000001',image_hash:'semantic-hash',aspectRatio:1,type:'image'}]:[]});
