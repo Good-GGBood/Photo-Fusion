@@ -1,0 +1,228 @@
+{
+  "date": "2026-11-29",
+  "desktopVersion": "0.66.0",
+  "mobileVersionLabel": "0.6.27",
+  "baselineCommit": "8cff54c739029f05397ba84b7fe995b28ec66642",
+  "roundScopePassed": true,
+  "projectComplete": false,
+  "qaOnly": true,
+  "productionAndroidReleaseReplaced": false,
+  "physicalAndroidTested": false,
+  "phone": {
+    "uiAssertionsPassed": true,
+    "visualScreenshotsReviewed": true,
+    "device": "emulator-5588",
+    "virtualPhoneOnly": true,
+    "qaCertificateOnly": true,
+    "cases": [
+      {
+        "language": "english",
+        "query": "A person riding skis on top of a snow covered slope near a dog.",
+        "semanticStatus": true,
+        "orderedUuidsChecked": 6,
+        "observedUuids": [
+          "sample-29695485ee",
+          "sample-906e56bec7",
+          "sample-356a2879ba",
+          "sample-404cfa9f11",
+          "sample-a6bc013689",
+          "sample-02d98d2af0"
+        ],
+        "expectedUuids": [
+          "sample-29695485ee",
+          "sample-906e56bec7",
+          "sample-356a2879ba",
+          "sample-404cfa9f11",
+          "sample-a6bc013689",
+          "sample-02d98d2af0"
+        ],
+        "firstPhotoName": "redacted",
+        "visibleFirstTileHeightPx": 230,
+        "viewerPhotoUuid": "sample-29695485ee",
+        "viewerNativeImage": "viewer-image-pf_8e3693c3136d5d668a783ec6fecafa85_565"
+      },
+      {
+        "language": "chinese",
+        "query": "一位女士穿着滑雪板站在雪地上。",
+        "semanticStatus": true,
+        "orderedUuidsChecked": 6,
+        "observedUuids": [
+          "sample-404cfa9f11",
+          "sample-89da5ed577",
+          "sample-a6bc013689",
+          "sample-fcc6a510d5",
+          "sample-356a2879ba",
+          "sample-29054f6af0"
+        ],
+        "expectedUuids": [
+          "sample-404cfa9f11",
+          "sample-89da5ed577",
+          "sample-a6bc013689",
+          "sample-fcc6a510d5",
+          "sample-356a2879ba",
+          "sample-29054f6af0"
+        ],
+        "firstPhotoName": "redacted",
+        "visibleFirstTileHeightPx": 230,
+        "viewerPhotoUuid": "sample-404cfa9f11",
+        "viewerNativeImage": "viewer-image-pf_8e3693c3136d5d668a783ec6fecafa85_931"
+      }
+    ],
+    "optionsExpandCollapsePassed": true,
+    "loginRetainedAfterProcessRestart": true,
+    "englishAndChineseRecentsRetained": true,
+    "semanticModeRetained": true,
+    "similarityOffRetained": true,
+    "originalImeRestored": true,
+    "temporaryImeUninstalled": true,
+    "installedApkSha256": "e72cf3354dddd912420d13d23430d6bc21948fb338e777f4f56e5fb5d68782bf",
+    "passed": true,
+    "mediaRecovery": {
+      "initialChineseScreenshotContainedError": true,
+      "initialHttpStatus": 401,
+      "sameProcessFullSizeRemoteDecodeSucceeded": true,
+      "remoteDecodeAfterFirstFailureSeconds": 5.166,
+      "reopenedActualViewerWithoutError": true,
+      "fullSizeDiskCacheDecodeSucceeded": true,
+      "manualRetryExercised": false,
+      "note": "Existing shared authentication refresh recovered the full-size image; an immediate cached preview was not counted as full-image success."
+    }
+  },
+  "checks": {
+    "mobileTypecheck": true,
+    "changedFileLint": true,
+    "testSuitesPassed": 105,
+    "testsPassed": 776,
+    "testSuitesSkipped": 1,
+    "testsSkipped": 1,
+    "fullLintPassed": false,
+    "fullLintExistingErrors": 618,
+    "allLintErrorFilesUnchangedFromBaseline": true,
+    "docsReleaseSourceCheck": true,
+    "fullDocsBuildRun": false,
+    "pythonCompileAndPowerShellParse": true,
+    "hardwareAccelerationReady": true
+  },
+  "artifacts": [
+    {
+      "name": "Photo-Fusion-Android-0.6.27-x86_64-QA-20261129.zip",
+      "bytes": 35359417,
+      "sha256": "dd26670a3728c358e22c082f996825eb7df1086c93d16fdf160d394a6c620e66",
+      "containedApk": "Photo-Fusion-Android-0.6.27-x86_64-QA-20261129.apk",
+      "containedApkSha256": "e72cf3354dddd912420d13d23430d6bc21948fb338e777f4f56e5fb5d68782bf",
+      "partCount": 360,
+      "allPartServerDigestsMatched": true,
+      "allPartBodiesComparedByteForByte": true,
+      "fullBodyComparedByteForByte": true,
+      "localJoinShaVerified": true,
+      "remoteStorage": "96 KiB parts"
+    },
+    {
+      "name": "Photo-Fusion-0.66.0-Android-QA-20261129-Evidence.zip",
+      "bytes": 2323298,
+      "sha256": "f8c02046af8958b0bdd80daca1b05d62a2efd0863accb71b9e7540e4f274d50d",
+      "partCount": 24,
+      "allPartServerDigestsMatched": true,
+      "allPartBodiesComparedByteForByte": true,
+      "fullBodyComparedByteForByte": true,
+      "localJoinShaVerified": true,
+      "remoteStorage": "96 KiB parts"
+    }
+  ],
+  "privateReleaseId": 461809019,
+  "artifactUploadVerified": true,
+  "remaining": [
+    "physical Android background/OEM",
+    "cross-machine NAS/disconnection",
+    "complete Windows global input/file picker",
+    "complete old native-library migration",
+    "larger real-library/network scale",
+    "additional vendor codecs",
+    "existing full mobile lint errors"
+  ],
+  "localApk": {
+    "name": "Photo-Fusion-Android-0.6.27-x86_64-QA-20261129.apk",
+    "bytes": 59381888,
+    "sha256": "e72cf3354dddd912420d13d23430d6bc21948fb338e777f4f56e5fb5d68782bf"
+  },
+  "sourceCommit": "c89c157c6e9a03d264c776b3903acc1ab740d7f1",
+  "sourcePushedToMain": true,
+  "uploadNote": "Raw APK upload timed out after 600 seconds and did not create an asset; use the ZIP container, with its contained APK CRC and SHA-256 verified. The ZIP upload also stalled without verification; the successful existing delivery method is reused: 96 KiB parts, direct upload API, explicit HTTP/2, all-part body comparison and actual local full restoration.",
+  "remoteWholeArchivesRedownloaded": false,
+  "privateReleaseUrl": "https://github.com/Good-GGBood/Photo-Fusion/releases",
+  "verifiedAtUnix": 1795946613.649203,
+  "backupTools": [
+    {
+      "name": "Android-QA-20261129-backup.json",
+      "bytes": 63806,
+      "sha256": "87405d2fc56bbf2da59e5c2152a364774bafd9ce3ab49521707978404406c8cb",
+      "assetId": 0,
+      "fullBodyComparedByteForByte": true
+    },
+    {
+      "name": "Restore-Android-QA-20261129.py",
+      "bytes": 1618,
+      "sha256": "06d99299b16cc2ae3059421bc93a0281cece720ca1f8ed35733818810f77718d",
+      "assetId": 0,
+      "fullBodyComparedByteForByte": true
+    },
+    {
+      "name": "Android-QA-20261129-RESTORE.txt",
+      "bytes": 1153,
+      "sha256": "3c80db4dbf5c2dff553b56edb18614cc8f8bc994307be206a34d96bc6b537c35",
+      "assetId": 0,
+      "fullBodyComparedByteForByte": true
+    },
+    {
+      "name": "Android-QA-20261129-Verified.json",
+      "bytes": 71387,
+      "sha256": "452a336bc987ee9f9a1834bf65d5798a9f2d8df05892a87f1a3da805bee43016",
+      "assetId": 0,
+      "fullBodyComparedByteForByte": true
+    }
+  ],
+  "remotePartCount": 384,
+  "supplementAssetCount": 388,
+  "allSupplementBodiesComparedByteForByte": true,
+  "localFullRestorePassed": true,
+  "originalReleaseAssetsUnchanged": true,
+  "backupStagingDirectory": "C:\\PhotoFusion\\work\\pf-phone-20261129\\backup96",
+  "verificationReceipt": "Android-QA-20261129-Verified.json",
+  "cleanup": {
+    "originalDeviceAndApplicationDataPreserved": true,
+    "currentBuildCachePreserved": true,
+    "removed": [
+      {
+        "name": "Photo-Fusion-Android-0.6.27-x86_64-QA-20261129.zip",
+        "reason": "duplicate archive; remote digest and full body verified",
+        "bytes": 35359417
+      },
+      {
+        "name": "Photo-Fusion-0.66.0-Android-QA-20261129-Evidence.zip",
+        "reason": "duplicate archive; remote digest and full body verified",
+        "bytes": 2323298
+      },
+      {
+        "name": "backup96",
+        "reason": "verified parts and full restoration staging; exact inventory and hashes checked",
+        "bytes": 134885282.0
+      },
+      {
+        "name": "qa-signing-03ef3027.jks",
+        "reason": "temporary QA signing material; acceptance complete",
+        "bytes": 2642
+      },
+      {
+        "name": "qa-signing-ui.jks",
+        "reason": "temporary QA signing material; acceptance complete",
+        "bytes": 2642
+      },
+      {
+        "name": "qa-signing-ui.dpapi",
+        "reason": "temporary QA signing material; acceptance complete",
+        "bytes": 718
+      }
+    ],
+    "keptWorkingApk": "Photo-Fusion-Android-0.6.27-x86_64-QA-20261129.apk"
+  }
+}
