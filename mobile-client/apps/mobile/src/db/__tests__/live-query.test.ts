@@ -296,6 +296,26 @@ describe("change hub: lifecycle", () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
+  it("updates gesture deferral without losing a pending burst or replacing subscriptions", () => {
+    const emitter = makeEmitter();
+    const subscribe = jest.fn(emitter.subscribe);
+    const hub = createChangeHub({ subscribe });
+    const listener = jest.fn();
+    hub.watch(["local_asset"], listener);
+    try {
+      hub.setDefer(() => true);
+      emitter.row("local_asset");
+      jest.advanceTimersByTime(DEFAULT_QUIET_MS * 2);
+      expect(listener).not.toHaveBeenCalled();
+      hub.setDefer(() => false);
+      jest.advanceTimersByTime(DEFAULT_QUIET_MS + 1);
+      expect(listener).toHaveBeenCalledTimes(1);
+      expect(subscribe).toHaveBeenCalledTimes(1);
+    } finally {
+      hub.close();
+    }
+  });
+
   it("stops flushing after close and unsubscribes from the source", () => {
     const emitter = makeEmitter();
     const hub = createChangeHub({ subscribe: emitter.subscribe });

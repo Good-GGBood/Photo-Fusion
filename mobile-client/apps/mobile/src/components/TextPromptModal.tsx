@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Modal, Pressable, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@/theme";
@@ -32,10 +32,13 @@ export function TextPromptModal({
   const { t } = useTranslation();
   const theme = useTheme();
   const [value, setValue] = useState(initialValue);
-
-  useEffect(() => {
+  const [previous, setPrevious] = useState({ visible, initialValue });
+  // Reset before rendering a newly opened prompt, so the previous subject's
+  // draft is never committed to its input, even for one frame.
+  if (previous.visible !== visible || previous.initialValue !== initialValue) {
+    setPrevious({ visible, initialValue });
     if (visible) setValue(initialValue);
-  }, [visible, initialValue]);
+  }
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>

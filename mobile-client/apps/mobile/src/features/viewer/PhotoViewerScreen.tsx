@@ -179,7 +179,7 @@ export function PhotoViewerScreen() {
   );
   const hash = current?.image_hash ?? null;
 
-  const onViewableItemsChanged = useRef(
+  const onViewableItemsChanged = useCallback(
     ({
       viewableItems,
     }: {
@@ -189,7 +189,8 @@ export function PhotoViewerScreen() {
       if (typeof first?.key === "string") setCurrentKey(first.key);
       if (typeof first?.index === "number") setCurrentIndex(first.index);
     },
-  ).current;
+    [],
+  );
 
   /**
    * The window grows at both ends, and growth at the *start* shifts every index
@@ -211,7 +212,11 @@ export function PhotoViewerScreen() {
 
   // A new slide is a new subject: a face box from the previous photo would be
   // drawn over an unrelated one.
-  useEffect(() => setHighlightedFace(null), [currentKey]);
+  const [facePhotoKey, setFacePhotoKey] = useState(currentKey);
+  if (facePhotoKey !== currentKey) {
+    setFacePhotoKey(currentKey);
+    setHighlightedFace(null);
+  }
 
   /* ---- data ------------------------------------------------------------ */
 

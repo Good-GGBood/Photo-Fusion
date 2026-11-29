@@ -12,7 +12,7 @@ import { getMeta, setMeta } from "@/db/queries/app-meta";
 import { parseJson } from "@/lib/guards";
 import { nextAlbumOperation } from "./albums";
 import { enqueueOutbox } from "./outbox";
-import { FileScope, FileOperationPayload, type OutboxRow } from "./types";
+import { FileScopeSchema, FileOperationPayload, type FileScope, type OutboxRow } from "./types";
 
 export function fileScope(
   apiRoot: string,
@@ -28,7 +28,7 @@ export function fileScope(
       url.hash
     )
       return null;
-    const scope = FileScope.safeParse({
+    const scope = FileScopeSchema.safeParse({
       apiRoot: url.toString().replace(/\/+$/, ""),
       ownerId,
     });

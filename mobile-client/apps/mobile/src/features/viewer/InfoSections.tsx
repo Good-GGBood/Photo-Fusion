@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Image } from "expo-image";
 import { useTranslation } from "react-i18next";
@@ -72,11 +72,14 @@ export function CaptionSection({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(saved);
 
-  // A new slide must not carry the previous photo's draft into its editor.
-  useEffect(() => {
+  // Reset before committing the next photo's editor. A refreshed detail payload
+  // for the same photo must leave the user's current draft intact.
+  const [previousPhotoKey, setPreviousPhotoKey] = useState(photoKey);
+  if (previousPhotoKey !== photoKey) {
+    setPreviousPhotoKey(photoKey);
     setEditing(false);
     setDraft("");
-  }, [photoKey]);
+  }
 
   return (
     <Section

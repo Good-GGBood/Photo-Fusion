@@ -112,7 +112,7 @@ export function BottomSheet({
   const dragStart = useSharedValue(0);
 
   useEffect(() => {
-    translateY.value = withTiming(geometry.offsets[detent], { duration: 220 });
+    translateY.set(withTiming(geometry.offsets[detent], { duration: 220 }));
   }, [detent, geometry, translateY]);
 
   const settle = useCallback(
@@ -126,23 +126,23 @@ export function BottomSheet({
     () =>
       Gesture.Pan()
         .onStart(() => {
-          dragStart.value = translateY.value;
+          dragStart.set(translateY.get());
         })
         .onUpdate((event) => {
-          const next = dragStart.value + event.translationY;
+          const next = dragStart.get() + event.translationY;
           // Rubber-band past `full` so an over-drag feels bounded, not stuck.
-          translateY.value = next < 0 ? next / 3 : Math.min(next, geometry.offsets.hidden);
+          translateY.set(next < 0 ? next / 3 : Math.min(next, geometry.offsets.hidden));
         })
         .onEnd((event) => {
-          const target = snapTarget(geometry, translateY.value, event.velocityY);
-          translateY.value = withTiming(geometry.offsets[target], { duration: 200 });
+          const target = snapTarget(geometry, translateY.get(), event.velocityY);
+          translateY.set(withTiming(geometry.offsets[target], { duration: 200 }));
           runOnJS(settle)(target);
         }),
     [dragStart, geometry, settle, translateY]
   );
 
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }],
+    transform: [{ translateY: translateY.get() }],
   }));
 
   /** Tap the grabber: peek → full → hidden. The no-drag path to every detent. */

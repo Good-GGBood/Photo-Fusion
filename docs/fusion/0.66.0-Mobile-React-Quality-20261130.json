@@ -1,0 +1,217 @@
+{
+  "date": "2026-11-30",
+  "timezone": "Asia/Shanghai",
+  "baselineCommit": "e1d97233c1e8d91a2e247a4b09b504969da61dec",
+  "projectComplete": false,
+  "scope": "mobile React state, animation and request lifecycle quality repair",
+  "sourceSnapshot": {
+    "mobile-client/apps/mobile/src/components/BottomSheet.tsx": "1ee70edf1d73f25e54b864720f46966cde8515b38539c901d5ce59f9b9424b22",
+    "mobile-client/apps/mobile/src/components/TextPromptModal.tsx": "57a203d8a71bda74a1a9ae377c2e4bb3f67d0d098c829ab8b974af3897adf6cb",
+    "mobile-client/apps/mobile/src/components/committed-editing.test.tsx": "9384c3ecf0d6a569b2265261238bb2e68b568d5473b14f5a2a735fc536f88c83",
+    "mobile-client/apps/mobile/src/db/__tests__/live-query.test.ts": "208c6ad34eb40209fe12791499a08cbec509d78f1de589585ef35a8cf791499d",
+    "mobile-client/apps/mobile/src/db/live-query.ts": "3261de67899fc33c267efb4ea886c1d311ced9d983403c5bbae935c8f0a52f54",
+    "mobile-client/apps/mobile/src/db/provider.tsx": "dabef4af6be1a19cb0893f15d2cd24e8b0e95ae1739f4e067756e1f1c43cebbb",
+    "mobile-client/apps/mobile/src/features/files/FileJobsPanel.tsx": "c83c20c9deba747bb8c1af3cf0f4d8a24a1734b8ffb908672a2ef6cade73ae7c",
+    "mobile-client/apps/mobile/src/features/files/OriginalFileSheet.test.tsx": "7f37ae5766ecd749b86d24ac46672aae5c8eb239f9037f58f42b367aa1ae5ae0",
+    "mobile-client/apps/mobile/src/features/files/OriginalFileSheet.tsx": "dc33f40f2eac745ead7ffb4de161a58f7feb9fee99b486bac4ca703da64183b4",
+    "mobile-client/apps/mobile/src/features/tags/TagCacheInvalidation.tsx": "dad2ae702401327986eb7d0570e2b25cad828d338b103785f308432dc44568fe",
+    "mobile-client/apps/mobile/src/features/tags/TagEditor.test.tsx": "a4689f2b90bbc123aa9318140479d93ce4471cb8c5ffc1047dc92d42f5543f0f",
+    "mobile-client/apps/mobile/src/features/tags/usePhotoTags.ts": "24c16b7cf0d538d0eb7a333313001a017dd231b4772f9b4fd3d272ec6dfc3fff",
+    "mobile-client/apps/mobile/src/features/viewer/InfoSections.tsx": "75684810524627e3bc80532fa92fea416f170b0f878fa73f14efbeacbf015dc4",
+    "mobile-client/apps/mobile/src/features/viewer/PhotoViewerScreen.tsx": "3086d8f7e31c91c46b78c3c8152c0a5fc7745a749d2652e02a4c662edf315190",
+    "mobile-client/apps/mobile/src/hooks/use-color-scheme.web.ts": "7e43f725d5f0174a0a63168ea5817b7a4c11c5335bf49a497b8a24f2eb1bb4b9",
+    "mobile-client/apps/mobile/src/mutations/files.ts": "9e6f448e5e6d083a4056b8b6366444de5edbc139fcda519423e71bf3a4a67584",
+    "mobile-client/apps/mobile/src/mutations/types.ts": "5634fee09f728f7e87af096ffcb88a6c773efc0b09a55a446d369ee436141164"
+  },
+  "mobile": {
+    "fullCheck": {
+      "passed": true,
+      "exitCode": 0,
+      "mode": "mobile-check",
+      "seconds": 1005.39
+    },
+    "lint": {
+      "errors": 0,
+      "warningsBefore": 28,
+      "warningsAfter": 8,
+      "eslintConfigurationUnchanged": true
+    },
+    "tests": {
+      "passedSuites": 107,
+      "skippedSuites": 1,
+      "passedTests": 791,
+      "skippedTests": 1,
+      "skipScope": "dedicated frozen-service integration"
+    },
+    "focusedTests": {
+      "passedSuites": 6,
+      "passedTests": 86
+    },
+    "resourceChecks": {
+      "passedTests": 5,
+      "sourceFiles": 6,
+      "embeddedStrings": 4
+    },
+    "processLifecycle": {
+      "firstParallelWorkerExitWarning": true,
+      "fullDiagnostic": {
+        "passed": true,
+        "exitCode": 0,
+        "mode": "test-lifecycle-check",
+        "seconds": 417.89
+      },
+      "passedTests": 791,
+      "unclosedHandlesReported": false,
+      "exitedNaturally": true,
+      "rootCauseEstablished": false
+    }
+  },
+  "apiClient": {
+    "check": {
+      "passed": true,
+      "exitCode": 0,
+      "mode": "api-check",
+      "seconds": 278.16
+    },
+    "passedSuites": 40,
+    "skippedSuites": 1,
+    "passedTests": 498,
+    "skippedTests": 9,
+    "skipScope": "live-contract"
+  },
+  "android": {
+    "productionExport": {
+      "passed": true,
+      "exitCode": 0,
+      "mode": "android-export",
+      "seconds": 291.33
+    },
+    "bundle": {
+      "path": "work/mobile-quality-20261130/android-export/_expo/static/js/android/index-4a41ad4517b046807a709761702d7ad0.hbc",
+      "bytes": 8299188,
+      "sha256": "71a8698b87dd8ed572f1a69f1b0ff94b34c013398877d149095a238e06b59c7e"
+    },
+    "metadataSha256": "529f1ddf0c274238a2cefe0b299d8d2690db245289ef8189eb2a16bf662e8377",
+    "preflight": {
+      "passed": true,
+      "serial": "redacted",
+      "avd": "Photo_Fusion_API30",
+      "bootCompleted": true,
+      "androidVersion": "11",
+      "package": "local.photofusion.mobile",
+      "installedQaAppPresent": true,
+      "newApkBuilt": false,
+      "newApkInstalled": false
+    },
+    "newApkBuilt": false,
+    "newApkInstalled": false,
+    "newCodeDeviceAcceptance": false
+  },
+  "windows": {
+    "nativeSourceUnchanged": true,
+    "nativeSourceTree": "59c139a5e55f304866e3d98ff904ec6bc10c9ae3",
+    "build": {
+      "passed": true,
+      "exitCode": 0,
+      "mode": "qa-build",
+      "seconds": 1328.37,
+      "sourceCommit": "e1d97233c1e8d91a2e247a4b09b504969da61dec",
+      "identifier": "local.photofusion.qa.native20261128"
+    },
+    "startup": {
+      "opened": true,
+      "pid": 0,
+      "identifier": "local.photofusion.qa.native20261128",
+      "version": "0.66.0",
+      "exeSha256": "44d763fd3fb77d194cb943494aab0b8fdc92d8f8951aaaf31e6aea1e7eb9d12c",
+      "remoteDebuggingEnabled": false,
+      "personalProfileLaunched": false,
+      "log": "work\\mobile-quality-20261130\\qa-window-1795970957758448300.log"
+    },
+    "ui": {
+      "version": "0.66.0",
+      "allFilesCount": 1000,
+      "initialThumbnailGridVisible": true,
+      "initialScreenshotUnobscured": true,
+      "laterScreenshotOccluded": true,
+      "mouseNavigationAttempted": false,
+      "fullGuiAcceptancePassed": false,
+      "unrelatedWindowContentSavedToWorkspace": false
+    },
+    "library": {
+      "passed": true,
+      "engine": "photo-fusion-native",
+      "total": 1000,
+      "indexed": 1000,
+      "modelLoaded": true,
+      "qaOnly": true
+    },
+    "originalDistribution": {
+      "version": "0.66.0",
+      "bytes": 48579072,
+      "sha256": "6791eb4a96101261c7c1ced0b8d36a8161dacc1425a8e966b7fe389380774d1d",
+      "unchanged": true
+    }
+  },
+  "delivery": {
+    "newVersionNumber": false,
+    "newBinaryPublished": false,
+    "existingReleaseArtifactsModified": false
+  },
+  "cleanup": {
+    "temporaryLintDiagnosticDeletionBlocked": true,
+    "toolReason": "blocked by policy",
+    "deletionRetried": false,
+    "fileRetained": true
+  },
+  "remaining": [
+    "8 mobile async state, pagination and cleanup-dependency lint warnings",
+    "fresh Android APK and device regression for changed mobile source",
+    "full Windows global input, file picker and unobscured navigation acceptance",
+    "physical Android/OEM background behavior",
+    "cross-machine NAS and disconnect/reconnect",
+    "complete historical native library migration and broader real scale/codec gates"
+  ],
+  "evidence": {
+    "focused-tests.log": {
+      "path": "work/mobile-quality-20261130/focused-tests.log",
+      "sha256": "89dd4ce9ad2458f3ec53ea3e241ccb799f9bcf87f4b1b334976ec3432add9192"
+    },
+    "mobile-check.log": {
+      "path": "work/mobile-quality-20261130/mobile-check.log",
+      "sha256": "f2690d8f88824fe3a67141677f07a0252904d04c2a3345941117eb78720803b4"
+    },
+    "api-check.log": {
+      "path": "work/mobile-quality-20261130/api-check.log",
+      "sha256": "51e06dfa0a0071925f18890b47d2bdcd98720b8585233395785fca0d110952cf"
+    },
+    "test-lifecycle-check.log": {
+      "path": "work/mobile-quality-20261130/test-lifecycle-check.log",
+      "sha256": "22e76cdec4dfcc4ffeb714413c85c645d159543e82fcc23711d2a1677ca4920b"
+    },
+    "lint-final.json": {
+      "path": "work/mobile-quality-20261130/lint-final.json",
+      "sha256": "e22f64529d218c87a1385ce5062e0041ad1a48b5c2709534817f489e35dd8592"
+    },
+    "android-export.log": {
+      "path": "work/mobile-quality-20261130/android-export.log",
+      "sha256": "c58f06a2d0638355c0ba17cbf6bcfd68dc18ac4d5303903d9258a8b272aa7d34"
+    },
+    "qa-build.log": {
+      "path": "work/mobile-quality-20261130/qa-build.log",
+      "sha256": "213882be83860f8cfdabd3db7b6b063f34dc36b45dee891253da5f0508c7ec59"
+    },
+    "qa-library-preserved.json": {
+      "path": "work/mobile-quality-20261130/qa-library-preserved.json",
+      "sha256": "eb7ef1fd56ef7fa64846e870b98292c1f05614408b437ee89ed84b186d4bce52"
+    },
+    "qa-window.json": {
+      "path": "work/mobile-quality-20261130/qa-window.json",
+      "sha256": "44c88873f6e52c524deb767f3ee3381f6882aed5b08602f9e84d8b29d17f9dfd"
+    },
+    "android-preflight.json": {
+      "path": "work/mobile-quality-20261130/android-preflight.json",
+      "sha256": "11ad22354ee35fa11e916ec99f7d9bdf34ca1de7cb568c85887fc6f6ad91f693"
+    }
+  }
+}

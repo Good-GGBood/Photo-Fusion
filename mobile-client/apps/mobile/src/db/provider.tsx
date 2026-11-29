@@ -12,7 +12,7 @@
  * them to the tables a query actually reads. See that module for why coalescing
  * cannot drop the final update.
  */
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createChangeHub, type ChangeHub, type DbChangeSubscribe } from "./live-query";
 import type { AppDatabase } from "./types";
 
@@ -38,15 +38,13 @@ export function DbProvider({
   defer?: () => boolean;
   children: ReactNode;
 }) {
-  // `defer` is read through a ref so an inline arrow in the caller does not tear
-  // the hub down and rebuild it on every render.
-  const deferRef = useRef(defer);
-  deferRef.current = defer;
-
+  // Only committed predicates reach timers. An inline caller must not replace
+  // the hub, nor let an abandoned render change its gesture deferral.
   const hub = useMemo(
-    () => createChangeHub({ subscribe, defer: () => deferRef.current?.() === true }),
+    () => createChangeHub({ subscribe }),
     [subscribe]
   );
+  useLayoutEffect(() => { hub.setDefer(defer); }, [hub, defer]);
   useEffect(() => () => hub.close(), [hub]);
 
   const value = useMemo(() => ({ db, hub }), [db, hub]);
@@ -78,7 +76,7 @@ export function useReactiveQuery<T>(
   if (!ctx) throw new Error("useReactiveQuery must be used within a DbProvider");
   const { db, hub } = ctx;
   const runnerRef = useRef(runner);
-  runnerRef.current = runner;
+  useLayoutEffect(() => { runnerRef.current = runner; }, [runner]);
 
   const [value, setValue] = useState<T>(() => runner(db));
 

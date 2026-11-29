@@ -29,7 +29,7 @@ export function FileJobsPanel() {
     online = useOnlineStatus();
   const owner = useAuthStore((s) => s.userId),
     server = useSettingsStore((s) => s.serverUrl);
-  const scope = useMemo(() => currentFileScope(), [owner, server]);
+  const scope = useMemo(() => owner && server ? currentFileScope() : null, [owner, server]);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const jobs = useReactiveQuery(

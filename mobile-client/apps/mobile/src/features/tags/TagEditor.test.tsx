@@ -3,6 +3,7 @@ import { Pressable, Text, View } from "react-native";
 import { ApiError, type FusionPhotoTags } from "@librephotos/api-client";
 import { sql } from "drizzle-orm";
 import { createTestDb, type TestDb } from "@/db/test-db";
+import { grantTestAccount } from "@/test/grants";
 import { remotePhoto, seedRemotePhotos } from "@/db/__tests__/fixtures";
 import { jsonResponse, makeMockClient, renderWithDb } from "@/test/test-utils";
 import { fusionFileClient, currentFileScope } from "@/lib/fusionFileClient";
@@ -34,6 +35,7 @@ const source: FusionPhotoTags = {
 let db: TestDb;
 beforeEach(() => {
   db = createTestDb();
+  grantTestAccount(db.db);
   globalThis.__mockNetworkConnected = true;
   seedRemotePhotos(db.db, [remotePhoto({ id: photoId, imageHash: "hashA" })]);
   jest.mocked(currentFileScope).mockReturnValue(scope);

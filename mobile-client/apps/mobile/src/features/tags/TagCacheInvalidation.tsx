@@ -12,7 +12,7 @@ export function TagCacheInvalidation() {
   const queryClient = useQueryClient(),
     owner = useAuthStore((s) => s.userId),
     server = useSettingsStore((s) => s.serverUrl);
-  const scope = useMemo(() => currentFileScope(), [owner, server]);
+  const scope = useMemo(() => owner && server ? currentFileScope() : null, [owner, server]);
   const marker = useReactiveQuery(
     (d) => (scope ? tagSyncMarker(d, scope) : null),
     [scope?.apiRoot, scope?.ownerId],

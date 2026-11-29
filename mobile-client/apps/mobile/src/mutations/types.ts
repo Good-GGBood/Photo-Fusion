@@ -15,17 +15,17 @@ import {
   FusionCaptureTimeChange,
 } from "@librephotos/api-client";
 
-export const FileScope = z.object({
+export const FileScopeSchema = z.object({
   apiRoot: z.url(),
   ownerId: z.number().int().positive(),
 });
-export type FileScope = z.infer<typeof FileScope>;
+export type FileScope = z.infer<typeof FileScopeSchema>;
 export const CaptureTimePayload = z.object({
-  scope: FileScope, photoId: z.uuid(), imageHash: z.string().min(1),
+  scope: FileScopeSchema, photoId: z.uuid(), imageHash: z.string().min(1),
   request: FusionCaptureTimeChange,
 });
 export const TagSetPayload = z.object({
-  scope: FileScope,
+  scope: FileScopeSchema,
   imageHash: z.string().min(1),
   request: FusionPhotoTagsChange,
   /** Persist before HTTP, including when the reply is lost or the app dies. */
@@ -33,7 +33,7 @@ export const TagSetPayload = z.object({
 });
 export const FileOperationPayload = z
   .object({
-    scope: FileScope,
+    scope: FileScopeSchema,
     photoId: z.uuid(),
     imageHash: z.string().min(1),
     request: FusionFileRequest,

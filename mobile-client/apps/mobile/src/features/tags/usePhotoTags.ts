@@ -21,7 +21,7 @@ export function usePhotoTags(photoId: string | undefined, active: boolean) {
     online = useOnlineStatus();
   const owner = useAuthStore((s) => s.userId),
     server = useSettingsStore((s) => s.serverUrl);
-  const scope = useMemo(() => currentFileScope(), [owner, server]);
+  const scope = useMemo(() => owner && server ? currentFileScope() : null, [owner, server]);
   const source = useReactiveQuery(
     (d) => (scope && photoId ? photoTagSnapshot(d, scope, photoId) : null),
     [scope?.apiRoot, scope?.ownerId, photoId],

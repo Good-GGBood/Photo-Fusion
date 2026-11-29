@@ -1,4 +1,5 @@
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
+import { StrictMode } from "react";
 import { sql } from "drizzle-orm";
 import {
   createApiClient,
@@ -85,6 +86,31 @@ function queued(): FusionFileRequest {
   if (!row) throw new Error("No queued original-file operation");
   return FileOperationPayload.parse(parseJson(row.payload)).request;
 }
+
+it("aborts an in-flight preview on close, including after StrictMode effect replay", async () => {
+  let signal: AbortSignal | null | undefined;
+  let finish: ((response: Response) => void) | undefined;
+  jest.mocked(fusionFileClient).mockReturnValue(createApiClient({
+    baseUrl: "http://computer:8000", tokens: fakeTokens(null, null),
+    async fetch(input, init) {
+      if (String(input).includes("/source/")) return jsonResponse(source);
+      signal = init?.signal;
+      return new Promise<Response>((resolve) => { finish = resolve; });
+    },
+  }));
+  const ui = renderWithDb(<StrictMode><OriginalFileSheet photoId={photoId} imageHash="hashA" onClose={jest.fn()} /></StrictMode>, t.db);
+  await waitFor(() => expect(ui.getByTestId("original-file-name")).toHaveTextContent("原片.jpg"));
+  fireEvent.press(ui.getByTestId("original-file-rename"));
+  fireEvent.changeText(ui.getByTestId("original-file-name-input"), "cancel.jpg");
+  fireEvent.press(ui.getByTestId("original-file-preview"));
+  await waitFor(() => expect(signal).toBeDefined());
+  expect(signal?.aborted).toBe(false);
+  ui.unmount();
+  expect(signal?.aborted).toBe(true);
+  await act(async () => { finish?.(jsonResponse({ skipped: false, unchanged: false, resources: 2, position: { name: "cancel.jpg", folder: "pf-folder:1", trashed: false } })); });
+  expect(t.db.all(sql`SELECT * FROM outbox`)).toEqual([]);
+  expect(notifyOutboxWrite).not.toHaveBeenCalled();
+});
 it("previews before confirmation and then persists the same id without calling the destructive endpoint", async () => {
   const ui = renderWithDb(
     <OriginalFileSheet

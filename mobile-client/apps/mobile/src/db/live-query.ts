@@ -93,6 +93,8 @@ export type ChangeHub = {
   watch(tables: readonly string[] | null, listener: () => void): () => void;
   /** Flush immediately if anything is pending (used by tests and forced refreshes). */
   flushNow(): void;
+  /** Update the committed gesture predicate without replacing subscriptions. */
+  setDefer(defer: (() => boolean) | undefined): void;
   /** Stop listening and cancel any pending flush. */
   close(): void;
 };
@@ -100,6 +102,7 @@ export type ChangeHub = {
 type Watcher = { tables: ReadonlySet<string> | null; listener: () => void };
 
 export function createChangeHub(opts: ChangeHubOptions): ChangeHub {
+  let defer = opts.defer;
   const quietMs = opts.quietMs ?? DEFAULT_QUIET_MS;
   const maxWaitMs = opts.maxWaitMs ?? DEFAULT_MAX_WAIT_MS;
   const deferCapMs = opts.deferCapMs ?? DEFAULT_DEFER_CAP_MS;
@@ -166,7 +169,7 @@ export function createChangeHub(opts: ChangeHubOptions): ChangeHub {
 
   /** Delay before the next flush attempt, honouring debounce, ceiling and defer. */
   function nextWait(elapsed: number): number {
-    if (opts.defer?.()) {
+    if (defer?.()) {
       // Mid-gesture: re-check after a quiet period instead of flushing, but
       // never hold past the cap — a user who scrolls continuously must still
       // see the scan making progress.
@@ -181,7 +184,7 @@ export function createChangeHub(opts: ChangeHubOptions): ChangeHub {
     const elapsed = Date.now() - burstStartedAt;
     // The gesture may have started after the timer was armed; re-check here so
     // deferral responds to the *current* state, not the state at arming time.
-    if (opts.defer?.() && elapsed < deferCapMs) {
+    if (defer?.() && elapsed < deferCapMs) {
       arm();
       return;
     }
@@ -215,6 +218,10 @@ export function createChangeHub(opts: ChangeHubOptions): ChangeHub {
       };
     },
     flushNow: flush,
+    setDefer(next) {
+      defer = next;
+      arm();
+    },
     close() {
       if (closed) return;
       closed = true;

@@ -66,7 +66,8 @@ export function OriginalFileSheet({
   } | null>(null);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  const abort = useRef(new AbortController());
+  const abort = useRef<AbortController | null>(null);
+  const mounted = useRef(false);
   const pending = useReactiveQuery(
     (d) => pendingFileOperation(d, photoId),
     [photoId],
@@ -83,10 +84,13 @@ export function OriginalFileSheet({
     ["app_meta"],
   );
   const path = trail.at(-1)?.path ?? null;
-  const signal = abort.current.signal;
+  const pendingId = pending?.id;
   useEffect(() => {
-    const controller = abort.current;
-    return () => controller.abort();
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      abort.current?.abort();
+    };
   }, []);
   const message = useCallback(
     (err: unknown) => {
@@ -103,7 +107,7 @@ export function OriginalFileSheet({
   // A fresh source is mandatory for online work. Offline work may use only a
   // snapshot the phone has actually read; server preconditions still decide.
   useEffect(() => {
-    if (!scope || !online || pending) {
+    if (!scope || !online || pendingId !== undefined) {
       setBusy(false);
       return;
     }
@@ -128,7 +132,7 @@ export function OriginalFileSheet({
         if (!controller.signal.aborted) setBusy(false);
       });
     return () => controller.abort();
-  }, [db, scope, photoId, online, message, pending?.id, receipts]);
+  }, [db, scope, photoId, online, message, pendingId, receipts]);
   useEffect(() => {
     if (mode !== "folders" || !scope) return;
     const cached = fileFolders(db, scope, photoId, path);
@@ -163,6 +167,10 @@ export function OriginalFileSheet({
   }, [db, scope, mode, photoId, path, online, message, t]);
   async function prepare(request: FusionFileRequest) {
     if (!scope) return;
+    abort.current?.abort();
+    const controller = new AbortController();
+    abort.current = controller;
+    const signal = controller.signal;
     setBusy(true);
     setError("");
     try {
@@ -203,7 +211,7 @@ export function OriginalFileSheet({
       void prepare({ ...base, operation, permanent: true });
   }
   function submit() {
-    if (!plan || !scope || signal.aborted) return;
+    if (!plan || !scope || !mounted.current) return;
     try {
       queueFileOperation(db, scope, imageHash, plan.request);
       notifyOutboxWrite({
@@ -217,31 +225,7 @@ export function OriginalFileSheet({
       setError(message(err));
     }
   }
-  function button(
-    label: string,
-    action: () => void,
-    id: string,
-    disabled = false,
-  ) {
-    return (
-      <Pressable
-        key={id}
-        accessibilityRole="button"
-        testID={id}
-        onPress={action}
-        disabled={busy || disabled}
-        style={{
-          padding: 13,
-          borderRadius: 10,
-          borderWidth: 1,
-          borderColor: theme.border,
-          opacity: busy || disabled ? 0.45 : 1,
-        }}
-      >
-        <Text style={{ color: theme.brand }}>{label}</Text>
-      </Pressable>
-    );
-  }
+
   return (
     <Modal visible animationType="slide" onRequestClose={onClose} transparent>
       <View
@@ -305,44 +289,56 @@ export function OriginalFileSheet({
                 >
                   {t("fusion.files.pending")}
                 </Text>
-                {button(
-                  t("fusion.files.tasks"),
-                  () => {
-                    onClose();
-                    router.push("/(tabs)/profile/sync");
-                  },
-                  "original-file-tasks",
-                )}
+                {
+                  <FileActionButton
+                    key={"original-file-tasks"}
+                    label={t("fusion.files.tasks")}
+                    onPress={() => {
+                      onClose();
+                      router.push("/(tabs)/profile/sync");
+                    }}
+                    testID={"original-file-tasks"}
+                    disabled={busy}
+                  />
+                }
               </>
             ) : mode === "home" ? (
               <>
                 <Text testID="original-file-name" style={{ color: theme.text }}>
                   {source?.position.name ?? t("fusion.files.refreshSource")}
                 </Text>
-                {button(
-                  t("fusion.files.rename"),
-                  () => {
-                    setName(source?.position.name ?? "");
-                    setMode("rename");
-                  },
-                  "original-file-rename",
-                  !source,
-                )}
-                {button(
-                  t("fusion.files.move"),
-                  () => {
-                    setTrail([]);
-                    setMode("folders");
-                  },
-                  "original-file-move",
-                  !source,
-                )}
+                {
+                  <FileActionButton
+                    key={"original-file-rename"}
+                    label={t("fusion.files.rename")}
+                    onPress={() => {
+                      setName(source?.position.name ?? "");
+                      setMode("rename");
+                    }}
+                    testID={"original-file-rename"}
+                    disabled={busy || !source}
+                  />
+                }
+                {
+                  <FileActionButton
+                    key={"original-file-move"}
+                    label={t("fusion.files.move")}
+                    onPress={() => {
+                      setTrail([]);
+                      setMode("folders");
+                    }}
+                    testID={"original-file-move"}
+                    disabled={busy || !source}
+                  />
+                }
                 {source?.position.trashed ? (
-                  button(
-                    t("fusion.files.delete"),
-                    () => request("delete"),
-                    "original-file-delete",
-                  )
+                  <FileActionButton
+                    key={"original-file-delete"}
+                    label={t("fusion.files.delete")}
+                    onPress={() => request("delete")}
+                    testID={"original-file-delete"}
+                    disabled={busy}
+                  />
                 ) : (
                   <Text style={{ color: theme.muted }}>
                     {t("fusion.files.trashFirst")}
@@ -365,12 +361,15 @@ export function OriginalFileSheet({
                     borderColor: theme.border,
                   }}
                 />
-                {button(
-                  t("fusion.files.preview"),
-                  () => request("rename"),
-                  "original-file-preview",
-                  !name.trim(),
-                )}
+                {
+                  <FileActionButton
+                    key={"original-file-preview"}
+                    label={t("fusion.files.preview")}
+                    onPress={() => request("rename")}
+                    testID={"original-file-preview"}
+                    disabled={busy || !name.trim()}
+                  />
+                }
               </>
             ) : mode === "folders" ? (
               <>
@@ -379,20 +378,24 @@ export function OriginalFileSheet({
                     " / ",
                   )}
                 </Text>
-                {trail.length
-                  ? button(
-                      t("fusion.files.parent"),
-                      () => setTrail(trail.slice(0, -1)),
-                      "original-folder-parent",
-                    )
-                  : null}
-                {listing?.folders.map((folder) =>
-                  button(
-                    folder.name,
-                    () => setTrail([...trail, folder]),
-                    `original-folder-${folder.path}`,
-                  ),
-                )}
+                {trail.length ? (
+                  <FileActionButton
+                    key={"original-folder-parent"}
+                    label={t("fusion.files.parent")}
+                    onPress={() => setTrail(trail.slice(0, -1))}
+                    testID={"original-folder-parent"}
+                    disabled={busy}
+                  />
+                ) : null}
+                {listing?.folders.map((folder) => (
+                  <FileActionButton
+                    key={`original-folder-${folder.path}`}
+                    label={folder.name}
+                    onPress={() => setTrail([...trail, folder])}
+                    testID={`original-folder-${folder.path}`}
+                    disabled={busy}
+                  />
+                ))}
                 {listing?.truncated ? (
                   <Text style={{ color: theme.muted }}>
                     {t("fusion.files.truncated")}
@@ -401,22 +404,30 @@ export function OriginalFileSheet({
                 <Text style={{ color: theme.muted }}>
                   {t("fusion.files.collision")}
                 </Text>
-                {button(
-                  t(
-                    onConflict === "rename"
-                      ? "fusion.files.collisionRename"
-                      : "fusion.files.collisionSkip",
-                  ),
-                  () =>
-                    setOnConflict(onConflict === "rename" ? "skip" : "rename"),
-                  "original-folder-collision",
-                )}
-                {button(
-                  t("fusion.files.useFolder"),
-                  () => request("move"),
-                  "original-folder-select",
-                  !path || !listing,
-                )}
+                {
+                  <FileActionButton
+                    key={"original-folder-collision"}
+                    label={t(
+                      onConflict === "rename"
+                        ? "fusion.files.collisionRename"
+                        : "fusion.files.collisionSkip",
+                    )}
+                    onPress={() =>
+                      setOnConflict(onConflict === "rename" ? "skip" : "rename")
+                    }
+                    testID={"original-folder-collision"}
+                    disabled={busy}
+                  />
+                }
+                {
+                  <FileActionButton
+                    key={"original-folder-select"}
+                    label={t("fusion.files.useFolder")}
+                    onPress={() => request("move")}
+                    testID={"original-folder-select"}
+                    disabled={busy || !path || !listing}
+                  />
+                }
               </>
             ) : plan ? (
               <>
@@ -454,31 +465,68 @@ export function OriginalFileSheet({
                     {t("fusion.files.offlineConfirm")}
                   </Text>
                 )}
-                {button(
-                  t(
-                    plan.request.operation === "delete"
-                      ? "fusion.files.delete"
-                      : "fusion.files.submit",
-                  ),
-                  submit,
-                  "original-file-submit",
-                )}
+                {
+                  <FileActionButton
+                    key={"original-file-submit"}
+                    label={t(
+                      plan.request.operation === "delete"
+                        ? "fusion.files.delete"
+                        : "fusion.files.submit",
+                    )}
+                    onPress={submit}
+                    testID={"original-file-submit"}
+                    disabled={busy}
+                  />
+                }
               </>
             ) : null}
-            {!pending && mode !== "home"
-              ? button(
-                  t("common.cancel"),
-                  () => {
-                    setMode("home");
-                    setPlan(null);
-                    setError("");
-                  },
-                  "original-file-back",
-                )
-              : null}
+            {!pending && mode !== "home" ? (
+              <FileActionButton
+                key={"original-file-back"}
+                label={t("common.cancel")}
+                onPress={() => {
+                  setMode("home");
+                  setPlan(null);
+                  setError("");
+                }}
+                testID={"original-file-back"}
+                disabled={busy}
+              />
+            ) : null}
           </ScrollView>
         </View>
       </View>
     </Modal>
+  );
+}
+
+function FileActionButton({
+  label,
+  onPress,
+  testID,
+  disabled,
+}: {
+  label: string;
+  onPress: () => void;
+  testID: string;
+  disabled: boolean;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      testID={testID}
+      onPress={onPress}
+      disabled={disabled}
+      style={{
+        padding: 13,
+        borderRadius: 10,
+        borderWidth: 1,
+        borderColor: theme.border,
+        opacity: disabled ? 0.45 : 1,
+      }}
+    >
+      <Text style={{ color: theme.brand }}>{label}</Text>
+    </Pressable>
   );
 }
