@@ -1,0 +1,680 @@
+{
+  "passed": true,
+  "sourceVersion": "0.58.0",
+  "nativeVersion": "0.66.0",
+  "nativeVersionProvenance": "same pinned binary previously verified by status RPC",
+  "nativeBinarySha256": "1bdba08d75a3b0965f1b0da817cf43e494910bb0a6fcd777046d74e064a8b20a",
+  "nativeSourceTree": "59c139a5e55f304866e3d98ff904ec6bc10c9ae3",
+  "sourceQaProfile": "local.photofusion.qa.release058.debug",
+  "copiedCatalogOnly": true,
+  "accountFilesCopied": false,
+  "freshBuild": false,
+  "modelWeightsLoaded": false,
+  "historicalDesktopProfileMigration": false,
+  "fixtureAddsOneEmptyAlbumAndFolder": true,
+  "sourcePhotos": 3,
+  "sourceFavorites": 1,
+  "sourceVectors": 3,
+  "sourcePhotoColumnCount": 53,
+  "sourceSchemaUserVersion": 19,
+  "sourceTableCount": 40,
+  "tableChecks": {
+    "fusion_face_scans": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_folder_recycle_groups": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "afile_tags": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "afolders": {
+      "sourceRows": 1,
+      "currentRows": 2,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "acollections": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "atags": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "folder_scan_state": {
+      "sourceRows": 1,
+      "currentRows": 1,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "duplicate_groups": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "afiles": {
+      "sourceRows": 3,
+      "currentRows": 3,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "athumbs": {
+      "sourceRows": 3,
+      "currentRows": 3,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "albums": {
+      "sourceRows": 1,
+      "currentRows": 2,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "similarity_group_items": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_catalog_revision": {
+      "sourceRows": 1,
+      "currentRows": 1,
+      "sourceColumnsRetained": true,
+      "identityAndGenerationPreserved": true,
+      "expectedDelta": 3,
+      "beforeValues": [
+        29
+      ],
+      "afterValues": [
+        32
+      ]
+    },
+    "fusion_folder_owners": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_file_identity": {
+      "sourceRows": 3,
+      "currentRows": 3,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_face_state": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "acollections_files": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_file_operations": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_people_receipts": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_person_state": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "persons": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_discovery_policy": {
+      "sourceRows": 1,
+      "currentRows": 1,
+      "sourceColumnsRetained": true,
+      "identityAndGenerationPreserved": true,
+      "expectedDelta": 2,
+      "beforeValues": [
+        2
+      ],
+      "afterValues": [
+        4
+      ]
+    },
+    "faces": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_operation_receipts": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "file_hashes": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_capture_time_receipts": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_scene_revision": {
+      "sourceRows": 1,
+      "currentRows": 1,
+      "sourceColumnsRetained": true,
+      "identityAndGenerationPreserved": true,
+      "expectedDelta": 2,
+      "beforeValues": [
+        11
+      ],
+      "afterValues": [
+        13
+      ]
+    },
+    "duplicate_group_items": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_album_incarnations": {
+      "sourceRows": 1,
+      "currentRows": 2,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "atag_groups": {
+      "sourceRows": 1,
+      "currentRows": 1,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "similarity_scans": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_trash_revisions": {
+      "sourceRows": 3,
+      "currentRows": 3,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "similarity_groups": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_photo_state": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_capture_time": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_photo_versions": {
+      "sourceRows": 3,
+      "currentRows": 3,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_file_incarnations": {
+      "sourceRows": 3,
+      "currentRows": 3,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_folder_recycle_roots": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_folder_recycle_scopes": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_folder_recycle_members": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    }
+  },
+  "nativeRuns": [
+    {
+      "exitCode": 0,
+      "bridgeProbePassed": true
+    },
+    {
+      "exitCode": 0,
+      "bridgeProbePassed": true
+    }
+  ],
+  "nativePhotoIdsPreserved": true,
+  "favoritesPreserved": true,
+  "allOriginalContentRowsPreserved": true,
+  "allOriginalColumnsRetained": true,
+  "countersMonotonicAndGenerationsPreserved": true,
+  "vectorBytesPreserved": true,
+  "targetSchemaUserVersion": 19,
+  "restartContentRowsAndSchemasUnchanged": true,
+  "restartTableChecks": {
+    "fusion_face_scans": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_folder_recycle_groups": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "afile_tags": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "afolders": {
+      "sourceRows": 2,
+      "currentRows": 2,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "acollections": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "atags": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "folder_scan_state": {
+      "sourceRows": 1,
+      "currentRows": 1,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "duplicate_groups": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "afiles": {
+      "sourceRows": 3,
+      "currentRows": 3,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "athumbs": {
+      "sourceRows": 3,
+      "currentRows": 3,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "albums": {
+      "sourceRows": 2,
+      "currentRows": 2,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "similarity_group_items": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_catalog_revision": {
+      "sourceRows": 1,
+      "currentRows": 1,
+      "sourceColumnsRetained": true,
+      "identityAndGenerationPreserved": true,
+      "expectedDelta": 1,
+      "beforeValues": [
+        32
+      ],
+      "afterValues": [
+        33
+      ]
+    },
+    "fusion_folder_owners": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_file_identity": {
+      "sourceRows": 3,
+      "currentRows": 3,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_face_state": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "acollections_files": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_file_operations": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_people_receipts": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_person_state": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "persons": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_discovery_policy": {
+      "sourceRows": 1,
+      "currentRows": 1,
+      "sourceColumnsRetained": true,
+      "identityAndGenerationPreserved": true,
+      "expectedDelta": 0,
+      "beforeValues": [
+        4
+      ],
+      "afterValues": [
+        4
+      ]
+    },
+    "faces": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_operation_receipts": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "file_hashes": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_capture_time_receipts": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_scene_revision": {
+      "sourceRows": 1,
+      "currentRows": 1,
+      "sourceColumnsRetained": true,
+      "identityAndGenerationPreserved": true,
+      "expectedDelta": 0,
+      "beforeValues": [
+        13
+      ],
+      "afterValues": [
+        13
+      ]
+    },
+    "duplicate_group_items": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_album_incarnations": {
+      "sourceRows": 2,
+      "currentRows": 2,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "atag_groups": {
+      "sourceRows": 1,
+      "currentRows": 1,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "similarity_scans": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_trash_revisions": {
+      "sourceRows": 3,
+      "currentRows": 3,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "similarity_groups": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_photo_state": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_capture_time": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_photo_versions": {
+      "sourceRows": 3,
+      "currentRows": 3,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_file_incarnations": {
+      "sourceRows": 3,
+      "currentRows": 3,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_folder_recycle_roots": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_folder_recycle_scopes": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    },
+    "fusion_folder_recycle_members": {
+      "sourceRows": 0,
+      "currentRows": 0,
+      "sourceColumnsRetained": true,
+      "originalRowsMissing": 0
+    }
+  },
+  "integrityAndForeignKeysPassed": true,
+  "sourceLibraryFilesUnchanged": true,
+  "sourceLibraryFileSha256": {
+    "default.db": "1fe8f6113488865c546d2faa55b21482662ce4be19d4f505eeefa09bc3131489",
+    "default.db-wal": "845194091cc7279ee1f983d4f486b0a71afcaab726a73c2774c93cd1fb555ab5",
+    "default.db-shm": "7e50d17e668b143f7c8cfb6ff5fd27d505014a8a12a054824599c087c51ef63a"
+  },
+  "date": "2026-11-30",
+  "desktopVersion": "0.66.0",
+  "androidVersion": "0.6.27",
+  "baseCommit": "605f916e9e525fcd5221e8363a218e1f2534bb15",
+  "projectComplete": false,
+  "scope": "retained generated old native QA catalog startup compatibility and restart",
+  "script": "scripts/test-native-legacy-catalog.py",
+  "scriptSha256": "8c39a881b2c3da68a68eaf0cb86ab40b57ce19d0f9468a355ab549c8cbfd0884",
+  "finalLocalReportSha256": "d5766ff456571ed624108cabfb8bf336923750adabd39db747818700b85f05fd",
+  "initialActualStatusProof": {
+    "nativeVersion": "0.66.0",
+    "nativeEngineLoaded": true,
+    "nativeBinarySha256": "1bdba08d75a3b0965f1b0da817cf43e494910bb0a6fcd777046d74e064a8b20a",
+    "nativeProcessExitCode": 0,
+    "fullInitialComparisonPassed": false,
+    "changedTables": [
+      "fusion_catalog_revision",
+      "fusion_discovery_policy",
+      "fusion_scene_revision"
+    ],
+    "localReportSha256": "cd4deeee932ecd4b587ec3deeeda1416edeeb2a9b6a9550ee997f76b1f96b75b",
+    "modelLoadedOnlyInInitialVersionProbe": true
+  },
+  "initialProbeFailures": [
+    {
+      "probe": "strict original rows",
+      "reason": "three revision counters advanced with empty album/folder setup",
+      "productionBugFound": false
+    },
+    {
+      "probe": "strict all-table restart equality",
+      "reason": "fixture inode update advances the catalog revision once",
+      "productionBugFound": false
+    },
+    {
+      "probe": "added-row restriction",
+      "reason": "album INSERT trigger also creates one album incarnation",
+      "productionBugFound": false
+    }
+  ],
+  "coverage": {
+    "nonemptySourceTables": 14,
+    "sourceRows": 26,
+    "nonemptyComments": 0,
+    "nonemptyTags": 0,
+    "nonemptyFaces": 0,
+    "sameSchemaUserVersion": true,
+    "differentSchemaVersionUpgradeVerified": false,
+    "fullHistoricalDesktopProfileMigrationVerified": false,
+    "phoneAccountMigrationVerified": false,
+    "fullWindowsGuiVerified": false
+  },
+  "environment": {
+    "cFreeBytesAtRecord": 40472576,
+    "dFreeBytesAtRecord": 918847488,
+    "windowsBuildMinimumFreeBytes": 8589934592,
+    "windowsRebuildPassedThisRound": false,
+    "windowsReopenedThisRound": false,
+    "buildGuardLowered": false,
+    "ownedWindowsQaAndBackendStopped": true,
+    "dedicatedEmulatorStoppedWithoutSnapshotSave": true,
+    "deviceImagesAndProfilesPreserved": true,
+    "cleanupRejected": [
+      {
+        "path": "work/desktop-target/release/deps/*.rlib and *.rmeta",
+        "approximateMiB": 2303.61,
+        "reason": "blocked by policy",
+        "executed": false,
+        "retried": false
+      },
+      {
+        "path": "work/desktop-target/debug/incremental",
+        "approximateMiB": 9394.78,
+        "reason": "blocked by policy",
+        "executed": false,
+        "retried": false,
+        "fromPriorRound": true
+      },
+      {
+        "paths": [
+          "work/phase7/native-legacy-catalog-20261130-343d7e5e/{snapshot,catalogs}/*.db*",
+          "work/phase7/native-legacy-catalog-20261130-media-r1/{snapshot,catalogs}/*.db*",
+          "work/phase7/native-legacy-catalog-20261130-media-r2/{snapshot,catalogs}/*.db*",
+          "work/phase7/native-legacy-catalog-20261130-final/{snapshot,catalogs}/*.db*"
+        ],
+        "scope": "exact nine SQLite leaf names per owned generated case; no wildcard deletion was executed",
+        "reason": "blocked by policy",
+        "executed": false,
+        "retried": false
+      }
+    ],
+    "cFreeBytesAtFinalRecord": 787521536,
+    "filesDeletedThisRound": 0
+  },
+  "unchangedDelivery": {
+    "windowsExecutableSha256": "6791eb4a96101261c7c1ced0b8d36a8161dacc1425a8e966b7fe389380774d1d",
+    "androidQaApkSha256": "d2a6269eb87ffe01afce9904afc5e4304eb4d0e5db6fac0b41eaada5005cf679",
+    "productionCodeChanged": false,
+    "newBinaryProduced": false
+  },
+  "remainingGates": [
+    "full historical native desktop/profile upgrade",
+    "full Windows global input/file picker/advanced UI",
+    "physical Android/OEM background/lock screen",
+    "cross-machine NAS and disconnect",
+    "larger real libraries and network scale",
+    "additional physical camera resources/codecs"
+  ]
+}
