@@ -1,0 +1,116 @@
+{
+  "date": "2026-11-30",
+  "desktopVersion": "0.66.0",
+  "androidVersion": "0.6.27",
+  "baseCommit": "072b1938e034dda308febc1385da079ab6c5ca96",
+  "productionCodeChanged": false,
+  "projectComplete": false,
+  "incrementalCache": {
+    "path": "work/desktop-target/debug/incremental",
+    "filesBefore": 3062,
+    "logicalBytesBefore": 9851144293,
+    "automatedRemovalRejected": true,
+    "reason": "blocked by policy",
+    "removalExecutedByAgent": false,
+    "userConfirmedManualRemoval": true,
+    "removalConfirmedByPathAbsence": true,
+    "cFreeBytesAtStart": 1277542400,
+    "cFreeBytesAfterUserRemoval": 4954013696,
+    "freeSpaceDeltaIsNotExactActionAttribution": true
+  },
+  "compression": {
+    "scope": "flat debug/deps compiler artifacts only",
+    "noFilesDeleted": true,
+    "verifiedFiles": 1868,
+    "logicalBytesVerified": 3776038629.0,
+    "allVerifiedFileLengthsAndHashesUnchanged": true,
+    "localAuditSha256": "f325b9ebcc59d571f8801f667ffca28df9323b682542bebbe3addddf26b82771",
+    "reclaimedByteCountClaimed": false,
+    "largeSample": {
+      "name": "libwindows-aa8a8042c1ede366.rlib",
+      "logicalBytes": 125353038,
+      "compactReportedStorageBytes": 31465472,
+      "alreadyCompressedAccordingToCompact": true,
+      "compressedAttributeWasNotSet": true
+    }
+  },
+  "additionalRemoval": {
+    "path": "Photo-Fusion-0.57.0-Windows-x64.zip",
+    "bytes": 777578159,
+    "sha256": "be13b399a4c6f9c6123dcef011051f9ca523f6eb9da50220de7fa6bf2eac91e2",
+    "privateReleaseId": 448435965,
+    "assetId": 0,
+    "remoteSizeAndServerDigestMatch": true,
+    "localHistoricalExecutableVerified": true,
+    "freshRemoteBodyReadbackPassed": false,
+    "localArchiveRetained": true,
+    "automatedRemovalRejected": true,
+    "reason": "blocked by policy",
+    "executed": false,
+    "retried": false
+  },
+  "releaseCacheReadonlyInventory": {
+    "root": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository\\work\\desktop-target\\release",
+    "uniqueFiles": 8683,
+    "reparsePoints": 3,
+    "logicalBytes": 3340552512,
+    "allocatedBytes": 1294290824,
+    "estimatedReclaimableBytes": 1294290824,
+    "externalHardlinkedFiles": 0
+  },
+  "windows": {
+    "reopenedExistingQa": true,
+    "qaIdentifier": "local.photofusion.qa.native20261128",
+    "personalProfileLaunched": false,
+    "qaExecutableSha256": "ee579e4e9825aadd8697cdf8512a7a98b69824f88a1c94c16064da6b24d46ea3",
+    "formalExecutableSha256": "6791eb4a96101261c7c1ced0b8d36a8161dacc1425a8e966b7fe389380774d1d",
+    "rebuildPassedThisRound": false,
+    "minimumBuildFreeBytes": 8589934592,
+    "buildGuardLowered": false,
+    "nativeAnalysisAndVectorIntegrity": {
+      "passed": true,
+      "qaOnly": true,
+      "readOnly": true,
+      "photos": 1000,
+      "indexed": 1000,
+      "activeModel": 1,
+      "vectorSha256": "29f799188bb9e159b38152c6d2c611777eb5a18765fbb738aeb8219e5b152098",
+      "matchesFrozenBenchmark": true,
+      "sqliteIntegrityPassed": true,
+      "credentialsIncludedInReport": false
+    },
+    "existingProofFilesOverwritten": false,
+    "globalInput": {
+      "searchPanelOpenedAfterActivationRetry": true,
+      "diskScanStarted": false,
+      "filePickerOpened": false,
+      "filePickerClickAttempts": 2,
+      "inputGuardRejectedOtherWindow": true,
+      "foreignWindowOperated": false,
+      "foreignScreenshotSavedOrUploadedByAgent": false,
+      "fullGuiAcceptancePassed": false,
+      "waitingForUserToForegroundAndMaximizeQa": true
+    }
+  },
+  "currentSpace": {
+    "cFreeBytes": 3424854016,
+    "dFreeBytes": 918847488
+  },
+  "security": {
+    "passwordsOrSigningKeysExported": false,
+    "qaBackendNonceUsedOnlyOnLoopback": true,
+    "credentialsIncludedInReport": false,
+    "photosOrDevicesDeleted": false
+  },
+  "newBinaryProduced": false,
+  "androidEmulatorStartedThisRound": false,
+  "remainingGates": [
+    "build free space >= 8 GiB",
+    "full historical native desktop/profile upgrade",
+    "full Windows global input/file picker/advanced UI",
+    "physical Android/OEM background and lock screen",
+    "cross-machine NAS and disconnect",
+    "larger real libraries and network scale",
+    "additional physical camera resources/codecs"
+  ]
+}
