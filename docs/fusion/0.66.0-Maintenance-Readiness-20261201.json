@@ -1,0 +1,260 @@
+{
+  "date": "2026-12-01",
+  "sourceCommit": "cd8dce7796039e8249bd197809b89234a150058d",
+  "currentWindowsVersion": "0.66.0",
+  "currentAndroidVersion": "0.6.27",
+  "plannedWindowsVersion": "0.66.1",
+  "productionSourceOrVersionChanged": false,
+  "newWindowsBuildExecuted": false,
+  "formalPackageUpdated": false,
+  "nativeSettings": {
+    "date": "2026-12-01",
+    "qaIdentifier": "local.photofusion.qa.native20261128",
+    "version": "0.66.0",
+    "settingsCombos": {
+      "baseline": [
+        "34 combo box (组合框) (settable, string) Value: English",
+        "36 combo box (组合框) (settable, string) Value: Follow system",
+        "39 combo box (组合框) (settable, string) Value: Dark",
+        "41 combo box (组合框) (settable, string) Value: Default",
+        "43 combo box (组合框) (settable, string) Value: Default",
+        "55 combo box (组合框) (settable, string) Value: Name (A to Z)"
+      ],
+      "changed": [
+        "34 combo box (组合框) (settable, string) Value: 中文简体",
+        "36 combo box (组合框) (settable, string) Value: 跟随系统",
+        "39 combo box (组合框) (settable, string) Value: 明亮",
+        "41 combo box (组合框) (settable, string) Value: 默认",
+        "43 combo box (组合框) (settable, string) Value: 默认",
+        "55 combo box (组合框) (settable, string) Value: 名称（A 到 Z）"
+      ],
+      "afterColdStart": [
+        "35 combo box (组合框) (settable, string) Value: 中文简体",
+        "37 combo box (组合框) (settable, string) Value: 跟随系统",
+        "40 combo box (组合框) (settable, string) Value: 明亮",
+        "42 combo box (组合框) (settable, string) Value: 默认",
+        "44 combo box (组合框) (settable, string) Value: 默认",
+        "56 combo box (组合框) (settable, string) Value: 名称（A 到 Z）"
+      ],
+      "restoredBeforeRestart": [
+        "35 combo box (组合框) (settable, string) Value: English",
+        "37 combo box (组合框) (settable, string) Value: Follow system",
+        "40 combo box (组合框) (settable, string) Value: Dark",
+        "42 combo box (组合框) (settable, string) Value: Default",
+        "44 combo box (组合框) (settable, string) Value: Default",
+        "56 combo box (组合框) (settable, string) Value: Name (A to Z)"
+      ],
+      "restoredAfterColdStart": [
+        "34 combo box (组合框) (settable, string) Value: English",
+        "36 combo box (组合框) (settable, string) Value: Follow system",
+        "39 combo box (组合框) (settable, string) Value: Dark",
+        "41 combo box (组合框) (settable, string) Value: Default",
+        "43 combo box (组合框) (settable, string) Value: Default",
+        "55 combo box (组合框) (settable, string) Value: Name (A to Z)"
+      ]
+    },
+    "nonDefaultColdStartPassed": true,
+    "baselineRestoredAndColdStartPassed": true,
+    "personalProfileUsed": false,
+    "method": "Actual sky dropdown selection and screenshots; only owned hash-verified QA processes terminated between starts; not OS reboot or graceful-exit validation"
+  },
+  "launches": [
+    {
+      "opened": true,
+      "pid": 0,
+      "version": "0.66.0",
+      "identifier": "local.photofusion.qa.native20261128",
+      "exeSha256": "f534893383347571f88875701e181a51c55a11fd29ea6a834cf822b17a9805fa",
+      "personalProfileLaunched": false,
+      "remoteDebuggingEnabled": false,
+      "log": "qa-chinese-light-1796055386817989600.log",
+      "restartLabel": "chinese-light",
+      "layoutFixIncluded": true,
+      "layoutSourceSha256": "0c318890c8048aaffae284583d5568cd10994847a15d33fcda62d1d1f3f5461b"
+    },
+    {
+      "opened": true,
+      "pid": 0,
+      "version": "0.66.0",
+      "identifier": "local.photofusion.qa.native20261128",
+      "exeSha256": "f534893383347571f88875701e181a51c55a11fd29ea6a834cf822b17a9805fa",
+      "personalProfileLaunched": false,
+      "remoteDebuggingEnabled": false,
+      "log": "qa-restored-1796055636133764900.log",
+      "restartLabel": "restored",
+      "layoutFixIncluded": true,
+      "layoutSourceSha256": "0c318890c8048aaffae284583d5568cd10994847a15d33fcda62d1d1f3f5461b"
+    }
+  ],
+  "restartIntegrity": {
+    "passed": true,
+    "qaOnly": true,
+    "readOnly": true,
+    "photos": 1000,
+    "indexed": 1000,
+    "activeModel": 1,
+    "vectorSha256": "29f799188bb9e159b38152c6d2c611777eb5a18765fbb738aeb8219e5b152098",
+    "matchesFrozenBenchmark": true,
+    "sqliteIntegrityPassed": true,
+    "credentialsIncludedInReport": false
+  },
+  "readiness": {
+    "date": "2026-12-01",
+    "plannedVersion": "0.66.1",
+    "sourceCommit": "cd8dce7796039e8249bd197809b89234a150058d",
+    "versions": {
+      "package": "0.66.0",
+      "tauri": "0.66.0",
+      "cargo": "0.66.0",
+      "lock": "0.66.0"
+    },
+    "checksPassed": true,
+    "productionBuildReady": false,
+    "freeBytes": 7319392256,
+    "requiredBytes": 8589934592,
+    "gateSource": "work/native-upgrade-20261128/build.py",
+    "nativeImplementationUnchanged": true,
+    "viewerSourceSha256": "0c318890c8048aaffae284583d5568cd10994847a15d33fcda62d1d1f3f5461b",
+    "productionCssHasFix": true,
+    "previousFormalExeUnchanged": true,
+    "androidQaUnchanged": true,
+    "previousManifestSha256": "c1d3da45b9dc5d1b61ac8622cf37b7a3e779d0c3c12a42e73ac3cd7922375710",
+    "repositoryPrivate": true,
+    "previousReleaseId": 461809019,
+    "previousReleaseDraft": true,
+    "previousRemoteAssetMetadataRevalidated": 569,
+    "remoteInventoryAssets": 957,
+    "additionalRemoteAssetsPreserved": 388,
+    "freshRemoteBodyDownload": false,
+    "personalProfileLaunched": false,
+    "formalMaintenancePackageBuilt": false
+  },
+  "prepared": {
+    "prepared": true,
+    "plannedVersion": "0.66.1",
+    "productionFilesMutated": false,
+    "versionPatch": "work/release0661/version-0.66.1.patch",
+    "files": {
+      "package.json": {
+        "beforeSha256": "0b70b311386be9ba147fbd9adb7f223e9f56a8a8faf9a2deab0fee5dcdf88523",
+        "afterSha256": "7afa96870eae4caa6c8e2eb3ce550a44ce95671c4d0609dcf86b7d43bb860e66"
+      },
+      "src-tauri/tauri.conf.json": {
+        "beforeSha256": "c16ddb76b88a0b4eec78f99899d97b0e8bbf23bb3013874eb9eb24092fcaf251",
+        "afterSha256": "b841c59da5b3977e4d1444432f435d55c76af8f75cb2a2f2d41ed4dc469a63dc"
+      },
+      "src-tauri/Cargo.toml": {
+        "beforeSha256": "aff30212257da4644d6a439cb36ef732d361b0c1378ced4e3b66f5c5f59de2f6",
+        "afterSha256": "37f185a1a63ab68159c7d07cafe8fdc2748c8483729d49406dbfe46196d42273"
+      },
+      "src-tauri/Cargo.lock": {
+        "beforeSha256": "fd1ba8441603cc9002cee4c7cff599b3574a0638d28029ace88f6953a58f0e85",
+        "afterSha256": "a98b9f187dafa67e644bf4c0c8132dd0aa85277696dea7748c6b71540bbf59f9"
+      }
+    },
+    "restoreTools": [
+      "Photo-Fusion-0.66.1-Restore-Portable.py",
+      "Photo-Fusion-0.66.1-Join-96KiB-Volumes.ps1"
+    ],
+    "requiresProductionBuild": true,
+    "requiresAtLeastFreeBytes": 8589934592
+  },
+  "restoreToolChecks": {
+    "passed": true,
+    "checks": [
+      "valid copy reconstructs the target and preserves the base",
+      "correct existing target verifies idempotently",
+      "foreign rejected and unrelated content preserved",
+      "corrupt rejected and unrelated content preserved",
+      "traversal rejected and unrelated content preserved",
+      "overlap rejected and unrelated content preserved"
+    ],
+    "generatedOnly": true,
+    "scriptSha256": "29183d24510aa2b0269f5408eff570c22e50ce340801ed33e3e65565697fc8c5",
+    "fixtureRoot": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository\\work\\release0661-restore-tests-89435c"
+  },
+  "volumeJoinChecks": {
+    "passed": true,
+    "checks": [
+      "multi-part reassembly crosses buffer boundaries and matches every original byte",
+      "existing correct output is verified idempotently",
+      "foreign rejected before any output was created or overwritten",
+      "corrupt rejected before any output was created or overwritten",
+      "missing rejected before any output was created or overwritten",
+      "traversal rejected before any output was created or overwritten"
+    ],
+    "actualPowerShell": true,
+    "generatedOnly": true,
+    "fixtureRoot": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository\\work\\release0661-96k-join\\small065-e0e141",
+    "productionJoinSha256": "8eec0fcddfd7efcf60525f28e4afc155b4806ff73ff39f723acb3cc35091a16a",
+    "noPersonalWrites": true
+  },
+  "cleanup": {
+    "status": "blocked by policy",
+    "shellCommandExecuted": false,
+    "filesRemoved": 0,
+    "intendedLogicalBytes": 2261040831,
+    "reviewedFiles": [
+      {
+        "path": "C:\\PhotoFusion\\outputs\\Photo-Fusion-0.57.0-Windows-x64.zip",
+        "bytes": 777578159,
+        "sha256": "be13b399a4c6f9c6123dcef011051f9ca523f6eb9da50220de7fa6bf2eac91e2",
+        "releaseId": 0,
+        "backup": {
+          "mode": "full ZIP",
+          "assetId": 0
+        },
+        "repositoryPrivate": true,
+        "freshCloudMetadataVerified": true,
+        "freshCloudBodyDownload": false,
+        "existingUnpackedDirectoryPreserved": true
+      },
+      {
+        "path": "C:\\PhotoFusion\\outputs\\Photo-Fusion-0.58.0-Windows-x64.zip",
+        "bytes": 741729125,
+        "sha256": "489309f3d1f3f0b51ad4fed77cab0d3c1d8082f66476cbdd7aa03d8e444a5884",
+        "releaseId": 0,
+        "backup": {
+          "mode": "full ZIP",
+          "assetId": 0
+        },
+        "repositoryPrivate": true,
+        "freshCloudMetadataVerified": true,
+        "freshCloudBodyDownload": false,
+        "existingUnpackedDirectoryPreserved": true
+      },
+      {
+        "path": "C:\\PhotoFusion\\outputs\\Photo-Fusion-0.59.0-Windows-x64.zip",
+        "bytes": 741733547,
+        "sha256": "68ffe5399ad707d7bc74b39386a93908900f3f08f350de8872dfaba659f7dcb6",
+        "releaseId": 0,
+        "backup": {
+          "mode": "ZIP volumes",
+          "parts": 89,
+          "manifestSha256": "b8f83ebf158e576758278ccd03649c3acf9ddbfb9c9683b57412faf6f76d19f8"
+        },
+        "repositoryPrivate": true,
+        "freshCloudMetadataVerified": true,
+        "freshCloudBodyDownload": false,
+        "existingUnpackedDirectoryPreserved": true
+      }
+    ],
+    "retriedUsingOtherTool": false,
+    "originalFilesStillExistAndMatch": true,
+    "cloudBackupBodiesDownloadedThisTurn": false
+  },
+  "latestFreeBytes": 7058161664,
+  "buildMinimumFreeBytes": 8589934592,
+  "remainingGates": [
+    "Optimized Windows maintenance build and new delivery verification",
+    "Remaining native advanced data-management flows and complete historical profile migration",
+    "Physical Android/OEM background and lock/network behavior",
+    "Cross-machine NAS disconnection",
+    "Larger real library/network scale and additional physical media/codecs"
+  ],
+  "screenshotAndInputLimits": [
+    "One Settings title-bar close lacked cached bounds; no graceful-exit claim",
+    "Accessibility trees sometimes lagged one frame; values were reobserved before assertions",
+    "Two exact owned QA process stops were used; this was not a Windows OS restart"
+  ]
+}
