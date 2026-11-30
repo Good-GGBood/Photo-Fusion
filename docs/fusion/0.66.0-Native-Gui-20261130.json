@@ -1,0 +1,542 @@
+{
+  "date": "2026-11-30",
+  "desktopVersion": "0.66.0",
+  "androidVersion": "0.6.27",
+  "baseCommit": "260e8e5d144bedafa12405bf52abc97f2d272ebc",
+  "projectComplete": false,
+  "productionFrontendChanged": true,
+  "nativeSourceChanged": false,
+  "nativeSourceTree": "59c139a5e55f304866e3d98ff904ec6bc10c9ae3",
+  "preFixWindowsQa": {
+    "passed": true,
+    "build": {
+      "name": "gui30-qa-build-v2",
+      "code": 0,
+      "reason": null,
+      "seconds": 250.61,
+      "log": "work/release065-tests/gui30-qa-build-v2.log",
+      "cwd": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "-B",
+        "work\\native-upgrade-20261128\\build.py",
+        "qa"
+      ],
+      "sourceCommit": "260e8e5d144bedafa12405bf52abc97f2d272ebc"
+    },
+    "launch": {
+      "opened": true,
+      "pid": 0,
+      "version": "0.66.0",
+      "identifier": "local.photofusion.qa.native20261128",
+      "exeSha256": "20c45a02dbd2f53c13789b784229bc4db2637ce6772e42bf5ec0695fa2570dd8",
+      "personalProfileLaunched": false,
+      "remoteDebuggingEnabled": false,
+      "log": "qa-1796025352660312900.log"
+    },
+    "layoutFixIncluded": false,
+    "nativeIntegrity": {
+      "passed": true,
+      "qaOnly": true,
+      "readOnly": true,
+      "photos": 1000,
+      "indexed": 1000,
+      "activeModel": 1,
+      "vectorSha256": "29f799188bb9e159b38152c6d2c611777eb5a18765fbb738aeb8219e5b152098",
+      "matchesFrozenBenchmark": true,
+      "sqliteIntegrityPassed": true,
+      "credentialsIncludedInReport": false
+    }
+  },
+  "windowsGui": {
+    "nativeFolderPickerOpened": true,
+    "cancelKeepsZeroRoots": true,
+    "cancelCheckedBeforeFirstRebuild": true,
+    "acceptCheckedOnRebuiltQa": true,
+    "selectedOnlyGeneratedRoot": true,
+    "personalDisksScanned": false,
+    "discovery": {
+      "matchedFiles": 3,
+      "visitedFiles": 3,
+      "folders": 1,
+      "filtered": 0,
+      "unreadable": 0,
+      "observedOrder": [
+        "003-blue.jpg",
+        "002-green.jpg",
+        "001-red.jpg"
+      ],
+      "importedIntoMainLibrary": false
+    },
+    "viewer": {
+      "openedGreenAtPosition": 2,
+      "total": 3,
+      "observedRedAtPosition": 3,
+      "previousButtonReturnedGreenThenBlue": true,
+      "firstPreviousDisabled": true,
+      "nativeKeyboardRightObserved": true,
+      "otherKeyboardNavigationFullyVerified": false,
+      "rightSideControlsClippedBeforeFix": true
+    },
+    "settings": {
+      "realWindow": true,
+      "languageRoundtrip": [
+        "English",
+        "\u4e2d\u6587\u7b80\u4f53",
+        "English"
+      ],
+      "appearanceRoundtrip": [
+        "Dark",
+        "Light",
+        "Dark"
+      ],
+      "originalValuesRestored": true,
+      "mainWindowEnglishObserved": true,
+      "coldRestartPersistenceVerified": false,
+      "advancedPageVisible": true,
+      "dataLocationChanged": false,
+      "databaseRestored": false,
+      "phonePermissionsChanged": false
+    },
+    "controlLimitations": [
+      "kernel reset",
+      "native modal element cache unavailable",
+      "coordinate input geometry unavailable",
+      "non-target window occlusion"
+    ],
+    "foreignWindowOperated": false,
+    "foreignScreenshotSavedOrUploaded": false,
+    "allGuiAcceptancePassed": false
+  },
+  "layoutFix": {
+    "file": "src-vite/src/fusion/DiscoveryViewer.vue",
+    "sourceSha256": "0c318890c8048aaffae284583d5568cd10994847a15d33fcda62d1d1f3f5461b",
+    "change": "Constrain automatic grid column with minmax(0,1fr)",
+    "baselineFailure": "1200px: \u5173\u95ed\u67e5\u770b\u5668 \u00b7 Esc outside viewport (5637.0625..5780.609375)",
+    "baselineGeometry": [
+      {
+        "width": 1200,
+        "scrollWidth": 5805,
+        "clientWidth": 1200,
+        "buttons": [
+          {
+            "name": "\u5173\u95ed\u67e5\u770b\u5668 \u00b7 Esc",
+            "left": 5637.0625,
+            "right": 5780.609375,
+            "top": 54,
+            "bottom": 96
+          },
+          {
+            "name": "\u4e0a\u4e00\u5f20",
+            "left": 16,
+            "right": 60,
+            "top": 389.09375,
+            "bottom": 443.09375
+          },
+          {
+            "name": "\u4e0b\u4e00\u5f20",
+            "left": 5744.609375,
+            "right": 5788.609375,
+            "top": 389.09375,
+            "bottom": 443.09375
+          },
+          {
+            "name": "\u7f29\u5c0f",
+            "left": 24,
+            "right": 61.875,
+            "top": 744,
+            "bottom": 786
+          },
+          {
+            "name": "\u9002\u5e94\u7a97\u53e3 / 100%",
+            "left": 69.875,
+            "right": 218.5625,
+            "top": 744,
+            "bottom": 786
+          },
+          {
+            "name": "\u653e\u5927",
+            "left": 226.5625,
+            "right": 268.5625,
+            "top": 744,
+            "bottom": 786
+          },
+          {
+            "name": "\u65cb\u8f6c\u9884\u89c8 \u21bb",
+            "left": 276.5625,
+            "right": 384.890625,
+            "top": 744,
+            "bottom": 786
+          }
+        ]
+      }
+    ],
+    "baselineFixtureHadMissingEventBridge": true,
+    "finalBrowserReport": {
+      "passed": true,
+      "scope": "Real Vue SFCs and browser pixels/layout/input; generated SVG media and stubbed native IPC. Not Windows global-input E2E.",
+      "checks": [
+        "1200px: all controls remain inside viewport; second/third/first image mapping, boundaries, keyboard Escape/focus return and close button passed",
+        "760px: all controls remain inside viewport; second/third/first image mapping, boundaries, keyboard Escape/focus return and close button passed",
+        "360px: all controls remain inside viewport; second/third/first image mapping, boundaries, keyboard Escape/focus return and close button passed",
+        "1920px: all controls remain inside viewport; second/third/first image mapping, boundaries, keyboard Escape/focus return and close button passed"
+      ],
+      "geometry": [
+        {
+          "width": 1200,
+          "scrollWidth": 1200,
+          "clientWidth": 1200,
+          "buttons": [
+            {
+              "name": "\u5173\u95ed\u67e5\u770b\u5668 \u00b7 Esc",
+              "left": 1032.453125,
+              "right": 1176,
+              "top": 54,
+              "bottom": 96
+            },
+            {
+              "name": "\u4e0a\u4e00\u5f20",
+              "left": 16,
+              "right": 60,
+              "top": 389.09375,
+              "bottom": 443.09375
+            },
+            {
+              "name": "\u4e0b\u4e00\u5f20",
+              "left": 1140,
+              "right": 1184,
+              "top": 389.09375,
+              "bottom": 443.09375
+            },
+            {
+              "name": "\u7f29\u5c0f",
+              "left": 24,
+              "right": 61.875,
+              "top": 744,
+              "bottom": 786
+            },
+            {
+              "name": "\u9002\u5e94\u7a97\u53e3 / 100%",
+              "left": 69.875,
+              "right": 218.5625,
+              "top": 744,
+              "bottom": 786
+            },
+            {
+              "name": "\u653e\u5927",
+              "left": 226.5625,
+              "right": 268.5625,
+              "top": 744,
+              "bottom": 786
+            },
+            {
+              "name": "\u65cb\u8f6c\u9884\u89c8 \u21bb",
+              "left": 276.5625,
+              "right": 384.890625,
+              "top": 744,
+              "bottom": 786
+            }
+          ]
+        },
+        {
+          "width": 760,
+          "scrollWidth": 760,
+          "clientWidth": 760,
+          "buttons": [
+            {
+              "name": "\u5173\u95ed\u67e5\u770b\u5668 \u00b7 Esc",
+              "left": 398.265625,
+              "right": 541.8125,
+              "top": 52,
+              "bottom": 94
+            },
+            {
+              "name": "\u4e0a\u4e00\u5f20",
+              "left": 16,
+              "right": 60,
+              "top": 388.6875,
+              "bottom": 442.6875
+            },
+            {
+              "name": "\u4e0b\u4e00\u5f20",
+              "left": 700,
+              "right": 744,
+              "top": 388.6875,
+              "bottom": 442.6875
+            },
+            {
+              "name": "\u7f29\u5c0f",
+              "left": 12,
+              "right": 49.875,
+              "top": 746,
+              "bottom": 788
+            },
+            {
+              "name": "\u9002\u5e94\u7a97\u53e3 / 100%",
+              "left": 57.875,
+              "right": 206.5625,
+              "top": 746,
+              "bottom": 788
+            },
+            {
+              "name": "\u653e\u5927",
+              "left": 214.5625,
+              "right": 256.5625,
+              "top": 746,
+              "bottom": 788
+            },
+            {
+              "name": "\u65cb\u8f6c\u9884\u89c8 \u21bb",
+              "left": 264.5625,
+              "right": 372.890625,
+              "top": 746,
+              "bottom": 788
+            }
+          ]
+        },
+        {
+          "width": 360,
+          "scrollWidth": 360,
+          "clientWidth": 360,
+          "buttons": [
+            {
+              "name": "\u5173\u95ed\u67e5\u770b\u5668 \u00b7 Esc",
+              "left": 204.453125,
+              "right": 348,
+              "top": 52,
+              "bottom": 94
+            },
+            {
+              "name": "\u4e0a\u4e00\u5f20",
+              "left": 16,
+              "right": 60,
+              "top": 337.9375,
+              "bottom": 391.9375
+            },
+            {
+              "name": "\u4e0b\u4e00\u5f20",
+              "left": 300,
+              "right": 344,
+              "top": 337.9375,
+              "bottom": 391.9375
+            },
+            {
+              "name": "\u7f29\u5c0f",
+              "left": 12,
+              "right": 49.875,
+              "top": 633.21875,
+              "bottom": 675.21875
+            },
+            {
+              "name": "\u9002\u5e94\u7a97\u53e3 / 100%",
+              "left": 57.875,
+              "right": 206.5625,
+              "top": 633.21875,
+              "bottom": 675.21875
+            },
+            {
+              "name": "\u653e\u5927",
+              "left": 214.5625,
+              "right": 256.5625,
+              "top": 633.21875,
+              "bottom": 675.21875
+            },
+            {
+              "name": "\u65cb\u8f6c\u9884\u89c8 \u21bb",
+              "left": 12,
+              "right": 120.328125,
+              "top": 683.21875,
+              "bottom": 725.21875
+            }
+          ]
+        },
+        {
+          "width": 1920,
+          "scrollWidth": 1920,
+          "clientWidth": 1920,
+          "buttons": [
+            {
+              "name": "\u5173\u95ed\u67e5\u770b\u5668 \u00b7 Esc",
+              "left": 1752.453125,
+              "right": 1896,
+              "top": 54,
+              "bottom": 96
+            },
+            {
+              "name": "\u4e0a\u4e00\u5f20",
+              "left": 16,
+              "right": 60,
+              "top": 389.09375,
+              "bottom": 443.09375
+            },
+            {
+              "name": "\u4e0b\u4e00\u5f20",
+              "left": 1860,
+              "right": 1904,
+              "top": 389.09375,
+              "bottom": 443.09375
+            },
+            {
+              "name": "\u7f29\u5c0f",
+              "left": 24,
+              "right": 61.875,
+              "top": 744,
+              "bottom": 786
+            },
+            {
+              "name": "\u9002\u5e94\u7a97\u53e3 / 100%",
+              "left": 69.875,
+              "right": 218.5625,
+              "top": 744,
+              "bottom": 786
+            },
+            {
+              "name": "\u653e\u5927",
+              "left": 226.5625,
+              "right": 268.5625,
+              "top": 744,
+              "bottom": 786
+            },
+            {
+              "name": "\u65cb\u8f6c\u9884\u89c8 \u21bb",
+              "left": 276.5625,
+              "right": 384.890625,
+              "top": 744,
+              "bottom": 786
+            }
+          ]
+        }
+      ],
+      "errors": []
+    },
+    "script": "scripts/test-discovery-viewer-layout.mjs",
+    "scriptSha256": "909e83e6731073ab9b12477432b6ba74a21bb6e180373988f1a0206deb881862",
+    "viteBuild": {
+      "name": "gui30-vite-build",
+      "code": 0,
+      "reason": null,
+      "seconds": 8.39,
+      "log": "work/release065-tests/gui30-vite-build.log",
+      "cwd": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "src-vite\\node_modules\\vite\\bin\\vite.js",
+        "build",
+        "src-vite",
+        "--config",
+        "src-vite/vite.config.js"
+      ],
+      "sourceCommit": "260e8e5d144bedafa12405bf52abc97f2d272ebc"
+    },
+    "postFixWindowsBuildPassed": true,
+    "postFixNativeVisualVerified": true
+  },
+  "generatedPhotos": {
+    "unchanged": true,
+    "files": [
+      {
+        "name": "001-red.jpg",
+        "bytes": 13915,
+        "sha256": "7a5ed0500482b2834973d0722e60a0cb97ec282887742a0c542fda23392e0d4d"
+      },
+      {
+        "name": "002-green.jpg",
+        "bytes": 13775,
+        "sha256": "0e1f0e58b47f4bd2cf5e7686c03d270feb9c2398b0ab7bda6e13460983cdfa99"
+      },
+      {
+        "name": "003-blue.jpg",
+        "bytes": 14026,
+        "sha256": "f476c85b7280c0c4764f14e342c8a3ba13576114c7604e5ebe7b0dd0bbf668de"
+      }
+    ]
+  },
+  "environment": {
+    "cFreeBytesAtRecord": 7919034368,
+    "dFreeBytesAtRecord": 918847488,
+    "minimumBuildFreeBytes": 8589934592,
+    "buildGuardLowered": false,
+    "qaStoppedForRebuild": false,
+    "pageFileAllocatedMiBAtCheck": 23969,
+    "pageFileUsedMiBAtCheck": 2255,
+    "systemPageFileSettingsChanged": false,
+    "waitingForAdditionalBuildSpace": false,
+    "blockedCleanupRetriedThisRound": false,
+    "qaLeftOpenAfterVerification": true,
+    "cFreeBytesBeforePostFixBuild": 9340522496,
+    "cFreeBytesFinal": 6672367616
+  },
+  "formalDeliveryUnchanged": {
+    "windowsExeSha256": "6791eb4a96101261c7c1ced0b8d36a8161dacc1425a8e966b7fe389380774d1d",
+    "androidQaApkSha256": "d2a6269eb87ffe01afce9904afc5e4304eb4d0e5db6fac0b41eaada5005cf679",
+    "hashesRecheckedThisRound": true
+  },
+  "remainingGates": [
+    "full historical native desktop/profile upgrade",
+    "remaining Windows file operations/advanced management",
+    "physical Android/OEM background and lock screen",
+    "cross-machine NAS and disconnect",
+    "larger real libraries and network scale",
+    "additional physical camera resources/codecs"
+  ],
+  "softwareRoundComplete": true,
+  "postFixWindowsQa": {
+    "build": {
+      "name": "gui30-qa-layout-build",
+      "code": 0,
+      "reason": null,
+      "seconds": 526.91,
+      "log": "work/release065-tests/gui30-qa-layout-build.log",
+      "cwd": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "-B",
+        "work\\native-upgrade-20261128\\build.py",
+        "qa"
+      ],
+      "sourceCommit": "260e8e5d144bedafa12405bf52abc97f2d272ebc"
+    },
+    "launch": {
+      "opened": true,
+      "pid": 0,
+      "version": "0.66.0",
+      "identifier": "local.photofusion.qa.native20261128",
+      "exeSha256": "f534893383347571f88875701e181a51c55a11fd29ea6a834cf822b17a9805fa",
+      "personalProfileLaunched": false,
+      "remoteDebuggingEnabled": false,
+      "log": "qa-fixed-1796044717502582500.log",
+      "layoutFixIncluded": true,
+      "layoutSourceSha256": "0c318890c8048aaffae284583d5568cd10994847a15d33fcda62d1d1f3f5461b"
+    },
+    "executableBytes": 109514240,
+    "compiledFromWorkingTree": true,
+    "compiledFrontendSourceSha256": "0c318890c8048aaffae284583d5568cd10994847a15d33fcda62d1d1f3f5461b",
+    "nativeVisual": {
+      "passed": true,
+      "generatedFolderSelectedViaNativeDialog": true,
+      "foundPhotos": 3,
+      "longPathEllipsisVisible": true,
+      "closeAndNextButtonsFullyVisible": true,
+      "footerInsideViewport": true,
+      "greenSecondImageAndCounterMatched": true,
+      "mouseNextOpenedRedThirdImage": true,
+      "lastNextDisabled": true,
+      "mouseCloseReturnedToDiscoveryResults": true,
+      "returnedToOriginal1000PhotoGallery": true,
+      "freshLaunchRetainedEnglishDarkBaseline": true,
+      "allWindowsGuiScenariosVerified": false
+    },
+    "nativeIntegrity": {
+      "passed": true,
+      "qaOnly": true,
+      "readOnly": true,
+      "photos": 1000,
+      "indexed": 1000,
+      "activeModel": 1,
+      "vectorSha256": "29f799188bb9e159b38152c6d2c611777eb5a18765fbb738aeb8219e5b152098",
+      "matchesFrozenBenchmark": true,
+      "sqliteIntegrityPassed": true,
+      "credentialsIncludedInReport": false
+    }
+  }
+}

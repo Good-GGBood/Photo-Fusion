@@ -12,6 +12,9 @@ node scripts/test-phase6-cloud-task-dom.cjs
 node scripts/test-phase6-task-browser.mjs
 node scripts/test-media-control-ui.mjs
 node scripts/test-cloud-viewer-retry.mjs
+node scripts/test-discovery-viewer-layout.mjs
 ```
 
 Keep `TEMP`, `TMP`, `USERPROFILE`, `APPDATA` and `LOCALAPPDATA` in an isolated test directory. Never supply an existing browser profile. The viewer regression checks image/video remounting, live-motion mode and caption preservation, and reset on photo/account changes. Generated media-error events check component behavior, not real codecs.
+
+The discovery viewer test mounts its real Viewer and Image components with generated SVG images and long paths. It checks four viewport widths, control bounds, navigation, keyboard close/focus return and the close button. Native events and format queries are stubbed; this is browser component coverage. The separate Windows checks are recorded in `NATIVE-GUI-ACCEPTANCE-20261130.md`.
