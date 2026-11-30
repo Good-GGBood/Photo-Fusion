@@ -1,0 +1,279 @@
+{
+  "version": "0.66.1",
+  "date": "2026-12-01",
+  "sourceCommit": "c1737e949e21487b367542d77a7c03eb2b4ac8ba",
+  "productionExeSha256": "862d21240d642bc13b5a12e6ee0e9865e30a782d7d3a841a546b4a1f8444f0eb",
+  "productionExeBytes": 48579072,
+  "optimizedProductionBuild": {
+    "name": "maint661-production-build-v2",
+    "code": 0,
+    "reason": null,
+    "seconds": 1447.95,
+    "log": "work/release065-tests/maint661-production-build-v2.log",
+    "cwd": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository",
+    "command": [
+      "C:/Program Files/Python312/python.exe",
+      "-B",
+      "work/native-upgrade-20261128/build.py",
+      "release"
+    ],
+    "sourceCommit": "c1737e949e21487b367542d77a7c03eb2b4ac8ba"
+  },
+  "frontendBuild": {
+    "name": "maint661-vite",
+    "code": 0,
+    "reason": null,
+    "seconds": 33.52,
+    "log": "work/release065-tests/maint661-vite.log",
+    "cwd": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository",
+    "command": [
+      "C:/Program Files/nodejs/node.exe",
+      "src-vite/node_modules/vite/bin/vite.js",
+      "build",
+      "src-vite",
+      "--config",
+      "src-vite/vite.config.js"
+    ],
+    "sourceCommit": "f6d233e11b358eea54ea39920cc9355b794c43a1"
+  },
+  "layoutFixSourceSha256": "0c318890c8048aaffae284583d5568cd10994847a15d33fcda62d1d1f3f5461b",
+  "nativeImplementationUnchangedFrom": "cd8dce7796039e8249bd197809b89234a150058d",
+  "priorActualLayoutAndSettingsAcceptance": [
+    "NATIVE-GUI-ACCEPTANCE-20261130.md",
+    "WINDOWS-MAINTENANCE-READINESS-20261201.md"
+  ],
+  "priorAcceptanceWasQaVersion": "0.66.0",
+  "priorFormalVersion": "0.66.0",
+  "androidUnchanged": "0.6.27",
+  "inheritedRuntimeFilesReadAndVerified": true,
+  "personalProfileLaunched": false,
+  "newNativeQaAcceptancePending": false,
+  "portableRuntimeChecksPending": false,
+  "cloudBackupPending": true,
+  "remainingProjectGates": [
+    "Physical Android/OEM background",
+    "Cross-machine NAS",
+    "Full historical profile migration",
+    "Remaining native advanced management",
+    "Larger real library/network scale and physical media/codecs"
+  ],
+  "nativeQa": {
+    "passed": true,
+    "date": "2026-12-01",
+    "version": "0.66.1",
+    "qaIdentifier": "local.photofusion.qa.native20261128",
+    "qaProfileSuffix": ".debug",
+    "personalProfileLaunched": false,
+    "remoteDebuggingEnabled": false,
+    "windowTitle": "Photo Fusion 0.66.1 · 电脑主图库",
+    "mainGalleryPhotos": 1000,
+    "appearanceObserved": "English/Dark",
+    "defaultScanRootsCleared": true,
+    "manualGeneratedPathAdded": true,
+    "selectedRoots": 1,
+    "scan": {
+      "files": 3,
+      "folders": 1,
+      "visited": 3,
+      "filtered": 0,
+      "unreadable": 0,
+      "order": [
+        "003-blue.jpg",
+        "001-red.jpg",
+        "002-green.jpg"
+      ]
+    },
+    "viewer": {
+      "second": "001-red.jpg",
+      "secondCount": "2 / 3",
+      "nextClicked": true,
+      "last": "002-green.jpg",
+      "lastCount": "3 / 3",
+      "nextDisabledAtEnd": true,
+      "longPathEllipsized": true,
+      "rightControlsAndFooterVisible": true,
+      "closeClicked": true,
+      "closedConfirmed": true
+    },
+    "returnedToOriginalGallery": true,
+    "joinedFolders": false,
+    "keyboardCoverageRechecked": false,
+    "settingsColdStartRecheckedThisVersion": false,
+    "method": "Actual sky Window2 screenshot/accessibility observations and mouse inputs; manual path field used set_value; scoped QA only",
+    "automationLimits": [
+      "One return-button accessibility click reported outside-window bounds; refreshed screenshot and actual observed coordinate returned to gallery",
+      "Accessibility snapshots sometimes lagged one frame and were reobserved"
+    ],
+    "sourceFileChanges": false
+  },
+  "nativeIntegrity": {
+    "passed": true,
+    "qaOnly": true,
+    "readOnly": true,
+    "photos": 1000,
+    "indexed": 1000,
+    "nativeVersion": "0.66.1",
+    "activeModel": 1,
+    "vectorSha256": "29f799188bb9e159b38152c6d2c611777eb5a18765fbb738aeb8219e5b152098",
+    "matchesFrozenBenchmark": true,
+    "sqliteIntegrityPassed": true,
+    "credentialsIncludedInReport": false
+  },
+  "packagedRuntimeChecks": {
+    "packaged-file-io": {
+      "name": "maint661-packaged-file-io",
+      "code": 0,
+      "reason": null,
+      "seconds": 12.0,
+      "log": "work/release065-tests/maint661-packaged-file-io.log",
+      "cwd": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository",
+      "command": [
+        "C:/Program Files/Python312/python.exe",
+        "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository\\scripts\\test-frozen-file-io.py",
+        "--exe",
+        "C:\\PhotoFusion\\outputs\\Photo-Fusion-0.66.1-Windows-x64\\librephotos\\librephotos.exe"
+      ],
+      "sourceCommit": "c1737e949e21487b367542d77a7c03eb2b4ac8ba"
+    },
+    "packaged-watch": {
+      "name": "maint661-packaged-watch",
+      "code": 0,
+      "reason": null,
+      "seconds": 5.05,
+      "log": "work/release065-tests/maint661-packaged-watch.log",
+      "cwd": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository",
+      "command": [
+        "C:/Program Files/Python312/python.exe",
+        "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository\\scripts\\test-frozen-watch.py",
+        "--exe",
+        "C:\\PhotoFusion\\outputs\\Photo-Fusion-0.66.1-Windows-x64\\librephotos\\librephotos.exe"
+      ],
+      "sourceCommit": "c1737e949e21487b367542d77a7c03eb2b4ac8ba"
+    },
+    "packaged-range-stream": {
+      "name": "maint661-packaged-range-stream",
+      "code": 0,
+      "reason": null,
+      "seconds": 2.55,
+      "log": "work/release065-tests/maint661-packaged-range-stream.log",
+      "cwd": "C:\\PhotoFusion\\outputs\\Photo-Fusion-0.66.1-Windows-x64\\librephotos",
+      "command": [
+        "C:\\PhotoFusion\\outputs\\Photo-Fusion-0.66.1-Windows-x64\\librephotos\\librephotos.exe",
+        "--data-dir",
+        "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository\\work\\release0661-stream\\data",
+        "--photos",
+        "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository\\work\\release0661-stream\\photos",
+        "manage",
+        "shell",
+        "-c",
+        "import runpy,unittest;from pathlib import Path;import fusion_share_media as media;assert Path(media.__file__).resolve().parent==Path('C:\\\\PhotoFusion\\\\outputs\\\\Photo-Fusion-0.66.1-Windows-x64\\\\librephotos').resolve();scope=runpy.run_path('C:\\\\Users\\\\Example\\\\Documents\\\\Codex\\\\2026-11-08\\\\thread-sample-cc1f3c4868\\\\work\\\\project-github-recovery\\\\repository\\\\scripts\\\\test-media-range-stream.py');result=unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(scope['RangeStream']));assert result.wasSuccessful() and result.testsRun==9;print('PACKAGED_RANGE_STREAM_PASS')"
+      ],
+      "sourceCommit": "c1737e949e21487b367542d77a7c03eb2b4ac8ba"
+    }
+  },
+  "packagedRuntimeChecksPassed": true,
+  "cloudBackupReceipt": "Recorded separately after immutable artifact upload",
+  "nativeImplementationTree": "493c040538deb8770bf794bd077ee9932dc7221e",
+  "previousFormalSourceCommit": "ace8d48d28919cc8dd71201f83b4fa445f8afe8e",
+  "userDeletedExpectedDuplicateArchives": true,
+  "maintainerDeletedFiles": false,
+  "previousActualColdStartSettings": {
+    "date": "2026-12-01",
+    "qaIdentifier": "local.photofusion.qa.native20261128",
+    "version": "0.66.0",
+    "settingsCombos": {
+      "baseline": [
+        "34 combo box (组合框) (settable, string) Value: English",
+        "36 combo box (组合框) (settable, string) Value: Follow system",
+        "39 combo box (组合框) (settable, string) Value: Dark",
+        "41 combo box (组合框) (settable, string) Value: Default",
+        "43 combo box (组合框) (settable, string) Value: Default",
+        "55 combo box (组合框) (settable, string) Value: Name (A to Z)"
+      ],
+      "changed": [
+        "34 combo box (组合框) (settable, string) Value: 中文简体",
+        "36 combo box (组合框) (settable, string) Value: 跟随系统",
+        "39 combo box (组合框) (settable, string) Value: 明亮",
+        "41 combo box (组合框) (settable, string) Value: 默认",
+        "43 combo box (组合框) (settable, string) Value: 默认",
+        "55 combo box (组合框) (settable, string) Value: 名称（A 到 Z）"
+      ],
+      "afterColdStart": [
+        "35 combo box (组合框) (settable, string) Value: 中文简体",
+        "37 combo box (组合框) (settable, string) Value: 跟随系统",
+        "40 combo box (组合框) (settable, string) Value: 明亮",
+        "42 combo box (组合框) (settable, string) Value: 默认",
+        "44 combo box (组合框) (settable, string) Value: 默认",
+        "56 combo box (组合框) (settable, string) Value: 名称（A 到 Z）"
+      ],
+      "restoredBeforeRestart": [
+        "35 combo box (组合框) (settable, string) Value: English",
+        "37 combo box (组合框) (settable, string) Value: Follow system",
+        "40 combo box (组合框) (settable, string) Value: Dark",
+        "42 combo box (组合框) (settable, string) Value: Default",
+        "44 combo box (组合框) (settable, string) Value: Default",
+        "56 combo box (组合框) (settable, string) Value: Name (A to Z)"
+      ],
+      "restoredAfterColdStart": [
+        "34 combo box (组合框) (settable, string) Value: English",
+        "36 combo box (组合框) (settable, string) Value: Follow system",
+        "39 combo box (组合框) (settable, string) Value: Dark",
+        "41 combo box (组合框) (settable, string) Value: Default",
+        "43 combo box (组合框) (settable, string) Value: Default",
+        "55 combo box (组合框) (settable, string) Value: Name (A to Z)"
+      ]
+    },
+    "nonDefaultColdStartPassed": true,
+    "baselineRestoredAndColdStartPassed": true,
+    "personalProfileUsed": false,
+    "method": "Actual sky dropdown selection and screenshots; only owned hash-verified QA processes terminated between starts; not OS reboot or graceful-exit validation"
+  },
+  "sourceCodeDiffFromPreviousFormal": "Two CSS lines in DiscoveryViewer.vue plus four desktop version fields",
+  "frontendSourceTree": "bc81a91ddecc9e4dfae7494fee0d452698b8afe3",
+  "frontendBuildSourceTreeMatchesVersionCommit": true,
+  "initialProductionBuildStoppedBeforeCargo": {
+    "name": "maint661-production-build",
+    "code": 1,
+    "reason": null,
+    "seconds": 2.22,
+    "log": "work/release065-tests/maint661-production-build.log",
+    "cwd": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository",
+    "command": [
+      "C:/Program Files/Python312/python.exe",
+      "-B",
+      "work/native-upgrade-20261128/build.py",
+      "release"
+    ],
+    "sourceCommit": "c1737e949e21487b367542d77a7c03eb2b4ac8ba"
+  },
+  "losslessCompression": {
+    "passed": true,
+    "files": 469,
+    "allFileBytesAndHashesUnchanged": true,
+    "filesDeleted": 0,
+    "freeBytesBefore": 6288732160,
+    "freeBytesAfter": 30196060160,
+    "uniqueFileStorageReductionBytes": 1000796900,
+    "commandNonzeroBatches": [],
+    "seconds": 149.5,
+    "note": "Free-space delta may include concurrent Windows activity; savings are measured per unique file, not inferred from file length."
+  },
+  "currentWholeRustSuiteRerun": false,
+  "currentBilingualRelevanceBenchmarkRerun": false,
+  "restoreToolsGeneratedFixtureChecks": [
+    "valid copy reconstructs the target and preserves the base",
+    "correct existing target verifies idempotently",
+    "foreign rejected and unrelated content preserved",
+    "corrupt rejected and unrelated content preserved",
+    "traversal rejected and unrelated content preserved",
+    "overlap rejected and unrelated content preserved"
+  ],
+  "joinToolsGeneratedFixtureChecks": [
+    "multi-part reassembly crosses buffer boundaries and matches every original byte",
+    "existing correct output is verified idempotently",
+    "foreign rejected before any output was created or overwritten",
+    "corrupt rejected before any output was created or overwritten",
+    "missing rejected before any output was created or overwritten",
+    "traversal rejected before any output was created or overwritten"
+  ]
+}
