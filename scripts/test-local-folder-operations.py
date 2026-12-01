@@ -55,6 +55,16 @@ module=importlib.util.spec_from_file_location('folder_fixture',ROOT/'scripts/tes
 fixture=importlib.util.module_from_spec(module);module.loader.exec_module(fixture)
 checks=[];crashes=[]
 
+def fixture_timestamps(root):
+    # SMB can briefly report attributes from before the last child was created.
+    # Set known times after fixture writes, before recording rollback baselines.
+    timestamp=1_700_000_000_000_000_000
+    for node in list(root.rglob('*'))+[root]:
+        assert not node.is_symlink() and not node.is_junction()
+        os.utime(node,ns=(timestamp,timestamp))
+        assert node.stat().st_mtime_ns==timestamp
+
+
 def setup(action='rename',cross=False,replace=False,root=False):
     home=WORK/uuid.uuid4().hex;home.mkdir();base=home/'originals';base.mkdir();upload=home/'upload';upload.mkdir()
     database=home/'catalog.db';fixture.database(database,base,upload)
@@ -101,6 +111,8 @@ def setup(action='rename',cross=False,replace=False,root=False):
         with cat.db('one',True) as c:
             c.execute('INSERT INTO afolders(id,album_id,name,path) VALUES(6,3,?,?)',(source.name,str(destination)))
             c.execute('INSERT INTO afiles(id,folder_id,name,size,file_type) VALUES(60,6,?,1,1)',('missing-old-photo.jpg',))
+    fixture_timestamps(source)
+    if replace:fixture_timestamps(destination)
     original=trees.inventory(source)
     with cat.db('one') as c:version=c.execute('SELECT value FROM fusion_photo_versions WHERE file_id=1').fetchone()
     data=dict(config=config,request=spec);manifest=home/'input.json';manifest.write_text(json.dumps(data),encoding='utf-8')

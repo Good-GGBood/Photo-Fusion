@@ -1487,6 +1487,13 @@ async function scrollToGroupedFile(fileIndex: number) {
 
 watch([fileList, contentReady], () => {
   if (!contentReady.value) return;
+  // A shorter or empty result must not retain an out-of-range active item,
+  // including when its asynchronous focus-position lookup fails.
+  if (fileList.value.length === 0) {
+    selectedItemIndex.value = -1;
+  } else if (selectedItemIndex.value < 0 || selectedItemIndex.value >= fileList.value.length) {
+    selectedItemIndex.value = 0;
+  }
   if (pendingSelectionRestore) {
     void restoreSelectionAfterFileListRefresh();
   } else if (pendingFocusedFileId && fileList.value.length > 0) {

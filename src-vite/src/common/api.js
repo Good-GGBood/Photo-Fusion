@@ -299,7 +299,8 @@ export async function getSmartQueryFileIds(params) {
 
 export async function getSmartQueryFilePosition(params, fileId) {
   try {
-    return await invoke('get_smart_query_file_position', { params, fileId });
+    const position = await invoke('get_smart_query_file_position', { params, fileId });
+    return position ?? -1;
   } catch (error) {
     console.error('Failed to get smart query file position:', error);
   }
@@ -860,9 +861,9 @@ export async function getQueryFilePosition(params, fileId) {
       params,
       fileId,
     });
-    if (pos === 0 || pos) {
-      return pos;
-    }
+    // Native Option::None means a successful query with no matching file.
+    // Keep null reserved for a failed IPC request so focus restoration can retry.
+    return pos ?? -1;
   } catch (error) {
     console.error('getQueryFilePosition error:', error);
   }
