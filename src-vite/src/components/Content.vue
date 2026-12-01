@@ -266,6 +266,7 @@
                 @item-select-toggled="handleItemSelectToggled"
                 @item-action="handleItemAction"
                 @selection-context-menu="handleSelectionContextMenu"
+                @thumbnail-error="handleThumbnailError"
                 @date-group-select="handleDateGroupSelect"
                 @group-select-toggled="handleGroupSelectToggled"
                 @visible-range-update="handleVisibleRangeUpdate"
@@ -10336,6 +10337,15 @@ let currentThumbRequestId = 0;
 // A reconnected album can safely show its existing local thumbnail cache first.
 // A later scan/sync remains responsible for detecting files changed while offline.
 let trustCachedThumbnailRequestId = -1;
+
+function handleThumbnailError(file: any, source: string) {
+  // Ignore errors from a recycled grid item or a previous library. A successful
+  // image keeps its current pixels; only failed protocol requests need recovery.
+  if (!fileList.value.includes(file) || !file.thumbnail) return;
+  const expected = String(file.thumbnail).split('?')[0];
+  if (String(source).split('?')[0] !== expected) return;
+  file.rawThumbnailStale = true;
+}
 
 function preserveLoadedThumbnails(files: any[]) {
   const thumbnailsById = new Map<number, string>();

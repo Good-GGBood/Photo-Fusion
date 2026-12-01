@@ -91,6 +91,7 @@
           @select-toggled="(shiftKey) => $emit('item-select-toggled', getFileIndex(item, index), shiftKey)"
           @action="(actionName) => $emit('item-action', { action: actionName, index: getFileIndex(item, index) })"
           @selection-context-menu="(event) => $emit('selection-context-menu', getFileIndex(item, index), event)"
+          @thumbnail-error="(source) => $emit('thumbnail-error', getFileItem(item), source)"
         />
         <div v-else class="w-full h-full bg-base-200/70"></div>
       </div>
@@ -189,6 +190,7 @@ const emit = defineEmits([
   'item-select-toggled',
   'item-action',
   'selection-context-menu',
+  'thumbnail-error',
   'date-group-select',
   'group-select-toggled',
   'request-scroll',

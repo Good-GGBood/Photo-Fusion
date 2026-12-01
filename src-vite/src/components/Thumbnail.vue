@@ -294,6 +294,7 @@ const emit = defineEmits([
     'select-toggled',
     'action',
     'selection-context-menu',
+    'thumbnail-error',
 ]);
 
 const isTransitionDisabled = ref(false);
@@ -365,9 +366,13 @@ function retryThumbnail() {
   const isThumbnailProtocol = thumbnailSrc.value.startsWith('thumb://localhost')
     || thumbnailSrc.value.startsWith('http://thumb.localhost')
     || thumbnailSrc.value.startsWith('https://thumb.localhost');
-  if (thumbnailRetryCount > 0 || !isThumbnailProtocol) {
+  if (!isThumbnailProtocol) {
     return;
   }
+  // A restored database can reference cache files that have not been rebuilt
+  // yet. Keep the gallery eligible for the native thumbnail_ready notification.
+  emit('thumbnail-error', thumbnailSrc.value);
+  if (thumbnailRetryCount > 0) return;
   thumbnailRetryCount++;
   isThumbnailLoaded.value = false;
   thumbnailSrc.value = getThumbUrl(props.file.id, true, config.settings.thumbnailSize, Number(props.file.modified_at || 0));

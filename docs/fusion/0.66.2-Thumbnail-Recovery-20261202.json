@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "scope": "Actual GridView/Thumbnail SFCs and extracted production Content handlers; generated media and substituted native IPC. Not Windows native E2E.",
+  "checks": [
+    "Failed protocol image propagates through GridView to the current Content item; recycled items and previous-library paths are ignored.",
+    "Unrelated native completion does not refresh the failed item.",
+    "Native rebuild completion replaces the failed request with decoded image bytes without reopening the gallery.",
+    "Successful image retains its pixels and incurs no repeated fetch or unbounded HTTP retry."
+  ],
+  "errors": [],
+  "version": "0.66.2",
+  "date": "2026-12-02",
+  "frontendTests": 117,
+  "frontendFailures": 0,
+  "newNativeBuildPending": true,
+  "newNativeRestoreAcceptancePending": true,
+  "personalProfileWritten": false,
+  "sourceFiles": {
+    "src-vite/src/components/Content.vue": "8d7d46d1902a70e5b91d5a5cf9838487b85dc8e3bffe7f3720b3504febc65725",
+    "src-vite/src/components/GridView.vue": "aafeb4a82f786817a54f303fb62ca00a24f357f7803a0ce5dd899fe83fc66816",
+    "src-vite/src/components/Thumbnail.vue": "47ec824a054c62910ce864cc7844b4cda11ada98d0dc1e52da39b63f194b13b4",
+    "scripts/test-thumbnail-recovery.mjs": "4a36d53a17c13fc0786e69e684f789a1ed2ff91d82252e8a862a1aaf5de4a332"
+  }
+}
