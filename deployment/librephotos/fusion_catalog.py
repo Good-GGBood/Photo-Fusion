@@ -15,10 +15,22 @@ from pathlib import Path
 import sqlite3
 import time
 import uuid
+from urllib.parse import quote
 from fusion_media import VIDEO, RAW, media_kind, video_metadata
 
 NAMESPACE = uuid.UUID('74746743-75ba-4524-a526-7251569f85f5')
 SCHEMAS = set()
+
+
+def database_uri(path, write=False):
+    database = Path(path)
+    # SQLite rejects non-local URI authorities. Keep Windows UNC/device paths
+    # in the path component, including the extended prefix needed by long paths.
+    if os.name == 'nt' and database.drive.startswith('\\\\'):
+        uri = 'file://' + quote(database.as_posix(), safe='/:')
+    else:
+        uri = database.as_uri()
+    return uri + ('?mode=rw' if write else '?mode=ro')
 
 def now_iso():
     return dt.datetime.now(dt.timezone.utc).isoformat()
@@ -118,7 +130,7 @@ class Catalog:
         path = next((x['database'] for x in self.config['libraries'] if x['id']==library), None)
         if not path or not Path(path).is_file():
             raise ValueError('图库不可用')
-        c = sqlite3.connect(Path(path).as_uri()+('?mode=rw' if write else '?mode=ro'), uri=True, timeout=10)
+        c = sqlite3.connect(database_uri(path, write), uri=True, timeout=10)
         c.row_factory = sqlite3.Row
         c.execute('PRAGMA foreign_keys=ON')
         try:

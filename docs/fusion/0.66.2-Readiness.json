@@ -1,0 +1,310 @@
+{
+  "date": "2026-12-01",
+  "targetVersion": "0.66.2",
+  "productionBuildPassed": false,
+  "formalDeliveryCompleted": false,
+  "observedQaNativeVersion": "0.66.1",
+  "observedQaUsesPatchedExternalModule": true,
+  "moduleSha256": "be058543fa27de558afcb8923ebc11739c4da1cc298ece274389b33f1fbca67f",
+  "backup": {
+    "passed": true,
+    "stage": "backup",
+    "qaOnly": true,
+    "nativeVersion": "0.66.1",
+    "photos": 1000,
+    "tablesCompared": 45,
+    "originalCatalogUnchanged": true,
+    "originalPhotosUnchanged": true,
+    "vectorSha256": "29f799188bb9e159b38152c6d2c611777eb5a18765fbb738aeb8219e5b152098",
+    "archiveSha256": "79e9965805fb99ca5636f2af898f3e7915336762c71599735e24ffd3d26565bf",
+    "archiveBytes": 2414546,
+    "archiveCrcPassed": true,
+    "backupCatalogAllTablesEqual": true,
+    "credentialsIncludedInReport": false
+  },
+  "restore": {
+    "passed": true,
+    "stage": "restored",
+    "qaOnly": true,
+    "nativeVersion": "0.66.1",
+    "photos": 1000,
+    "tablesCompared": 45,
+    "originalCatalogUnchanged": true,
+    "originalPhotosUnchanged": true,
+    "vectorSha256": "29f799188bb9e159b38152c6d2c611777eb5a18765fbb738aeb8219e5b152098",
+    "archiveSha256": "79e9965805fb99ca5636f2af898f3e7915336762c71599735e24ffd3d26565bf",
+    "archiveBytes": 2414546,
+    "archiveCrcPassed": true,
+    "backupCatalogAllTablesEqual": true,
+    "credentialsIncludedInReport": false,
+    "restoredIdIsNew": true,
+    "conflictRenamed": true,
+    "restoredMetadataAndVectorsEqual": true,
+    "restoredOrdinaryTablesCompared": 43,
+    "incarnationTokensRenewed": 1000,
+    "sceneRevisionBefore": 3003,
+    "sceneRevisionAfter": 4003,
+    "sceneRevisionExactIncrement": 1000,
+    "allSchemaObjectsPreserved": true,
+    "noPendingOperationsInFixture": true
+  },
+  "fixedMigration": {
+    "passed": true,
+    "stage": "migrated",
+    "qaOnly": true,
+    "nativeVersion": "0.66.1",
+    "photos": 1000,
+    "tablesCompared": 45,
+    "originalCatalogUnchanged": false,
+    "originalCatalogMetadataAndVectorsPreserved": true,
+    "thumbnailCacheStableColumnsPreserved": true,
+    "thumbnailQualityRefreshes": 178,
+    "thumbnailTimestampRefreshes": 303,
+    "originalPhotosUnchanged": true,
+    "vectorSha256": "29f799188bb9e159b38152c6d2c611777eb5a18765fbb738aeb8219e5b152098",
+    "archiveSha256": "79e9965805fb99ca5636f2af898f3e7915336762c71599735e24ffd3d26565bf",
+    "archiveBytes": 2414546,
+    "archiveCrcPassed": true,
+    "backupCatalogAllTablesEqual": true,
+    "credentialsIncludedInReport": false,
+    "restoredIdIsNew": true,
+    "conflictRenamed": true,
+    "restoredMetadataAndVectorsEqual": true,
+    "restoredOrdinaryTablesCompared": 43,
+    "incarnationTokensRenewed": 1000,
+    "sceneRevisionBefore": 3003,
+    "sceneRevisionAfter": 4003,
+    "sceneRevisionExactIncrement": 1000,
+    "allSchemaObjectsPreserved": true,
+    "noPendingOperationsInFixture": true
+  },
+  "reset": {
+    "passed": true,
+    "stage": "reset",
+    "qaOnly": true,
+    "nativeVersion": "0.66.1",
+    "photos": 1000,
+    "tablesCompared": 45,
+    "originalCatalogUnchanged": false,
+    "originalCatalogMetadataAndVectorsPreserved": true,
+    "thumbnailCacheStableColumnsPreserved": true,
+    "thumbnailQualityRefreshes": 178,
+    "thumbnailTimestampRefreshes": 303,
+    "originalPhotosUnchanged": true,
+    "vectorSha256": "29f799188bb9e159b38152c6d2c611777eb5a18765fbb738aeb8219e5b152098",
+    "archiveSha256": "79e9965805fb99ca5636f2af898f3e7915336762c71599735e24ffd3d26565bf",
+    "archiveBytes": 2414546,
+    "archiveCrcPassed": true,
+    "backupCatalogAllTablesEqual": true,
+    "credentialsIncludedInReport": false,
+    "restoredIdIsNew": true,
+    "conflictRenamed": true,
+    "restoredMetadataAndVectorsEqual": true,
+    "restoredOrdinaryTablesCompared": 43,
+    "incarnationTokensRenewed": 1000,
+    "sceneRevisionBefore": 3003,
+    "sceneRevisionAfter": 4003,
+    "sceneRevisionExactIncrement": 1000,
+    "allSchemaObjectsPreserved": true,
+    "noPendingOperationsInFixture": true
+  },
+  "migrationFailureReproduced": {
+    "extended": {
+      "passed": false,
+      "error": "invalid uri authority: %3F"
+    },
+    "plain": {
+      "passed": true,
+      "photos": 1000
+    }
+  },
+  "fixedMigratedBackend": {
+    "qaOnly": true,
+    "nativeVersion": "0.66.1",
+    "total": 1000,
+    "indexed": 1000,
+    "engine": "photo-fusion-native",
+    "loaded": true,
+    "hostLibraryCount": 2,
+    "appLibraryCount": 2,
+    "hostPathsMatchCurrentStorage": true,
+    "hostDatabaseFilesExist": true,
+    "credentialsIncluded": false
+  },
+  "fixedResetBackend": {
+    "qaOnly": true,
+    "nativeVersion": "0.66.1",
+    "total": 1000,
+    "indexed": 1000,
+    "engine": "photo-fusion-native",
+    "loaded": true,
+    "hostLibraryCount": 2,
+    "appLibraryCount": 2,
+    "hostPathsMatchCurrentStorage": true,
+    "hostDatabaseFilesExist": true,
+    "credentialsIncluded": false
+  },
+  "python312Paths": {
+    "passed": true,
+    "platform": "nt",
+    "python": "3.12.5",
+    "realConnectionCases": [
+      {
+        "pathKind": "ordinary",
+        "variant": "ordinary",
+        "readOnly": true,
+        "commit": true,
+        "rollback": true
+      },
+      {
+        "pathKind": "ordinary",
+        "variant": "extended",
+        "readOnly": true,
+        "commit": true,
+        "rollback": true
+      },
+      {
+        "pathKind": "\u4e2d\u6587 \u7a7a\u683c #100%",
+        "variant": "ordinary",
+        "readOnly": true,
+        "commit": true,
+        "rollback": true
+      },
+      {
+        "pathKind": "\u4e2d\u6587 \u7a7a\u683c #100%",
+        "variant": "extended",
+        "readOnly": true,
+        "commit": true,
+        "rollback": true
+      },
+      {
+        "pathKind": "nested-nested-nested-nested-nested-nested-nested-nested-nested-nested-nested-nested-",
+        "variant": "extended",
+        "readOnly": true,
+        "commit": true,
+        "rollback": true
+      }
+    ],
+    "uriFormatCases": [
+      {
+        "authorityEmpty": true,
+        "pathPreserved": true,
+        "uncOrDevice": true
+      },
+      {
+        "authorityEmpty": true,
+        "pathPreserved": true,
+        "uncOrDevice": true
+      },
+      {
+        "authorityEmpty": true,
+        "pathPreserved": true,
+        "uncOrDevice": true
+      }
+    ],
+    "missingCatalogNeverCreated": true,
+    "networkShareOpened": false,
+    "personalDataOpened": false,
+    "sourceSha256": "be058543fa27de558afcb8923ebc11739c4da1cc298ece274389b33f1fbca67f"
+  },
+  "frozenPython311Paths": {
+    "passed": true,
+    "platform": "nt",
+    "python": "3.11.9",
+    "realConnectionCases": [
+      {
+        "pathKind": "ordinary",
+        "variant": "ordinary",
+        "readOnly": true,
+        "commit": true,
+        "rollback": true
+      },
+      {
+        "pathKind": "ordinary",
+        "variant": "extended",
+        "readOnly": true,
+        "commit": true,
+        "rollback": true
+      },
+      {
+        "pathKind": "\u4e2d\u6587 \u7a7a\u683c #100%",
+        "variant": "ordinary",
+        "readOnly": true,
+        "commit": true,
+        "rollback": true
+      },
+      {
+        "pathKind": "\u4e2d\u6587 \u7a7a\u683c #100%",
+        "variant": "extended",
+        "readOnly": true,
+        "commit": true,
+        "rollback": true
+      },
+      {
+        "pathKind": "nested-nested-nested-nested-nested-nested-nested-nested-nested-nested-nested-nested-",
+        "variant": "extended",
+        "readOnly": true,
+        "commit": true,
+        "rollback": true
+      }
+    ],
+    "uriFormatCases": [
+      {
+        "authorityEmpty": true,
+        "pathPreserved": true,
+        "uncOrDevice": true
+      },
+      {
+        "authorityEmpty": true,
+        "pathPreserved": true,
+        "uncOrDevice": true
+      },
+      {
+        "authorityEmpty": true,
+        "pathPreserved": true,
+        "uncOrDevice": true
+      }
+    ],
+    "missingCatalogNeverCreated": true,
+    "networkShareOpened": false,
+    "personalDataOpened": false,
+    "sourceSha256": "be058543fa27de558afcb8923ebc11739c4da1cc298ece274389b33f1fbca67f"
+  },
+  "realService": {
+    "runner": {
+      "name": "db-uri-desktop-host",
+      "code": 0,
+      "reason": null,
+      "seconds": 74.22,
+      "log": "work/release065-tests/db-uri-desktop-host.log",
+      "cwd": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "-B",
+        "scripts/test-desktop-host.py",
+        "--no-wait",
+        "--qa-file",
+        "work/settings-backup-20261201/generated-api-private.json"
+      ],
+      "sourceCommit": "20035b993179e02758162ce349e39965f9aae631"
+    },
+    "passed": true,
+    "checkCount": 12,
+    "checks": [
+      "Desktop bootstraps without a password or sign-in form",
+      "Existing Photo Fusion photos visible before LibrePhotos indexing",
+      "Computer-configured phone password authenticates; disabled/wrong password refused",
+      "Phone cannot access desktop management, other users, or ungranted library media",
+      "Official Android delta sync reads scoped PF photos with stable cursor pagination",
+      "Real PF thumbnails and original byte-range streaming",
+      "Phone favorite/caption write directly into desktop PF database and sync as delta",
+      "Desktop directories, actual PF tags and two-way collections use the same catalog",
+      "Actual official chunked upload publishes original bytes immediately into authoritative PF catalog with Android hash dedup",
+      "Revoking phone access invalidates existing access and refresh tokens",
+      "Upload indexing works when its target is already covered by an existing parent directory",
+      "Desktop remains available while phone access is disabled"
+    ]
+  },
+  "oldReleasesUnchanged": true,
+  "credentialsIncluded": false
+}
