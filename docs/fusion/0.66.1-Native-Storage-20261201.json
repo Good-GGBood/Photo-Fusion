@@ -1,0 +1,50 @@
+{
+  "scope": "native-storage-guards-and-partial-desktop-backup-ui",
+  "date": "2026-12-01",
+  "productionCodeChanged": false,
+  "nativeStorageGuards": {
+    "passed": true,
+    "nativeBinaryVersion": "0.66.0",
+    "currentDesktopVersion": "0.66.1",
+    "nativeImplementationTree": "493c040538deb8770bf794bd077ee9932dc7221e",
+    "nativeBinarySha256": "1bdba08d75a3b0965f1b0da817cf43e494910bb0a6fcd777046d74e064a8b20a",
+    "productionStorageImplementationUnchanged": true,
+    "generatedTemporaryDataOnly": true,
+    "exitCode": 0,
+    "seconds": 16.36,
+    "tests": [
+      "t_storage::migration_tests::checkpoint_rejects_busy_database_then_copies_committed_data",
+      "t_storage::migration_tests::copy_failure_keeps_source_and_cleanup_failure_is_reported",
+      "t_storage::migration_tests::migration_waits_for_connections_and_reopens_admission"
+    ],
+    "desktopBackupRestoreUi": false,
+    "actualLibraryLocationMigration": false,
+    "sourcePhotosOrPersonalProfilesOpened": false,
+    "credentialsIncluded": false
+  },
+  "desktopUi": {
+    "version": "0.66.1",
+    "qaOnly": true,
+    "settingsAdvancedOpened": true,
+    "backupLibrarySelectionObserved": true,
+    "nativeSaveDialogOpened": true,
+    "backupCreated": false,
+    "restoreExecuted": false,
+    "locationMigrationExecuted": false,
+    "roundTripPassed": false,
+    "blockedBy": "Target focus and screenshot mismatch; awaiting QA save dialog foreground"
+  },
+  "dataIntegrity": {
+    "readOnly": true,
+    "photos": 1000,
+    "tables": 45,
+    "allBaselineTableSchemasAndRowsUnchanged": true,
+    "originalPhotoBytesUnchanged": true,
+    "vectorSha256": "29f799188bb9e159b38152c6d2c611777eb5a18765fbb738aeb8219e5b152098"
+  },
+  "rebuiltWindowsThisRound": false,
+  "existingVerifiedQaRunning": true,
+  "newReleaseRequired": false,
+  "i07Complete": false,
+  "credentialsIncluded": false
+}
