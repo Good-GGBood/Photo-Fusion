@@ -1,0 +1,324 @@
+{
+  "passed": true,
+  "date": "2026-12-02",
+  "sourceVersion": "0.58.0",
+  "nativeVersion": "0.66.2",
+  "qaExeSha256": "ccbbc1076688cc8ab9a0063a131bbcfc5aa8cb10ee6b80c58e47dcd2a78e9662",
+  "sourceCommit": "4130dfea1950238d9d5c799fe8c5f0b238e4ec9b",
+  "copiedWholeGeneratedNativeProfile": true,
+  "copiedWholeGeneratedWebviewProfile": true,
+  "nativeSourceFiles": 8,
+  "webviewSourceFiles": 335,
+  "sourceProfilesAllBytesUnchanged": true,
+  "nativeStartupAndColdRestart": true,
+  "actualGuiThreeThumbnails": true,
+  "actualGuiFavoriteAndLargeOriginal": true,
+  "actualKeyboardEnterOpenedFavoriteAfterGridFocus": true,
+  "coldRestartFavoriteRetained": true,
+  "originalPhotosUnchanged": true,
+  "photoCount": 3,
+  "favorites": 1,
+  "vectorCount": 3,
+  "vectorSha256": "46e3168abd77968d76e547bf924b758a8ab82ed03b685c4d7f216cdfeb2ed550",
+  "photoColumns": 53,
+  "photoFieldsAllExact": true,
+  "schemaObjectsAllExact": true,
+  "sourceSchemaUserVersion": 19,
+  "targetSchemaUserVersion": 19,
+  "differentSqliteSchemaVersionMigration": false,
+  "originalAppConfigExactExceptExercisedFavoriteNavigation": true,
+  "originalMetadataRowsExactExceptMonotonicThumbnailAccessTime": true,
+  "tableChecks": [
+    {
+      "table": "acollections",
+      "rows": 0,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "acollections_files",
+      "rows": 0,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "afile_tags",
+      "rows": 0,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "afiles",
+      "rows": 3,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "afolders",
+      "rows": 1,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "albums",
+      "rows": 1,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "atag_groups",
+      "rows": 1,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "atags",
+      "rows": 0,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "athumbs",
+      "rows": 3,
+      "allColumnsPreserved": true,
+      "allRowsExact": false,
+      "onlyMonotonicCacheAccessTimeAllowed": true
+    },
+    {
+      "table": "duplicate_group_items",
+      "rows": 0,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "duplicate_groups",
+      "rows": 0,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "faces",
+      "rows": 0,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "file_hashes",
+      "rows": 0,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "folder_scan_state",
+      "rows": 1,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "fusion_album_incarnations",
+      "rows": 1,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "fusion_capture_time",
+      "rows": 0,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "fusion_capture_time_receipts",
+      "rows": 0,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "fusion_catalog_revision",
+      "rows": 1,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "fusion_discovery_policy",
+      "rows": 1,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "fusion_face_scans",
+      "rows": 0,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "fusion_face_state",
+      "rows": 0,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "fusion_file_identity",
+      "rows": 3,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "fusion_file_incarnations",
+      "rows": 3,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "fusion_file_operations",
+      "rows": 0,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "fusion_folder_owners",
+      "rows": 0,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "fusion_folder_recycle_groups",
+      "rows": 0,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "fusion_folder_recycle_members",
+      "rows": 0,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "fusion_folder_recycle_roots",
+      "rows": 0,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "fusion_folder_recycle_scopes",
+      "rows": 0,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "fusion_operation_receipts",
+      "rows": 0,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "fusion_people_receipts",
+      "rows": 0,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "fusion_person_state",
+      "rows": 0,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "fusion_photo_state",
+      "rows": 0,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "fusion_photo_versions",
+      "rows": 3,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "fusion_scene_revision",
+      "rows": 1,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "fusion_trash_revisions",
+      "rows": 3,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "persons",
+      "rows": 0,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "similarity_group_items",
+      "rows": 0,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "similarity_groups",
+      "rows": 0,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "similarity_scans",
+      "rows": 0,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    },
+    {
+      "table": "sqlite_sequence",
+      "rows": 5,
+      "allColumnsPreserved": true,
+      "allRowsExact": true,
+      "onlyMonotonicCacheAccessTimeAllowed": false
+    }
+  ],
+  "nonemptyTagFaceOrPendingOperationMigrationTested": false,
+  "personalProfileTouched": false,
+  "credentialsIncluded": false,
+  "scope": "Actual full generated 0.58 native and WebView QA copies opened and cold-restarted by the new Windows executable; three existing generated photos, one favorite and three vectors. Same SQLite schema 19; not all historical versions or a personal-library migration."
+}

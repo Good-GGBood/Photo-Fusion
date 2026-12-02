@@ -1,0 +1,2633 @@
+{
+  "version": "0.66.2",
+  "date": "2026-12-02",
+  "sourceCommit": "63a7539aca924221cd7185751ce4731aedc0db65",
+  "optimizedProductionBuild": {
+    "name": "maint662-production-build-r7",
+    "code": 0,
+    "reason": null,
+    "seconds": 2101.94,
+    "log": "work/release065-tests/maint662-production-build-r7.log",
+    "cwd": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository",
+    "command": [
+      "C:\\Program Files\\Python312\\python.exe",
+      "-B",
+      "work/native-upgrade-20261128/build.py",
+      "release"
+    ],
+    "sourceCommit": "63a7539aca924221cd7185751ce4731aedc0db65"
+  },
+  "productionExeSha256": "4a813b7a2c1c2db437eea43513dcd3f58d17d0d2e649c0d3322cdc5d618ed8d2",
+  "productionExeBytes": 48579072,
+  "catalogModuleSha256": "be058543fa27de558afcb8923ebc11739c4da1cc298ece274389b33f1fbca67f",
+  "nativeImplementationTree": "631965a5768274d8f0cc1a45fbacd8800f48c5e4",
+  "frontendSourceTree": "ac96da6a72f44e158a08e08769c734ea198a1d3e",
+  "frontendImplementationUnchanged": false,
+  "modelAndAndroidImplementationUnchanged": true,
+  "priorQaReadiness": {
+    "date": "2026-12-01",
+    "targetVersion": "0.66.2",
+    "productionBuildPassed": false,
+    "formalDeliveryCompleted": false,
+    "observedQaNativeVersion": "0.66.1",
+    "observedQaUsesPatchedExternalModule": true,
+    "moduleSha256": "be058543fa27de558afcb8923ebc11739c4da1cc298ece274389b33f1fbca67f",
+    "backup": {
+      "passed": true,
+      "stage": "backup",
+      "qaOnly": true,
+      "nativeVersion": "0.66.1",
+      "photos": 1000,
+      "tablesCompared": 45,
+      "originalCatalogUnchanged": true,
+      "originalPhotosUnchanged": true,
+      "vectorSha256": "29f799188bb9e159b38152c6d2c611777eb5a18765fbb738aeb8219e5b152098",
+      "archiveSha256": "79e9965805fb99ca5636f2af898f3e7915336762c71599735e24ffd3d26565bf",
+      "archiveBytes": 2414546,
+      "archiveCrcPassed": true,
+      "backupCatalogAllTablesEqual": true,
+      "credentialsIncludedInReport": false
+    },
+    "restore": {
+      "passed": true,
+      "stage": "restored",
+      "qaOnly": true,
+      "nativeVersion": "0.66.1",
+      "photos": 1000,
+      "tablesCompared": 45,
+      "originalCatalogUnchanged": true,
+      "originalPhotosUnchanged": true,
+      "vectorSha256": "29f799188bb9e159b38152c6d2c611777eb5a18765fbb738aeb8219e5b152098",
+      "archiveSha256": "79e9965805fb99ca5636f2af898f3e7915336762c71599735e24ffd3d26565bf",
+      "archiveBytes": 2414546,
+      "archiveCrcPassed": true,
+      "backupCatalogAllTablesEqual": true,
+      "credentialsIncludedInReport": false,
+      "restoredIdIsNew": true,
+      "conflictRenamed": true,
+      "restoredMetadataAndVectorsEqual": true,
+      "restoredOrdinaryTablesCompared": 43,
+      "incarnationTokensRenewed": 1000,
+      "sceneRevisionBefore": 3003,
+      "sceneRevisionAfter": 4003,
+      "sceneRevisionExactIncrement": 1000,
+      "allSchemaObjectsPreserved": true,
+      "noPendingOperationsInFixture": true
+    },
+    "fixedMigration": {
+      "passed": true,
+      "stage": "migrated",
+      "qaOnly": true,
+      "nativeVersion": "0.66.1",
+      "photos": 1000,
+      "tablesCompared": 45,
+      "originalCatalogUnchanged": false,
+      "originalCatalogMetadataAndVectorsPreserved": true,
+      "thumbnailCacheStableColumnsPreserved": true,
+      "thumbnailQualityRefreshes": 178,
+      "thumbnailTimestampRefreshes": 303,
+      "originalPhotosUnchanged": true,
+      "vectorSha256": "29f799188bb9e159b38152c6d2c611777eb5a18765fbb738aeb8219e5b152098",
+      "archiveSha256": "79e9965805fb99ca5636f2af898f3e7915336762c71599735e24ffd3d26565bf",
+      "archiveBytes": 2414546,
+      "archiveCrcPassed": true,
+      "backupCatalogAllTablesEqual": true,
+      "credentialsIncludedInReport": false,
+      "restoredIdIsNew": true,
+      "conflictRenamed": true,
+      "restoredMetadataAndVectorsEqual": true,
+      "restoredOrdinaryTablesCompared": 43,
+      "incarnationTokensRenewed": 1000,
+      "sceneRevisionBefore": 3003,
+      "sceneRevisionAfter": 4003,
+      "sceneRevisionExactIncrement": 1000,
+      "allSchemaObjectsPreserved": true,
+      "noPendingOperationsInFixture": true
+    },
+    "reset": {
+      "passed": true,
+      "stage": "reset",
+      "qaOnly": true,
+      "nativeVersion": "0.66.1",
+      "photos": 1000,
+      "tablesCompared": 45,
+      "originalCatalogUnchanged": false,
+      "originalCatalogMetadataAndVectorsPreserved": true,
+      "thumbnailCacheStableColumnsPreserved": true,
+      "thumbnailQualityRefreshes": 178,
+      "thumbnailTimestampRefreshes": 303,
+      "originalPhotosUnchanged": true,
+      "vectorSha256": "29f799188bb9e159b38152c6d2c611777eb5a18765fbb738aeb8219e5b152098",
+      "archiveSha256": "79e9965805fb99ca5636f2af898f3e7915336762c71599735e24ffd3d26565bf",
+      "archiveBytes": 2414546,
+      "archiveCrcPassed": true,
+      "backupCatalogAllTablesEqual": true,
+      "credentialsIncludedInReport": false,
+      "restoredIdIsNew": true,
+      "conflictRenamed": true,
+      "restoredMetadataAndVectorsEqual": true,
+      "restoredOrdinaryTablesCompared": 43,
+      "incarnationTokensRenewed": 1000,
+      "sceneRevisionBefore": 3003,
+      "sceneRevisionAfter": 4003,
+      "sceneRevisionExactIncrement": 1000,
+      "allSchemaObjectsPreserved": true,
+      "noPendingOperationsInFixture": true
+    },
+    "migrationFailureReproduced": {
+      "extended": {
+        "passed": false,
+        "error": "invalid uri authority: %3F"
+      },
+      "plain": {
+        "passed": true,
+        "photos": 1000
+      }
+    },
+    "fixedMigratedBackend": {
+      "qaOnly": true,
+      "nativeVersion": "0.66.1",
+      "total": 1000,
+      "indexed": 1000,
+      "engine": "photo-fusion-native",
+      "loaded": true,
+      "hostLibraryCount": 2,
+      "appLibraryCount": 2,
+      "hostPathsMatchCurrentStorage": true,
+      "hostDatabaseFilesExist": true,
+      "credentialsIncluded": false
+    },
+    "fixedResetBackend": {
+      "qaOnly": true,
+      "nativeVersion": "0.66.1",
+      "total": 1000,
+      "indexed": 1000,
+      "engine": "photo-fusion-native",
+      "loaded": true,
+      "hostLibraryCount": 2,
+      "appLibraryCount": 2,
+      "hostPathsMatchCurrentStorage": true,
+      "hostDatabaseFilesExist": true,
+      "credentialsIncluded": false
+    },
+    "python312Paths": {
+      "passed": true,
+      "platform": "nt",
+      "python": "3.12.5",
+      "realConnectionCases": [
+        {
+          "pathKind": "ordinary",
+          "variant": "ordinary",
+          "readOnly": true,
+          "commit": true,
+          "rollback": true
+        },
+        {
+          "pathKind": "ordinary",
+          "variant": "extended",
+          "readOnly": true,
+          "commit": true,
+          "rollback": true
+        },
+        {
+          "pathKind": "\u4e2d\u6587 \u7a7a\u683c #100%",
+          "variant": "ordinary",
+          "readOnly": true,
+          "commit": true,
+          "rollback": true
+        },
+        {
+          "pathKind": "\u4e2d\u6587 \u7a7a\u683c #100%",
+          "variant": "extended",
+          "readOnly": true,
+          "commit": true,
+          "rollback": true
+        },
+        {
+          "pathKind": "nested-nested-nested-nested-nested-nested-nested-nested-nested-nested-nested-nested-",
+          "variant": "extended",
+          "readOnly": true,
+          "commit": true,
+          "rollback": true
+        }
+      ],
+      "uriFormatCases": [
+        {
+          "authorityEmpty": true,
+          "pathPreserved": true,
+          "uncOrDevice": true
+        },
+        {
+          "authorityEmpty": true,
+          "pathPreserved": true,
+          "uncOrDevice": true
+        },
+        {
+          "authorityEmpty": true,
+          "pathPreserved": true,
+          "uncOrDevice": true
+        }
+      ],
+      "missingCatalogNeverCreated": true,
+      "networkShareOpened": false,
+      "personalDataOpened": false,
+      "sourceSha256": "be058543fa27de558afcb8923ebc11739c4da1cc298ece274389b33f1fbca67f"
+    },
+    "frozenPython311Paths": {
+      "passed": true,
+      "platform": "nt",
+      "python": "3.11.9",
+      "realConnectionCases": [
+        {
+          "pathKind": "ordinary",
+          "variant": "ordinary",
+          "readOnly": true,
+          "commit": true,
+          "rollback": true
+        },
+        {
+          "pathKind": "ordinary",
+          "variant": "extended",
+          "readOnly": true,
+          "commit": true,
+          "rollback": true
+        },
+        {
+          "pathKind": "\u4e2d\u6587 \u7a7a\u683c #100%",
+          "variant": "ordinary",
+          "readOnly": true,
+          "commit": true,
+          "rollback": true
+        },
+        {
+          "pathKind": "\u4e2d\u6587 \u7a7a\u683c #100%",
+          "variant": "extended",
+          "readOnly": true,
+          "commit": true,
+          "rollback": true
+        },
+        {
+          "pathKind": "nested-nested-nested-nested-nested-nested-nested-nested-nested-nested-nested-nested-",
+          "variant": "extended",
+          "readOnly": true,
+          "commit": true,
+          "rollback": true
+        }
+      ],
+      "uriFormatCases": [
+        {
+          "authorityEmpty": true,
+          "pathPreserved": true,
+          "uncOrDevice": true
+        },
+        {
+          "authorityEmpty": true,
+          "pathPreserved": true,
+          "uncOrDevice": true
+        },
+        {
+          "authorityEmpty": true,
+          "pathPreserved": true,
+          "uncOrDevice": true
+        }
+      ],
+      "missingCatalogNeverCreated": true,
+      "networkShareOpened": false,
+      "personalDataOpened": false,
+      "sourceSha256": "be058543fa27de558afcb8923ebc11739c4da1cc298ece274389b33f1fbca67f"
+    },
+    "realService": {
+      "runner": {
+        "name": "db-uri-desktop-host",
+        "code": 0,
+        "reason": null,
+        "seconds": 74.22,
+        "log": "work/release065-tests/db-uri-desktop-host.log",
+        "cwd": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository",
+        "command": [
+          "C:\\Program Files\\Python312\\python.exe",
+          "-B",
+          "scripts/test-desktop-host.py",
+          "--no-wait",
+          "--qa-file",
+          "work/settings-backup-20261201/generated-api-private.json"
+        ],
+        "sourceCommit": "20035b993179e02758162ce349e39965f9aae631"
+      },
+      "passed": true,
+      "checkCount": 12,
+      "checks": [
+        "Desktop bootstraps without a password or sign-in form",
+        "Existing Photo Fusion photos visible before LibrePhotos indexing",
+        "Computer-configured phone password authenticates; disabled/wrong password refused",
+        "Phone cannot access desktop management, other users, or ungranted library media",
+        "Official Android delta sync reads scoped PF photos with stable cursor pagination",
+        "Real PF thumbnails and original byte-range streaming",
+        "Phone favorite/caption write directly into desktop PF database and sync as delta",
+        "Desktop directories, actual PF tags and two-way collections use the same catalog",
+        "Actual official chunked upload publishes original bytes immediately into authoritative PF catalog with Android hash dedup",
+        "Revoking phone access invalidates existing access and refresh tokens",
+        "Upload indexing works when its target is already covered by an existing parent directory",
+        "Desktop remains available while phone access is disabled"
+      ]
+    },
+    "oldReleasesUnchanged": true,
+    "credentialsIncluded": false
+  },
+  "inheritedRuntimeFilesVerified": true,
+  "previousFormalUnchanged": true,
+  "newNativeQaAcceptancePending": false,
+  "portableRuntimeChecksPending": false,
+  "cloudBackupPending": true,
+  "allProjectTasksComplete": false,
+  "initialProductionBuild": {
+    "name": "maint662-production-build",
+    "code": 0,
+    "reason": null,
+    "seconds": 2001.8,
+    "log": "work/release065-tests/maint662-production-build.log",
+    "cwd": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository",
+    "command": [
+      "C:\\Program Files\\Python312\\python.exe",
+      "-B",
+      "work/native-upgrade-20261128/build.py",
+      "release"
+    ],
+    "sourceCommit": "9d0499f6e3edf15e5ec673d0ec2f9df76c270038"
+  },
+  "qaBuild": {
+    "name": "maint662-qa-build-r7",
+    "code": 0,
+    "reason": null,
+    "seconds": 442.62,
+    "log": "work/release065-tests/maint662-qa-build-r7.log",
+    "cwd": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository",
+    "command": [
+      "C:\\Program Files\\Python312\\python.exe",
+      "-B",
+      "work/native-upgrade-20261128/build.py",
+      "qa"
+    ],
+    "sourceCommit": "63a7539aca924221cd7185751ce4731aedc0db65"
+  },
+  "frontendBuild": {
+    "name": "maint662-vite-r7",
+    "code": 0,
+    "reason": null,
+    "seconds": 22.92,
+    "log": "work/release065-tests/maint662-vite-r7.log",
+    "cwd": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository",
+    "command": [
+      "C:/Program Files/nodejs/node.exe",
+      "src-vite/node_modules/vite/bin/vite.js",
+      "build",
+      "src-vite",
+      "--config",
+      "src-vite/vite.config.js"
+    ],
+    "sourceCommit": "63a7539aca924221cd7185751ce4731aedc0db65"
+  },
+  "frontendVersionProof": {
+    "passed": true,
+    "version": "0.66.2",
+    "homeBundle": "Home-CMvwDw2r.js",
+    "homeSha256": "1eb7ffb3821b584dd11b1f94ea57f818b384f1934de08598fd5b8b5476ca2e5f",
+    "recoveryBundles": {
+      "Home-CMvwDw2r.js": "1eb7ffb3821b584dd11b1f94ea57f818b384f1934de08598fd5b8b5476ca2e5f"
+    },
+    "sourceCommit": "63a7539aca924221cd7185751ce4731aedc0db65",
+    "sourceFiles": {
+      "src-vite/src/components/Content.vue": "4ac441137fd4fca428c6c5befcfa09d8ff0cf0b28c42f378f597b4582f4d1e9f",
+      "src-vite/src/common/api.js": "b3b4e30e450402686c6b6e7f0de078cb462f245cdb80d5a97127ada288316640",
+      "src-vite/src/components/Library.vue": "384b8ed10a593769024210bf27b3fbb48a2b3799e32fa1678c91e32bdf2b6235"
+    }
+  },
+  "initialQaVersionMismatch": {
+    "nativeWindow": "0.66.2",
+    "visibleHomeHeader": "0.66.1",
+    "accepted": false
+  },
+  "initialCandidateNeverUploaded": true,
+  "thumbnailRecovery": {
+    "passed": true,
+    "scope": "Actual GridView/Thumbnail SFCs and extracted production Content handlers; generated media and substituted native IPC. Not Windows native E2E.",
+    "checks": [
+      "Failed protocol image propagates through GridView to the current Content item; recycled items and previous-library paths are ignored.",
+      "Unrelated native completion does not refresh the failed item.",
+      "Native rebuild completion replaces the failed request with decoded image bytes without reopening the gallery.",
+      "Successful image retains its pixels and incurs no repeated fetch or unbounded HTTP retry."
+    ],
+    "errors": [],
+    "version": "0.66.2",
+    "date": "2026-12-02",
+    "frontendTests": 117,
+    "frontendFailures": 0,
+    "newNativeBuildPending": true,
+    "newNativeRestoreAcceptancePending": true,
+    "personalProfileWritten": false,
+    "sourceFiles": {
+      "src-vite/src/components/Content.vue": "8d7d46d1902a70e5b91d5a5cf9838487b85dc8e3bffe7f3720b3504febc65725",
+      "src-vite/src/components/GridView.vue": "aafeb4a82f786817a54f303fb62ca00a24f357f7803a0ce5dd899fe83fc66816",
+      "src-vite/src/components/Thumbnail.vue": "47ec824a054c62910ce864cc7844b4cda11ada98d0dc1e52da39b63f194b13b4",
+      "scripts/test-thumbnail-recovery.mjs": "4a36d53a17c13fc0786e69e684f789a1ed2ff91d82252e8a862a1aaf5de4a332"
+    }
+  },
+  "previousCandidateThumbnailIssue": {
+    "accepted": false,
+    "cacheGenerated": true,
+    "firstViewRecoveryFailed": true,
+    "candidateNeverUploaded": true
+  },
+  "contentFocusRegression": {
+    "passed": true,
+    "scope": "Production adapters and extracted Content handlers, Vue scheduler, generated lists and substituted IPC. Not native E2E.",
+    "checks": [
+      "Regular query: missing selected photo falls back to the first favorite, with a valid open target.",
+      "Regular query: position zero is valid; IPC failure remains distinct from a missing photo.",
+      "Smart query: missing selected photo falls back to the first favorite, with a valid open target.",
+      "Smart query: position zero is valid; IPC failure remains distinct from a missing photo.",
+      "Reordering retains the same focused photo at its new position.",
+      "A failed lookup cannot leave a shorter list out of bounds; focus can recover on the next refresh.",
+      "Empty results have no active item; a valid restored index survives a virtual placeholder list.",
+      "Multi-selection restoration retains priority over asynchronous single-file focus.",
+      "A stale asynchronous result cannot move the active item; the current request can restore focus afterwards."
+    ]
+  },
+  "previousCandidateSelectionIssue": {
+    "accepted": false,
+    "outOfRangeAfterFavoriteFilter": true,
+    "candidateNeverUploaded": true
+  },
+  "workStartedDate": "2026-12-01",
+  "nativeQa": {
+    "opened": true,
+    "pid": 0,
+    "version": "0.66.2",
+    "identifier": "local.photofusion.qa.native20261128",
+    "sourceCommit": "63a7539aca924221cd7185751ce4731aedc0db65",
+    "exeSha256": "fcc705f05920d592a69237ba22e19bb101bb4390f7ef4fad939b5e226263ada6",
+    "catalogSha256": "be058543fa27de558afcb8923ebc11739c4da1cc298ece274389b33f1fbca67f",
+    "remoteDebuggingEnabled": false,
+    "personalProfileLaunched": false,
+    "log": "qa-maintenance662-r7-final-1796194120169730200.log",
+    "passed": true,
+    "visibleVersion": "0.66.2",
+    "actualNativeGui": true,
+    "qaBuildRound": "R7",
+    "coldRestartPassed": true,
+    "currentGeneratedLibraries": 5,
+    "currentIndexedNaturalPhotos": 1000,
+    "currentNativeSemanticModel": 1,
+    "favoriteFilterSelectionRegressionPassed": true,
+    "emptySelectionViewPassed": true,
+    "keyboardPreviewCorrectPhotoPassed": true,
+    "actualInformationPanelResizePassed": true,
+    "fileOperationMetadataAndIdentityPreserved": true,
+    "fullGenerated058NativeAndWebviewProfileStartupAndRestartPassed": true,
+    "modernQaProfilesRestored": true,
+    "freshRestoredLibraryThumbnailNativeProofRound": "R3",
+    "thumbnailRecoveryHandlersUnchangedFromR3": true,
+    "storageMigrationResetAndSearchNativeProofRound": "R2",
+    "allSourcePhotosAndVectorsPreserved": true,
+    "globalSettingsAndLongPathLayoutEvidence": "Inherited 0.66.0 native acceptance; no new full-layout sweep claimed.",
+    "relevanceBenchmarkRerun": false,
+    "physicalAndroidOrNasTested": false,
+    "credentialsIncluded": false,
+    "actualGuiChecksLaunchLabel": "maintenance662-r7",
+    "postRestoreColdLaunchLabel": "maintenance662-r7-final",
+    "pendingRestoreSixSyntheticHistoricalTasksCancelled": true,
+    "pendingRestoreFourTerminalTasksExact": true,
+    "pendingRestoreNoReplayAfterColdStart": true,
+    "mobileFullLintErrors": 0,
+    "mobileFullLintWarnings": 0,
+    "informationPanelResizeProofRound": "R4",
+    "fullGenerated058ProfileProofRound": "R4",
+    "pendingRestoreUiProofRound": "R4",
+    "pendingRestoreNoReplayColdProofRound": "R7",
+    "smallImageRecoveryProofRound": "R5",
+    "smbAiAndBoundaryProofRound": "R6",
+    "nativeCodeUnchangedFromR6": true,
+    "sidebarCountNativeProofRound": "R7",
+    "sidebarCountsUpdatedWithoutViewSwitch": true,
+    "temporaryNasLibraryValidatedAndArchived": true,
+    "ownNasVmStopped": true,
+    "mobileFullLintCurrentRerun": false,
+    "mobileFullLintInheritedByExactUnchangedSource": true
+  },
+  "nativeIntegrity": {
+    "passed": true,
+    "qaOnly": true,
+    "libraries": [
+      {
+        "library": "Default Library",
+        "photos": 1000,
+        "metadataTablesUnchanged": 44,
+        "allSchemaObjectsPreserved": true,
+        "vectorSha256": "29f799188bb9e159b38152c6d2c611777eb5a18765fbb738aeb8219e5b152098",
+        "allSourcePhotosUnchanged": true,
+        "thumbnailStableFieldsPreserved": true,
+        "validatedRegeneratedCacheFiles": 0
+      },
+      {
+        "library": "Default Library (1)",
+        "photos": 1000,
+        "metadataTablesUnchanged": 41,
+        "allSchemaObjectsPreserved": true,
+        "vectorSha256": "29f799188bb9e159b38152c6d2c611777eb5a18765fbb738aeb8219e5b152098",
+        "allSourcePhotosUnchanged": true,
+        "thumbnailStableFieldsPreserved": true,
+        "validatedRegeneratedCacheFiles": 109
+      },
+      {
+        "library": "Default Library (2)",
+        "photos": 1000,
+        "metadataTablesUnchanged": 41,
+        "allSchemaObjectsPreserved": true,
+        "vectorSha256": "29f799188bb9e159b38152c6d2c611777eb5a18765fbb738aeb8219e5b152098",
+        "allSourcePhotosUnchanged": true,
+        "thumbnailStableFieldsPreserved": true,
+        "validatedRegeneratedCacheFiles": 84
+      }
+    ],
+    "personalProfileWritten": false,
+    "credentialsIncluded": false
+  },
+  "nativeMigrationColdStartR2": {
+    "passed": true,
+    "stage": "restarted",
+    "qaOnly": true,
+    "nativeVersion": "0.66.2",
+    "photos": 1000,
+    "tablesCompared": 45,
+    "originalCatalogUnchanged": false,
+    "originalCatalogMetadataAndVectorsPreserved": true,
+    "thumbnailCacheStableColumnsPreserved": true,
+    "thumbnailQualityRefreshes": 178,
+    "thumbnailTimestampRefreshes": 303,
+    "originalPhotosUnchanged": true,
+    "vectorSha256": "29f799188bb9e159b38152c6d2c611777eb5a18765fbb738aeb8219e5b152098",
+    "archiveSha256": "79e9965805fb99ca5636f2af898f3e7915336762c71599735e24ffd3d26565bf",
+    "archiveBytes": 2414546,
+    "archiveCrcPassed": true,
+    "backupCatalogAllTablesEqual": true,
+    "credentialsIncludedInReport": false,
+    "restoredIdIsNew": true,
+    "conflictRenamed": true,
+    "restoredMetadataAndVectorsEqual": true,
+    "restoredOrdinaryTablesCompared": 43,
+    "incarnationTokensRenewed": 1000,
+    "sceneRevisionBefore": 3003,
+    "sceneRevisionAfter": 4003,
+    "sceneRevisionExactIncrement": 1000,
+    "allSchemaObjectsPreserved": true,
+    "noPendingOperationsInFixture": true
+  },
+  "nativeBackend": {
+    "qaOnly": true,
+    "nativeVersion": "0.66.2",
+    "total": 1000,
+    "indexed": 1000,
+    "engine": "photo-fusion-native",
+    "loaded": true,
+    "hostLibraryCount": 5,
+    "appLibraryCount": 5,
+    "hostPathsMatchCurrentStorage": true,
+    "hostDatabaseFilesExist": true,
+    "credentialsIncluded": false,
+    "activeModel": 1,
+    "selectedDefault": true
+  },
+  "bilingualSearchSmoke": {
+    "before-migration": {
+      "passed": true,
+      "phase": "before-migration",
+      "nativeVersion": "0.66.2",
+      "actualHttp": true,
+      "actualNativeSemanticSearch": true,
+      "cases": [
+        {
+          "language": "en",
+          "query": "a dog playing in the grass",
+          "mode": "semantic",
+          "activeModel": 1,
+          "count": 100,
+          "orderedResultsSha256": "fb66acaaac3dc8fb78487c7b56de001792eaae458f33f39ba0296ad05132ca90"
+        },
+        {
+          "language": "zh",
+          "query": "\u8349\u5730\u4e0a\u7684\u72d7",
+          "mode": "semantic",
+          "activeModel": 1,
+          "count": 100,
+          "orderedResultsSha256": "0bdd6fc43c81ba7ad1b5ef102cbbe023f81b490cceddbb696470f4ff9a52a6b1"
+        }
+      ],
+      "unchangedFromBeforeMigration": false,
+      "relevanceBenchmarkRerun": false,
+      "unfilteredTop100Ranking": true,
+      "qaSearchSettings": {
+        "topk": 100,
+        "minimum": null
+      },
+      "sourcePhotosWritten": false,
+      "credentialsIncluded": false
+    },
+    "migrated": {
+      "passed": true,
+      "phase": "migrated",
+      "nativeVersion": "0.66.2",
+      "actualHttp": true,
+      "actualNativeSemanticSearch": true,
+      "cases": [
+        {
+          "language": "en",
+          "query": "a dog playing in the grass",
+          "mode": "semantic",
+          "activeModel": 1,
+          "count": 100,
+          "orderedResultsSha256": "fb66acaaac3dc8fb78487c7b56de001792eaae458f33f39ba0296ad05132ca90"
+        },
+        {
+          "language": "zh",
+          "query": "\u8349\u5730\u4e0a\u7684\u72d7",
+          "mode": "semantic",
+          "activeModel": 1,
+          "count": 100,
+          "orderedResultsSha256": "0bdd6fc43c81ba7ad1b5ef102cbbe023f81b490cceddbb696470f4ff9a52a6b1"
+        }
+      ],
+      "unchangedFromBeforeMigration": true,
+      "relevanceBenchmarkRerun": false,
+      "unfilteredTop100Ranking": true,
+      "qaSearchSettings": {
+        "topk": 100,
+        "minimum": null
+      },
+      "sourcePhotosWritten": false,
+      "credentialsIncluded": false
+    },
+    "reset": {
+      "passed": true,
+      "phase": "reset",
+      "nativeVersion": "0.66.2",
+      "actualHttp": true,
+      "actualNativeSemanticSearch": true,
+      "cases": [
+        {
+          "language": "en",
+          "query": "a dog playing in the grass",
+          "mode": "semantic",
+          "activeModel": 1,
+          "count": 100,
+          "orderedResultsSha256": "fb66acaaac3dc8fb78487c7b56de001792eaae458f33f39ba0296ad05132ca90"
+        },
+        {
+          "language": "zh",
+          "query": "\u8349\u5730\u4e0a\u7684\u72d7",
+          "mode": "semantic",
+          "activeModel": 1,
+          "count": 100,
+          "orderedResultsSha256": "0bdd6fc43c81ba7ad1b5ef102cbbe023f81b490cceddbb696470f4ff9a52a6b1"
+        }
+      ],
+      "unchangedFromBeforeMigration": true,
+      "relevanceBenchmarkRerun": false,
+      "unfilteredTop100Ranking": true,
+      "qaSearchSettings": {
+        "topk": 100,
+        "minimum": null
+      },
+      "sourcePhotosWritten": false,
+      "credentialsIncluded": false
+    },
+    "restarted": {
+      "passed": true,
+      "phase": "restarted",
+      "nativeVersion": "0.66.2",
+      "actualHttp": true,
+      "actualNativeSemanticSearch": true,
+      "cases": [
+        {
+          "language": "en",
+          "query": "a dog playing in the grass",
+          "mode": "semantic",
+          "activeModel": 1,
+          "count": 100,
+          "orderedResultsSha256": "fb66acaaac3dc8fb78487c7b56de001792eaae458f33f39ba0296ad05132ca90"
+        },
+        {
+          "language": "zh",
+          "query": "\u8349\u5730\u4e0a\u7684\u72d7",
+          "mode": "semantic",
+          "activeModel": 1,
+          "count": 100,
+          "orderedResultsSha256": "0bdd6fc43c81ba7ad1b5ef102cbbe023f81b490cceddbb696470f4ff9a52a6b1"
+        }
+      ],
+      "unchangedFromBeforeMigration": true,
+      "relevanceBenchmarkRerun": false,
+      "unfilteredTop100Ranking": true,
+      "qaSearchSettings": {
+        "topk": 100,
+        "minimum": null
+      },
+      "sourcePhotosWritten": false,
+      "credentialsIncluded": false
+    },
+    "r4-restarted": {
+      "passed": true,
+      "phase": "r4-restarted",
+      "nativeVersion": "0.66.2",
+      "actualHttp": true,
+      "actualNativeSemanticSearch": true,
+      "cases": [
+        {
+          "language": "en",
+          "query": "a dog playing in the grass",
+          "mode": "semantic",
+          "activeModel": 1,
+          "count": 100,
+          "orderedResultsSha256": "fb66acaaac3dc8fb78487c7b56de001792eaae458f33f39ba0296ad05132ca90"
+        },
+        {
+          "language": "zh",
+          "query": "\u8349\u5730\u4e0a\u7684\u72d7",
+          "mode": "semantic",
+          "activeModel": 1,
+          "count": 100,
+          "orderedResultsSha256": "0bdd6fc43c81ba7ad1b5ef102cbbe023f81b490cceddbb696470f4ff9a52a6b1"
+        }
+      ],
+      "unchangedFromBeforeMigration": true,
+      "relevanceBenchmarkRerun": false,
+      "unfilteredTop100Ranking": true,
+      "qaSearchSettings": {
+        "topk": 100,
+        "minimum": null
+      },
+      "sourcePhotosWritten": false,
+      "credentialsIncluded": false
+    },
+    "r4-final": {
+      "passed": true,
+      "phase": "r4-final",
+      "nativeVersion": "0.66.2",
+      "actualHttp": true,
+      "actualNativeSemanticSearch": true,
+      "cases": [
+        {
+          "language": "en",
+          "query": "a dog playing in the grass",
+          "mode": "semantic",
+          "activeModel": 1,
+          "count": 100,
+          "orderedResultsSha256": "fb66acaaac3dc8fb78487c7b56de001792eaae458f33f39ba0296ad05132ca90"
+        },
+        {
+          "language": "zh",
+          "query": "\u8349\u5730\u4e0a\u7684\u72d7",
+          "mode": "semantic",
+          "activeModel": 1,
+          "count": 100,
+          "orderedResultsSha256": "0bdd6fc43c81ba7ad1b5ef102cbbe023f81b490cceddbb696470f4ff9a52a6b1"
+        }
+      ],
+      "unchangedFromBeforeMigration": true,
+      "relevanceBenchmarkRerun": false,
+      "unfilteredTop100Ranking": true,
+      "qaSearchSettings": {
+        "topk": 100,
+        "minimum": null
+      },
+      "sourcePhotosWritten": false,
+      "credentialsIncluded": false
+    },
+    "r4-post-pending": {
+      "passed": true,
+      "phase": "r4-post-pending",
+      "nativeVersion": "0.66.2",
+      "actualHttp": true,
+      "actualNativeSemanticSearch": true,
+      "cases": [
+        {
+          "language": "en",
+          "query": "a dog playing in the grass",
+          "mode": "semantic",
+          "activeModel": 1,
+          "count": 100,
+          "orderedResultsSha256": "fb66acaaac3dc8fb78487c7b56de001792eaae458f33f39ba0296ad05132ca90"
+        },
+        {
+          "language": "zh",
+          "query": "\u8349\u5730\u4e0a\u7684\u72d7",
+          "mode": "semantic",
+          "activeModel": 1,
+          "count": 100,
+          "orderedResultsSha256": "0bdd6fc43c81ba7ad1b5ef102cbbe023f81b490cceddbb696470f4ff9a52a6b1"
+        }
+      ],
+      "unchangedFromBeforeMigration": true,
+      "relevanceBenchmarkRerun": false,
+      "unfilteredTop100Ranking": true,
+      "qaSearchSettings": {
+        "topk": 100,
+        "minimum": null
+      },
+      "sourcePhotosWritten": false,
+      "credentialsIncluded": false
+    },
+    "r7-final": {
+      "passed": true,
+      "phase": "r7-final",
+      "nativeVersion": "0.66.2",
+      "actualHttp": true,
+      "actualNativeSemanticSearch": true,
+      "cases": [
+        {
+          "language": "en",
+          "query": "a dog playing in the grass",
+          "mode": "semantic",
+          "activeModel": 1,
+          "count": 100,
+          "orderedResultsSha256": "fb66acaaac3dc8fb78487c7b56de001792eaae458f33f39ba0296ad05132ca90"
+        },
+        {
+          "language": "zh",
+          "query": "\u8349\u5730\u4e0a\u7684\u72d7",
+          "mode": "semantic",
+          "activeModel": 1,
+          "count": 100,
+          "orderedResultsSha256": "0bdd6fc43c81ba7ad1b5ef102cbbe023f81b490cceddbb696470f4ff9a52a6b1"
+        }
+      ],
+      "unchangedFromBeforeMigration": true,
+      "relevanceBenchmarkRerun": false,
+      "unfilteredTop100Ranking": true,
+      "qaSearchSettings": {
+        "topk": 100,
+        "minimum": null
+      },
+      "sourcePhotosWritten": false,
+      "credentialsIncluded": false
+    }
+  },
+  "actualNativeFileOperations": {
+    "passed": true,
+    "phase": "r7-final",
+    "generatedOnly": true,
+    "photos": 3,
+    "files": [
+      {
+        "id": 1,
+        "name": "\u9a8c\u6536-red-662.jpg",
+        "folder": "\u63a5\u6536\u76ee\u5f55",
+        "sha256": "7a5ed0500482b2834973d0722e60a0cb97ec282887742a0c542fda23392e0d4d",
+        "favorite": 1,
+        "comment": "QA 662 \u6587\u4ef6\u6574\u7406\u9a8c\u6536"
+      },
+      {
+        "id": 2,
+        "name": "002-green.jpg",
+        "folder": ".",
+        "sha256": "0e1f0e58b47f4bd2cf5e7686c03d270feb9c2398b0ab7bda6e13460983cdfa99",
+        "favorite": null,
+        "comment": null
+      },
+      {
+        "id": 3,
+        "name": "003-blue.jpg",
+        "folder": ".",
+        "sha256": "f476c85b7280c0c4764f14e342c8a3ba13576114c7604e5ebe7b0dd0bbf668de",
+        "favorite": null,
+        "comment": null
+      }
+    ],
+    "originalTestSourcesUnchanged": true,
+    "credentialsIncluded": false,
+    "samePhotoIds": true,
+    "favoriteAndCommentPreserved": true
+  },
+  "fullGeneratedLegacyProfile": {
+    "passed": true,
+    "date": "2026-12-02",
+    "sourceVersion": "0.58.0",
+    "nativeVersion": "0.66.2",
+    "qaExeSha256": "ccbbc1076688cc8ab9a0063a131bbcfc5aa8cb10ee6b80c58e47dcd2a78e9662",
+    "sourceCommit": "4130dfea1950238d9d5c799fe8c5f0b238e4ec9b",
+    "copiedWholeGeneratedNativeProfile": true,
+    "copiedWholeGeneratedWebviewProfile": true,
+    "nativeSourceFiles": 8,
+    "webviewSourceFiles": 335,
+    "sourceProfilesAllBytesUnchanged": true,
+    "nativeStartupAndColdRestart": true,
+    "actualGuiThreeThumbnails": true,
+    "actualGuiFavoriteAndLargeOriginal": true,
+    "actualKeyboardEnterOpenedFavoriteAfterGridFocus": true,
+    "coldRestartFavoriteRetained": true,
+    "originalPhotosUnchanged": true,
+    "photoCount": 3,
+    "favorites": 1,
+    "vectorCount": 3,
+    "vectorSha256": "46e3168abd77968d76e547bf924b758a8ab82ed03b685c4d7f216cdfeb2ed550",
+    "photoColumns": 53,
+    "photoFieldsAllExact": true,
+    "schemaObjectsAllExact": true,
+    "sourceSchemaUserVersion": 19,
+    "targetSchemaUserVersion": 19,
+    "differentSqliteSchemaVersionMigration": false,
+    "originalAppConfigExactExceptExercisedFavoriteNavigation": true,
+    "originalMetadataRowsExactExceptMonotonicThumbnailAccessTime": true,
+    "tableChecks": [
+      {
+        "table": "acollections",
+        "rows": 0,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "acollections_files",
+        "rows": 0,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "afile_tags",
+        "rows": 0,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "afiles",
+        "rows": 3,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "afolders",
+        "rows": 1,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "albums",
+        "rows": 1,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "atag_groups",
+        "rows": 1,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "atags",
+        "rows": 0,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "athumbs",
+        "rows": 3,
+        "allColumnsPreserved": true,
+        "allRowsExact": false,
+        "onlyMonotonicCacheAccessTimeAllowed": true
+      },
+      {
+        "table": "duplicate_group_items",
+        "rows": 0,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "duplicate_groups",
+        "rows": 0,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "faces",
+        "rows": 0,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "file_hashes",
+        "rows": 0,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "folder_scan_state",
+        "rows": 1,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "fusion_album_incarnations",
+        "rows": 1,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "fusion_capture_time",
+        "rows": 0,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "fusion_capture_time_receipts",
+        "rows": 0,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "fusion_catalog_revision",
+        "rows": 1,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "fusion_discovery_policy",
+        "rows": 1,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "fusion_face_scans",
+        "rows": 0,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "fusion_face_state",
+        "rows": 0,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "fusion_file_identity",
+        "rows": 3,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "fusion_file_incarnations",
+        "rows": 3,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "fusion_file_operations",
+        "rows": 0,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "fusion_folder_owners",
+        "rows": 0,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "fusion_folder_recycle_groups",
+        "rows": 0,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "fusion_folder_recycle_members",
+        "rows": 0,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "fusion_folder_recycle_roots",
+        "rows": 0,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "fusion_folder_recycle_scopes",
+        "rows": 0,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "fusion_operation_receipts",
+        "rows": 0,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "fusion_people_receipts",
+        "rows": 0,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "fusion_person_state",
+        "rows": 0,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "fusion_photo_state",
+        "rows": 0,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "fusion_photo_versions",
+        "rows": 3,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "fusion_scene_revision",
+        "rows": 1,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "fusion_trash_revisions",
+        "rows": 3,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "persons",
+        "rows": 0,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "similarity_group_items",
+        "rows": 0,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "similarity_groups",
+        "rows": 0,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "similarity_scans",
+        "rows": 0,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      },
+      {
+        "table": "sqlite_sequence",
+        "rows": 5,
+        "allColumnsPreserved": true,
+        "allRowsExact": true,
+        "onlyMonotonicCacheAccessTimeAllowed": false
+      }
+    ],
+    "nonemptyTagFaceOrPendingOperationMigrationTested": false,
+    "personalProfileTouched": false,
+    "credentialsIncluded": false,
+    "scope": "Actual full generated 0.58 native and WebView QA copies opened and cold-restarted by the new Windows executable; three existing generated photos, one favorite and three vectors. Same SQLite schema 19; not all historical versions or a personal-library migration."
+  },
+  "nativeGallerySelection": {
+    "passed": true,
+    "version": "0.66.2",
+    "sourceCommit": "63a7539aca924221cd7185751ce4731aedc0db65",
+    "qaExeSha256": "fcc705f05920d592a69237ba22e19bb101bb4390f7ef4fad939b5e226263ada6",
+    "generatedOnly": true,
+    "actualNativeExe": true,
+    "previousListCount": 3,
+    "previousSelectionPosition": 3,
+    "previousSelectedFilename": "003-blue.jpg",
+    "filteredListCount": 1,
+    "filteredSelectionPosition": 1,
+    "filteredSelectedFilename": "\u9a8c\u6536-red-662.jpg",
+    "checkedAfterViewSettled": true,
+    "manualPhotoReselectionRequired": false,
+    "keyboardEnterAfterFocusingBlankGridOpenedCorrectOriginal": true,
+    "emptyPicksViewHasNoSelectedPhoto": true,
+    "emptyStatusHasNoInvalidPosition": true,
+    "informationPanelResizeProofRound": "R4; unchanged Content and API source",
+    "personalProfileTouched": false,
+    "credentialsIncluded": false
+  },
+  "frontendRegressions": {
+    "content-focus": {
+      "name": "maint662-content-focus-r7",
+      "code": 0,
+      "reason": null,
+      "seconds": 1.44,
+      "log": "work/release065-tests/maint662-content-focus-r7.log",
+      "cwd": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository",
+      "command": [
+        "C:/Program Files/nodejs/node.exe",
+        "scripts/test-content-focus.mjs"
+      ],
+      "sourceCommit": "63a7539aca924221cd7185751ce4731aedc0db65"
+    },
+    "front-regression": {
+      "name": "maint662-front-regression-r7",
+      "code": 0,
+      "reason": null,
+      "seconds": 6.81,
+      "log": "work/release065-tests/maint662-front-regression-r7.log",
+      "cwd": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository",
+      "command": [
+        "C:/Program Files/nodejs/node.exe",
+        "--experimental-vm-modules",
+        "--test",
+        "src-vite\\tests\\calendarDate.test.mjs",
+        "src-vite\\tests\\cloudCatalog.test.mjs",
+        "src-vite\\tests\\copyImport.test.mjs",
+        "src-vite\\tests\\fusion.test.mjs",
+        "src-vite\\tests\\imageEditorPersistence.test.mjs",
+        "src-vite\\tests\\imageNavigatorLifecycle.test.mjs",
+        "src-vite\\tests\\importSourceBatches.test.mjs",
+        "src-vite\\tests\\jobHistory.test.mjs",
+        "src-vite\\tests\\montagePersistence.test.mjs",
+        "src-vite\\tests\\nativeDrag.test.mjs",
+        "src-vite\\tests\\offlineCatalog.test.mjs",
+        "src-vite\\tests\\pageViews.test.mjs",
+        "src-vite\\tests\\phase6TaskFlow.test.mjs",
+        "src-vite\\tests\\previewWindow.test.mjs",
+        "src-vite\\tests\\rawDisplay.test.mjs",
+        "src-vite\\tests\\startup.test.mjs",
+        "src-vite\\tests\\videoLifecycle.test.mjs"
+      ],
+      "sourceCommit": "63a7539aca924221cd7185751ce4731aedc0db65"
+    },
+    "library-count-refresh": {
+      "name": "maint662-library-count-refresh-r7",
+      "code": 0,
+      "reason": null,
+      "seconds": 1.64,
+      "log": "work/release065-tests/maint662-library-count-refresh-r7.log",
+      "cwd": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository",
+      "command": [
+        "C:/Program Files/nodejs/node.exe",
+        "scripts/test-library-count-refresh.mjs"
+      ],
+      "sourceCommit": "63a7539aca924221cd7185751ce4731aedc0db65"
+    }
+  },
+  "crossSystemSmbAcceptance": {
+    "passed": true,
+    "date": "2026-12-02",
+    "generatedOnly": true,
+    "dedicatedLinuxVirtualMachine": true,
+    "physicalNAS": false,
+    "physicalNetworkOrPowerFailure": false,
+    "scope": "Actual Windows NTFS to separate Linux VM ext4 through signed SMB 3.1.1; controlled guest Samba service withdrawal. Not a physical NAS or external-machine test.",
+    "normalSuites": [
+      {
+        "name": "primitives",
+        "checks": 11,
+        "actualProcessExitCases": 0,
+        "phase": "integration-phase663",
+        "receipt": "io/report.json",
+        "receiptSha256": "fee2c57ee5ce4354844db04537623ec8c741531a11fd7b0af96643a631a23abe",
+        "scriptSha256": "2b703f4a3bd00e25671f381c56045752e4a2b5def0d93f874c8811db7e9498ea"
+      },
+      {
+        "name": "shared-file-journal",
+        "checks": 8,
+        "actualProcessExitCases": 23,
+        "phase": "integration-phase663",
+        "receipt": "execution/report.json",
+        "receiptSha256": "20f5a5031dc862c1857dca68a5f8bc7ee31107cd33adf740bb4b1d2cfd0a5e7c",
+        "scriptSha256": "8c0ed596d4adb46465c622efca61c6e29bb338364df889c8a750a28d163d814a"
+      },
+      {
+        "name": "desktop-file-journal",
+        "checks": 16,
+        "actualProcessExitCases": 23,
+        "phase": "integration-phase663",
+        "receipt": "local-file-report.json",
+        "receiptSha256": "e81f5a268ffa75dfa6fc697f742dedbf911fa97acd9c705127946ad9c62bc90e",
+        "scriptSha256": "0db8b06b7e52b5cf9cb57eb41674d0a933df24a800fddf26f232a28b4279e39e"
+      },
+      {
+        "name": "desktop-folder-journal",
+        "checks": 26,
+        "actualProcessExitCases": 42,
+        "phase": "integration-phase666",
+        "receipt": "folder-report.json",
+        "receiptSha256": "8ed34274cb9ab8e583ac6e1b531c19867a62ace5631f454e8ec095a80b23a675",
+        "scriptSha256": "27ec8d7d34f0d903aa95f28ba6eebbef98e691038fb853ac10e7e87f54608c41"
+      },
+      {
+        "name": "copy-journal",
+        "checks": 14,
+        "actualProcessExitCases": 9,
+        "phase": "integration-phase666",
+        "receipt": "copy-state-report.json",
+        "receiptSha256": "a8a5e0c5036e72824309260946b342d3d7e38b6ba28bd381197722e41256d52a",
+        "scriptSha256": "3275de714cba12112300b8406d58ebe079b899c64a5ebff36e24b044335248cc"
+      },
+      {
+        "name": "directory-copy-journal",
+        "checks": 14,
+        "actualProcessExitCases": 10,
+        "phase": "integration-phase666",
+        "receipt": "directory-copy-state-report.json",
+        "receiptSha256": "b8ea4a6fbec8cea31bc36efe0b721d0a753c79e3fdfe825a2b0e97c73e746531",
+        "scriptSha256": "f95442fd9e93618ecc74c3960f105403a4d31cba16ead5d8028c049136dca17e"
+      },
+      {
+        "name": "ntfs-streams",
+        "checks": 8,
+        "actualProcessExitCases": 5,
+        "phase": "integration-phase666",
+        "receipt": "file-stream-report.json",
+        "receiptSha256": "e4f71a7ab933b9166080115fe961e96b1116265aa66a79924f9737896d38e77a",
+        "scriptSha256": "870751b89d889f6647608bcb22f150fd1cdf7492443a35241290c8c08777ece6"
+      }
+    ],
+    "checks": 97,
+    "actualProcessExitCases": 112,
+    "disconnect": {
+      "passed": true,
+      "cases": [
+        {
+          "label": "file-partial",
+          "kind": "file",
+          "checkpoint": "copy_created:0",
+          "options": {},
+          "passed": true,
+          "finalPhase": "done",
+          "oneReceipt": true,
+          "metadataPreserved": true,
+          "deletionCommitted": false,
+          "privateCopiesCleaned": true,
+          "childInterpreter": "bundled Python 3.13"
+        },
+        {
+          "label": "file-published",
+          "kind": "file",
+          "checkpoint": "moved:0",
+          "options": {},
+          "passed": true,
+          "finalPhase": "done",
+          "oneReceipt": true,
+          "metadataPreserved": true,
+          "deletionCommitted": false,
+          "privateCopiesCleaned": true,
+          "childInterpreter": "bundled Python 3.13"
+        },
+        {
+          "label": "file-committed",
+          "kind": "file",
+          "checkpoint": "committed",
+          "options": {},
+          "passed": true,
+          "finalPhase": "done",
+          "oneReceipt": true,
+          "metadataPreserved": true,
+          "deletionCommitted": false,
+          "privateCopiesCleaned": true,
+          "childInterpreter": "bundled Python 3.13"
+        },
+        {
+          "label": "file-cancel",
+          "kind": "file",
+          "checkpoint": "copied:0",
+          "options": {
+            "cancel": true
+          },
+          "passed": true,
+          "finalPhase": "cancelled",
+          "oneReceipt": true,
+          "metadataPreserved": true,
+          "deletionCommitted": false,
+          "privateCopiesCleaned": true,
+          "childInterpreter": "bundled Python 3.13"
+        },
+        {
+          "label": "file-foreign",
+          "kind": "file",
+          "checkpoint": "moved:0",
+          "options": {
+            "foreign": true
+          },
+          "passed": true,
+          "finalPhase": "needs_attention",
+          "oneReceipt": true,
+          "metadataPreserved": true,
+          "deletionCommitted": false,
+          "privateCopiesCleaned": false,
+          "childInterpreter": "bundled Python 3.13"
+        },
+        {
+          "label": "folder-partial",
+          "kind": "folder",
+          "checkpoint": "copy_created:0",
+          "options": {},
+          "passed": true,
+          "finalPhase": "done",
+          "oneReceipt": true,
+          "metadataPreserved": true,
+          "deletionCommitted": false,
+          "privateCopiesCleaned": true,
+          "childInterpreter": "bundled Python 3.13"
+        },
+        {
+          "label": "folder-published",
+          "kind": "folder",
+          "checkpoint": "published",
+          "options": {},
+          "passed": true,
+          "finalPhase": "done",
+          "oneReceipt": true,
+          "metadataPreserved": true,
+          "deletionCommitted": false,
+          "privateCopiesCleaned": true,
+          "childInterpreter": "bundled Python 3.13"
+        },
+        {
+          "label": "folder-committed",
+          "kind": "folder",
+          "checkpoint": "committed",
+          "options": {},
+          "passed": true,
+          "finalPhase": "done",
+          "oneReceipt": true,
+          "metadataPreserved": true,
+          "deletionCommitted": false,
+          "privateCopiesCleaned": true,
+          "childInterpreter": "bundled Python 3.13"
+        },
+        {
+          "label": "folder-cancel",
+          "kind": "folder",
+          "checkpoint": "copy_created:0",
+          "options": {
+            "cancel": true
+          },
+          "passed": true,
+          "finalPhase": "cancelled",
+          "oneReceipt": true,
+          "metadataPreserved": true,
+          "deletionCommitted": false,
+          "privateCopiesCleaned": true,
+          "childInterpreter": "bundled Python 3.13"
+        },
+        {
+          "label": "folder-foreign",
+          "kind": "folder",
+          "checkpoint": "published",
+          "options": {
+            "foreign": true
+          },
+          "passed": true,
+          "finalPhase": "needs_attention",
+          "oneReceipt": true,
+          "metadataPreserved": true,
+          "deletionCommitted": false,
+          "privateCopiesCleaned": false,
+          "childInterpreter": "bundled Python 3.13"
+        },
+        {
+          "label": "frozen-file-partial",
+          "kind": "file",
+          "checkpoint": "copy_created:0",
+          "options": {
+            "frozen": true
+          },
+          "passed": true,
+          "finalPhase": "done",
+          "oneReceipt": true,
+          "metadataPreserved": true,
+          "deletionCommitted": false,
+          "privateCopiesCleaned": true,
+          "childInterpreter": "frozen Python 3.11"
+        },
+        {
+          "label": "file-process-exit",
+          "kind": "file",
+          "checkpoint": "moved:0",
+          "options": {
+            "processExit": true
+          },
+          "passed": true,
+          "finalPhase": "done",
+          "oneReceipt": true,
+          "metadataPreserved": true,
+          "deletionCommitted": false,
+          "privateCopiesCleaned": true,
+          "childInterpreter": "bundled Python 3.13"
+        },
+        {
+          "label": "folder-process-exit",
+          "kind": "folder",
+          "checkpoint": "published",
+          "options": {
+            "processExit": true
+          },
+          "passed": true,
+          "finalPhase": "done",
+          "oneReceipt": true,
+          "metadataPreserved": true,
+          "deletionCommitted": false,
+          "privateCopiesCleaned": true,
+          "childInterpreter": "bundled Python 3.13"
+        },
+        {
+          "label": "reverse-file-committed",
+          "kind": "file",
+          "checkpoint": "committed",
+          "options": {
+            "reverse": true
+          },
+          "passed": true,
+          "finalPhase": "done",
+          "oneReceipt": true,
+          "metadataPreserved": true,
+          "deletionCommitted": false,
+          "privateCopiesCleaned": true,
+          "childInterpreter": "bundled Python 3.13"
+        },
+        {
+          "label": "reverse-folder-committed",
+          "kind": "folder",
+          "checkpoint": "committed",
+          "options": {
+            "reverse": true
+          },
+          "passed": true,
+          "finalPhase": "done",
+          "oneReceipt": true,
+          "metadataPreserved": true,
+          "deletionCommitted": false,
+          "privateCopiesCleaned": true,
+          "childInterpreter": "bundled Python 3.13"
+        },
+        {
+          "label": "remote-delete-committed",
+          "kind": "file",
+          "checkpoint": "committed",
+          "options": {
+            "reverse": true,
+            "delete": true
+          },
+          "passed": true,
+          "finalPhase": "done",
+          "oneReceipt": true,
+          "metadataPreserved": false,
+          "deletionCommitted": true,
+          "privateCopiesCleaned": true,
+          "childInterpreter": "bundled Python 3.13"
+        }
+      ],
+      "offlinePrimaryBytesVerifiedViaSsh": true,
+      "namedStreamsVerifiedAfterSmbReconnect": true,
+      "actualGuestSmbServiceWithdrawal": true,
+      "hostSettingsChanged": false,
+      "windowsReadinessSeconds": [
+        47.88,
+        45.05,
+        43.88,
+        43.58,
+        42.77,
+        42.2,
+        44.36,
+        46.28,
+        48.2,
+        48.28,
+        47.55,
+        48.12,
+        46.62,
+        43.27,
+        43.0,
+        43.86,
+        0.02
+      ],
+      "reportSha256": "037f14f0a9d82380a6d6c367179b5147593646f394191eaf13e7a7294b8b80ea"
+    },
+    "actualUncDatabaseConnections": {
+      "host": {
+        "passed": true,
+        "python": "3.12.5",
+        "sourceSha256": "be058543fa27de558afcb8923ebc11739c4da1cc298ece274389b33f1fbca67f",
+        "cases": [
+          {
+            "pathKind": "ordinary",
+            "variant": "unc",
+            "readOnlyRejectedWrite": true,
+            "commit": true,
+            "rollback": true,
+            "integrity": true
+          },
+          {
+            "pathKind": "ordinary",
+            "variant": "extended-unc",
+            "readOnlyRejectedWrite": true,
+            "commit": true,
+            "rollback": true,
+            "integrity": true
+          },
+          {
+            "pathKind": "unicode",
+            "variant": "unc",
+            "readOnlyRejectedWrite": true,
+            "commit": true,
+            "rollback": true,
+            "integrity": true
+          },
+          {
+            "pathKind": "unicode",
+            "variant": "extended-unc",
+            "readOnlyRejectedWrite": true,
+            "commit": true,
+            "rollback": true,
+            "integrity": true
+          },
+          {
+            "pathKind": "long",
+            "variant": "extended-unc",
+            "readOnlyRejectedWrite": true,
+            "commit": true,
+            "rollback": true,
+            "integrity": true
+          }
+        ],
+        "missingCatalogNeverCreated": true,
+        "actualNetworkShareOpened": true,
+        "dedicatedLinuxVirtualMachine": true,
+        "physicalNAS": false,
+        "generatedOnly": true,
+        "personalDataOpened": false,
+        "credentialsIncluded": false
+      },
+      "frozen": {
+        "passed": true,
+        "python": "3.11.9",
+        "sourceSha256": "be058543fa27de558afcb8923ebc11739c4da1cc298ece274389b33f1fbca67f",
+        "cases": [
+          {
+            "pathKind": "ordinary",
+            "variant": "unc",
+            "readOnlyRejectedWrite": true,
+            "commit": true,
+            "rollback": true,
+            "integrity": true
+          },
+          {
+            "pathKind": "ordinary",
+            "variant": "extended-unc",
+            "readOnlyRejectedWrite": true,
+            "commit": true,
+            "rollback": true,
+            "integrity": true
+          },
+          {
+            "pathKind": "unicode",
+            "variant": "unc",
+            "readOnlyRejectedWrite": true,
+            "commit": true,
+            "rollback": true,
+            "integrity": true
+          },
+          {
+            "pathKind": "unicode",
+            "variant": "extended-unc",
+            "readOnlyRejectedWrite": true,
+            "commit": true,
+            "rollback": true,
+            "integrity": true
+          },
+          {
+            "pathKind": "long",
+            "variant": "extended-unc",
+            "readOnlyRejectedWrite": true,
+            "commit": true,
+            "rollback": true,
+            "integrity": true
+          }
+        ],
+        "missingCatalogNeverCreated": true,
+        "actualNetworkShareOpened": true,
+        "dedicatedLinuxVirtualMachine": true,
+        "physicalNAS": false,
+        "generatedOnly": true,
+        "personalDataOpened": false,
+        "credentialsIncluded": false
+      }
+    },
+    "connectionProof": {
+      "passed": true,
+      "generatedOnly": true,
+      "dedicatedLinuxVirtualMachine": true,
+      "physicalNAS": false,
+      "connections": [
+        {
+          "ServerName": "redacted",
+          "ShareName": "redacted",
+          "Dialect": "3.1.1",
+          "Signed": true,
+          "Encrypted": false
+        }
+      ],
+      "testRoot": "redacted",
+      "persistentMapping": false,
+      "credentialsIncluded": false,
+      "guestDiskGiB": 4,
+      "alternateStreamModule": "streams_depot",
+      "upstreamLabelsModuleExperimental": true
+    },
+    "serverProof": {
+      "generatedOnly": true,
+      "dedicatedLinuxVirtualMachine": true,
+      "physicalNAS": false,
+      "serverIP": "redacted",
+      "serverMac": "redacted",
+      "guestStatus": [
+        "3.23.4",
+        "6.18.22-0-virt",
+        "Version 4.22.10",
+        "ext2/ext3",
+        "Filesystem           1K-blocks      Used Available Use% Mounted on",
+        "/dev/sda               3923685    387246   3362550  10% /"
+      ],
+      "hostSecurityOrNetworkSettingsChanged": false,
+      "credentialsIncluded": false,
+      "guestDiskGiB": 4,
+      "alternateStreamModule": "streams_depot",
+      "upstreamLabelsModuleExperimental": true,
+      "guestConfigurationSha256": "7c53c0f7b2845ba10157ed817f3c33ceca37f5f480ebdc81e50735a7558dd989",
+      "normalFirstAttempt": "generated guest disk free space guard; source files and recovery record retained",
+      "guestStatusUpdatedAfterAcceptance": true,
+      "actualRootMountFilesystem": "ext4",
+      "linuxStatFsGenericName": "ext2/ext3"
+    },
+    "initialFailures": {
+      "guestDiskReserve": "Expanded only dedicated guest to 4 GiB before rerunning; product 2 GiB reserve retained.",
+      "fixtureTimestamp": "Explicit generated directory timestamps replaced stale SMB attribute baseline; exact rollback assertions retained.",
+      "serviceReadiness": "TCP listening preceded Windows SMB session reconnect; now waits for actual Windows share marker. Original journal completed on a later retry."
+    },
+    "privateCredentialsIncluded": false,
+    "personalPhotosWritten": false
+  },
+  "nativeRestoredThumbnailRecovery": {
+    "passed": true,
+    "qaOnly": true,
+    "libraryId": "redacted",
+    "name": "Default Library (2)",
+    "cacheJpegFilesBeforeFirstView": 0,
+    "createdThroughActualRestoreUi": true,
+    "qaExeSha256": "0bc36b1fd6155aab794196002d9255363b3563c9ac2a1cc78763fdc5fc25f0f8",
+    "firstEntryVisibleThumbnailsLoaded": true,
+    "manualRefreshOrLibraryReentryRequired": false,
+    "scrolledVisibleThumbnailsLoaded": true,
+    "largeOriginalLoaded": true,
+    "largeOriginalFilename": "sample-image.jpg",
+    "largeOriginalViewerPosition": 17,
+    "cacheJpegFilesAfterViewing": 84,
+    "actualNativeExe": true
+  },
+  "thumbnailRecoveryHandlersUnchangedFromR3": true,
+  "currentRelevanceBenchmarkRerun": false,
+  "currentWholeRustSuiteRerun": false,
+  "packagedRuntimeChecks": {
+    "packaged-file-io": {
+      "name": "maint662-packaged-file-io",
+      "code": 0,
+      "reason": null,
+      "seconds": 38.3,
+      "log": "work/release065-tests/maint662-packaged-file-io.log",
+      "cwd": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository",
+      "command": [
+        "C:/Program Files/Python312/python.exe",
+        "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository\\scripts\\test-frozen-file-io.py",
+        "--exe",
+        "C:\\PhotoFusion\\outputs\\Photo-Fusion-0.66.2-Windows-x64\\librephotos\\librephotos.exe"
+      ],
+      "sourceCommit": "9d0499f6e3edf15e5ec673d0ec2f9df76c270038"
+    },
+    "packaged-watch": {
+      "name": "maint662-packaged-watch",
+      "code": 0,
+      "reason": null,
+      "seconds": 20.22,
+      "log": "work/release065-tests/maint662-packaged-watch.log",
+      "cwd": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository",
+      "command": [
+        "C:/Program Files/Python312/python.exe",
+        "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository\\scripts\\test-frozen-watch.py",
+        "--exe",
+        "C:\\PhotoFusion\\outputs\\Photo-Fusion-0.66.2-Windows-x64\\librephotos\\librephotos.exe"
+      ],
+      "sourceCommit": "9d0499f6e3edf15e5ec673d0ec2f9df76c270038"
+    },
+    "packaged-range-stream": {
+      "name": "maint662-packaged-range-stream",
+      "code": 0,
+      "reason": null,
+      "seconds": 9.41,
+      "log": "work/release065-tests/maint662-packaged-range-stream.log",
+      "cwd": "C:\\PhotoFusion\\outputs\\Photo-Fusion-0.66.2-Windows-x64\\librephotos",
+      "command": [
+        "C:\\PhotoFusion\\outputs\\Photo-Fusion-0.66.2-Windows-x64\\librephotos\\librephotos.exe",
+        "--data-dir",
+        "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository\\work\\release0662-stream\\data",
+        "--photos",
+        "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository\\work\\release0662-stream\\photos",
+        "manage",
+        "shell",
+        "-c",
+        "import runpy,unittest;from pathlib import Path;import fusion_share_media as media;assert Path(media.__file__).resolve().parent==Path('C:\\\\PhotoFusion\\\\outputs\\\\Photo-Fusion-0.66.2-Windows-x64\\\\librephotos').resolve();scope=runpy.run_path('C:\\\\Users\\\\Example\\\\Documents\\\\Codex\\\\2026-11-08\\\\thread-sample-cc1f3c4868\\\\work\\\\project-github-recovery\\\\repository\\\\scripts\\\\test-media-range-stream.py');result=unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(scope['RangeStream']));assert result.wasSuccessful() and result.testsRun==9;print('PACKAGED_RANGE_STREAM_PASS')"
+      ],
+      "sourceCommit": "9d0499f6e3edf15e5ec673d0ec2f9df76c270038"
+    },
+    "packaged-db-uri": {
+      "name": "maint662-packaged-db-uri",
+      "code": 0,
+      "reason": null,
+      "seconds": 13.19,
+      "log": "work/release065-tests/maint662-packaged-db-uri.log",
+      "cwd": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "-B",
+        "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository\\work\\release0662\\test-frozen-db-uri.py"
+      ],
+      "sourceCommit": "9d0499f6e3edf15e5ec673d0ec2f9df76c270038"
+    }
+  },
+  "packagedRuntimeChecksPassed": true,
+  "packagedFrozenDatabasePaths": {
+    "passed": true,
+    "platform": "nt",
+    "python": "3.11.9",
+    "realConnectionCases": [
+      {
+        "pathKind": "ordinary",
+        "variant": "ordinary",
+        "readOnly": true,
+        "commit": true,
+        "rollback": true
+      },
+      {
+        "pathKind": "ordinary",
+        "variant": "extended",
+        "readOnly": true,
+        "commit": true,
+        "rollback": true
+      },
+      {
+        "pathKind": "\u4e2d\u6587 \u7a7a\u683c #100%",
+        "variant": "ordinary",
+        "readOnly": true,
+        "commit": true,
+        "rollback": true
+      },
+      {
+        "pathKind": "\u4e2d\u6587 \u7a7a\u683c #100%",
+        "variant": "extended",
+        "readOnly": true,
+        "commit": true,
+        "rollback": true
+      },
+      {
+        "pathKind": "nested-nested-nested-nested-nested-nested-nested-nested-nested-nested-nested-nested-",
+        "variant": "extended",
+        "readOnly": true,
+        "commit": true,
+        "rollback": true
+      }
+    ],
+    "uriFormatCases": [
+      {
+        "authorityEmpty": true,
+        "pathPreserved": true,
+        "uncOrDevice": true
+      },
+      {
+        "authorityEmpty": true,
+        "pathPreserved": true,
+        "uncOrDevice": true
+      },
+      {
+        "authorityEmpty": true,
+        "pathPreserved": true,
+        "uncOrDevice": true
+      }
+    ],
+    "missingCatalogNeverCreated": true,
+    "networkShareOpened": false,
+    "personalDataOpened": false,
+    "sourceSha256": "be058543fa27de558afcb8923ebc11739c4da1cc298ece274389b33f1fbca67f"
+  },
+  "packagedPythonSqlSourceBindings": {
+    "fusion_albums.py": "5dc358502f73d499e84b6ac30aa35284dfea80b7dd3b8ef864a983abec772cd3",
+    "fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+    "fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+    "fusion_analysis_plan.sql": "058157041305ccf78c2bc15466ea2a2f621ada9b0872c7505a754bd30ed508d3",
+    "fusion_capture_time.py": "bb8a369ec57fcb82570acf58a4fa302ac27694119c7a6b8b1cb119b3ca1102ca",
+    "fusion_capture_time.sql": "1a4cf8f456b88e0dcff2844de566728320487eafb715bba53265c1ffbcca4375",
+    "fusion_catalog.py": "be058543fa27de558afcb8923ebc11739c4da1cc298ece274389b33f1fbca67f",
+    "fusion_compat.py": "eac3aff618f48c5acd7aa4ae9a9919aa7ea86b931f8cd2678ff6d2c730ace24a",
+    "fusion_conflicts.py": "f03572e9b2179af9ca4133dab4cb65b29b89b2ac112d32f827b62a713301e2a0",
+    "fusion_copy_files.py": "8c0690268495a32ad3ce6411ffa8ba379fadc611c66ae6f56f40417af8978ab2",
+    "fusion_directory_copy.py": "376362875b4663b745d668658588e52dad4b6736f273c00897b30ecef0d32f30",
+    "fusion_discovery.py": "abf9ba9eccdc7fbdd870aa40fc1f9874ee19b344afd3343bee6d8c172882e90e",
+    "fusion_discovery.sql": "5afa81c2bb29cc70e581652fc744bacab4c22f182b5ab9f7fd1ddacc2fb7592c",
+    "fusion_discovery_registration.py": "6b0d84970245e971bf0d053e035ab1bf4dc687edfad2e4e3fb11b8bf721fb376",
+    "fusion_events.py": "ae2d36ebe05886a57bc8c378cff44b447fbd3fe4380a6632312d49075ec4ffac",
+    "fusion_faces.sql": "414ec346b935745cb37795f2db44046a059f7e904f85dc4e5e4d21dd1cb4a4d6",
+    "fusion_face_jobs.py": "78cf077f91ad532e032aa80679d1b2b47ec156e05e3c6f80b6cb92551b33b61b",
+    "fusion_face_visibility.sql": "7c49d8e3bd7905186a3f3e907738e5de85df7f453b23b536bd167c6f86aaf8a6",
+    "fusion_file_coord.py": "9bb8b5e83a90a81b65b89380a1dfdf847176595da37e97c8c2ce3fc8dc4b73a4",
+    "fusion_file_execution.py": "41a3c93a9c4c1e6ea63466f16745dacca108da7b6d014df0ee02a67d53fe3593",
+    "fusion_file_io.py": "31ed39fa507f61b653f548af274c92627392c2c14e2a619c6c8965b126bb3ac3",
+    "fusion_file_operations.py": "844c9d470a7175365f5284e43a238bfafa398b4bd84a25c27640c3377ce24869",
+    "fusion_file_plan.py": "7fb43d554da391cc7b7e7dd8537896147862e9bac5717f6ee5586b3caec65b40",
+    "fusion_file_routes.py": "1f991c4112b80a2f8058e4e60a304372cf4602a8db9aaa05c8f3f0e83886424a",
+    "fusion_file_worker.py": "b07a850245da76264a05ad6193bcc7d05fd25e7f6f44ca0630c0a29056dec978",
+    "fusion_folder_io.py": "0e706ce80d6775d5dd4f7c30da6f15e0dacf5e9f03816fd92083afe8210ac26c",
+    "fusion_folder_recycle.py": "ae9a1d60ef210a0b9d719421610d35f1139f83916dad0bd8776501e40e88dd34",
+    "fusion_folder_recycle.sql": "6737105632436e6fbdac6f5850598e5c7c40332423598a2b42d390506ed26661",
+    "fusion_folder_snapshot.py": "be2823972f5662e9ad4439722f49e6d38941ec34647ac256836b6bc6b050de55",
+    "fusion_host.py": "9fb4983db3be64e90add7b5833a7209290d1b513a1c2e81b39653aef4fbb1534",
+    "fusion_job_views.py": "a8a747bff9e3f768fd51ea5083cded1a31124212718a2d0f96ee264253a9f261",
+    "fusion_local_files.py": "b1c41932a7d59873c39c54a9cd095c16616448494065437517a1a444bb16004c",
+    "fusion_local_folders.py": "b8438eb8f450d2f2d8d82b0720fb96a4ca43ff0b964fbdb05913db753b6e62a3",
+    "fusion_media.py": "0ddadb24c429607499e103bf013e75fe01023acee940a102be0836f32ec68ea8",
+    "fusion_media_jobs.py": "3b1f5a47fdcf4fc5897257d1b21ee7ae9362571130895dbcb30322424d378092",
+    "fusion_mutations.py": "209337a86ed6b747713836061cc4c27b699a0c72021e249b7d33c57588a1259d",
+    "fusion_native.py": "5bf73b54464002fffbc41cbd120ebeaa894f39553facb105fbcc4426d6a07d9f",
+    "fusion_organize.py": "92c06ad04beecddad3952fa6e4ff4909eaca531701f7b4e98da9327d4cdbc83e",
+    "fusion_people.py": "0e519ddec0887874ae24931f89ea71de25007731d0ef609f78d6fb3c0cd66d45",
+    "fusion_people_edits.py": "199006d7f40f664ae34f06a383d9d25338b6e3535e9ad511b56a785b794629ac",
+    "fusion_permissions.py": "bd6acba318890aa05ae9c4d0fe129c94c1de42eea73419097b836c45d59dd666",
+    "fusion_photo_tags.py": "58445c6fce68f5fdd38e869aa0ee01b2a2a5d0b978eebe3a5df2c74b47778944",
+    "fusion_revisions.sql": "75ffc4c67d4089d85ebdba9311e19903b62366e9fe8ce133dc1bbb1b47cb5513",
+    "fusion_scenes.py": "8ce0b8316999eb1861bea1a4a677e23796d1a420eadb787a10ea1e09839d69c7",
+    "fusion_scene_revision.sql": "7cec2c488243bbb1c5a9f9d5f5a0e3ea355e049b39161ce29fe3af659874295f",
+    "fusion_search_settings.py": "cddab76addcb064fd4f6ea35c7f66e14a5158ae7603aef7a7d9fbadaeb859416",
+    "fusion_semantic.py": "7a7788894fed4faa42fafc15810eeb05fa1005121384593e9912c52e79c38093",
+    "fusion_settings.py": "aa0a9a08c09f9f675ed954bdc194bf5aa84014bd6415feb1ee8b38fc1f106a0c",
+    "fusion_shares.py": "3e6dc48de1096d64a4ea6eb27ffb4b6419ee20e0780c799cc16f876c2897e731",
+    "fusion_shares.sql": "8e8ea37c6b62e91ee8a24ed98cb2508ddad72bd8b62641cf04e97e343ded401c",
+    "fusion_shares_native.sql": "e44ab3ccd79333a81a00e31f922afc0a42a4b38fb8907cb0ccd9fca79676fe98",
+    "fusion_share_changes.py": "1eb9a3fcd5ac53a8a97a3c4758866fbbd4a9036f0528315d3a1aae9d157f889c",
+    "fusion_share_http.py": "d523d8e31a52893729444d6356076dd08a63992b20b0f48dd5088411799ed3bd",
+    "fusion_share_media.py": "9caf77d2f65cc59266d901e5571cd6ae75d7570532a03f395a8a66c3162bd9c3",
+    "fusion_share_media_jobs.py": "85a13c09686570deb67ad6a216d57ef64b9a29be5e6fe0047240ca51d967c185",
+    "fusion_share_views.py": "382e71b1f32f343fb44cdf3bc0c6bf8fce54fa719366c3bd75fbe23680670874",
+    "fusion_smart.py": "8e2781b1ce059fa15797d2130901049e3ed75f60db8bab7e7ce2ecdc57eb9ee9",
+    "fusion_state.sql": "0c5479065545cd4d6e26c6c3b702b82a393149f9b29c201d5bba1b794fba58d2",
+    "fusion_tag_state.sql": "02c19950b60321f3f49173115fdaf4ddc7345c13ad8b2432f75f8b91e541c9f4",
+    "fusion_upload_resume.py": "15f0d1d6759483250ce01d8cf3ca7c5b42b0ab16157d0b3057104963db9987ae",
+    "fusion_watch.py": "fe3f45d1a3ac577bd4455c4f73e27d827c162e28a07ff954f2635ac6ac500093",
+    "fusion_windows_files.py": "cba63dc181cbce143c5f950844b8033d9b4cd0e94628d8ddcc1300f0694f33f9"
+  },
+  "changedRuntimeSourceFiles": [
+    "fusion_catalog.py"
+  ],
+  "backupRestoreActualUiNativeVersion": "0.66.1",
+  "storageMigrationAndColdStartActualUiNativeVersion": "0.66.2",
+  "frontendSourceDirectory": "src-vite",
+  "nativeImplementationDirectory": "src-tauri/src",
+  "readinessSupersededForBuildAndQa": true,
+  "peVersions": {
+    "formalVersion": "0.66.2",
+    "qaVersion": "0.66.2",
+    "formalSha256": "4a813b7a2c1c2db437eea43513dcd3f58d17d0d2e649c0d3322cdc5d618ed8d2",
+    "qaSha256": "fcc705f05920d592a69237ba22e19bb101bb4390f7ef4fad939b5e226263ada6"
+  },
+  "cloudBackupReceipt": "Recorded separately after immutable artifact upload",
+  "nativeRestoreWithPendingOperations": {
+    "passed": true,
+    "phase": "post-r7-restart",
+    "version": "0.66.2",
+    "qaExeSha256": "fcc705f05920d592a69237ba22e19bb101bb4390f7ef4fad939b5e226263ada6",
+    "actualNativeRestoreUi": true,
+    "libraryId": "redacted",
+    "libraryName": "redacted",
+    "generatedOnly": true,
+    "syntheticHistoricalTaskStates": true,
+    "actualInterruptedCopyTest": false,
+    "originalPendingPhases": [
+      "queued",
+      "prepared",
+      "moving",
+      "committed",
+      "needs_attention",
+      "recovering"
+    ],
+    "oldPendingTasksCancelled": 6,
+    "oldPlansAndResultsCleared": true,
+    "terminalTasksPreservedExactly": 4,
+    "newIncarnationTokens": 3,
+    "sceneRevisionExactIncrement": 3,
+    "allSchemaObjectsPreserved": true,
+    "tableChecks": [
+      {
+        "table": "acollections",
+        "rows": 0,
+        "allRowsExact": true
+      },
+      {
+        "table": "acollections_files",
+        "rows": 0,
+        "allRowsExact": true
+      },
+      {
+        "table": "afile_tags",
+        "rows": 0,
+        "allRowsExact": true
+      },
+      {
+        "table": "afiles",
+        "rows": 3,
+        "allRowsExact": true
+      },
+      {
+        "table": "afolders",
+        "rows": 2,
+        "allRowsExact": true
+      },
+      {
+        "table": "albums",
+        "rows": 1,
+        "allRowsExact": true
+      },
+      {
+        "table": "atag_groups",
+        "rows": 1,
+        "allRowsExact": true
+      },
+      {
+        "table": "atags",
+        "rows": 0,
+        "allRowsExact": true
+      },
+      {
+        "table": "athumbs",
+        "rows": 3,
+        "allRowsExact": true
+      },
+      {
+        "table": "duplicate_group_items",
+        "rows": 0,
+        "allRowsExact": true
+      },
+      {
+        "table": "duplicate_groups",
+        "rows": 0,
+        "allRowsExact": true
+      },
+      {
+        "table": "faces",
+        "rows": 0,
+        "allRowsExact": true
+      },
+      {
+        "table": "file_hashes",
+        "rows": 0,
+        "allRowsExact": true
+      },
+      {
+        "table": "folder_scan_state",
+        "rows": 2,
+        "allRowsExact": true
+      },
+      {
+        "table": "fusion_album_incarnations",
+        "rows": 1,
+        "allRowsExact": true
+      },
+      {
+        "table": "fusion_capture_time",
+        "rows": 0,
+        "allRowsExact": true
+      },
+      {
+        "table": "fusion_capture_time_receipts",
+        "rows": 0,
+        "allRowsExact": true
+      },
+      {
+        "table": "fusion_catalog_revision",
+        "rows": 1,
+        "allRowsExact": true
+      },
+      {
+        "table": "fusion_discovery_policy",
+        "rows": 1,
+        "allRowsExact": true
+      },
+      {
+        "table": "fusion_face_scans",
+        "rows": 0,
+        "allRowsExact": true
+      },
+      {
+        "table": "fusion_face_state",
+        "rows": 0,
+        "allRowsExact": true
+      },
+      {
+        "table": "fusion_file_identity",
+        "rows": 3,
+        "allRowsExact": true
+      },
+      {
+        "table": "fusion_file_incarnations",
+        "rows": 3,
+        "allRowsExact": false
+      },
+      {
+        "table": "fusion_file_operations",
+        "rows": 10,
+        "allRowsExact": false
+      },
+      {
+        "table": "fusion_folder_owners",
+        "rows": 0,
+        "allRowsExact": true
+      },
+      {
+        "table": "fusion_folder_recycle_groups",
+        "rows": 0,
+        "allRowsExact": true
+      },
+      {
+        "table": "fusion_folder_recycle_members",
+        "rows": 0,
+        "allRowsExact": true
+      },
+      {
+        "table": "fusion_folder_recycle_roots",
+        "rows": 0,
+        "allRowsExact": true
+      },
+      {
+        "table": "fusion_folder_recycle_scopes",
+        "rows": 0,
+        "allRowsExact": true
+      },
+      {
+        "table": "fusion_operation_receipts",
+        "rows": 0,
+        "allRowsExact": true
+      },
+      {
+        "table": "fusion_people_receipts",
+        "rows": 0,
+        "allRowsExact": true
+      },
+      {
+        "table": "fusion_person_state",
+        "rows": 0,
+        "allRowsExact": true
+      },
+      {
+        "table": "fusion_photo_state",
+        "rows": 0,
+        "allRowsExact": true
+      },
+      {
+        "table": "fusion_photo_tag_receipts",
+        "rows": 0,
+        "allRowsExact": true
+      },
+      {
+        "table": "fusion_photo_versions",
+        "rows": 3,
+        "allRowsExact": true
+      },
+      {
+        "table": "fusion_scene_revision",
+        "rows": 1,
+        "allRowsExact": false
+      },
+      {
+        "table": "fusion_tag_incarnations",
+        "rows": 0,
+        "allRowsExact": true
+      },
+      {
+        "table": "fusion_trash_revisions",
+        "rows": 3,
+        "allRowsExact": true
+      },
+      {
+        "table": "persons",
+        "rows": 0,
+        "allRowsExact": true
+      },
+      {
+        "table": "similarity_group_items",
+        "rows": 0,
+        "allRowsExact": true
+      },
+      {
+        "table": "similarity_groups",
+        "rows": 0,
+        "allRowsExact": true
+      },
+      {
+        "table": "similarity_scans",
+        "rows": 0,
+        "allRowsExact": true
+      },
+      {
+        "table": "sqlite_sequence",
+        "rows": 6,
+        "allRowsExact": true
+      }
+    ],
+    "actualBundledRecoveryReturnedNoTasks": true,
+    "allTaskRowsUnchangedAfterWorker": true,
+    "generatedPhotosUnchanged": true,
+    "photoCount": 3,
+    "defaultSelected": true,
+    "personalProfileTouched": false,
+    "credentialsIncluded": false,
+    "nativeRestoreUiBuildRound": "R4",
+    "currentColdStartBuildRound": "R7",
+    "restoreUiQaExeSha256": "ccbbc1076688cc8ab9a0063a131bbcfc5aa8cb10ee6b80c58e47dcd2a78e9662"
+  },
+  "mobileFullLint": {
+    "passed": true,
+    "compiledSourceCommit": "63a7539aca924221cd7185751ce4731aedc0db65",
+    "lintExecutionSourceCommit": "4130dfea1950238d9d5c799fe8c5f0b238e4ec9b",
+    "lintCode": 0,
+    "currentMobileLintRerun": false,
+    "sourceTreesUnchanged": {
+      "mobile-client": "81d0878d066f6cb118c92a18f0abb9c9d800a9de",
+      "deployment/librephotos": "70ba5fd98a2e8db9d0e166bdf0045706aa2b6a12"
+    },
+    "priorRun": {
+      "name": "maint662-mobile-lint-final",
+      "code": 0,
+      "reason": null,
+      "seconds": 129.38,
+      "log": "work/release065-tests/maint662-mobile-lint-final.log",
+      "cwd": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository\\mobile-client",
+      "command": [
+        "C:/Program Files/nodejs/node.exe",
+        "C:/Program Files/nodejs/node_modules/npm/bin/npm-cli.js",
+        "run",
+        "lint",
+        "--workspace",
+        "apps/mobile"
+      ],
+      "sourceCommit": "4130dfea1950238d9d5c799fe8c5f0b238e4ec9b"
+    }
+  },
+  "pendingRestoreFixtureCorrection": "Generated SQLite connection remained open; WAL records were absent from R1 ZIP. Original fixture and rejected imported DB retained. Product backup already checkpoints under its file guard.",
+  "previousCandidateSmallImageIssue": {
+    "passed": false,
+    "observedActualNative": true,
+    "photos": 50,
+    "indexed": 45,
+    "missing": [
+      {
+        "id": 22,
+        "name": "sample-image.jpg",
+        "width": 500,
+        "height": 375
+      },
+      {
+        "id": 27,
+        "name": "sample-image.jpg",
+        "width": 375,
+        "height": 500
+      },
+      {
+        "id": 28,
+        "name": "sample-image.jpg",
+        "width": 500,
+        "height": 335
+      },
+      {
+        "id": 42,
+        "name": "sample-image.jpg",
+        "width": 458,
+        "height": 500
+      },
+      {
+        "id": 44,
+        "name": "sample-image.jpg",
+        "width": 500,
+        "height": 375
+      }
+    ],
+    "allMissingAtMost512Pixels": true,
+    "qaExeSha256": "ccbbc1076688cc8ab9a0063a131bbcfc5aa8cb10ee6b80c58e47dcd2a78e9662",
+    "candidateAccepted": false,
+    "candidateNeverUploaded": true,
+    "generatedPublicQaPhotosOnly": true
+  },
+  "previousCandidateSidebarCountIssue": {
+    "passed": false,
+    "version": "0.66.2",
+    "qaExeSha256": "cfe5932a30ab5dbb2a850ec512719c7b20c919d6c3d803e81a20ead48e9bfac8",
+    "actualNativeUi": true,
+    "afterImportDatabasePhotos": 58,
+    "newAlbumPhotos": 8,
+    "sidebarAllAndUnreviewedStale": 50,
+    "afterSelectingAllFilesSidebar": 58,
+    "candidateNeverUploaded": true
+  },
+  "previousCandidateUncHostIssue": {
+    "passed": false,
+    "qaExeSha256": "be8a7462f155a91a501ab65aaf739e7cab1d6f428480f44bbefdc3bb842aafb2",
+    "sourceCommit": "90061e66e00ce67036ff57818f2caac0ecba7910",
+    "actualNativeColdStart": true,
+    "error": "Windows junction creation for an actual UNC photo root failed with os error 183; invalid reparse target observed as WinError 4392.",
+    "nativeSmbPhotosAndVectorsStillReadable": true,
+    "photos": 50,
+    "indexed": 50,
+    "personalProfileTouched": false,
+    "candidateNeverUploaded": true
+  },
+  "frontendImplementationUnchangedComparedToR4": false,
+  "currentRustSuite": {
+    "passed": true,
+    "compiledSourceCommit": "63a7539aca924221cd7185751ce4731aedc0db65",
+    "executionSourceCommit": "10d496d2cbe8c30eb3a2cf8b5fc27f2dbcf3fb72",
+    "nativeSourceTreeUnchanged": "1684b42475bc719f3e051df984fc93f29ad5d872",
+    "checksPassed": 181,
+    "currentWholeRustSuiteRerun": false,
+    "defaultSuiteResult": {
+      "passed": true,
+      "sourceCommit": "10d496d2cbe8c30eb3a2cf8b5fc27f2dbcf3fb72",
+      "testBinary": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository\\work\\desktop-target\\debug\\deps\\photo_fusion-121aa45e1a4155f4.exe",
+      "testBinarySha256": "518fc53ceb07a10a9ce8583ecf23dc59f393a38f3a2ed1f415d3a213c226167d",
+      "checksPassed": 181,
+      "failures": 0,
+      "explicitIntegrationTestsIgnored": 9,
+      "wholeDefaultRustSuiteRerun": true,
+      "execution": {
+        "name": "maint662-rust-suite-r6",
+        "code": 0,
+        "reason": null,
+        "seconds": 27.7,
+        "log": "work/release065-tests/maint662-rust-suite-r6.log",
+        "cwd": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository",
+        "command": [
+          "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository\\work\\desktop-target\\debug\\deps\\photo_fusion-121aa45e1a4155f4.exe",
+          "--test-threads=1"
+        ],
+        "sourceCommit": "10d496d2cbe8c30eb3a2cf8b5fc27f2dbcf3fb72"
+      },
+      "ignoredTests": [
+        "test t_ai::model_recovery_tests::shared_model_real_pack_and_rollback ... ignored, Requires explicit generated work manifest and the unchanged official multilingual pack",
+        "test t_cloud::identity::tests::reads_real_service_obtain_and_refresh_tokens ... ignored, requires FUSION_AUTH_FIXTURE from an isolated real LibrePhotos service",
+        "test t_cloud::media_fixture::shared_media_native_fixture_service ... ignored, explicit generated media fixture with bounded lifetime",
+        "test t_cloud::people_fixture::shared_face_native_fixture_service ... ignored, explicit isolated real-model integration service with bounded lifetime",
+        "test t_cloud::scenes_fixture::shared_scenes_real_native_fixture_service ... ignored, Explicit generated work and pinned real ONNX assets; bounded lifetime",
+        "test t_cloud::semantic_fixture::shared_semantic_real_native_fixture_service ... ignored, Explicit generated catalogs, pinned real weights and bounded service",
+        "test t_cloud::smart_fixture::smart_native_fixture_service ... ignored, explicit generated native integration server; bounded lifetime, no production debug entry",
+        "test t_image::offline_preview_tests::editable_raw_preview_falls_back_to_embedded_pixels ... ignored, requires LAP_RAW_PREVIEW_FIXTURE pointing to an unsupported RAW file",
+        "test t_local_files::tests::native_runtime_executes_shared_journal_without_http ... ignored, uses generated-only explicit fixture and real bundled Python"
+      ]
+    }
+  },
+  "currentNativeImplementationTestedByExactUnchangedSource": true,
+  "nativeSmbPhotoProofRound": "R6",
+  "nativeSmbPhotoSourceBinding": "1684b42475bc719f3e051df984fc93f29ad5d872",
+  "nativeSmbOriginalViewer": {
+    "passed": true,
+    "qaExeSha256": "cfe5932a30ab5dbb2a850ec512719c7b20c919d6c3d803e81a20ead48e9bfac8",
+    "sourceCommit": "10d496d2cbe8c30eb3a2cf8b5fc27f2dbcf3fb72",
+    "actualNativeColdStart": true,
+    "actualOwnedSharedBackendRunning": true,
+    "legacyViewLinksAllValidLocalTargets": true,
+    "legacyViewLinkCount": 1,
+    "uncPhotoPathsRetainedInCatalog": true,
+    "actualNativeGuiQuickView": true,
+    "viewedFilename": "sample-image.jpg",
+    "viewedWidth": 640,
+    "viewedHeight": 366,
+    "observedZoomPercent": 170,
+    "originalCupAndKnifePhotoVisible": true,
+    "physicalNAS": false,
+    "personalProfileTouched": false
+  },
+  "nativeSidebarCountRefresh": {
+    "passed": true,
+    "version": "0.66.2",
+    "qaExeSha256": "fcc705f05920d592a69237ba22e19bb101bb4390f7ef4fad939b5e226263ada6",
+    "sourceCommit": "63a7539aca924221cd7185751ce4731aedc0db65",
+    "actualNativeAlbumImportUi": true,
+    "generatedPhotosOnly": true,
+    "previousLibraryPhotos": 58,
+    "importedPhotos": 1,
+    "currentAlbumShown": 1,
+    "nativePhotoCount": 59,
+    "nativeIndexedCount": 59,
+    "sidebarAllShown": 59,
+    "sidebarUnreviewedShown": 59,
+    "onThisDayShown": 9,
+    "noLibraryViewSwitchOrManualRefresh": true,
+    "selectedNewAlbumRetained": true,
+    "automaticSmallImageVector": true,
+    "personalProfileTouched": false
+  },
+  "nativeSmbPhotoAi": {
+    "passed": true,
+    "date": "2026-12-02",
+    "version": "0.66.2",
+    "qaExeSha256": "cfe5932a30ab5dbb2a850ec512719c7b20c919d6c3d803e81a20ead48e9bfac8",
+    "libraryId": "redacted",
+    "libraryName": "redacted",
+    "actualNativeAlbumImportUi": true,
+    "nativeImportUiBuildRound": "R4",
+    "normalNativeRescanBuildRound": "R5",
+    "sharedServiceColdStartBuildRound": "R6",
+    "actualSignedSmb31Photos": true,
+    "sqliteDatabaseRemainedLocal": true,
+    "dedicatedLinuxVirtualMachine": true,
+    "physicalNAS": false,
+    "licensedNaturalPhotos": 50,
+    "nativeModel": 1,
+    "nativePhotoCount": 50,
+    "nativeIndexedCount": 50,
+    "allPhotoBytesMatchedLocalControls": true,
+    "existing45VectorBytesPreserved": true,
+    "missingSmallImageVectorsRecovered": 5,
+    "smallOriginalInputsReencoded": 5,
+    "currentNativeInputVectorsExactlyEqual": 50,
+    "vectorsWithinFixedFp32Tolerance": 50,
+    "maxAbsoluteVectorDelta": 0,
+    "minCosine": 0.9999999999999998,
+    "bilingualSearches": [
+      {
+        "language": "en",
+        "mode": "semantic",
+        "model": 1,
+        "uniqueResults": 50,
+        "allResultsBelongToCurrentNativeSmbFiles": true,
+        "orderSha256": "962a2a71007e09b27b62501416c6df225b84b7c7a803356c004808ac01c12a7f"
+      },
+      {
+        "language": "zh",
+        "mode": "semantic",
+        "model": 1,
+        "uniqueResults": 50,
+        "allResultsBelongToCurrentNativeSmbFiles": true,
+        "orderSha256": "f5cd22a3ecb0b392aad87c38bfe84e8c43027a4b21c97411458d69d42dc614cf"
+      }
+    ],
+    "historicalBenchmarkVectorsUsedAsExpectedValues": false,
+    "historicalVectorComparisonInvalidDueToDifferentPreviewInputs": true,
+    "actualNetworkBackedSharedLargeImageDecoded": true,
+    "largeImageDimensions": [
+      621,
+      640
+    ],
+    "previewDimensions": [
+      497,
+      512
+    ],
+    "sharedOriginalBytesExact": true,
+    "actualMediaRange206MatchedFullBody": true,
+    "relevanceBenchmarkRerun": false,
+    "largeNaturalCollectionCoverage": 1000,
+    "personalPhotosTouched": false,
+    "credentialsIncluded": false
+  },
+  "nativeSmallImageBoundaryRegression": {
+    "passed": true,
+    "version": "0.66.2",
+    "qaExeSha256": "cfe5932a30ab5dbb2a850ec512719c7b20c919d6c3d803e81a20ead48e9bfac8",
+    "actualNativeAlbumImportUi": true,
+    "generatedPhotosOnly": true,
+    "cases": [
+      {
+        "name": "tiny.jpg",
+        "width": 32,
+        "height": 24,
+        "orientation": 1,
+        "thumbnailCode": 2,
+        "embeddingBytes": 2048,
+        "maxAbsoluteDelta": 0.0,
+        "originalBytesUnchanged": true
+      },
+      {
+        "name": "below.jpg",
+        "width": 511,
+        "height": 511,
+        "orientation": 1,
+        "thumbnailCode": 2,
+        "embeddingBytes": 2048,
+        "maxAbsoluteDelta": 0.0,
+        "originalBytesUnchanged": true
+      },
+      {
+        "name": "at-limit.jpg",
+        "width": 512,
+        "height": 512,
+        "orientation": 1,
+        "thumbnailCode": 2,
+        "embeddingBytes": 2048,
+        "maxAbsoluteDelta": 0.0,
+        "originalBytesUnchanged": true
+      },
+      {
+        "name": "rect-limit.jpg",
+        "width": 512,
+        "height": 300,
+        "orientation": 1,
+        "thumbnailCode": 2,
+        "embeddingBytes": 2048,
+        "maxAbsoluteDelta": 0.0,
+        "originalBytesUnchanged": true
+      },
+      {
+        "name": "above.jpg",
+        "width": 513,
+        "height": 513,
+        "orientation": 1,
+        "thumbnailCode": 0,
+        "embeddingBytes": 2048,
+        "maxAbsoluteDelta": 0.0,
+        "originalBytesUnchanged": true
+      },
+      {
+        "name": "wide-above.jpg",
+        "width": 513,
+        "height": 300,
+        "orientation": 1,
+        "thumbnailCode": 0,
+        "embeddingBytes": 2048,
+        "maxAbsoluteDelta": 0.0,
+        "originalBytesUnchanged": true
+      },
+      {
+        "name": "tall-above.jpg",
+        "width": 300,
+        "height": 513,
+        "orientation": 1,
+        "thumbnailCode": 0,
+        "embeddingBytes": 2048,
+        "maxAbsoluteDelta": 0.0,
+        "originalBytesUnchanged": true
+      },
+      {
+        "name": "rotated-small.jpg",
+        "width": 500,
+        "height": 400,
+        "orientation": 6,
+        "thumbnailCode": 2,
+        "embeddingBytes": 2048,
+        "maxAbsoluteDelta": 0.0,
+        "originalBytesUnchanged": true
+      }
+    ],
+    "automaticallyIndexed": 8,
+    "manuallyReindexed": false,
+    "belowAtAndAbove512Covered": true,
+    "portraitLandscapeAndExifRotationCovered": true,
+    "preexistingNasPhotoCount": 50,
+    "totalCurrentIndexed": 58,
+    "currentNativeModelInputTolerance": 1e-06,
+    "personalProfileTouched": false
+  }
+}

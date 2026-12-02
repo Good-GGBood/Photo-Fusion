@@ -1,0 +1,550 @@
+{
+  "passed": true,
+  "date": "2026-12-02",
+  "generatedOnly": true,
+  "dedicatedLinuxVirtualMachine": true,
+  "physicalNAS": false,
+  "physicalNetworkOrPowerFailure": false,
+  "scope": "Actual Windows NTFS to separate Linux VM ext4 through signed SMB 3.1.1; controlled guest Samba service withdrawal. Not a physical NAS or external-machine test.",
+  "productionSourceHashes": {
+    "deployment/librephotos/fusion_albums.py": "5dc358502f73d499e84b6ac30aa35284dfea80b7dd3b8ef864a983abec772cd3",
+    "deployment/librephotos/fusion_analysis.py": "9a101459a557a5e554b6cf91abd71f5d8e270864adafb1d0d859e3ce4ccd8031",
+    "deployment/librephotos/fusion_analysis_plan.py": "655d96e48e9670172bcf2564c709920a5f500783bee74fe2c64addf84b2c1a1a",
+    "deployment/librephotos/fusion_capture_time.py": "bb8a369ec57fcb82570acf58a4fa302ac27694119c7a6b8b1cb119b3ca1102ca",
+    "deployment/librephotos/fusion_catalog.py": "be058543fa27de558afcb8923ebc11739c4da1cc298ece274389b33f1fbca67f",
+    "deployment/librephotos/fusion_compat.py": "eac3aff618f48c5acd7aa4ae9a9919aa7ea86b931f8cd2678ff6d2c730ace24a",
+    "deployment/librephotos/fusion_conflicts.py": "f03572e9b2179af9ca4133dab4cb65b29b89b2ac112d32f827b62a713301e2a0",
+    "deployment/librephotos/fusion_copy_files.py": "8c0690268495a32ad3ce6411ffa8ba379fadc611c66ae6f56f40417af8978ab2",
+    "deployment/librephotos/fusion_directory_copy.py": "376362875b4663b745d668658588e52dad4b6736f273c00897b30ecef0d32f30",
+    "deployment/librephotos/fusion_discovery.py": "abf9ba9eccdc7fbdd870aa40fc1f9874ee19b344afd3343bee6d8c172882e90e",
+    "deployment/librephotos/fusion_discovery_registration.py": "6b0d84970245e971bf0d053e035ab1bf4dc687edfad2e4e3fb11b8bf721fb376",
+    "deployment/librephotos/fusion_events.py": "ae2d36ebe05886a57bc8c378cff44b447fbd3fe4380a6632312d49075ec4ffac",
+    "deployment/librephotos/fusion_face_jobs.py": "78cf077f91ad532e032aa80679d1b2b47ec156e05e3c6f80b6cb92551b33b61b",
+    "deployment/librephotos/fusion_file_coord.py": "9bb8b5e83a90a81b65b89380a1dfdf847176595da37e97c8c2ce3fc8dc4b73a4",
+    "deployment/librephotos/fusion_file_execution.py": "41a3c93a9c4c1e6ea63466f16745dacca108da7b6d014df0ee02a67d53fe3593",
+    "deployment/librephotos/fusion_file_io.py": "31ed39fa507f61b653f548af274c92627392c2c14e2a619c6c8965b126bb3ac3",
+    "deployment/librephotos/fusion_file_operations.py": "844c9d470a7175365f5284e43a238bfafa398b4bd84a25c27640c3377ce24869",
+    "deployment/librephotos/fusion_file_plan.py": "7fb43d554da391cc7b7e7dd8537896147862e9bac5717f6ee5586b3caec65b40",
+    "deployment/librephotos/fusion_file_routes.py": "1f991c4112b80a2f8058e4e60a304372cf4602a8db9aaa05c8f3f0e83886424a",
+    "deployment/librephotos/fusion_file_worker.py": "b07a850245da76264a05ad6193bcc7d05fd25e7f6f44ca0630c0a29056dec978",
+    "deployment/librephotos/fusion_folder_io.py": "0e706ce80d6775d5dd4f7c30da6f15e0dacf5e9f03816fd92083afe8210ac26c",
+    "deployment/librephotos/fusion_folder_recycle.py": "ae9a1d60ef210a0b9d719421610d35f1139f83916dad0bd8776501e40e88dd34",
+    "deployment/librephotos/fusion_folder_snapshot.py": "be2823972f5662e9ad4439722f49e6d38941ec34647ac256836b6bc6b050de55",
+    "deployment/librephotos/fusion_host.py": "9fb4983db3be64e90add7b5833a7209290d1b513a1c2e81b39653aef4fbb1534",
+    "deployment/librephotos/fusion_job_views.py": "a8a747bff9e3f768fd51ea5083cded1a31124212718a2d0f96ee264253a9f261",
+    "deployment/librephotos/fusion_local_files.py": "b1c41932a7d59873c39c54a9cd095c16616448494065437517a1a444bb16004c",
+    "deployment/librephotos/fusion_local_folders.py": "b8438eb8f450d2f2d8d82b0720fb96a4ca43ff0b964fbdb05913db753b6e62a3",
+    "deployment/librephotos/fusion_media.py": "0ddadb24c429607499e103bf013e75fe01023acee940a102be0836f32ec68ea8",
+    "deployment/librephotos/fusion_media_jobs.py": "3b1f5a47fdcf4fc5897257d1b21ee7ae9362571130895dbcb30322424d378092",
+    "deployment/librephotos/fusion_mutations.py": "209337a86ed6b747713836061cc4c27b699a0c72021e249b7d33c57588a1259d",
+    "deployment/librephotos/fusion_native.py": "5bf73b54464002fffbc41cbd120ebeaa894f39553facb105fbcc4426d6a07d9f",
+    "deployment/librephotos/fusion_organize.py": "92c06ad04beecddad3952fa6e4ff4909eaca531701f7b4e98da9327d4cdbc83e",
+    "deployment/librephotos/fusion_people.py": "0e519ddec0887874ae24931f89ea71de25007731d0ef609f78d6fb3c0cd66d45",
+    "deployment/librephotos/fusion_people_edits.py": "199006d7f40f664ae34f06a383d9d25338b6e3535e9ad511b56a785b794629ac",
+    "deployment/librephotos/fusion_permissions.py": "bd6acba318890aa05ae9c4d0fe129c94c1de42eea73419097b836c45d59dd666",
+    "deployment/librephotos/fusion_photo_tags.py": "58445c6fce68f5fdd38e869aa0ee01b2a2a5d0b978eebe3a5df2c74b47778944",
+    "deployment/librephotos/fusion_scenes.py": "8ce0b8316999eb1861bea1a4a677e23796d1a420eadb787a10ea1e09839d69c7",
+    "deployment/librephotos/fusion_search_settings.py": "cddab76addcb064fd4f6ea35c7f66e14a5158ae7603aef7a7d9fbadaeb859416",
+    "deployment/librephotos/fusion_semantic.py": "7a7788894fed4faa42fafc15810eeb05fa1005121384593e9912c52e79c38093",
+    "deployment/librephotos/fusion_settings.py": "aa0a9a08c09f9f675ed954bdc194bf5aa84014bd6415feb1ee8b38fc1f106a0c",
+    "deployment/librephotos/fusion_share_changes.py": "1eb9a3fcd5ac53a8a97a3c4758866fbbd4a9036f0528315d3a1aae9d157f889c",
+    "deployment/librephotos/fusion_share_http.py": "d523d8e31a52893729444d6356076dd08a63992b20b0f48dd5088411799ed3bd",
+    "deployment/librephotos/fusion_share_media.py": "9caf77d2f65cc59266d901e5571cd6ae75d7570532a03f395a8a66c3162bd9c3",
+    "deployment/librephotos/fusion_share_media_jobs.py": "85a13c09686570deb67ad6a216d57ef64b9a29be5e6fe0047240ca51d967c185",
+    "deployment/librephotos/fusion_share_views.py": "382e71b1f32f343fb44cdf3bc0c6bf8fce54fa719366c3bd75fbe23680670874",
+    "deployment/librephotos/fusion_shares.py": "3e6dc48de1096d64a4ea6eb27ffb4b6419ee20e0780c799cc16f876c2897e731",
+    "deployment/librephotos/fusion_smart.py": "8e2781b1ce059fa15797d2130901049e3ed75f60db8bab7e7ce2ecdc57eb9ee9",
+    "deployment/librephotos/fusion_upload_resume.py": "15f0d1d6759483250ce01d8cf3ca7c5b42b0ab16157d0b3057104963db9987ae",
+    "deployment/librephotos/fusion_watch.py": "fe3f45d1a3ac577bd4455c4f73e27d827c162e28a07ff954f2635ac6ac500093",
+    "deployment/librephotos/fusion_windows_files.py": "cba63dc181cbce143c5f950844b8033d9b4cd0e94628d8ddcc1300f0694f33f9",
+    "src-tauri/src/t_sqlite.rs": "b0c61b06f68901127792fba16b96dac788e49370ba6656ba911a3182628ce1f9"
+  },
+  "normalSuites": [
+    {
+      "name": "primitives",
+      "checks": 11,
+      "actualProcessExitCases": 0,
+      "phase": "integration-phase663",
+      "receipt": "io/report.json",
+      "receiptSha256": "fee2c57ee5ce4354844db04537623ec8c741531a11fd7b0af96643a631a23abe",
+      "scriptSha256": "2b703f4a3bd00e25671f381c56045752e4a2b5def0d93f874c8811db7e9498ea"
+    },
+    {
+      "name": "shared-file-journal",
+      "checks": 8,
+      "actualProcessExitCases": 23,
+      "phase": "integration-phase663",
+      "receipt": "execution/report.json",
+      "receiptSha256": "20f5a5031dc862c1857dca68a5f8bc7ee31107cd33adf740bb4b1d2cfd0a5e7c",
+      "scriptSha256": "8c0ed596d4adb46465c622efca61c6e29bb338364df889c8a750a28d163d814a"
+    },
+    {
+      "name": "desktop-file-journal",
+      "checks": 16,
+      "actualProcessExitCases": 23,
+      "phase": "integration-phase663",
+      "receipt": "local-file-report.json",
+      "receiptSha256": "e81f5a268ffa75dfa6fc697f742dedbf911fa97acd9c705127946ad9c62bc90e",
+      "scriptSha256": "0db8b06b7e52b5cf9cb57eb41674d0a933df24a800fddf26f232a28b4279e39e"
+    },
+    {
+      "name": "desktop-folder-journal",
+      "checks": 26,
+      "actualProcessExitCases": 42,
+      "phase": "integration-phase666",
+      "receipt": "folder-report.json",
+      "receiptSha256": "8ed34274cb9ab8e583ac6e1b531c19867a62ace5631f454e8ec095a80b23a675",
+      "scriptSha256": "27ec8d7d34f0d903aa95f28ba6eebbef98e691038fb853ac10e7e87f54608c41"
+    },
+    {
+      "name": "copy-journal",
+      "checks": 14,
+      "actualProcessExitCases": 9,
+      "phase": "integration-phase666",
+      "receipt": "copy-state-report.json",
+      "receiptSha256": "a8a5e0c5036e72824309260946b342d3d7e38b6ba28bd381197722e41256d52a",
+      "scriptSha256": "3275de714cba12112300b8406d58ebe079b899c64a5ebff36e24b044335248cc"
+    },
+    {
+      "name": "directory-copy-journal",
+      "checks": 14,
+      "actualProcessExitCases": 10,
+      "phase": "integration-phase666",
+      "receipt": "directory-copy-state-report.json",
+      "receiptSha256": "b8ea4a6fbec8cea31bc36efe0b721d0a753c79e3fdfe825a2b0e97c73e746531",
+      "scriptSha256": "f95442fd9e93618ecc74c3960f105403a4d31cba16ead5d8028c049136dca17e"
+    },
+    {
+      "name": "ntfs-streams",
+      "checks": 8,
+      "actualProcessExitCases": 5,
+      "phase": "integration-phase666",
+      "receipt": "file-stream-report.json",
+      "receiptSha256": "e4f71a7ab933b9166080115fe961e96b1116265aa66a79924f9737896d38e77a",
+      "scriptSha256": "870751b89d889f6647608bcb22f150fd1cdf7492443a35241290c8c08777ece6"
+    }
+  ],
+  "checks": 97,
+  "actualProcessExitCases": 112,
+  "disconnect": {
+    "passed": true,
+    "cases": [
+      {
+        "label": "file-partial",
+        "kind": "file",
+        "checkpoint": "copy_created:0",
+        "options": {},
+        "passed": true,
+        "finalPhase": "done",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "privateCopiesCleaned": true,
+        "childInterpreter": "bundled Python 3.13"
+      },
+      {
+        "label": "file-published",
+        "kind": "file",
+        "checkpoint": "moved:0",
+        "options": {},
+        "passed": true,
+        "finalPhase": "done",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "privateCopiesCleaned": true,
+        "childInterpreter": "bundled Python 3.13"
+      },
+      {
+        "label": "file-committed",
+        "kind": "file",
+        "checkpoint": "committed",
+        "options": {},
+        "passed": true,
+        "finalPhase": "done",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "privateCopiesCleaned": true,
+        "childInterpreter": "bundled Python 3.13"
+      },
+      {
+        "label": "file-cancel",
+        "kind": "file",
+        "checkpoint": "copied:0",
+        "options": {
+          "cancel": true
+        },
+        "passed": true,
+        "finalPhase": "cancelled",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "privateCopiesCleaned": true,
+        "childInterpreter": "bundled Python 3.13"
+      },
+      {
+        "label": "file-foreign",
+        "kind": "file",
+        "checkpoint": "moved:0",
+        "options": {
+          "foreign": true
+        },
+        "passed": true,
+        "finalPhase": "needs_attention",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "privateCopiesCleaned": false,
+        "childInterpreter": "bundled Python 3.13"
+      },
+      {
+        "label": "folder-partial",
+        "kind": "folder",
+        "checkpoint": "copy_created:0",
+        "options": {},
+        "passed": true,
+        "finalPhase": "done",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "privateCopiesCleaned": true,
+        "childInterpreter": "bundled Python 3.13"
+      },
+      {
+        "label": "folder-published",
+        "kind": "folder",
+        "checkpoint": "published",
+        "options": {},
+        "passed": true,
+        "finalPhase": "done",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "privateCopiesCleaned": true,
+        "childInterpreter": "bundled Python 3.13"
+      },
+      {
+        "label": "folder-committed",
+        "kind": "folder",
+        "checkpoint": "committed",
+        "options": {},
+        "passed": true,
+        "finalPhase": "done",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "privateCopiesCleaned": true,
+        "childInterpreter": "bundled Python 3.13"
+      },
+      {
+        "label": "folder-cancel",
+        "kind": "folder",
+        "checkpoint": "copy_created:0",
+        "options": {
+          "cancel": true
+        },
+        "passed": true,
+        "finalPhase": "cancelled",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "privateCopiesCleaned": true,
+        "childInterpreter": "bundled Python 3.13"
+      },
+      {
+        "label": "folder-foreign",
+        "kind": "folder",
+        "checkpoint": "published",
+        "options": {
+          "foreign": true
+        },
+        "passed": true,
+        "finalPhase": "needs_attention",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "privateCopiesCleaned": false,
+        "childInterpreter": "bundled Python 3.13"
+      },
+      {
+        "label": "frozen-file-partial",
+        "kind": "file",
+        "checkpoint": "copy_created:0",
+        "options": {
+          "frozen": true
+        },
+        "passed": true,
+        "finalPhase": "done",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "privateCopiesCleaned": true,
+        "childInterpreter": "frozen Python 3.11"
+      },
+      {
+        "label": "file-process-exit",
+        "kind": "file",
+        "checkpoint": "moved:0",
+        "options": {
+          "processExit": true
+        },
+        "passed": true,
+        "finalPhase": "done",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "privateCopiesCleaned": true,
+        "childInterpreter": "bundled Python 3.13"
+      },
+      {
+        "label": "folder-process-exit",
+        "kind": "folder",
+        "checkpoint": "published",
+        "options": {
+          "processExit": true
+        },
+        "passed": true,
+        "finalPhase": "done",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "privateCopiesCleaned": true,
+        "childInterpreter": "bundled Python 3.13"
+      },
+      {
+        "label": "reverse-file-committed",
+        "kind": "file",
+        "checkpoint": "committed",
+        "options": {
+          "reverse": true
+        },
+        "passed": true,
+        "finalPhase": "done",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "privateCopiesCleaned": true,
+        "childInterpreter": "bundled Python 3.13"
+      },
+      {
+        "label": "reverse-folder-committed",
+        "kind": "folder",
+        "checkpoint": "committed",
+        "options": {
+          "reverse": true
+        },
+        "passed": true,
+        "finalPhase": "done",
+        "oneReceipt": true,
+        "metadataPreserved": true,
+        "deletionCommitted": false,
+        "privateCopiesCleaned": true,
+        "childInterpreter": "bundled Python 3.13"
+      },
+      {
+        "label": "remote-delete-committed",
+        "kind": "file",
+        "checkpoint": "committed",
+        "options": {
+          "reverse": true,
+          "delete": true
+        },
+        "passed": true,
+        "finalPhase": "done",
+        "oneReceipt": true,
+        "metadataPreserved": false,
+        "deletionCommitted": true,
+        "privateCopiesCleaned": true,
+        "childInterpreter": "bundled Python 3.13"
+      }
+    ],
+    "offlinePrimaryBytesVerifiedViaSsh": true,
+    "namedStreamsVerifiedAfterSmbReconnect": true,
+    "actualGuestSmbServiceWithdrawal": true,
+    "hostSettingsChanged": false,
+    "windowsReadinessSeconds": [
+      47.88,
+      45.05,
+      43.88,
+      43.58,
+      42.77,
+      42.2,
+      44.36,
+      46.28,
+      48.2,
+      48.28,
+      47.55,
+      48.12,
+      46.62,
+      43.27,
+      43.0,
+      43.86,
+      0.02
+    ],
+    "reportSha256": "037f14f0a9d82380a6d6c367179b5147593646f394191eaf13e7a7294b8b80ea"
+  },
+  "actualUncDatabaseConnections": {
+    "host": {
+      "passed": true,
+      "python": "3.12.5",
+      "sourceSha256": "be058543fa27de558afcb8923ebc11739c4da1cc298ece274389b33f1fbca67f",
+      "cases": [
+        {
+          "pathKind": "ordinary",
+          "variant": "unc",
+          "readOnlyRejectedWrite": true,
+          "commit": true,
+          "rollback": true,
+          "integrity": true
+        },
+        {
+          "pathKind": "ordinary",
+          "variant": "extended-unc",
+          "readOnlyRejectedWrite": true,
+          "commit": true,
+          "rollback": true,
+          "integrity": true
+        },
+        {
+          "pathKind": "unicode",
+          "variant": "unc",
+          "readOnlyRejectedWrite": true,
+          "commit": true,
+          "rollback": true,
+          "integrity": true
+        },
+        {
+          "pathKind": "unicode",
+          "variant": "extended-unc",
+          "readOnlyRejectedWrite": true,
+          "commit": true,
+          "rollback": true,
+          "integrity": true
+        },
+        {
+          "pathKind": "long",
+          "variant": "extended-unc",
+          "readOnlyRejectedWrite": true,
+          "commit": true,
+          "rollback": true,
+          "integrity": true
+        }
+      ],
+      "missingCatalogNeverCreated": true,
+      "actualNetworkShareOpened": true,
+      "dedicatedLinuxVirtualMachine": true,
+      "physicalNAS": false,
+      "generatedOnly": true,
+      "personalDataOpened": false,
+      "credentialsIncluded": false
+    },
+    "frozen": {
+      "passed": true,
+      "python": "3.11.9",
+      "sourceSha256": "be058543fa27de558afcb8923ebc11739c4da1cc298ece274389b33f1fbca67f",
+      "cases": [
+        {
+          "pathKind": "ordinary",
+          "variant": "unc",
+          "readOnlyRejectedWrite": true,
+          "commit": true,
+          "rollback": true,
+          "integrity": true
+        },
+        {
+          "pathKind": "ordinary",
+          "variant": "extended-unc",
+          "readOnlyRejectedWrite": true,
+          "commit": true,
+          "rollback": true,
+          "integrity": true
+        },
+        {
+          "pathKind": "unicode",
+          "variant": "unc",
+          "readOnlyRejectedWrite": true,
+          "commit": true,
+          "rollback": true,
+          "integrity": true
+        },
+        {
+          "pathKind": "unicode",
+          "variant": "extended-unc",
+          "readOnlyRejectedWrite": true,
+          "commit": true,
+          "rollback": true,
+          "integrity": true
+        },
+        {
+          "pathKind": "long",
+          "variant": "extended-unc",
+          "readOnlyRejectedWrite": true,
+          "commit": true,
+          "rollback": true,
+          "integrity": true
+        }
+      ],
+      "missingCatalogNeverCreated": true,
+      "actualNetworkShareOpened": true,
+      "dedicatedLinuxVirtualMachine": true,
+      "physicalNAS": false,
+      "generatedOnly": true,
+      "personalDataOpened": false,
+      "credentialsIncluded": false
+    }
+  },
+  "connectionProof": {
+    "passed": true,
+    "generatedOnly": true,
+    "dedicatedLinuxVirtualMachine": true,
+    "physicalNAS": false,
+    "connections": [
+      {
+        "ServerName": "redacted",
+        "ShareName": "redacted",
+        "Dialect": "3.1.1",
+        "Signed": true,
+        "Encrypted": false
+      }
+    ],
+    "testRoot": "redacted",
+    "persistentMapping": false,
+    "credentialsIncluded": false,
+    "guestDiskGiB": 4,
+    "alternateStreamModule": "streams_depot",
+    "upstreamLabelsModuleExperimental": true
+  },
+  "serverProof": {
+    "generatedOnly": true,
+    "dedicatedLinuxVirtualMachine": true,
+    "physicalNAS": false,
+    "serverIP": "redacted",
+    "serverMac": "redacted",
+    "guestStatus": [
+      "3.23.4",
+      "6.18.22-0-virt",
+      "Version 4.22.10",
+      "ext2/ext3",
+      "Filesystem           1K-blocks      Used Available Use% Mounted on",
+      "/dev/sda               3923685    387246   3362550  10% /"
+    ],
+    "hostSecurityOrNetworkSettingsChanged": false,
+    "credentialsIncluded": false,
+    "guestDiskGiB": 4,
+    "alternateStreamModule": "streams_depot",
+    "upstreamLabelsModuleExperimental": true,
+    "guestConfigurationSha256": "7c53c0f7b2845ba10157ed817f3c33ceca37f5f480ebdc81e50735a7558dd989",
+    "normalFirstAttempt": "generated guest disk free space guard; source files and recovery record retained",
+    "guestStatusUpdatedAfterAcceptance": true,
+    "actualRootMountFilesystem": "ext4",
+    "linuxStatFsGenericName": "ext2/ext3"
+  },
+  "initialFailures": {
+    "guestDiskReserve": "Expanded only dedicated guest to 4 GiB before rerunning; product 2 GiB reserve retained.",
+    "fixtureTimestamp": "Explicit generated directory timestamps replaced stale SMB attribute baseline; exact rollback assertions retained.",
+    "serviceReadiness": "TCP listening preceded Windows SMB session reconnect; now waits for actual Windows share marker. Original journal completed on a later retry."
+  },
+  "privateCredentialsIncluded": false,
+  "personalPhotosWritten": false
+}

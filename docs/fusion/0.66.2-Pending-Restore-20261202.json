@@ -1,0 +1,253 @@
+{
+  "passed": true,
+  "phase": "post-r7-restart",
+  "version": "0.66.2",
+  "qaExeSha256": "fcc705f05920d592a69237ba22e19bb101bb4390f7ef4fad939b5e226263ada6",
+  "actualNativeRestoreUi": true,
+  "libraryId": "redacted",
+  "libraryName": "redacted",
+  "generatedOnly": true,
+  "syntheticHistoricalTaskStates": true,
+  "actualInterruptedCopyTest": false,
+  "originalPendingPhases": [
+    "queued",
+    "prepared",
+    "moving",
+    "committed",
+    "needs_attention",
+    "recovering"
+  ],
+  "oldPendingTasksCancelled": 6,
+  "oldPlansAndResultsCleared": true,
+  "terminalTasksPreservedExactly": 4,
+  "newIncarnationTokens": 3,
+  "sceneRevisionExactIncrement": 3,
+  "allSchemaObjectsPreserved": true,
+  "tableChecks": [
+    {
+      "table": "acollections",
+      "rows": 0,
+      "allRowsExact": true
+    },
+    {
+      "table": "acollections_files",
+      "rows": 0,
+      "allRowsExact": true
+    },
+    {
+      "table": "afile_tags",
+      "rows": 0,
+      "allRowsExact": true
+    },
+    {
+      "table": "afiles",
+      "rows": 3,
+      "allRowsExact": true
+    },
+    {
+      "table": "afolders",
+      "rows": 2,
+      "allRowsExact": true
+    },
+    {
+      "table": "albums",
+      "rows": 1,
+      "allRowsExact": true
+    },
+    {
+      "table": "atag_groups",
+      "rows": 1,
+      "allRowsExact": true
+    },
+    {
+      "table": "atags",
+      "rows": 0,
+      "allRowsExact": true
+    },
+    {
+      "table": "athumbs",
+      "rows": 3,
+      "allRowsExact": true
+    },
+    {
+      "table": "duplicate_group_items",
+      "rows": 0,
+      "allRowsExact": true
+    },
+    {
+      "table": "duplicate_groups",
+      "rows": 0,
+      "allRowsExact": true
+    },
+    {
+      "table": "faces",
+      "rows": 0,
+      "allRowsExact": true
+    },
+    {
+      "table": "file_hashes",
+      "rows": 0,
+      "allRowsExact": true
+    },
+    {
+      "table": "folder_scan_state",
+      "rows": 2,
+      "allRowsExact": true
+    },
+    {
+      "table": "fusion_album_incarnations",
+      "rows": 1,
+      "allRowsExact": true
+    },
+    {
+      "table": "fusion_capture_time",
+      "rows": 0,
+      "allRowsExact": true
+    },
+    {
+      "table": "fusion_capture_time_receipts",
+      "rows": 0,
+      "allRowsExact": true
+    },
+    {
+      "table": "fusion_catalog_revision",
+      "rows": 1,
+      "allRowsExact": true
+    },
+    {
+      "table": "fusion_discovery_policy",
+      "rows": 1,
+      "allRowsExact": true
+    },
+    {
+      "table": "fusion_face_scans",
+      "rows": 0,
+      "allRowsExact": true
+    },
+    {
+      "table": "fusion_face_state",
+      "rows": 0,
+      "allRowsExact": true
+    },
+    {
+      "table": "fusion_file_identity",
+      "rows": 3,
+      "allRowsExact": true
+    },
+    {
+      "table": "fusion_file_incarnations",
+      "rows": 3,
+      "allRowsExact": false
+    },
+    {
+      "table": "fusion_file_operations",
+      "rows": 10,
+      "allRowsExact": false
+    },
+    {
+      "table": "fusion_folder_owners",
+      "rows": 0,
+      "allRowsExact": true
+    },
+    {
+      "table": "fusion_folder_recycle_groups",
+      "rows": 0,
+      "allRowsExact": true
+    },
+    {
+      "table": "fusion_folder_recycle_members",
+      "rows": 0,
+      "allRowsExact": true
+    },
+    {
+      "table": "fusion_folder_recycle_roots",
+      "rows": 0,
+      "allRowsExact": true
+    },
+    {
+      "table": "fusion_folder_recycle_scopes",
+      "rows": 0,
+      "allRowsExact": true
+    },
+    {
+      "table": "fusion_operation_receipts",
+      "rows": 0,
+      "allRowsExact": true
+    },
+    {
+      "table": "fusion_people_receipts",
+      "rows": 0,
+      "allRowsExact": true
+    },
+    {
+      "table": "fusion_person_state",
+      "rows": 0,
+      "allRowsExact": true
+    },
+    {
+      "table": "fusion_photo_state",
+      "rows": 0,
+      "allRowsExact": true
+    },
+    {
+      "table": "fusion_photo_tag_receipts",
+      "rows": 0,
+      "allRowsExact": true
+    },
+    {
+      "table": "fusion_photo_versions",
+      "rows": 3,
+      "allRowsExact": true
+    },
+    {
+      "table": "fusion_scene_revision",
+      "rows": 1,
+      "allRowsExact": false
+    },
+    {
+      "table": "fusion_tag_incarnations",
+      "rows": 0,
+      "allRowsExact": true
+    },
+    {
+      "table": "fusion_trash_revisions",
+      "rows": 3,
+      "allRowsExact": true
+    },
+    {
+      "table": "persons",
+      "rows": 0,
+      "allRowsExact": true
+    },
+    {
+      "table": "similarity_group_items",
+      "rows": 0,
+      "allRowsExact": true
+    },
+    {
+      "table": "similarity_groups",
+      "rows": 0,
+      "allRowsExact": true
+    },
+    {
+      "table": "similarity_scans",
+      "rows": 0,
+      "allRowsExact": true
+    },
+    {
+      "table": "sqlite_sequence",
+      "rows": 6,
+      "allRowsExact": true
+    }
+  ],
+  "actualBundledRecoveryReturnedNoTasks": true,
+  "allTaskRowsUnchangedAfterWorker": true,
+  "generatedPhotosUnchanged": true,
+  "photoCount": 3,
+  "defaultSelected": true,
+  "personalProfileTouched": false,
+  "credentialsIncluded": false,
+  "nativeRestoreUiBuildRound": "R4",
+  "currentColdStartBuildRound": "R7",
+  "restoreUiQaExeSha256": "ccbbc1076688cc8ab9a0063a131bbcfc5aa8cb10ee6b80c58e47dcd2a78e9662"
+}

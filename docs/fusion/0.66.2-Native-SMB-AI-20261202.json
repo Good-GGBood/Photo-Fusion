@@ -1,0 +1,200 @@
+{
+  "native": {
+    "passed": true,
+    "date": "2026-12-02",
+    "version": "0.66.2",
+    "qaExeSha256": "cfe5932a30ab5dbb2a850ec512719c7b20c919d6c3d803e81a20ead48e9bfac8",
+    "libraryId": "redacted",
+    "libraryName": "redacted",
+    "actualNativeAlbumImportUi": true,
+    "nativeImportUiBuildRound": "R4",
+    "normalNativeRescanBuildRound": "R5",
+    "sharedServiceColdStartBuildRound": "R6",
+    "actualSignedSmb31Photos": true,
+    "sqliteDatabaseRemainedLocal": true,
+    "dedicatedLinuxVirtualMachine": true,
+    "physicalNAS": false,
+    "licensedNaturalPhotos": 50,
+    "nativeModel": 1,
+    "nativePhotoCount": 50,
+    "nativeIndexedCount": 50,
+    "allPhotoBytesMatchedLocalControls": true,
+    "existing45VectorBytesPreserved": true,
+    "missingSmallImageVectorsRecovered": 5,
+    "smallOriginalInputsReencoded": 5,
+    "currentNativeInputVectorsExactlyEqual": 50,
+    "vectorsWithinFixedFp32Tolerance": 50,
+    "maxAbsoluteVectorDelta": 0,
+    "minCosine": 0.9999999999999998,
+    "bilingualSearches": [
+      {
+        "language": "en",
+        "mode": "semantic",
+        "model": 1,
+        "uniqueResults": 50,
+        "allResultsBelongToCurrentNativeSmbFiles": true,
+        "orderSha256": "962a2a71007e09b27b62501416c6df225b84b7c7a803356c004808ac01c12a7f"
+      },
+      {
+        "language": "zh",
+        "mode": "semantic",
+        "model": 1,
+        "uniqueResults": 50,
+        "allResultsBelongToCurrentNativeSmbFiles": true,
+        "orderSha256": "f5cd22a3ecb0b392aad87c38bfe84e8c43027a4b21c97411458d69d42dc614cf"
+      }
+    ],
+    "historicalBenchmarkVectorsUsedAsExpectedValues": false,
+    "historicalVectorComparisonInvalidDueToDifferentPreviewInputs": true,
+    "actualNetworkBackedSharedLargeImageDecoded": true,
+    "largeImageDimensions": [
+      621,
+      640
+    ],
+    "previewDimensions": [
+      497,
+      512
+    ],
+    "sharedOriginalBytesExact": true,
+    "actualMediaRange206MatchedFullBody": true,
+    "relevanceBenchmarkRerun": false,
+    "largeNaturalCollectionCoverage": 1000,
+    "personalPhotosTouched": false,
+    "credentialsIncluded": false
+  },
+  "boundaries": {
+    "passed": true,
+    "version": "0.66.2",
+    "qaExeSha256": "cfe5932a30ab5dbb2a850ec512719c7b20c919d6c3d803e81a20ead48e9bfac8",
+    "actualNativeAlbumImportUi": true,
+    "generatedPhotosOnly": true,
+    "cases": [
+      {
+        "name": "tiny.jpg",
+        "width": 32,
+        "height": 24,
+        "orientation": 1,
+        "thumbnailCode": 2,
+        "embeddingBytes": 2048,
+        "maxAbsoluteDelta": 0.0,
+        "originalBytesUnchanged": true
+      },
+      {
+        "name": "below.jpg",
+        "width": 511,
+        "height": 511,
+        "orientation": 1,
+        "thumbnailCode": 2,
+        "embeddingBytes": 2048,
+        "maxAbsoluteDelta": 0.0,
+        "originalBytesUnchanged": true
+      },
+      {
+        "name": "at-limit.jpg",
+        "width": 512,
+        "height": 512,
+        "orientation": 1,
+        "thumbnailCode": 2,
+        "embeddingBytes": 2048,
+        "maxAbsoluteDelta": 0.0,
+        "originalBytesUnchanged": true
+      },
+      {
+        "name": "rect-limit.jpg",
+        "width": 512,
+        "height": 300,
+        "orientation": 1,
+        "thumbnailCode": 2,
+        "embeddingBytes": 2048,
+        "maxAbsoluteDelta": 0.0,
+        "originalBytesUnchanged": true
+      },
+      {
+        "name": "above.jpg",
+        "width": 513,
+        "height": 513,
+        "orientation": 1,
+        "thumbnailCode": 0,
+        "embeddingBytes": 2048,
+        "maxAbsoluteDelta": 0.0,
+        "originalBytesUnchanged": true
+      },
+      {
+        "name": "wide-above.jpg",
+        "width": 513,
+        "height": 300,
+        "orientation": 1,
+        "thumbnailCode": 0,
+        "embeddingBytes": 2048,
+        "maxAbsoluteDelta": 0.0,
+        "originalBytesUnchanged": true
+      },
+      {
+        "name": "tall-above.jpg",
+        "width": 300,
+        "height": 513,
+        "orientation": 1,
+        "thumbnailCode": 0,
+        "embeddingBytes": 2048,
+        "maxAbsoluteDelta": 0.0,
+        "originalBytesUnchanged": true
+      },
+      {
+        "name": "rotated-small.jpg",
+        "width": 500,
+        "height": 400,
+        "orientation": 6,
+        "thumbnailCode": 2,
+        "embeddingBytes": 2048,
+        "maxAbsoluteDelta": 0.0,
+        "originalBytesUnchanged": true
+      }
+    ],
+    "automaticallyIndexed": 8,
+    "manuallyReindexed": false,
+    "belowAtAndAbove512Covered": true,
+    "portraitLandscapeAndExifRotationCovered": true,
+    "preexistingNasPhotoCount": 50,
+    "totalCurrentIndexed": 58,
+    "currentNativeModelInputTolerance": 1e-06,
+    "personalProfileTouched": false
+  },
+  "viewer": {
+    "passed": true,
+    "qaExeSha256": "cfe5932a30ab5dbb2a850ec512719c7b20c919d6c3d803e81a20ead48e9bfac8",
+    "sourceCommit": "10d496d2cbe8c30eb3a2cf8b5fc27f2dbcf3fb72",
+    "actualNativeColdStart": true,
+    "actualOwnedSharedBackendRunning": true,
+    "legacyViewLinksAllValidLocalTargets": true,
+    "legacyViewLinkCount": 1,
+    "uncPhotoPathsRetainedInCatalog": true,
+    "actualNativeGuiQuickView": true,
+    "viewedFilename": "sample-image.jpg",
+    "viewedWidth": 640,
+    "viewedHeight": 366,
+    "observedZoomPercent": 170,
+    "originalCupAndKnifePhotoVisible": true,
+    "physicalNAS": false,
+    "personalProfileTouched": false
+  },
+  "countRefresh": {
+    "passed": true,
+    "version": "0.66.2",
+    "qaExeSha256": "fcc705f05920d592a69237ba22e19bb101bb4390f7ef4fad939b5e226263ada6",
+    "sourceCommit": "63a7539aca924221cd7185751ce4731aedc0db65",
+    "actualNativeAlbumImportUi": true,
+    "generatedPhotosOnly": true,
+    "previousLibraryPhotos": 58,
+    "importedPhotos": 1,
+    "currentAlbumShown": 1,
+    "nativePhotoCount": 59,
+    "nativeIndexedCount": 59,
+    "sidebarAllShown": 59,
+    "sidebarUnreviewedShown": 59,
+    "onThisDayShown": 9,
+    "noLibraryViewSwitchOrManualRefresh": true,
+    "selectedNewAlbumRetained": true,
+    "automaticSmallImageVector": true,
+    "personalProfileTouched": false
+  }
+}
