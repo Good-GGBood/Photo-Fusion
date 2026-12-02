@@ -27,6 +27,23 @@ fn write(value: &Value) -> Result<(), String> {
     fs::write(&temp, bytes).map_err(|e| e.to_string())?;
     fs::rename(temp, target).map_err(|e| e.to_string())
 }
+fn supports_view_link(source: &Path) -> bool {
+    #[cfg(windows)]
+    {
+        use std::path::{Component, Prefix};
+        // Windows junctions cannot target remote shares. Network photos are
+        // served directly from the native catalog, not through this legacy
+        // scan-directory view. Do not create an invalid reparse point here.
+        !matches!(source.components().next(), Some(Component::Prefix(prefix))
+            if matches!(prefix.kind(), Prefix::UNC(..) | Prefix::VerbatimUNC(..)))
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = source;
+        true
+    }
+}
+
 fn view(root: &Path, sources: &[PathBuf]) -> Result<PathBuf, String> {
     fs::create_dir_all(root).map_err(|e| e.to_string())?;
     let absolute_root = fs::canonicalize(root).map_err(|e| e.to_string())?;
@@ -35,6 +52,7 @@ fn view(root: &Path, sources: &[PathBuf]) -> Result<PathBuf, String> {
         .filter(|p| p.is_dir())
         .map(|p| fs::canonicalize(p).map_err(|e| e.to_string()))
         .collect::<Result<_, _>>()?;
+    canonical.retain(|source| supports_view_link(source));
     canonical.sort();
     canonical.dedup();
     let fingerprint = blake3::hash(
@@ -64,6 +82,21 @@ fn view(root: &Path, sources: &[PathBuf]) -> Result<PathBuf, String> {
         }
     }
     Ok(home)
+}
+
+#[cfg(all(test, windows))]
+mod view_link_tests {
+    use super::*;
+
+    #[test]
+    fn legacy_scan_view_accepts_local_paths_and_excludes_remote_junction_targets() {
+        for path in [r"C:\Photos", r"D:\Photos", r"\\?\C:\Photos"] {
+            assert!(supports_view_link(Path::new(path)), "{path}");
+        }
+        for path in [r"\\server\share\Photos", r"\\?\UNC\server\share\Photos"] {
+            assert!(!supports_view_link(Path::new(path)), "{path}");
+        }
+    }
 }
 pub(crate) fn manifest(app: &tauri::AppHandle) -> Result<Value, String> {
     let _lock = CONFIG_LOCK.lock().map_err(|_| "手机连接设置正忙")?;
