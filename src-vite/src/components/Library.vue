@@ -102,7 +102,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
+import { listen } from '@tauri-apps/api/event';
 import { useI18n } from 'vue-i18n';
 import { config, libConfig } from '@/common/config';
 import { useUIStore } from '@/stores/uiStore';
@@ -130,12 +131,16 @@ const favoriteCount = computed(() => Number(libraryCounts.value.favorite || 0));
 const todayCount = computed(() => Number(libraryCounts.value.today || 0));
 const cullingCounts = computed(() => libraryCounts.value.culling);
 let libraryCountRequest = 0;
+let libraryCountsDisposed = false;
+let unlistenLibraryCounts: (() => void) | undefined;
 async function refreshLibraryCounts() {
+  if (libraryCountsDisposed) return;
   const request = ++libraryCountRequest;
   const libraryId = libConfig._libraryId;
   const counts = await getLibraryVisibleCounts();
   if (
-    !counts
+    libraryCountsDisposed
+    || !counts
     || request !== libraryCountRequest
     || libraryId !== libConfig._libraryId
   ) return;
@@ -146,7 +151,21 @@ async function refreshLibraryCounts() {
     culling: { [CULLING.PICK]: counts.pick, [CULLING.REJECT]: counts.reject, [CULLING.UNREVIEWED]: counts.unreviewed },
   };
 }
-onMounted(() => { void refreshLibraryCounts(); });
+onMounted(async () => {
+  const stop = await listen('library-total-refreshed', (event: any) => {
+    if (event.payload?.libraryId && event.payload.libraryId !== libConfig._libraryId) return;
+    void refreshLibraryCounts();
+  });
+  if (libraryCountsDisposed) { stop(); return; }
+  unlistenLibraryCounts = stop;
+  void refreshLibraryCounts();
+});
+onBeforeUnmount(() => {
+  libraryCountsDisposed = true;
+  ++libraryCountRequest;
+  unlistenLibraryCounts?.();
+});
+watch(() => libConfig._libraryId, () => { void refreshLibraryCounts(); });
 const isActiveLibraryView = () => libConfig.activePane === 'main' && config.main.sidebarIndex === SIDEBAR.LIBRARY;
 watch(() => [config.main.sidebarIndex, libConfig.activePane], () => {
   if (isActiveLibraryView()) void refreshLibraryCounts();
