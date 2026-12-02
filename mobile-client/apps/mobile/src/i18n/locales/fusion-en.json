@@ -479,5 +479,20 @@
       "failed": "Failed",
       "cancelled": "Cancelled"
     }
-  }
+  },
+  "loginCredentials": "The desktop rejected this account. Check the username and password, and that the account and phone access are enabled.",
+  "loginRateLimited": "Too many login attempts. Wait a moment before trying again.",
+  "loginServerBusy": "The desktop service is busy or unavailable. Keep Photo Fusion open and try again shortly.",
+  "loginTimeout": "The desktop did not reply in time. Check the hotspot connection and keep the computer and Photo Fusion awake.",
+  "loginNetwork": "Cannot connect to the desktop. Check its displayed address, hotspot connection, and that the gallery service is running.",
+  "loginAddressInvalid": "Enter the computer server address, such as http://192.168.137.1:8000.",
+  "loginLoopback": "127.0.0.1 points to this phone. Use the server address shown by Photo Fusion on the computer.",
+  "loginAddressHelp": "Connected to the computer hotspot? Use its hotspot IPv4 and port 8000. The address 127.0.0.1 cannot reach the computer.",
+  "syncLoading": "Loading the desktop gallery automatically…",
+  "syncProgress": "Loading photos: {{current}} / {{total}}",
+  "syncRetrying": "Connection interrupted. Downloaded photos are kept; sync will retry automatically.",
+  "syncOffline": "Network disconnected. Downloaded photos are available; sync resumes when connected.",
+  "syncDetails": "View sync status",
+  "syncWaiting": "Waiting to connect to the desktop gallery…",
+  "syncNeedsAttention": "Some sync tasks need attention. Downloaded photos are kept. Open sync status for details."
 }

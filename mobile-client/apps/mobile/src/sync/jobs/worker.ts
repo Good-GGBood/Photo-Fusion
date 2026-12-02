@@ -30,9 +30,11 @@
  */
 import type { AppDatabase } from "@/db/types";
 import type { SyncLogEntry } from "@/db/queries/sync-log";
+import { isNetworkInterruption } from "@/sync/network-requests";
 import {
   claimNextJob,
   completeJob,
+  deferPendingNetworkJobs,
   enqueueJobs,
   failJob,
   hasEligibleJob,
@@ -145,7 +147,10 @@ export function resetBootReclaimForTests(): void {
  * jobs sitting out a backoff window, so a drain ends promptly instead of
  * busy-waiting on a retry that is minutes away; the next trigger picks them up.
  */
-export async function runWorker(db: AppDatabase, opts: WorkerOptions): Promise<WorkerStats> {
+export async function runWorker(
+  db: AppDatabase,
+  opts: WorkerOptions,
+): Promise<WorkerStats> {
   const now = opts.now ?? Date.now;
   const maxJobs = opts.maxJobs ?? DEFAULT_MAX_JOBS;
   const yieldFn = opts.yield ?? defaultYield;
@@ -208,9 +213,16 @@ export async function runWorker(db: AppDatabase, opts: WorkerOptions): Promise<W
 }
 
 /** Fold one job's wall time into the drain's responsiveness metrics. */
-function recordDuration(stats: WorkerStats, kind: JobKind, durationMs: number): void {
+function recordDuration(
+  stats: WorkerStats,
+  kind: JobKind,
+  durationMs: number,
+): void {
   stats.slowest = Math.max(stats.slowest, durationMs);
-  stats.slowestByKind[kind] = Math.max(stats.slowestByKind[kind] ?? 0, durationMs);
+  stats.slowestByKind[kind] = Math.max(
+    stats.slowestByKind[kind] ?? 0,
+    durationMs,
+  );
 }
 
 /**
@@ -235,7 +247,7 @@ async function runOne(
   job: JobRow,
   opts: WorkerOptions,
   stats: WorkerStats,
-  now: () => number
+  now: () => number,
 ): Promise<void> {
   const handler = opts.handlers[job.kind];
   const log = opts.log ?? (() => {});
@@ -243,7 +255,12 @@ async function runOne(
   if (!handler) {
     // An unknown kind is a bug or a downgrade, not a transient fault: park it
     // terminally instead of retrying five times to reach the same conclusion.
-    failJob(db, { id: job.id, attempts: Number.MAX_SAFE_INTEGER }, `no handler for ${job.kind}`, now());
+    failJob(
+      db,
+      { id: job.id, attempts: Number.MAX_SAFE_INTEGER },
+      `no handler for ${job.kind}`,
+      now(),
+    );
     stats.failed += 1;
     log({ op: "job", entity: job.kind, level: "error", message: "no handler" });
     opts.onProgress?.(stats);
@@ -252,7 +269,13 @@ async function runOne(
 
   const started = Date.now();
   try {
-    const outcome = await handler({ db, job, signal: opts.signal, now: now(), log });
+    const outcome = await handler({
+      db,
+      job,
+      signal: opts.signal,
+      now: now(),
+      log,
+    });
 
     // A handler that returns after cancellation has not necessarily finished its
     // work, so treat the job as un-run rather than done.
@@ -291,7 +314,9 @@ async function runOne(
         applied: outcome?.applied,
         deleted: outcome?.deleted,
         durationMs,
-        message: slow ? `${note} — SLOW: ${durationMs}ms (budget ${JOB_SLOW_MS}ms)` : note,
+        message: slow
+          ? `${note} — SLOW: ${durationMs}ms (budget ${JOB_SLOW_MS}ms)`
+          : note,
       });
     }
   } catch (err) {
@@ -303,7 +328,15 @@ async function runOne(
       return;
     }
     const message = err instanceof Error ? err.message : String(err);
-    const outcome = failJob(db, job, message, now());
+    const networkInterrupted = isNetworkInterruption(err);
+    // A sleeping PC or unstable hotspot must not turn a resumable pull into a
+    // permanent failure. HTTP/application failures retain their attempt cap.
+    const outcome = networkInterrupted
+      ? failJob(db, job, message, now(), Number.POSITIVE_INFINITY)
+      : failJob(db, job, message, now());
+    if (networkInterrupted && outcome.retryAt != null) {
+      deferPendingNetworkJobs(db, outcome.retryAt);
+    }
     stats.failed += 1;
     recordDuration(stats, job.kind, Date.now() - started);
     log({

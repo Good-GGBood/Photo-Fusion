@@ -14,12 +14,14 @@
         <p>手机服务器地址：<strong class="server-address">{{ status.url || '服务准备后显示' }}</strong></p>
         <p>手机与电脑需网络互通；电脑及图库服务运行时可以查看、上传和备份。</p>
         <p v-if="network.error" class="notice error" role="alert">{{ network.error }}</p>
-        <p v-else-if="network.resolvedHost==='127.0.0.1'" class="notice">{{ network.hostMode==='auto'?'未检测到带默认网关的物理局域网网卡，目前仅本机可用；网络恢复后将自动恢复手机连接。':'当前地址只支持本机。可在下方改用自动选择局域网地址。' }}</p>
+        <p v-else-if="network.resolvedHost==='127.0.0.1'" class="notice">当前仅本机可用。127.0.0.1 无法供手机连接；请在下方选择电脑的局域网或热点 IPv4。</p>
         <p v-if="network.addressChange" class="notice" role="status">连接地址已从 {{ network.addressChange.from }} 变为 {{ network.addressChange.to }}。请在手机确认更新电脑地址；已有账号和备份记录保留。</p>
         <details class="cloud-details"><summary>连接地址与原片保存位置</summary>
-          <label>连接地址模式<select class="select select-sm rounded-box" v-model="hostMode" :disabled="busy"><option value="auto">自动选择局域网地址（推荐）</option><option value="manual">手动指定地址 / 仅本机</option></select></label>
-          <label v-if="hostMode==='manual'">电脑局域网 IPv4<input class="input input-sm rounded-box" v-model="host" :disabled="busy" placeholder="例如 192.168.1.10" list="fusion-network-addresses" /><datalist id="fusion-network-addresses"><option value="127.0.0.1">仅本机</option><option v-for="address in network.addresses || []" :key="address.host" :value="address.host">{{ address.name }}{{ address.physical?'':' · 虚拟网卡' }}</option></datalist></label>
+          <label>连接地址模式<select class="select select-sm rounded-box" v-model="hostMode" :disabled="busy"><option value="auto">自动选择局域网地址</option><option value="manual">手动填写 IPv4 / 选择热点地址</option></select></label>
+          <label v-if="hostMode==='manual'">电脑 IPv4（可直接输入修改）<input class="input input-sm rounded-box" v-model="host" :disabled="busy" placeholder="例如 192.168.137.1" inputmode="decimal" autocomplete="off" /></label>
+          <div v-if="hostMode==='manual'" class="address-choices"><button v-for="address in network.addresses || []" :key="address.host" class="btn btn-xs rounded-box" :disabled="busy || demo" @click="host=address.host">使用 {{ address.host }} · {{ address.name }}</button><button class="btn btn-xs rounded-box" :disabled="busy || demo" @click="host='127.0.0.1'">仅供本机 · 127.0.0.1</button></div>
           <p v-else>自动检测地址：{{ network.addresses?.find(a=>a.physical && a.gateway)?.host || '暂未检测到；将仅供本机使用' }}</p>
+          <p>手机连接此电脑的 Windows 移动热点时，选择热点对应的“本地连接”地址（常见为 192.168.137.1，以实际网卡为准），保存后在手机填写显示的完整服务器地址。VMware 等虚拟网卡通常不能用于手机连接。</p>
           <button class="btn btn-xs rounded-box" :disabled="busy || demo" @click="run(detectNetwork)">刷新网卡地址</button>
           <label>手机原片保存目录<div class="inline"><input class="input input-sm rounded-box" v-model="target" :disabled="busy" /><button class="btn btn-sm rounded-box" :disabled="busy || demo" @click="chooseFolder">选择</button></div></label>
           <label class="check"><input class="checkbox checkbox-sm checkbox-primary" type="checkbox" v-model="autoStart" :disabled="busy" />打开 Photo Fusion 时启动服务</label>
@@ -35,6 +37,7 @@
           <label>{{ selectedAccount?'设置新密码（留空保留原密码）':'手机登录密码（至少 8 位）' }}<input class="input input-sm rounded-box" type="password" v-model="password" :required="!selectedAccount" minlength="8" autocomplete="new-password" :disabled="busy" /></label>
           <label v-if="password">确认密码<input class="input input-sm rounded-box" type="password" v-model="confirmation" required autocomplete="new-password" :disabled="busy" /></label>
           <fieldset class="cloud-roots"><legend>可访问的图库</legend><label class="check" v-for="library in status.libraries || []" :key="library.id"><input class="checkbox checkbox-sm checkbox-primary" type="checkbox" v-model="allowed" :value="library.id" :disabled="busy" />{{ library.name }}{{ library.id===currentLibraryId?' · 当前图库':'' }}</label></fieldset>
+          <small>手机会同步该账号全部已授权图库，照片总数可能大于电脑当前打开的单个图库。</small>
           <label>上传和备份到<select class="select select-sm rounded-box" v-model="uploadLibrary" :disabled="busy"><option :value="currentLibraryId">{{ currentName }} · 当前电脑图库</option></select></label>
           <small>需要备份到其他图库时，先在电脑切换到那个图库，再打开此设置。</small>
           <fieldset class="cloud-roots"><legend>此账号的操作权限（应用于勾选的图库）</legend>
@@ -83,5 +86,5 @@ let networkTimer=setInterval(async()=>{if(busy.value||props.demo)return;try{awai
 onUnmounted(()=>{clearInterval(networkTimer);alive=false;password.value='';confirmation.value='';});
 </script>
 <style scoped>
-.cloud-banner{display:flex;gap:20px;justify-content:space-between;align-items:center;margin-bottom:16px}.cloud-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.cloud-roots{border:1px solid var(--fusion-line);padding:12px;border-radius:12px;max-height:220px;overflow:auto;margin:12px 0}.cloud-details{border-top:1px solid var(--fusion-line);margin-top:20px;padding-top:16px}.cloud-details summary{cursor:pointer;color:var(--color-primary)}.cloud-native-window{position:fixed;inset:0;z-index:1100;background:var(--color-base-300)}.cloud-hub form>small,.cloud-details>small{display:block;margin-top:8px}.server-address{user-select:text;overflow-wrap:anywhere}ol{list-style:decimal;padding-left:22px}li{margin:8px 0}@media(max-width:950px){.cloud-layout{grid-template-columns:1fr}.cloud-banner{align-items:flex-start;flex-direction:column}}
+.cloud-banner{display:flex;gap:20px;justify-content:space-between;align-items:center;margin-bottom:16px}.cloud-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.cloud-roots{border:1px solid var(--fusion-line);padding:12px;border-radius:12px;max-height:220px;overflow:auto;margin:12px 0}.cloud-details{border-top:1px solid var(--fusion-line);margin-top:20px;padding-top:16px}.cloud-details summary{cursor:pointer;color:var(--color-primary)}.cloud-native-window{position:fixed;inset:0;z-index:1100;background:var(--color-base-300)}.cloud-hub form>small,.cloud-details>small{display:block;margin-top:8px}.address-choices{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.server-address{user-select:text;overflow-wrap:anywhere}ol{list-style:decimal;padding-left:22px}li{margin:8px 0}@media(max-width:950px){.cloud-layout{grid-template-columns:1fr}.cloud-banner{align-items:flex-start;flex-direction:column}}
 </style>

@@ -1,8 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import type { ColorValue } from "react-native";
+import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@/theme";
+import { GallerySyncBanner } from "@/components/GallerySyncBanner";
 
 /**
  * Bottom tabs: Photos, Albums, Search, Backup, Profile (matches doc 01).
@@ -25,60 +27,66 @@ export default function TabsLayout() {
   const theme = useTheme();
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: theme.brand,
-        tabBarInactiveTintColor: theme.muted,
-        tabBarStyle: { backgroundColor: theme.background, borderTopColor: theme.border },
-        // Five tabs on a 375pt-wide iPhone: shrink the label a touch and never
-        // let it wrap, so "Backup"/"Profile" stay fully readable.
-        tabBarLabelStyle: { fontSize: 10, marginBottom: 2 },
-        tabBarLabelPosition: "below-icon",
-        tabBarAllowFontScaling: false,
-      }}
-    >
-      <Tabs.Screen
-        name="photos"
-        options={{
-          title: t("tabs.photos"),
-          tabBarLabel: t("tabs.photos"),
-          tabBarIcon: tabIcon("images", "images-outline"),
+    <View style={{ flex: 1 }}>
+      <GallerySyncBanner />
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          tabBarActiveTintColor: theme.brand,
+          tabBarInactiveTintColor: theme.muted,
+          tabBarStyle: {
+            backgroundColor: theme.background,
+            borderTopColor: theme.border,
+          },
+          // Five tabs on a 375pt-wide iPhone: shrink the label a touch and never
+          // let it wrap, so "Backup"/"Profile" stay fully readable.
+          tabBarLabelStyle: { fontSize: 10, marginBottom: 2 },
+          tabBarLabelPosition: "below-icon",
+          tabBarAllowFontScaling: false,
         }}
-      />
-      <Tabs.Screen
-        name="albums"
-        options={{
-          title: t("tabs.albums"),
-          tabBarLabel: t("tabs.albums"),
-          tabBarIcon: tabIcon("albums", "albums-outline"),
-        }}
-      />
-      <Tabs.Screen
-        name="search"
-        options={{
-          title: t("tabs.search"),
-          tabBarLabel: t("tabs.search"),
-          tabBarIcon: tabIcon("search", "search-outline"),
-        }}
-      />
-      <Tabs.Screen
-        name="backup"
-        options={{
-          title: t("tabs.backup"),
-          tabBarLabel: t("tabs.backup"),
-          tabBarIcon: tabIcon("cloud-upload", "cloud-upload-outline"),
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: t("tabs.profile"),
-          tabBarLabel: t("tabs.profile"),
-          tabBarIcon: tabIcon("person-circle", "person-circle-outline"),
-        }}
-      />
-    </Tabs>
+      >
+        <Tabs.Screen
+          name="photos"
+          options={{
+            title: t("tabs.photos"),
+            tabBarLabel: t("tabs.photos"),
+            tabBarIcon: tabIcon("images", "images-outline"),
+          }}
+        />
+        <Tabs.Screen
+          name="albums"
+          options={{
+            title: t("tabs.albums"),
+            tabBarLabel: t("tabs.albums"),
+            tabBarIcon: tabIcon("albums", "albums-outline"),
+          }}
+        />
+        <Tabs.Screen
+          name="search"
+          options={{
+            title: t("tabs.search"),
+            tabBarLabel: t("tabs.search"),
+            tabBarIcon: tabIcon("search", "search-outline"),
+          }}
+        />
+        <Tabs.Screen
+          name="backup"
+          options={{
+            title: t("tabs.backup"),
+            tabBarLabel: t("tabs.backup"),
+            tabBarIcon: tabIcon("cloud-upload", "cloud-upload-outline"),
+          }}
+        />
+        <Tabs.Screen
+          name="profile"
+          options={{
+            title: t("tabs.profile"),
+            tabBarLabel: t("tabs.profile"),
+            tabBarIcon: tabIcon("person-circle", "person-circle-outline"),
+          }}
+        />
+      </Tabs>
+    </View>
   );
 }
 
@@ -90,7 +98,21 @@ type IoniconName = React.ComponentProps<typeof Ionicons>["name"];
  * to the filled variant when selected.
  */
 function tabIcon(active: IoniconName, inactive: IoniconName) {
-  return function TabIcon({ color, size, focused }: { color: ColorValue; size: number; focused: boolean }) {
-    return <Ionicons name={focused ? active : inactive} size={size ?? 24} color={color} />;
+  return function TabIcon({
+    color,
+    size,
+    focused,
+  }: {
+    color: ColorValue;
+    size: number;
+    focused: boolean;
+  }) {
+    return (
+      <Ionicons
+        name={focused ? active : inactive}
+        size={size ?? 24}
+        color={color}
+      />
+    );
   };
 }

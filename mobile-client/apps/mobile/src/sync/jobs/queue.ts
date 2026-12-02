@@ -15,6 +15,7 @@
  */
 import { sql } from "drizzle-orm";
 import type { AppDatabase } from "@/db/types";
+import { getMetaNumber, setMetaNumber } from "@/db/queries/app-meta";
 import {
   JOB_PRIORITY,
   MAX_JOB_ATTEMPTS,
@@ -25,6 +26,16 @@ import {
   type JobSpec,
 } from "./types";
 
+const NETWORK_RETRY_AT = "sync.network_retry_at";
+const NETWORK_KINDS = new Set<JobKind>([
+  "outbox_replay",
+  "reseed_check",
+  "remote_delta",
+  "upload_asset",
+  "thumb_prefetch",
+  "integrity_check",
+]);
+
 /**
  * Enqueue one job. Returns the new row id, or `null` when an identical live job
  * already exists (the dedupe case — the overwhelmingly common one, since every
@@ -34,28 +45,51 @@ import {
  * thing; the guard here makes the drop silent and reportable rather than an
  * exception, and the index makes it impossible to get wrong from elsewhere.
  */
-export function enqueueJob(db: AppDatabase, spec: JobSpec, now = Date.now()): number | null {
+export function enqueueJob(
+  db: AppDatabase,
+  spec: JobSpec,
+  now = Date.now(),
+): number | null {
   const key = spec.dedupeKey ?? dedupeKeyFor(spec);
-  const priority = spec.priority ?? JOB_PRIORITY[spec.kind];
+  const priority =
+    spec.priority ??
+    (spec.kind === "remote_delta" && spec.payload?.entity !== "photo"
+      ? JOB_PRIORITY.remote_delta + 5
+      : JOB_PRIORITY[spec.kind]);
   const payload = spec.payload ? JSON.stringify(spec.payload) : null;
-  const notBefore = spec.notBefore ?? 0;
+  const notBefore = Math.max(
+    spec.notBefore ?? 0,
+    NETWORK_KINDS.has(spec.kind)
+      ? (getMetaNumber(db, NETWORK_RETRY_AT) ?? 0)
+      : 0,
+  );
 
   db.run(
     sql`INSERT INTO job_queue (kind, dedupe_key, payload, state, priority, attempts, next_attempt_at, created_at)
         SELECT ${spec.kind}, ${key}, ${payload}, 'pending', ${priority}, 0, ${notBefore}, ${now}
         WHERE NOT EXISTS (
           SELECT 1 FROM job_queue WHERE dedupe_key = ${key} AND state IN ('pending', 'running')
-        )`
+        )`,
   );
   const row = db.get(sql`SELECT changes() AS n, last_insert_rowid() AS id`) as {
     n: number;
     id: number;
   };
+  // Upgrade an already parked pre-0.6.28 feed without replacing its durable
+  // page, error or backoff. Otherwise old metadata jobs still outrank photos.
+  if (spec.kind === "remote_delta" && spec.priority == null) {
+    db.run(sql`UPDATE job_queue SET priority=${priority}
+      WHERE dedupe_key=${key} AND kind='remote_delta' AND state='pending' AND priority<>${priority}`);
+  }
   return row.n > 0 ? row.id : null;
 }
 
 /** Enqueue many; returns how many were actually inserted (the rest deduped). */
-export function enqueueJobs(db: AppDatabase, specs: JobSpec[], now = Date.now()): number {
+export function enqueueJobs(
+  db: AppDatabase,
+  specs: JobSpec[],
+  now = Date.now(),
+): number {
   let inserted = 0;
   for (const spec of specs) {
     if (enqueueJob(db, spec, now) != null) inserted += 1;
@@ -64,9 +98,30 @@ export function enqueueJobs(db: AppDatabase, specs: JobSpec[], now = Date.now())
 }
 
 /** A restored connection can run parked network work immediately; keep attempt history. */
-export function wakePendingNetworkJobs(db: AppDatabase, now = Date.now()): void {
+export function wakePendingNetworkJobs(
+  db: AppDatabase,
+  now = Date.now(),
+): void {
+  setMetaNumber(db, NETWORK_RETRY_AT, 0, now);
   db.run(sql`UPDATE job_queue SET next_attempt_at=${now}
     WHERE state='pending' AND next_attempt_at>${now}
+      AND kind IN ('outbox_replay','reseed_check','remote_delta','upload_asset','thumb_prefetch','integrity_check')`);
+}
+
+/** One broken LAN request backs off the network lane, not eight serial timeouts. */
+export function deferPendingNetworkJobs(
+  db: AppDatabase,
+  retryAt: number,
+): void {
+  // Local scan/hash continuations can enqueue new uploads after this function
+  // returns. The persisted deadline makes those obey the same network pause.
+  setMetaNumber(
+    db,
+    NETWORK_RETRY_AT,
+    Math.max(retryAt, getMetaNumber(db, NETWORK_RETRY_AT) ?? 0),
+  );
+  db.run(sql`UPDATE job_queue SET next_attempt_at=MAX(next_attempt_at,${retryAt})
+    WHERE state='pending'
       AND kind IN ('outbox_replay','reseed_check','remote_delta','upload_asset','thumb_prefetch','integrity_check')`);
 }
 
@@ -88,35 +143,44 @@ export function claimNextJob(db: AppDatabase, now = Date.now()): JobRow | null {
       sql`SELECT id FROM job_queue
           WHERE state = 'pending' AND next_attempt_at <= ${now}
           ORDER BY priority ASC, next_attempt_at ASC, id ASC
-          LIMIT 1`
+          LIMIT 1`,
     ) as { id: number } | undefined;
     if (!candidate) return null;
 
     tx.run(
       sql`UPDATE job_queue
           SET state = 'running', started_at = ${now}, attempts = attempts + 1
-          WHERE id = ${candidate.id} AND state = 'pending'`
+          WHERE id = ${candidate.id} AND state = 'pending'`,
     );
     const changed = (tx.get(sql`SELECT changes() AS n`) as { n: number }).n;
     if (changed === 0) return null; // lost the race — the caller loops.
 
-    return (tx.get(
-      sql`SELECT id, kind, dedupe_key, payload, state, priority, attempts, next_attempt_at,
+    return (
+      (tx.get(
+        sql`SELECT id, kind, dedupe_key, payload, state, priority, attempts, next_attempt_at,
                  created_at, started_at, finished_at, last_error
-          FROM job_queue WHERE id = ${candidate.id}`
-    ) as JobRow | undefined) ?? null;
+          FROM job_queue WHERE id = ${candidate.id}`,
+      ) as JobRow | undefined) ?? null
+    );
   }) as JobRow | null;
 }
 
 /** Success: park the row as `done` and clear any stale error. */
-export function completeJob(db: AppDatabase, id: number, now = Date.now()): void {
+export function completeJob(
+  db: AppDatabase,
+  id: number,
+  now = Date.now(),
+): void {
   db.run(
     sql`UPDATE job_queue SET state = 'done', finished_at = ${now}, last_error = NULL
-        WHERE id = ${id}`
+        WHERE id = ${id}`,
   );
 }
 
-export type FailOutcome = { state: "pending" | "failed"; retryAt: number | null };
+export type FailOutcome = {
+  state: "pending" | "failed";
+  retryAt: number | null;
+};
 
 /**
  * Record a failure. Under the attempt cap the job goes back to `pending` behind
@@ -129,12 +193,12 @@ export function failJob(
   row: Pick<JobRow, "id" | "attempts">,
   error: string,
   now = Date.now(),
-  maxAttempts = MAX_JOB_ATTEMPTS
+  maxAttempts = MAX_JOB_ATTEMPTS,
 ): FailOutcome {
   if (row.attempts >= maxAttempts) {
     db.run(
       sql`UPDATE job_queue SET state = 'failed', finished_at = ${now}, last_error = ${error}
-          WHERE id = ${row.id}`
+          WHERE id = ${row.id}`,
     );
     return { state: "failed", retryAt: null };
   }
@@ -142,7 +206,7 @@ export function failJob(
   db.run(
     sql`UPDATE job_queue
         SET state = 'pending', started_at = NULL, next_attempt_at = ${retryAt}, last_error = ${error}
-        WHERE id = ${row.id}`
+        WHERE id = ${row.id}`,
   );
   return { state: "pending", retryAt };
 }
@@ -156,7 +220,7 @@ export function releaseJob(db: AppDatabase, id: number): void {
   db.run(
     sql`UPDATE job_queue
         SET state = 'pending', started_at = NULL, attempts = MAX(attempts - 1, 0)
-        WHERE id = ${id} AND state = 'running'`
+        WHERE id = ${id} AND state = 'running'`,
   );
 }
 
@@ -172,19 +236,23 @@ export function releaseJob(db: AppDatabase, id: number): void {
  * The attempt is refunded, exactly as for cancellation: a crash is not evidence
  * that the job is bad.
  */
-export function reclaimStaleJobs(db: AppDatabase, now = Date.now(), staleMs = 0): number {
+export function reclaimStaleJobs(
+  db: AppDatabase,
+  now = Date.now(),
+  staleMs = 0,
+): number {
   const cutoff = now - staleMs;
   const n = (
     db.get(
       sql`SELECT COUNT(*) AS c FROM job_queue
-          WHERE state = 'running' AND (started_at IS NULL OR started_at <= ${cutoff})`
+          WHERE state = 'running' AND (started_at IS NULL OR started_at <= ${cutoff})`,
     ) as { c: number }
   ).c;
   if (n === 0) return 0;
   db.run(
     sql`UPDATE job_queue
         SET state = 'pending', started_at = NULL, attempts = MAX(attempts - 1, 0)
-        WHERE state = 'running' AND (started_at IS NULL OR started_at <= ${cutoff})`
+        WHERE state = 'running' AND (started_at IS NULL OR started_at <= ${cutoff})`,
   );
   return n;
 }
@@ -193,7 +261,9 @@ export function reclaimStaleJobs(db: AppDatabase, now = Date.now(), staleMs = 0)
 export function retryFailedJobs(db: AppDatabase, kind?: JobKind): number {
   const kindFilter = kind ? sql` AND kind = ${kind}` : sql``;
   const n = (
-    db.get(sql`SELECT COUNT(*) AS c FROM job_queue WHERE state = 'failed'${kindFilter}`) as {
+    db.get(
+      sql`SELECT COUNT(*) AS c FROM job_queue WHERE state = 'failed'${kindFilter}`,
+    ) as {
       c: number;
     }
   ).c;
@@ -208,17 +278,17 @@ export function retryFailedJobs(db: AppDatabase, kind?: JobKind): number {
   db.run(
     sql`DELETE FROM job_queue WHERE state = 'failed'${kindFilter}
         AND EXISTS (SELECT 1 FROM job_queue live
-                    WHERE live.dedupe_key = job_queue.dedupe_key AND live.state IN ('pending', 'running'))`
+                    WHERE live.dedupe_key = job_queue.dedupe_key AND live.state IN ('pending', 'running'))`,
   );
   db.run(
     sql`DELETE FROM job_queue WHERE state = 'failed'${kindFilter}
-        AND id NOT IN (SELECT MAX(id) FROM job_queue WHERE state = 'failed' GROUP BY dedupe_key)`
+        AND id NOT IN (SELECT MAX(id) FROM job_queue WHERE state = 'failed' GROUP BY dedupe_key)`,
   );
   db.run(
     sql`UPDATE job_queue
         SET state = 'pending', attempts = 0, next_attempt_at = 0, last_error = NULL,
             started_at = NULL, finished_at = NULL
-        WHERE state = 'failed'${kindFilter}`
+        WHERE state = 'failed'${kindFilter}`,
   );
   return n;
 }
@@ -226,7 +296,9 @@ export function retryFailedJobs(db: AppDatabase, kind?: JobKind): number {
 /** How many jobs could still run (pending, whether or not their window is open). */
 export function pendingJobCount(db: AppDatabase): number {
   return (
-    db.get(sql`SELECT COUNT(*) AS c FROM job_queue WHERE state IN ('pending', 'running')`) as {
+    db.get(
+      sql`SELECT COUNT(*) AS c FROM job_queue WHERE state IN ('pending', 'running')`,
+    ) as {
       c: number;
     }
   ).c;
@@ -235,7 +307,7 @@ export function pendingJobCount(db: AppDatabase): number {
 /** Whether anything is claimable right now (drives the worker's exit condition). */
 export function hasEligibleJob(db: AppDatabase, now = Date.now()): boolean {
   const row = db.get(
-    sql`SELECT 1 AS x FROM job_queue WHERE state = 'pending' AND next_attempt_at <= ${now} LIMIT 1`
+    sql`SELECT 1 AS x FROM job_queue WHERE state = 'pending' AND next_attempt_at <= ${now} LIMIT 1`,
   ) as { x: number } | undefined;
   return row != null;
 }
@@ -243,7 +315,7 @@ export function hasEligibleJob(db: AppDatabase, now = Date.now()): boolean {
 /** Earliest ms-epoch at which a pending job becomes claimable, or null if none. */
 export function nextJobDueAt(db: AppDatabase): number | null {
   const row = db.get(
-    sql`SELECT MIN(next_attempt_at) AS at FROM job_queue WHERE state = 'pending'`
+    sql`SELECT MIN(next_attempt_at) AS at FROM job_queue WHERE state = 'pending'`,
   ) as { at: number | null } | undefined;
   return row?.at ?? null;
 }
@@ -254,13 +326,16 @@ export function nextJobDueAt(db: AppDatabase): number | null {
  * until the user retries them, because they are the only record of a blocker.
  */
 export function pruneJobs(db: AppDatabase, keep = 200): number {
-  const n = (db.get(sql`SELECT COUNT(*) AS c FROM job_queue WHERE state = 'done'`) as { c: number })
-    .c;
+  const n = (
+    db.get(sql`SELECT COUNT(*) AS c FROM job_queue WHERE state = 'done'`) as {
+      c: number;
+    }
+  ).c;
   if (n <= keep) return 0;
   db.run(
     sql`DELETE FROM job_queue WHERE state = 'done' AND id NOT IN (
           SELECT id FROM job_queue WHERE state = 'done' ORDER BY id DESC LIMIT ${keep}
-        )`
+        )`,
   );
   return n - keep;
 }
@@ -276,7 +351,7 @@ export function getJob(db: AppDatabase, id: number): JobRow | null {
     (db.get(
       sql`SELECT id, kind, dedupe_key, payload, state, priority, attempts, next_attempt_at,
                  created_at, started_at, finished_at, last_error
-          FROM job_queue WHERE id = ${id}`
+          FROM job_queue WHERE id = ${id}`,
     ) as JobRow | undefined) ?? null
   );
 }

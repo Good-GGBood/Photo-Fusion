@@ -20,7 +20,7 @@
 import { sql } from "drizzle-orm";
 import type { AppDatabase } from "@/db/types";
 import { queueSummary } from "@/sync/upload/queue";
-import { JOB_KINDS, MAX_JOB_ATTEMPTS, type JobKind } from "./types";
+import { JOB_KINDS, type JobKind } from "./types";
 
 export type QueueDepth = {
   kind: JobKind;
@@ -61,8 +61,13 @@ export type JobQueueSnapshot = {
 const KIND_ORDER = new Map<string, number>(JOB_KINDS.map((k, i) => [k, i]));
 
 /** Everything the status screens need about the queue, in one pass. */
-export function jobQueueSnapshot(db: AppDatabase, limit = 20): JobQueueSnapshot {
-  const rows = db.all(sql`SELECT kind, state, COUNT(*) AS c FROM job_queue GROUP BY kind, state`) as {
+export function jobQueueSnapshot(
+  db: AppDatabase,
+  limit = 20,
+): JobQueueSnapshot {
+  const rows = db.all(
+    sql`SELECT kind, state, COUNT(*) AS c FROM job_queue GROUP BY kind, state`,
+  ) as {
     kind: JobKind;
     state: string;
     c: number;
@@ -71,9 +76,19 @@ export function jobQueueSnapshot(db: AppDatabase, limit = 20): JobQueueSnapshot 
   const byKind = new Map<JobKind, QueueDepth>();
   const totals = { pending: 0, running: 0, done: 0, failed: 0 };
   for (const r of rows) {
-    const entry =
-      byKind.get(r.kind) ?? { kind: r.kind, pending: 0, running: 0, failed: 0, done: 0 };
-    if (r.state === "pending" || r.state === "running" || r.state === "done" || r.state === "failed") {
+    const entry = byKind.get(r.kind) ?? {
+      kind: r.kind,
+      pending: 0,
+      running: 0,
+      failed: 0,
+      done: 0,
+    };
+    if (
+      r.state === "pending" ||
+      r.state === "running" ||
+      r.state === "done" ||
+      r.state === "failed"
+    ) {
       entry[r.state] = r.c;
       totals[r.state] += r.c;
     }
@@ -81,13 +96,19 @@ export function jobQueueSnapshot(db: AppDatabase, limit = 20): JobQueueSnapshot 
   }
 
   const depth = [...byKind.values()].sort(
-    (a, b) => (KIND_ORDER.get(a.kind) ?? 99) - (KIND_ORDER.get(b.kind) ?? 99)
+    (a, b) => (KIND_ORDER.get(a.kind) ?? 99) - (KIND_ORDER.get(b.kind) ?? 99),
   );
 
   const inFlight = db.all(
     sql`SELECT id, kind, payload, started_at, attempts FROM job_queue
-        WHERE state = 'running' ORDER BY started_at ASC`
-  ) as { id: number; kind: JobKind; payload: string | null; started_at: number | null; attempts: number }[];
+        WHERE state = 'running' ORDER BY started_at ASC`,
+  ) as {
+    id: number;
+    kind: JobKind;
+    payload: string | null;
+    started_at: number | null;
+    attempts: number;
+  }[];
 
   // Both terminal failures and jobs sitting out a backoff window: a job that has
   // errored is worth naming even while it still intends to retry, because
@@ -97,7 +118,7 @@ export function jobQueueSnapshot(db: AppDatabase, limit = 20): JobQueueSnapshot 
     sql`SELECT id, kind, attempts, last_error, next_attempt_at, state FROM job_queue
         WHERE last_error IS NOT NULL AND state IN ('pending', 'failed')
         ORDER BY (state = 'failed') DESC, next_attempt_at ASC
-        LIMIT ${limit}`
+        LIMIT ${limit}`,
   ) as {
     id: number;
     kind: JobKind;
@@ -108,7 +129,7 @@ export function jobQueueSnapshot(db: AppDatabase, limit = 20): JobQueueSnapshot 
   }[];
 
   const nextDue = db.get(
-    sql`SELECT MIN(next_attempt_at) AS at FROM job_queue WHERE state = 'pending'`
+    sql`SELECT MIN(next_attempt_at) AS at FROM job_queue WHERE state = 'pending'`,
   ) as { at: number | null } | undefined;
 
   return {
@@ -126,7 +147,7 @@ export function jobQueueSnapshot(db: AppDatabase, limit = 20): JobQueueSnapshot 
       attempts: r.attempts,
       lastError: r.last_error,
       nextAttemptAt: r.next_attempt_at,
-      terminal: r.state === "failed" || r.attempts >= MAX_JOB_ATTEMPTS,
+      terminal: r.state === "failed",
     })),
     totals,
     nextDueAt: nextDue?.at ?? null,
@@ -158,10 +179,17 @@ export type StageProgress = {
  * synthetic whole-library album is by construction the largest, so `MAX` picks
  * it without needing to hard-code its id here.
  */
-export function scanCounts(db: AppDatabase): { scanned: number; total: number } {
-  const scanned = (db.get(sql`SELECT COUNT(*) AS c FROM local_asset`) as { c: number }).c;
+export function scanCounts(db: AppDatabase): {
+  scanned: number;
+  total: number;
+} {
+  const scanned = (
+    db.get(sql`SELECT COUNT(*) AS c FROM local_asset`) as { c: number }
+  ).c;
   const reported = (
-    db.get(sql`SELECT COALESCE(MAX(asset_count), 0) AS c FROM local_album`) as { c: number }
+    db.get(sql`SELECT COALESCE(MAX(asset_count), 0) AS c FROM local_album`) as {
+      c: number;
+    }
   ).c;
   // Membership can legitimately exceed the library album (assets in user albums
   // the library pass has not reached yet), so the total is the larger of the two
@@ -174,12 +202,16 @@ export function scanCounts(db: AppDatabase): { scanned: number; total: number } 
  * lazily at upload time, so counting them would put a denominator on screen that
  * the pass never intends to reach.
  */
-export function hashCounts(db: AppDatabase): { hashed: number; total: number; unreadable: number } {
+export function hashCounts(db: AppDatabase): {
+  hashed: number;
+  total: number;
+  unreadable: number;
+} {
   const row = db.get(
     sql`SELECT COUNT(*) AS total,
                SUM(CASE WHEN hash IS NOT NULL THEN 1 ELSE 0 END) AS hashed,
                SUM(CASE WHEN hash IS NULL AND hashed_at IS NOT NULL THEN 1 ELSE 0 END) AS unreadable
-        FROM local_asset WHERE type <> 'video'`
+        FROM local_asset WHERE type <> 'video'`,
   ) as { total: number; hashed: number | null; unreadable: number | null };
   return {
     hashed: row?.hashed ?? 0,
@@ -189,22 +221,28 @@ export function hashCounts(db: AppDatabase): { hashed: number; total: number; un
 }
 
 /** Remote mirror progress, summed over every entity's determinate seed total. */
-export function remoteCounts(db: AppDatabase): { applied: number; total: number } {
+export function remoteCounts(db: AppDatabase): {
+  applied: number;
+  total: number;
+} {
   const row = db.get(
     sql`SELECT COALESCE(SUM(progress_current), 0) AS applied,
                COALESCE(SUM(MAX(progress_total, progress_current)), 0) AS total
-        FROM sync_state`
+        FROM sync_state`,
   ) as { applied: number; total: number };
   return { applied: row?.applied ?? 0, total: row?.total ?? 0 };
 }
 
 /** Thumb cache coverage of the visible timeline. */
-export function thumbCounts(db: AppDatabase): { cached: number; total: number } {
+export function thumbCounts(db: AppDatabase): {
+  cached: number;
+  total: number;
+} {
   const row = db.get(
     sql`SELECT COUNT(*) AS total,
                SUM(CASE WHEN EXISTS (SELECT 1 FROM thumb_cache tc WHERE tc.photo_id = rp.id) THEN 1 ELSE 0 END) AS cached
         FROM remote_photo rp
-        WHERE rp.hidden = 0 AND rp.in_trashcan = 0 AND rp.removed = 0 AND rp.timestamp IS NOT NULL`
+        WHERE rp.hidden = 0 AND rp.in_trashcan = 0 AND rp.removed = 0 AND rp.timestamp IS NOT NULL`,
   ) as { total: number; cached: number | null };
   return { cached: row?.cached ?? 0, total: row?.total ?? 0 };
 }
@@ -215,10 +253,16 @@ export function thumbCounts(db: AppDatabase): { cached: number; total: number } 
  * is moving. This is the answer to "which stage is running, how far along, and
  * what is blocking it" — the three questions the device run could not answer.
  */
-export function syncStages(db: AppDatabase, snapshot = jobQueueSnapshot(db)): StageProgress[] {
+export function syncStages(
+  db: AppDatabase,
+  snapshot = jobQueueSnapshot(db),
+): StageProgress[] {
   const depthOf = (kind: JobKind) => {
     const d = snapshot.depth.find((x) => x.kind === kind);
-    return { queued: (d?.pending ?? 0) + (d?.running ?? 0), active: (d?.running ?? 0) > 0 };
+    return {
+      queued: (d?.pending ?? 0) + (d?.running ?? 0),
+      active: (d?.running ?? 0) > 0,
+    };
   };
 
   const remote = remoteCounts(db);

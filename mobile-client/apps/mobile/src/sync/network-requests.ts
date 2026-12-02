@@ -1,10 +1,27 @@
 /**
  * Bound native network waits without racing a second copy of a mutation.
- * React Native's pinned whatwg-fetch resolves after XHR has received the body;
- * its AbortSignal aborts that XHR. Expo upload tasks use cancelAsync instead.
+ * SDK 57 installs expo/fetch, which can resolve before its response body has
+ * finished. Keep metadata bodies inside the same deadline/abort scope. Expo
+ * file upload tasks use cancelAsync instead.
  */
 export const API_TIMEOUT_MS = 30_000;
 export const UPLOAD_IDLE_TIMEOUT_MS = 60_000;
+
+/** A native fetch transport failure, distinct from an HTTP or application error. */
+export class NetworkTransportError extends Error {
+  constructor() {
+    super("Network connection failed; queued changes are retained");
+    this.name = "NetworkTransportError";
+  }
+}
+
+export function isNetworkInterruption(error: unknown): boolean {
+  return (
+    error instanceof NetworkTransportError ||
+    error instanceof NetworkUnavailableError ||
+    error instanceof NetworkTimeoutError
+  );
+}
 
 export class NetworkUnavailableError extends Error {
   constructor() {
@@ -108,7 +125,37 @@ export const networkRequests = new NetworkRequests();
 /** No automatic mutation retry here: the durable outbox owns that decision. */
 export const networkFetch: typeof fetch = (input, init) =>
   networkRequests.run(
-    ({ signal }) => globalThis.fetch(input, { ...init, signal }),
+    async ({ signal }) => {
+      try {
+        const response = await globalThis.fetch(input, { ...init, signal });
+        const bytes = await response.arrayBuffer();
+        const buffered = new Response(
+          [204, 205, 304].includes(response.status) ? null : bytes,
+          {
+            status: response.status,
+            statusText: response.statusText,
+            headers: response.headers,
+          },
+        );
+        Object.defineProperty(buffered, "url", { value: response.url });
+        Object.defineProperty(buffered, "redirected", {
+          value: response.redirected,
+        });
+        return buffered;
+      } catch (error) {
+        // RN rejects TypeError; the pinned Expo FetchError extends Error and
+        // prefixes native errors with "fetch failed: " (including Java socket errors).
+        // Do not classify an HTTP rejection or a cancelled session as transport loss.
+        if (
+          !signal.aborted &&
+          (error instanceof TypeError ||
+            (error instanceof Error &&
+              error.message.startsWith("fetch failed: ")))
+        )
+          throw new NetworkTransportError();
+        throw error;
+      }
+    },
     {
       signal:
         init?.signal ?? (input instanceof Request ? input.signal : undefined),

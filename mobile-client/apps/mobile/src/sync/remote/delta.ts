@@ -27,6 +27,8 @@ import {
 } from "@/db/queries/sync-state";
 import type { SyncLogEntry } from "@/db/queries/sync-log";
 import type { RemoteSyncSource, SyncPullParams } from "./source";
+import { isNetworkInterruption } from "@/sync/network-requests";
+import { remotePageSizer, type RemotePageSizer } from "./page-size";
 import {
   applyAutoAlbumsPage,
   applyPersonsPage,
@@ -40,8 +42,7 @@ import {
   type PageEnvelope,
 } from "./applier";
 
-/** Server caps page_size at 1000; use the max for the fewest seed requests. */
-export const DEFAULT_PAGE_SIZE = 1000;
+export { DEFAULT_PAGE_SIZE } from "./page-size";
 
 export class SyncAbortedError extends Error {
   constructor() {
@@ -69,6 +70,7 @@ export type SyncProgress = {
 
 export type PullOptions = {
   pageSize?: number;
+  pageSizer?: RemotePageSizer;
   signal?: AbortSignal;
   now?: number;
   onProgress?: (p: SyncProgress) => void;
@@ -117,7 +119,7 @@ type EntityHandler = (params: SyncPullParams) => Promise<FetchedPage>;
  */
 function bindHandler<E extends PageEnvelope<unknown>>(
   fetch: (params: SyncPullParams) => Promise<E>,
-  apply: (db: AppDatabase, env: E, now: number) => ApplyResult
+  apply: (db: AppDatabase, env: E, now: number) => ApplyResult,
 ): EntityHandler {
   return async (params) => {
     const env = await fetch(params);
@@ -130,7 +132,10 @@ function bindHandler<E extends PageEnvelope<unknown>>(
 }
 
 /** Bind an entity to its source fetcher + page applier. */
-function handlerFor(source: RemoteSyncSource, entity: SyncEntity): EntityHandler {
+function handlerFor(
+  source: RemoteSyncSource,
+  entity: SyncEntity,
+): EntityHandler {
   switch (entity) {
     case "photo":
       return bindHandler((p) => source.photos(p), applyPhotosPage);
@@ -166,7 +171,7 @@ export type PullStepOptions = PullOptions & {
  * Fetch and apply exactly ONE page for an entity, then return.
  *
  * This is the resumable unit the `remote_delta` job runs, and it is why the
- * queue can promise sub-second jobs against a 1000-row page. Everything it needs
+ * queue can yield between small pages. Everything it needs
  * to resume — the keyset cursor, the accumulated count, the determinate total —
  * already lives in `sync_state`, written inside the applier's transaction, so a
  * step is a pure function of the durable state plus one HTTP response. Killing
@@ -176,17 +181,21 @@ export async function pullEntityStep(
   db: AppDatabase,
   source: RemoteSyncSource,
   entity: SyncEntity,
-  opts: PullStepOptions = {}
+  opts: PullStepOptions = {},
 ): Promise<PullStepResult> {
   const now = opts.now ?? Date.now();
-  const pageSize = opts.pageSize ?? DEFAULT_PAGE_SIZE;
+  const sizer = opts.pageSizer ?? remotePageSizer;
+  const pageSize = opts.pageSize ?? sizer.sizeFor(entity);
+  const started = Date.now();
   const fetchPage = handlerFor(source, entity);
 
   const prev = getSyncState(db, entity);
   const cursor: string | null = prev?.cursor_id ?? null;
   const seeded = cursor == null;
-  const base = opts.resetProgress ? 0 : (prev?.progress_current ?? 0);
-  let total = opts.resetProgress && seeded ? 0 : (prev?.progress_total ?? 0);
+  const restartProgress =
+    opts.resetProgress && (prev?.status === "done" || seeded);
+  const base = restartProgress ? 0 : (prev?.progress_current ?? 0);
+  let total = restartProgress && seeded ? 0 : (prev?.progress_total ?? 0);
 
   // Initialise the row so the applier's in-transaction cursor UPDATE has a row
   // to hit. cursor_id is COALESCE-preserved by upsertSyncState.
@@ -204,13 +213,37 @@ export async function pullEntityStep(
   try {
     page = await fetchPage({ cursor, pageSize });
   } catch (err) {
+    if (
+      opts.pageSize == null &&
+      !opts.signal?.aborted &&
+      isNetworkInterruption(err)
+    ) {
+      sizer.observe(entity, Math.max(3_000, Date.now() - started));
+    }
     if (isCursorExpired(err) && opts.allowReseed !== false) {
       // The mirror is disposable: drop this entity and restart from zero. Not
       // "done" — the caller re-enters and the next step seeds.
       clearEntity(db, entity);
-      upsertSyncState(db, entity, { status: "running", progress_current: 0, progress_total: 0 });
-      opts.log?.({ op: "reseed", entity, level: "warn", message: "cursor_expired" });
-      return { entity, applied: 0, deleted: 0, done: false, seeded: true, reseeded: true, total: 0 };
+      upsertSyncState(db, entity, {
+        status: "running",
+        progress_current: 0,
+        progress_total: 0,
+      });
+      opts.log?.({
+        op: "reseed",
+        entity,
+        level: "warn",
+        message: "cursor_expired",
+      });
+      return {
+        entity,
+        applied: 0,
+        deleted: 0,
+        done: false,
+        seeded: true,
+        reseeded: true,
+        total: 0,
+      };
     }
     upsertSyncState(db, entity, {
       status: "error",
@@ -233,6 +266,7 @@ export async function pullEntityStep(
     progress_current: applied,
     progress_total: Math.max(total, applied),
   });
+  if (opts.pageSize == null) sizer.observe(entity, Date.now() - started);
   opts.onProgress?.({
     entity,
     current: applied,
@@ -264,7 +298,7 @@ export async function pullEntity(
   db: AppDatabase,
   source: RemoteSyncSource,
   entity: SyncEntity,
-  opts: PullOptions = {}
+  opts: PullOptions = {},
 ): Promise<EntityPullResult> {
   const wallStart = Date.now();
   let didReseed = false;
@@ -321,7 +355,7 @@ export type PullAllResult = {
 export async function pullAll(
   db: AppDatabase,
   source: RemoteSyncSource,
-  opts: PullOptions = {}
+  opts: PullOptions = {},
 ): Promise<PullAllResult> {
   const entities: EntityPullResult[] = [];
   for (const entity of SYNC_ENTITIES) {
