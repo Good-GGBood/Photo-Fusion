@@ -1,0 +1,534 @@
+{
+  "date": "2026-12-02",
+  "purpose": "User-requested ARM64 Android installation package; retain 1000 QA photos",
+  "apk": {
+    "passed": true,
+    "version": "0.6.27",
+    "versionCode": 627,
+    "package": "local.photofusion.mobile.qa",
+    "label": "Photo Fusion Mobile QA",
+    "activity": "local.photofusion.mobile.MainActivity",
+    "architecture": "arm64-v8a",
+    "minimumAndroidApi": 24,
+    "releaseBuild": true,
+    "debuggable": false,
+    "embeddedJavaScript": true,
+    "metroOrExpoGoRequired": false,
+    "elfMachine": "AArch64",
+    "zipCrcPassed": true,
+    "apk": "C:\\PhotoFusion\\outputs\\Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk",
+    "bytes": 57799530,
+    "sha256": "091ce858de3574bdc60b503a876259f743f39698829ab2d8514da8a4d48b6a23",
+    "certificateSha256": "5f67a681dd68546dd67ee4c7a3e2e378db55eed6676e9d7f5837db75b52a2979",
+    "sameIsolatedQaCertificateAsEmulatorPackage": true,
+    "productionSigningKeyAccessed": false,
+    "privateSigningFilesPackaged": false,
+    "sourceCommit": "5ce7b5994a1b035e3d1b42f28769fdea28a6e787",
+    "mobileProductionSourceFilesMatched": 384,
+    "allMobileSourcesEqualPreviouslyTestedEmulatorSources": true,
+    "oldEmulatorApkUnmodified": true,
+    "physicalPhoneInstallationTested": false,
+    "retainedPhotos": {
+      "passed": true,
+      "photos": 1000,
+      "bytes": 164193107,
+      "allOriginalSha256Matched": true,
+      "originalsModified": false,
+      "retentionRequestedByUser": true,
+      "retentionMarker": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository\\work\\final-acceptance-20261128\\KEEP-COCO-1000.txt",
+      "photosDirectory": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository\\work\\final-acceptance-20261128\\coco-images",
+      "desktopExe": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository\\work\\desktop-target\\debug\\photo-fusion.exe",
+      "library": "Default Library",
+      "album": "COCO 2017 \u00b7 1000 public QA photos",
+      "personalPhotosAccessed": false
+    },
+    "credentialsIncluded": false,
+    "desktopApk": "C:\\Users\\Example\\Desktop\\Photo Fusion \u624b\u673a\u5b89\u88c5\u5305-0.6.27.apk",
+    "desktopApkUsesHardLink": true,
+    "nativeLibrariesAArch64Verified": 26,
+    "hermesBytecodeHeaderVerified": true,
+    "androidBundleMatchesPreviouslyTestedEmulator": true
+  },
+  "cloud": {
+    "passed": true,
+    "complete": true,
+    "version": "0.6.27",
+    "architecture": "arm64-v8a",
+    "releaseId": 0,
+    "url": "https://github.com/Good-GGBood/Photo-Fusion/releases",
+    "sourceCommit": "5ce7b5994a1b035e3d1b42f28769fdea28a6e787",
+    "private": true,
+    "draft": true,
+    "assets": [
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Join-APK.py",
+        "bytes": 1477,
+        "sha256": "64ee54c43ebaaf7b449b6dd1517b11951f87644a37dc8aca712d884fd0c96c04"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-APK-Parts.json",
+        "bytes": 11636,
+        "sha256": "1fb0709bc3a9be88ec22e87e96956098645e054eec9df51c1217fd39d3530b6e"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-ARM64-Install.txt",
+        "bytes": 1401,
+        "sha256": "518ba45528fbbd586052ecf9ed14ad7a56dcb7915f18741a814a18250acf58c7"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.Verification.json",
+        "bytes": 2460,
+        "sha256": "e2653dc649d8917169b002d5d3784df212a6918cff8a34e58686735372ea4da2"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0001",
+        "bytes": 1048576,
+        "sha256": "b8fed1a8db886ad08ee053a12199d2afbd93188f82f1fb66fac83619a6b45d58"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0002",
+        "bytes": 1048576,
+        "sha256": "15a8ae6ee3e0c629043fe8d523c3f0af427935bb74fb4092e443bd99f0c9e34b"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0003",
+        "bytes": 1048576,
+        "sha256": "b7b994e1b01148bf5342fa0e5fc8fcc5bd6b98c87e811d90b233408c41a4b4bd"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0004",
+        "bytes": 1048576,
+        "sha256": "8c8093f32faca7093d2ff94cb8f65a970cad827d86ef3ce3b4dd2a9019d728db"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0005",
+        "bytes": 1048576,
+        "sha256": "c5a044988cb434e232341427859d4a672a6f82bc579100726d609d8f75b82c45"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0006",
+        "bytes": 1048576,
+        "sha256": "5f6883ac5f1e2618aedd2d44863fa4dfea295ef69fefe24bb1f9cdc1f40333e4"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0007",
+        "bytes": 1048576,
+        "sha256": "5c24ea2f5236e3a62de653cd14067e811d3e192675c6537c9f3b0c549c6d518a"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0008",
+        "bytes": 1048576,
+        "sha256": "bf36e3fc4234c8500f4c408e61f13ea65b99d25186c59ad5d43878aa76a3141a"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0009",
+        "bytes": 1048576,
+        "sha256": "d2e969eeb940a8e774179fb8dbf18dc98c92584bc76a563e8a6672d668af8705"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0010",
+        "bytes": 1048576,
+        "sha256": "ccc08532c38163bce353ad8664d15efd1e5c5bf519ed4ef9e9d819d64e8d57db"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0011",
+        "bytes": 1048576,
+        "sha256": "ce1d2a7d8a1b136e62d9f62761296c2602d93297a3983b99ea4ad70f1849f251"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0012",
+        "bytes": 1048576,
+        "sha256": "c74a284c4df28504b2faab0ddbf768464473c368a797c048f0dc7cabf836cb88"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0013",
+        "bytes": 1048576,
+        "sha256": "9818a8111968b9c8901f4481eedc545270942c63216ad49077b9d20b3798b92a"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0014",
+        "bytes": 1048576,
+        "sha256": "6484326cb0b77a97a7cf6fd8b875ca4ac7c7bed83b64b9e674d327ff104d1bc7"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0015",
+        "bytes": 1048576,
+        "sha256": "6187682855e1745aec354ab06e41dc8d70cdf854a321227aea92036ca8c40cac"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0016",
+        "bytes": 1048576,
+        "sha256": "bd7fd5921901c8a4b7101d49267d225ff35a9a7f4203931455e6221842f94199"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0017",
+        "bytes": 1048576,
+        "sha256": "9be204a3e8975b97d01e30a02336917877e4fbf4181361610f9875aae4bfb100"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0018",
+        "bytes": 1048576,
+        "sha256": "b2f4cf524bfc92e41dfcbe0543316d3ac9475f74cb68a4b93000c88cc397f092"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0019",
+        "bytes": 1048576,
+        "sha256": "93e9d8e3f9e9ec5543a3b72c7137cdb3d69f06abe64a309fcbef3a575750a634"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0020",
+        "bytes": 1048576,
+        "sha256": "6dca8bf8af07e25421bcd0668453b3a2fb73a6c14bb1e513b1f16ac3900dea8c"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0021",
+        "bytes": 1048576,
+        "sha256": "2745ac20478e2204f96083a64b063596f74fa353c66225400b07e5d289a574ad"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0022",
+        "bytes": 1048576,
+        "sha256": "b5819acd64578bc8a9c1ef2934eeffabe24f3b25bca299da74d4b215e9b86080"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0023",
+        "bytes": 1048576,
+        "sha256": "1e7261a6cdb39d311b7a82cfbc76eea4744b7078cd49abe4ccda2d4e056ade1c"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0024",
+        "bytes": 1048576,
+        "sha256": "6dee5eae21538f4c625109a987a3dd145e8b96617a1281f1d5db4bdaa1dfb85b"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0025",
+        "bytes": 1048576,
+        "sha256": "fc477288b4a8c935c406b476a6066a04c9788f0c2292653d924cce4db9f6f0d8"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0026",
+        "bytes": 1048576,
+        "sha256": "ee8f66b9d06d0db615b6dd7fd0c8cdd0a3d393c5d31f04e2f5b2a794e8ed8ef6"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0027",
+        "bytes": 1048576,
+        "sha256": "9065b17afcaf6492b1930268c421547eddb54a4afadb320dfce8f88046a5bc46"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0028",
+        "bytes": 1048576,
+        "sha256": "c60ff4e2b12ce650fd62e108b43bbda143c2c28f00fccf6e2b477b922c0553a9"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0029",
+        "bytes": 1048576,
+        "sha256": "9a8246c47096e3fe2e1469b8bf5b9b4b15ddf105b02aaed6161099f6aee4fd4d"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0030",
+        "bytes": 1048576,
+        "sha256": "902dfc098c28488e587d30f511b88882594c2eec106aface33af7f1a299a3ce8"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0031",
+        "bytes": 1048576,
+        "sha256": "02b79888a67d720eb2840fba546e6ab6a3ef7024e75961e8f7db3c61bba172c0"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0032",
+        "bytes": 1048576,
+        "sha256": "baefe6697c62e7b1089f8ad3846457baafe4c2c93cbab465323d111e8cef8c4e"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0033",
+        "bytes": 1048576,
+        "sha256": "88f723141bb0aef8dcf79491d6dc7e9dd91b0d58baf0d471a5bfc420135d2e12"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0034",
+        "bytes": 1048576,
+        "sha256": "e3f174128b7a3c31a967e64fa71faff548ed209a87abf9e7493595ab496363b3"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0035",
+        "bytes": 1048576,
+        "sha256": "02965dad0b258faaa08fb86afd1d9ac97b81754e25a9a83ee75378606ff44920"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0036",
+        "bytes": 1048576,
+        "sha256": "95016eca62897cf383cff428cf4055fe3ec27c5e0906eba6127356b8874d5ac5"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0037",
+        "bytes": 1048576,
+        "sha256": "220a4b9fe3eb03de41680ed6dedb8ec385a443c36652685b022392be56dbb772"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0038",
+        "bytes": 1048576,
+        "sha256": "fcade2337f9ac23fe3f588108c13cb84c82dbaa3702f91fb2a4e20d3dc7082d5"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0039",
+        "bytes": 1048576,
+        "sha256": "e92a0330fdd65d61ddd3780cda7ec7d048598e3621e6a9da33363da17f152528"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0040",
+        "bytes": 1048576,
+        "sha256": "b591f07b5e7c9eff6b730ac91e2e76c5c0e340ae14916976cb247fddee1db998"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0041",
+        "bytes": 1048576,
+        "sha256": "a2582acbc5f35ef7d0489d65b137d75763a83808a592320894d1ca0b14824a1b"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0042",
+        "bytes": 1048576,
+        "sha256": "bff0ef8ea8b650e649aba2336200d0f5c041b1904dc33123bf945662c34c3550"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0043",
+        "bytes": 1048576,
+        "sha256": "3cf4cd12d0af8170d612215f44b023f085f423a84803d0a3fa27c554a46ece7b"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0044",
+        "bytes": 1048576,
+        "sha256": "d7c9520ab49adf4466c6eb0ee1475a4d32e4497ac0722ffb1cae881305ac219a"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0045",
+        "bytes": 1048576,
+        "sha256": "eb034ca590241ac2c7a11082f578e3f939606a4cd57ab1dbffd6f475ea42fde0"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0046",
+        "bytes": 1048576,
+        "sha256": "dc1cdc167ced2a9b48fe47cc13c91f3efd498daaf489e2e28666f6ab7b45139c"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0047",
+        "bytes": 1048576,
+        "sha256": "7b44e5e0c9a57ac25a47da6dd28ed429569b368ded2b580ac7295274e0287043"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0048",
+        "bytes": 1048576,
+        "sha256": "b961c8ede327a9861f9f1af023134bf4b0a1fb047eca88a45887b82da9e5980b"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0049",
+        "bytes": 1048576,
+        "sha256": "82ecd36a90e20be1d7b2495eb007cb844168dd96f8e97db121893ede0c332356"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0050",
+        "bytes": 1048576,
+        "sha256": "2336a501bff293daa6f12b98722510860fb0c2ea94fc9352b8ffdc6aa450158c"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0051",
+        "bytes": 1048576,
+        "sha256": "36230656a8d0ff0737bfcbeb68de194d406c786a4b899b11e738efd38249544f"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0052",
+        "bytes": 1048576,
+        "sha256": "2bd9133c433d402072ca361b84fe11be11b3cab6d691e8e0fe73e7e7467c693a"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0053",
+        "bytes": 1048576,
+        "sha256": "8b473d1619eb60c1bfd2de81020c919dee9e3d3a97b68bdaf85ab707815be7e5"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0054",
+        "bytes": 1048576,
+        "sha256": "98814cf1bcd10fea9a0199c0c8ee394f014188c62c537432a69e3566e4ce037e"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0055",
+        "bytes": 1048576,
+        "sha256": "4c9ab2fa9b6bbbaaeee1400f1333802cab4802e64b27588f502843c5a0dd4155"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.part1m-0056",
+        "bytes": 127850,
+        "sha256": "352cda58c850c7dedb8a2c5e7e3486d3a95aafc8f3e5467eebbdbd44a34c52da"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk.sha256",
+        "bytes": 115,
+        "sha256": "602d2eafc80180348661afdc0667b0d285393764f1a98c39485396ae585dc532"
+      },
+      {
+        "releaseId": 0,
+        "assetId": 0,
+        "name": "Photo-Fusion-Mobile-0.6.27-Cloud-Restore.txt",
+        "bytes": 783,
+        "sha256": "6fbe430d259d74b7be301ec8d8eb08266a37b205568232be6a21bfa3c2893190"
+      }
+    ],
+    "parts": 56,
+    "partBytes": 1048576,
+    "format": "APK volumes plus verified reassembly tool",
+    "allServerDigestsMatched": true,
+    "allCompleteBodiesComparedByteForByte": true,
+    "localPublishedJoinExecuted": true,
+    "reconstructedApkBytes": 57799530,
+    "reconstructedApkSha256": "091ce858de3574bdc60b503a876259f743f39698829ab2d8514da8a4d48b6a23",
+    "allReconstructedApkBytesEqualOriginal": true,
+    "remoteWholeApkRedownloaded": false,
+    "physicalPhoneInstallationTested": false,
+    "retainedPhotos": 1000,
+    "localApk": "C:\\PhotoFusion\\outputs\\Photo-Fusion-Mobile-0.6.27-Android-arm64-QA.apk",
+    "sha256": "091ce858de3574bdc60b503a876259f743f39698829ab2d8514da8a4d48b6a23",
+    "credentialsIncluded": false
+  },
+  "mobileAndWindowsProductSourcesUnchanged": true,
+  "existingWindowsVersion": "0.66.2",
+  "existingWindowsExecutableUnmodified": true,
+  "physicalPhoneAcceptancePending": true,
+  "allProjectTasksComplete": false,
+  "localScratchCleanup": {
+    "passed": true,
+    "remoteReleaseId": 466360346,
+    "onlyOwnedPhoneScratchRemoved": true,
+    "removedNames": [
+      "parts8m",
+      "parts1m",
+      "rejoined.apk",
+      "rejoined-1m.apk"
+    ],
+    "logicalBytes": 231211495,
+    "physicalFreedBytesNotInferred": true,
+    "fullDesktopAndOutputApkRetained": true,
+    "photosCatalogsModelsAndDeviceImagesUntouched": true
+  }
+}
