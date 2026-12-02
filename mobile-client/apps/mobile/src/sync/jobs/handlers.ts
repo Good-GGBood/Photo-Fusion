@@ -35,6 +35,7 @@ import { LOCAL_FIRST, UPLOAD_ASSET_READY } from "@/sync/upload/queue";
 import { pullEntityStep, type PullOptions } from "@/sync/remote/delta";
 import type { RemoteSyncSource } from "@/sync/remote/source";
 import { jobSizer, type JobSizer } from "./sizing";
+import { resolveFailedRemoteJobs } from "./queue";
 import type { JobContext, JobHandlers, JobOutcome } from "./worker";
 import {
   GATE_RETRY_MS,
@@ -308,6 +309,9 @@ export function createJobHandlers(seams: JobSeams): JobHandlers {
         // on every app launch.
         resetProgress: page === 0,
       });
+      // A fresh successful page supersedes old pre-upgrade transport failures.
+      // Keep other feeds and queued mutations visible until they recover too.
+      resolveFailedRemoteJobs(ctx.db, ctx.job.dedupe_key, ctx.now);
 
       return {
         applied: step.applied,

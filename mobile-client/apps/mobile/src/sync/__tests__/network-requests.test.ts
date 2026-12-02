@@ -196,3 +196,11 @@ it("preserves HTTP errors and buffered JSON without turning them into transport 
   });
   expect(jest.getTimerCount()).toBe(0);
 });
+
+it("classifies a plain native stream error after headers as a retryable interruption", async () => {
+  const response = new Response("partial", { status: 200 });
+  jest.spyOn(response, "arrayBuffer").mockRejectedValueOnce(new Error("java.net.SocketException: connection reset while reading"));
+  jest.spyOn(globalThis, "fetch").mockResolvedValueOnce(response);
+  await expect(networkFetch("http://192.168.137.1:8000/api/sync/photos/")).rejects.toBeInstanceOf(NetworkTransportError);
+  expect(jest.getTimerCount()).toBe(0);
+});

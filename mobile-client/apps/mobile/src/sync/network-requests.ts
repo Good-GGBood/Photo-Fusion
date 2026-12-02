@@ -128,7 +128,12 @@ export const networkFetch: typeof fetch = (input, init) =>
     async ({ signal }) => {
       try {
         const response = await globalThis.fetch(input, { ...init, signal });
-        const bytes = await response.arrayBuffer();
+        const bytes = await response.arrayBuffer().catch((error: unknown) => {
+          // SDK 57's didFailWithError body event throws a plain Error, unlike
+          // the FetchError used before response headers arrive.
+          if (!signal.aborted) throw new NetworkTransportError();
+          throw error;
+        });
         const buffered = new Response(
           [204, 205, 304].includes(response.status) ? null : bytes,
           {

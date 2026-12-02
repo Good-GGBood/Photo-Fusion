@@ -37,7 +37,7 @@ import {
   type SyncProgress,
 } from "./remote/delta";
 import type { IntegrityReport } from "./integrity";
-import { enqueueJobs, clearJobs } from "./jobs/queue";
+import { enqueueJobs, clearJobs, wakePendingNetworkJobs } from "./jobs/queue";
 import {
   formatSlowestByKind,
   runWorker,
@@ -193,6 +193,11 @@ async function drain(
 ): Promise<SyncResult> {
   const now = opts.now ?? Date.now();
   const reason = opts.reason ?? "foreground";
+  // Explicit user actions and a verified login can probe immediately. Timer
+  // retries keep the durable cooldown, including across process restarts.
+  if (reason === "manual" || reason === "refresh" || reason === "login") {
+    wakePendingNetworkJobs(db, now);
+  }
   const wallStart = Date.now();
   const log = (entry: SyncLogEntry) => appendSyncLog(db, entry, Date.now());
 
@@ -220,7 +225,7 @@ async function drain(
     backupEnabled: opts.backupEnabled,
     budgets: opts.budgets,
     skipIntegrity: opts.skipIntegrity,
-    pull: { pageSize: opts.pageSize, onProgress: opts.onProgress },
+    pull: { pageSize: opts.pageSize, pageSizer: opts.pageSizer, onProgress: opts.onProgress },
     onIntegrity: (r) => {
       out.integrity = r;
     },

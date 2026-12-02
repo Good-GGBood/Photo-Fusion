@@ -177,6 +177,12 @@ export function completeJob(
   );
 }
 
+/** A successful fresh pull supersedes old terminal errors for that feed only. */
+export function resolveFailedRemoteJobs(db: AppDatabase, key: string, now: number): void {
+  db.run(sql`UPDATE job_queue SET state='done',finished_at=${now},last_error=NULL
+    WHERE kind='remote_delta' AND dedupe_key=${key} AND state='failed'`);
+}
+
 export type FailOutcome = {
   state: "pending" | "failed";
   retryAt: number | null;

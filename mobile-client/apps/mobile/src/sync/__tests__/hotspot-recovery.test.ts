@@ -3,12 +3,13 @@ import { sql } from "drizzle-orm";
 import { createTestDb } from "@/db/test-db";
 import { getSyncState } from "@/db/queries/sync-state";
 import { NetworkTransportError } from "../network-requests";
-import { enqueueJob, enqueueJobs, getJob } from "../jobs/queue";
+import { enqueueJob, enqueueJobs, getJob, failJob, deferPendingNetworkJobs } from "../jobs/queue";
+import { syncAll, repairSync } from "../orchestrator";
 import { jobQueueSnapshot } from "../jobs/status";
 import { createJobHandlers } from "../jobs/handlers";
 import { resetBootReclaimForTests, runWorker } from "../jobs/worker";
 import { createRemotePageSizer } from "../remote/page-size";
-import { pullEntity } from "../remote/delta";
+import { pullEntity, pullEntityStep } from "../remote/delta";
 import { FakeSource, emptyStore, photoItem } from "./fake-source";
 
 it("keeps the first photos and cursor through six hotspot failures, then automatically finishes 3006 photos", async () => {
@@ -131,7 +132,7 @@ it("preserves seed progress when a new pass resumes an unfinished durable cursor
   }
 });
 
-it("shrinks slow photo pages independently and bounds fast-network growth", () => {
+it("shrinks slow photo pages independently and bounds fast-device growth", () => {
   const sizer = createRemotePageSizer();
   expect(sizer.sizeFor("photo")).toBe(100);
   sizer.observe("photo", 18_084);
@@ -141,6 +142,67 @@ it("shrinks slow photo pages independently and bounds fast-network growth", () =
   expect(sizer.sizeFor("photo")).toBe(25);
   for (let i = 0; i < 20; i += 1) sizer.observe("photo", 10);
   expect(sizer.sizeFor("photo")).toBe(250);
+});
+
+it("resolves a pre-upgrade terminal photo error after recovery without hiding other failed feeds", async () => {
+  const t = createTestDb();
+  resetBootReclaimForTests();
+  try {
+    const oldPhoto = enqueueJob(t.db, { kind: "remote_delta", payload: { entity: "photo", page: 1 } });
+    const oldPerson = enqueueJob(t.db, { kind: "remote_delta", payload: { entity: "person", page: 0 } });
+    if (oldPhoto == null || oldPerson == null) throw new Error("Missing legacy jobs");
+    failJob(t.db, { id: oldPhoto, attempts: 5 }, "legacy transport cap exhausted", 1000);
+    failJob(t.db, { id: oldPerson, attempts: 5 }, "person access denied", 1000);
+    enqueueJob(t.db, { kind: "remote_delta", payload: { entity: "photo", page: 0 } });
+    const store = emptyStore();
+    store.photo = [photoItem("p1")];
+    await runWorker(t.db, { handlers: createJobHandlers({ source: new FakeSource(store) }), yield: async () => {} });
+    expect(getSyncState(t.db, "photo")?.status).toBe("done");
+    expect(getJob(t.db, oldPhoto)).toMatchObject({ state: "done", last_error: null });
+    expect(getJob(t.db, oldPerson)).toMatchObject({ state: "failed", last_error: "person access denied" });
+    expect(jobQueueSnapshot(t.db).failures.map((f) => f.id)).toEqual([oldPerson]);
+  } finally { t.close(); }
+});
+
+it.each(["manual", "repair"])("allows an explicit %s action to bypass cooldown while automatic triggers keep it", async (action) => {
+  const t = createTestDb();
+  resetBootReclaimForTests();
+  try {
+    const store = emptyStore();
+    store.photo = [photoItem("p1")];
+    const source = new FakeSource(store);
+    const opts = { skipIntegrity: true, yield: async () => {} };
+    deferPendingNetworkJobs(t.db, Date.now() + 300_000);
+    await syncAll(t.db, source, { ...opts, reason: "foreground" });
+    expect(source.calls.photo ?? 0).toBe(0);
+    if (action === "repair") await repairSync(t.db, source, opts);
+    else await syncAll(t.db, source, { ...opts, reason: "manual" });
+    expect(getSyncState(t.db, "photo")?.status).toBe("done");
+    expect(source.calls.photo).toBeGreaterThan(0);
+  } finally { t.close(); }
+});
+
+it("does not collapse page size because of fixed server latency when local application is fast", async () => {
+  const t = createTestDb();
+  let clock = 1000;
+  const time = jest.spyOn(Date, "now").mockImplementation(() => clock);
+  try {
+    const store = emptyStore();
+    store.photo = [photoItem("p1")];
+    const source = new FakeSource(store);
+    const fetchPage = source.photos.bind(source);
+    source.photos = async (params) => {
+      clock += 5000;
+      return fetchPage(params);
+    };
+    const pageSizer = createRemotePageSizer();
+    await pullEntityStep(t.db, source, "photo", { pageSizer });
+    expect(pageSizer.sizeFor("photo")).toBe(100);
+    expect(getSyncState(t.db, "photo")?.progress_current).toBe(1);
+  } finally {
+    time.mockRestore();
+    t.close();
+  }
 });
 
 it("upgrades old pending metadata priority while preserving its page, backoff and attempts", () => {
