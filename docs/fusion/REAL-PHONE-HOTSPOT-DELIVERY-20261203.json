@@ -1,0 +1,158 @@
+{
+  "version": "0.66.3",
+  "mobileVersion": "0.6.28",
+  "sourceCommit": "70d7117b1c50e92cd047e622f15bba2207407f73",
+  "qaCompiledCommit": "be093679389c0bf441ff7ac19c5bf15ff20f8ed0",
+  "nativeQaProductTreesIdenticalToFinal": {
+    "src-tauri": "9934d79c350605db855a16d6e256afb0cb5be2f4",
+    "src-vite": "a5b309eccc3d06791f933612b8e3d1c6cc7d3fc8",
+    "deployment": "260e473e92e6277df7b80e11a6276df47c22cff7"
+  },
+  "artifacts": [
+    {
+      "name": "Photo-Fusion-Desktop-0.66.3-Source.zip",
+      "bytes": 36221627,
+      "sha256": "0911fd8b3942aa494d0e20b0502b217d87e6b89fd40dbd9e95e275060e85dec8"
+    },
+    {
+      "name": "Photo-Fusion-0.66.3-Windows-x64-Delta-from-0.63.0.zip",
+      "bytes": 18755717,
+      "sha256": "85c923f05d960a3ed050dd83982c64726451311785a5d596783884cf87469881"
+    },
+    {
+      "name": "Photo-Fusion-Mobile-0.6.28-Android-arm64-QA.apk",
+      "bytes": 57810746,
+      "sha256": "25c31278fc3b58916beb6a2fefc0152c83444c36cd98a15f41840685574db9b0"
+    }
+  ],
+  "windowsExecutableSha256": "2994235fb823aa8ac894cfeaab9dcaaafe4cd46df868fb45d2aecc6476e70c59",
+  "windowsPortableFiles": 17719,
+  "androidPackage": "local.photofusion.mobile.qa",
+  "androidVersionCode": 628,
+  "sameSigningCertificateAs0627": true,
+  "updateDoesNotRequireUninstall": true,
+  "validation": {
+    "typecheckPassed": true,
+    "lintWarnings": 0,
+    "suitesPassed": 110,
+    "testsPassed": 832,
+    "skipped": 1,
+    "focusedRecoveryCases": 34,
+    "sourceSnapshotUnchanged": true
+  },
+  "desktopValidation": {
+    "frontendBuildPassed": true,
+    "networkComponentTestsPassed": true,
+    "networkComponentUsesMockedTauriIpc": true,
+    "widths": [
+      352,
+      720,
+      1024,
+      1320
+    ],
+    "nativeWindowsUi": {
+      "passed": true,
+      "version": "0.66.3",
+      "sourceCommit": "be093679389c0bf441ff7ac19c5bf15ff20f8ed0",
+      "nativeWindowObserved": true,
+      "thumbnailsVisuallyObserved": true,
+      "visiblePhotoCount": 1000,
+      "settingsServiceReady": true,
+      "serverUrl": "redacted",
+      "manualIpv4InputIsTextField": true,
+      "manualIpv4InputNotDisabled": true,
+      "manualIpv4Value": "192.168.137.1",
+      "hotspotAdapterButtonObserved": true,
+      "loopbackAndHotspotHelpObserved": true,
+      "combinedAuthorizedLibrariesExplanationObserved": true,
+      "configurationOrPasswordsChangedByUi": false,
+      "inputRecovery": {
+        "initialError": "coordinate input geometry is unavailable",
+        "rehydratedAndActivatedThenSucceeded": true
+      },
+      "physicalPhoneTested": false,
+      "qaExeSha256": "9de2acd2434be433b84c7eeea5d00d401bf4b30be34f02b21b7da4529cf447d7"
+    },
+    "nativeProductTreesMatchFinalCommit": {
+      "src-tauri": "9934d79c350605db855a16d6e256afb0cb5be2f4",
+      "src-vite": "a5b309eccc3d06791f933612b8e3d1c6cc7d3fc8",
+      "deployment": "260e473e92e6277df7b80e11a6276df47c22cff7"
+    }
+  },
+  "originalPhotosSha256Verified": 1000,
+  "originalPhotosRetained": true,
+  "photoAndIndexDataPreserved": true,
+  "accountsAndPersistentConfigurationsPreserved": true,
+  "thumbnailAccessTimesAndNativeBridgeSessionMayChange": true,
+  "cloudBackup": {
+    "url": "https://github.com/Good-GGBood/Photo-Fusion/releases",
+    "releaseId": 0,
+    "private": true,
+    "draft": true,
+    "attachmentCount": 116,
+    "allServerDigestsMatched": true,
+    "allCompleteBodiesComparedByteForByte": true,
+    "publishedJoinToolActuallyExecuted": true,
+    "windowsRestorationActuallyExecuted": true,
+    "remoteWholeArchivesRedownloaded": false
+  },
+  "windowsReopened": {
+    "passed": true,
+    "version": "0.66.3",
+    "observedTitle": "Photo Fusion 0.66.3 · 电脑主图库",
+    "visiblePhotoCount": 1000,
+    "visiblePhotoSize": "156.59 MB",
+    "thumbnailsVisuallyObserved": true,
+    "windowLeftOpen": true,
+    "qaIdentifier": "local.photofusion.qa.native20261128",
+    "configurationChangesPerformed": false,
+    "observedAt": "2026-12-02T21:25:30.105Z"
+  },
+  "cleanup": {
+    "passed": true,
+    "scopedToOwnNewTemporaryArtifacts": true,
+    "completeRemoteBodyVerificationRequired": true,
+    "removed": [
+      {
+        "path": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository\\work\\real-phone-fix-20261203\\parts1m",
+        "bytes": 112816278.0,
+        "files": 110
+      },
+      {
+        "path": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository\\work\\real-phone-fix-20261203\\joined",
+        "bytes": 112788090.0,
+        "files": 3
+      },
+      {
+        "path": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository\\work\\real-phone-fix-20261203\\candidate-source-be09367.zip",
+        "bytes": 36220094.0,
+        "files": 1
+      },
+      {
+        "path": "C:\\Users\\Example\\Documents\\Codex\\2026-11-08\\thread-sample-cc1f3c4868\\work\\project-github-recovery\\repository\\work\\real-phone-fix-20261203\\restored-portable",
+        "bytes": 1755049468.0,
+        "files": 17720
+      }
+    ],
+    "removedLogicalBytes": 2016873930.0,
+    "errors": [],
+    "verifiedRestoredPortableRetained": false,
+    "restoredPortableWasOwnVerifiedTemporaryCopy": true,
+    "baseAndCurrentPortableOutsideDeletionTargets": true,
+    "freeBytesBefore": 5056700416,
+    "freeBytesAfter": 5373370368,
+    "originalPhotosModelsProfilesAndSigningMaterialsUntouched": true,
+    "old056And062ZipDeletionRejectedByAutomaticApproval": true,
+    "oldBlockedDeletionReason": "blocked by policy",
+    "oldBlockedArchivesRetained": true,
+    "blockedDeletionRetried": false
+  },
+  "boundaries": {
+    "newPhysicalPhoneInstallationTested": false,
+    "newVersionEmulatorInstallationTested": false,
+    "longDurationPhysicalHotspotLinkTested": false,
+    "windowsProductionPersonalProfileLaunched": false,
+    "windowsNativeUiVerifiedWithSeparateQaIdentifier": true
+  },
+  "wholeProjectComplete": false
+}
