@@ -3689,7 +3689,9 @@ async fn process_thumbnail_task(
             task_for_thumb.duration,
             None,
         ) {
-            Ok(Some(thumb)) if thumb.error_code == 0 => true,
+            // Small images use their original bytes (code 2), which are also
+            // valid input for generate_embedding's original-image fallback.
+            Ok(Some(thumb)) if matches!(thumb.error_code, 0 | 2) => true,
             Ok(Some(_)) => false,
             Ok(None) => false,
             Err(e) => {
