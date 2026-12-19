@@ -16,7 +16,7 @@ module.exports = function withLanDiscovery(config) {
         marker + "\n          " + register,
       );
     fs.copyFileSync(
-      path.join(__dirname, "PhotoFusionLan.kt"),
+      path.join(result.modRequest.projectRoot, "plugins", "PhotoFusionLan.kt"),
       path.join(path.dirname(app.path), "PhotoFusionLan.kt"),
     );
     return result;

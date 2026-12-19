@@ -1,4 +1,5 @@
 import { NativeModules, Platform } from "react-native";
+import { isRecord } from "@/lib/guards";
 import { serverStorage } from "@/lib/tokenStorage";
 import { isDevice } from "expo-device";
 import { getIpAddressAsync } from "expo-network";
@@ -96,9 +97,12 @@ async function check(
 }
 
 type Browser = { browse(): Promise<unknown> };
+function isBrowser(value: unknown): value is Browser {
+  return isRecord(value) && typeof value.browse === "function";
+}
 export async function browseLan(signal: AbortSignal): Promise<Computer[]> {
-  const discovery: Browser | undefined = NativeModules.PhotoFusionLan;
-  if (Platform.OS !== "android" || !discovery || signal.aborted) return [];
+  const discovery: unknown = NativeModules.PhotoFusionLan;
+  if (Platform.OS !== "android" || !isBrowser(discovery) || signal.aborted) return [];
   try {
     const hints = await networkRequests.run(() => discovery.browse(), {
       signal,
@@ -107,7 +111,8 @@ export async function browseLan(signal: AbortSignal): Promise<Computer[]> {
     if (!Array.isArray(hints) || signal.aborted) return [];
     const candidates = new Map<string, Computer>();
     for (const hint of hints.slice(0, 8)) {
-      const { address, id } = hint ?? {};
+      if (!isRecord(hint)) continue;
+      const { address, id } = hint;
       if (
         typeof address !== "string" ||
         !privateAddress(address) ||
