@@ -29,12 +29,12 @@ it("waits for an account header before starting a protected image request", () =
 it("keeps local originals visible without a network token", () => {
   const ui = render(<PhotoTile item={{ ...item, localUri: "content://media/fixture" }}
     size={100} serverAddress={base} headers={{}} />);
-  expect(ui.getByTestId("thumb-test").props.source.uri).toBe("content://media/fixture");
+  expect(ui.getByTestId("thumb-test").props.source).toMatchObject({ uri: "content://media/fixture" });
 });
 
 it("keeps downloaded thumbnails visible without a network token", () => {
   jest.mocked(getThumb).mockReturnValue({ photo_id: "photo-1", file_path: "file:///cache/test.jpg",
     size_bytes: 20, last_used: 1 });
   const ui = render(<PhotoTile item={item} size={100} serverAddress={base} headers={{}} />);
-  expect(ui.getByTestId("thumb-test").props.source.uri).toBe("file:///cache/test.jpg");
+  expect(ui.getByTestId("thumb-test").props.source).toMatchObject({ uri: "file:///cache/test.jpg" });
 });
