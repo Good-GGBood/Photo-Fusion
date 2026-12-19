@@ -1,3 +1,4 @@
+import { NativeModules, Platform } from "react-native";
 import { fireEvent, waitFor } from "@testing-library/react-native";
 import { getIpAddressAsync } from "expo-network";
 import {
@@ -194,3 +195,132 @@ it.each(["different service", "redirect", "offline"])(
     expect(ui.getByTestId("login-username").props.value).toBe(" qa ");
   },
 );
+
+describe("local network computer selection", () => {
+  const first = { address: "192.168.5.5", id: "0123456789abcdef" };
+  const next = { address: "192.168.5.9", id: "0123456789abcd11" };
+  const firstUrl = "http://" + first.address + ":8000";
+  const nextUrl = "http://" + next.address + ":8000";
+  const browse = jest.fn();
+  const os = Platform.OS;
+  const lanHost = (tag: string) => {
+    const result = host();
+    result.headers.set("X-Photo-Fusion-Id", tag);
+    return result;
+  };
+  beforeEach(() => {
+    Object.defineProperty(Platform, "OS", {
+      configurable: true,
+      value: "android",
+    });
+    Object.defineProperty(NativeModules, "PhotoFusionLan", {
+      configurable: true,
+      value: { browse },
+    });
+    browse.mockReset().mockResolvedValue([first]);
+    jest.mocked(getIpAddressAsync).mockResolvedValue("192.168.5.7");
+    request.mockImplementation(async (url) => {
+      if (String(url).endsWith("/obtain/")) return login();
+      return lanHost(String(url).startsWith(firstUrl) ? first.id : next.id);
+    });
+  });
+  afterEach(() => {
+    Object.defineProperty(Platform, "OS", { configurable: true, value: os });
+    delete NativeModules.PhotoFusionLan;
+  });
+  it("auto-selects only a validated private LAN host, rechecks before sending and remembers its ID", async () => {
+    browse.mockResolvedValue([
+      first,
+      first,
+      { ...next, address: "127.0.0.1" },
+      { ...next, address: "192.168.1.300" },
+      { ...next, address: "8.8.8.8" },
+      { ...next, address: "10.0.0.5@other" },
+    ]);
+    const ui = form();
+    await waitFor(() =>
+      expect(ui.getByTestId("login-destination").props.children).toContain(
+        firstUrl,
+      ),
+    );
+    expect(ui.queryByTestId("login-server")).toBeNull();
+    ui.fill();
+    ui.submit();
+    await waitFor(() => expect(useAuthStore.getState().userId).toBe(17));
+    expect(request.mock.calls.map(([url]) => url)).toEqual([
+      firstUrl + "/api/firsttimesetup/",
+      firstUrl + "/api/firsttimesetup/",
+      firstUrl + "/api/auth/token/obtain/",
+    ]);
+    expect(await serverStorage.lanId()).toEqual(first.id);
+  });
+  it("waits for an explicit choice when two computers respond", async () => {
+    browse.mockResolvedValue([next, first]);
+    const ui = form();
+    ui.fill();
+    const choose = await ui.findByTestId("login-computer-1");
+    ui.submit();
+    expect(
+      request.mock.calls.every(([, init]) => init?.body === undefined),
+    ).toBe(true);
+    fireEvent.press(choose);
+    ui.submit();
+    await waitFor(() => expect(useAuthStore.getState().userId).toBe(17));
+    expect(
+      request.mock.calls
+        .filter(([, init]) => init?.body !== undefined)
+        .map(([url]) => url),
+    ).toEqual([nextUrl + "/api/auth/token/obtain/"]);
+  });
+  it("matches a previously selected computer after it moves to a new local address", async () => {
+    useSettingsStore.setState({ serverUrl: "http://10.2.3.4:8000" });
+    await serverStorage.set("http://10.2.3.4:8000", next.id);
+    request.mockRejectedValueOnce(new TypeError("offline"));
+    browse.mockResolvedValue([first, next]);
+    const ui = form();
+    await waitFor(() =>
+      expect(ui.getByTestId("login-destination").props.children).toContain(
+        nextUrl,
+      ),
+    );
+    expect(await serverStorage.get()).toBe("http://10.2.3.4:8000");
+    ui.fill();
+    ui.submit();
+    await waitFor(() => expect(useAuthStore.getState().userId).toBe(17));
+    expect(await serverStorage.get()).toBe(nextUrl);
+  });
+  it("requires an explicit choice when another computer replaces a remembered one", async () => {
+    useSettingsStore.setState({ serverUrl: firstUrl });
+    await serverStorage.set(firstUrl, next.id);
+    const ui = form();
+    ui.fill();
+    await ui.findByTestId("login-computer-0");
+    ui.submit();
+    expect(
+      request.mock.calls.every(([, init]) => init?.body === undefined),
+    ).toBe(true);
+  });
+  it("stops if the computer marker changes while typing", async () => {
+    const ui = form();
+    await waitFor(() =>
+      expect(ui.getByTestId("login-destination").props.children).toContain(
+        firstUrl,
+      ),
+    );
+    ui.fill();
+    request.mockResolvedValueOnce(lanHost(next.id));
+    ui.submit();
+    await ui.findByTestId("login-error");
+    expect(
+      request.mock.calls.every(([, init]) => init?.body === undefined),
+    ).toBe(true);
+  });
+  it("keeps manual entry available when Android discovery is unavailable", async () => {
+    browse.mockRejectedValue(new Error("Not available"));
+    const ui = form();
+    await ui.findByTestId("login-retry");
+    fireEvent.press(ui.getByTestId("login-change"));
+    expect(ui.getByTestId("login-server")).toBeTruthy();
+    expect(request).not.toHaveBeenCalled();
+  });
+});

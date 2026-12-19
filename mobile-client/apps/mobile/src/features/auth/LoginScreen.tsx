@@ -17,7 +17,13 @@ import { useAuthStore } from "@/stores/auth";
 import { useSettingsStore } from "@/stores/settings";
 import { useTheme } from "@/theme";
 import { loginAddress, loginErrorKey } from "./login-feedback";
-import { findHotspot, loginToDesktop } from "./desktop-login";
+import {
+  confirmComputer,
+  findComputers,
+  localComputer,
+  loginToDesktop,
+  type Choices,
+} from "./desktop-login";
 
 type Mode = "saved" | "auto" | "manual";
 
@@ -30,9 +36,12 @@ export function LoginScreen({ onSuccess }: { onSuccess?: () => void }) {
     const address = loginAddress(useSettingsStore.getState().serverUrl ?? "");
     return "url" in address ? address.url : null;
   });
-  const [mode, setMode] = useState<Mode>(saved ? "saved" : "auto");
+  const [mode, setMode] = useState<Mode>(
+    saved && !localComputer(saved) ? "saved" : "auto",
+  );
   const [server, setServer] = useState(saved ?? "");
-  const [detected, setDetected] = useState<string | null>();
+  const [choices, setChoices] = useState<Choices>();
+  const [preferSaved, setPreferSaved] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -41,34 +50,42 @@ export function LoginScreen({ onSuccess }: { onSuccess?: () => void }) {
   const submitting = useRef<AbortController | null>(null);
   const passwordInput = useRef<TextInput>(null);
 
-  function search() {
+  function search(remember = false) {
     if (submitting.current) return;
     setError(null);
     setMode("auto");
-    setDetected(undefined);
+    setPreferSaved(remember);
+    setChoices(undefined);
     setAttempt((n) => n + 1);
   }
 
   useEffect(() => {
     if (mode !== "auto") return;
     const controller = new AbortController();
-    void findHotspot(controller.signal).then((origin) => {
-      if (!controller.signal.aborted) setDetected(origin);
-    });
+    void findComputers(preferSaved ? saved : null, controller.signal).then(
+      (result) => {
+        if (!controller.signal.aborted) setChoices(result);
+      },
+    );
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") search();
+      if (state === "active") search(preferSaved);
     });
     return () => {
       controller.abort();
       subscription.remove();
     };
-  }, [mode, attempt]);
+  }, [mode, attempt, saved, preferSaved]);
 
   useEffect(() => () => submitting.current?.abort(), []);
 
+  const selected = mode === "auto" ? choices?.selected : undefined;
   const origin =
-    mode === "manual" ? server.trim() : mode === "saved" ? saved : detected;
-  const searching = mode === "auto" && detected === undefined;
+    mode === "manual"
+      ? server.trim()
+      : mode === "saved"
+        ? saved
+        : selected?.origin;
+  const searching = mode === "auto" && choices === undefined;
   const canSubmit = !!origin && !!username.trim() && !!password && !busy;
 
   async function handleSubmit() {
@@ -85,11 +102,11 @@ export function LoginScreen({ onSuccess }: { onSuccess?: () => void }) {
     try {
       // The Wi-Fi connection can change while the user types. Never move a
       // pending login to a different destination or replay it after a failure.
-      if (
-        mode === "auto" &&
-        (await findHotspot(controller.signal)) !== address.url
-      ) {
-        if (!controller.signal.aborted) setDetected(null);
+      if (selected && !(await confirmComputer(selected, controller.signal))) {
+        if (!controller.signal.aborted) {
+          setChoices({ options: [] });
+          setError("fusion.loginChanged");
+        }
         return;
       }
       const data = await loginToDesktop(
@@ -99,7 +116,7 @@ export function LoginScreen({ onSuccess }: { onSuccess?: () => void }) {
         controller.signal,
       );
       if (controller.signal.aborted) return;
-      await onLoggedIn(data.access, data.refresh, address.url);
+      await onLoggedIn(data.access, data.refresh, address.url, selected?.id);
       setPassword("");
       onSuccess?.();
     } catch (err) {
@@ -184,7 +201,7 @@ export function LoginScreen({ onSuccess }: { onSuccess?: () => void }) {
                   accessibilityRole="button"
                   testID="login-hotspot"
                   disabled={busy}
-                  onPress={search}
+                  onPress={() => search()}
                 >
                   <Text style={link}>{t("fusion.loginHotspot")}</Text>
                 </Pressable>
@@ -192,7 +209,9 @@ export function LoginScreen({ onSuccess }: { onSuccess?: () => void }) {
                   <Pressable
                     accessibilityRole="button"
                     disabled={busy}
-                    onPress={() => changeMode("saved")}
+                    onPress={() =>
+                      localComputer(saved) ? search(true) : changeMode("saved")
+                    }
                   >
                     <Text style={link}>{t("fusion.loginUseSaved")}</Text>
                   </Pressable>
@@ -216,15 +235,19 @@ export function LoginScreen({ onSuccess }: { onSuccess?: () => void }) {
                 <Text style={note} testID="login-destination">
                   {origin
                     ? t(
-                        mode === "saved"
+                        mode === "saved" || selected?.source === "saved"
                           ? "fusion.loginSaved"
-                          : "fusion.loginFound",
+                          : selected?.source === "lan"
+                            ? "fusion.loginLan"
+                            : "fusion.loginFound",
                         { server: origin },
                       )
                     : t(
                         searching
                           ? "fusion.loginSearching"
-                          : "fusion.loginNotFound",
+                          : choices?.options.length
+                            ? "fusion.loginChoose"
+                            : "fusion.loginNotFound",
                       )}
                 </Text>
                 {!origin && !searching ? (
@@ -232,7 +255,7 @@ export function LoginScreen({ onSuccess }: { onSuccess?: () => void }) {
                     testID="login-retry"
                     accessibilityRole="button"
                     disabled={busy}
-                    onPress={search}
+                    onPress={() => search()}
                   >
                     <Text style={link}>{t("common.retry")}</Text>
                   </Pressable>
@@ -252,6 +275,42 @@ export function LoginScreen({ onSuccess }: { onSuccess?: () => void }) {
             </View>
           )}
 
+          {mode === "auto" &&
+            choices &&
+            !choices.selected &&
+            choices.options.map((computer, index) => (
+              <Pressable
+                key={computer.origin}
+                testID={"login-computer-" + index}
+                accessibilityRole="button"
+                disabled={busy}
+                onPress={() => {
+                  setChoices({ ...choices, selected: computer });
+                  setError(null);
+                }}
+                style={{
+                  borderColor: theme.border,
+                  borderWidth: 1,
+                  borderRadius: 12,
+                  paddingHorizontal: 14,
+                  minHeight: 52,
+                  justifyContent: "center",
+                }}
+              >
+                <Text
+                  style={{
+                    color: theme.brand,
+                    fontWeight: "600",
+                    fontSize: 16,
+                  }}
+                >
+                  {t("fusion.loginComputer", {
+                    id: computer.id?.slice(-6).toUpperCase() ?? "",
+                  })}
+                </Text>
+                <Text style={note}>{computer.origin}</Text>
+              </Pressable>
+            ))}
           <TextInput
             testID="login-username"
             accessibilityLabel={t("login.username")}

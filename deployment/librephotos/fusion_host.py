@@ -19,6 +19,7 @@ from fusion_mutations import permit, select_photos, tag_route
 from fusion_conflicts import MetadataConflict, apply_metadata
 from fusion_native import NativeUnavailable, call as native_call, search as native_search
 import fusion_analysis
+import fusion_lan
 import fusion_search_settings
 import fusion_file_worker
 import fusion_file_routes
@@ -96,6 +97,7 @@ class DesktopCatalogMiddleware:
         cfg=config()
         if not cfg:return self.get_response(request)
         try:
+            fusion_lan.start(config, cfg)
             fusion_analysis.start(cfg)
             fusion_file_worker.start(cfg)
             return self.handle(request,cfg)
@@ -118,7 +120,12 @@ class DesktopCatalogMiddleware:
             if hasattr(response,'render'):response.render()
             value=json.loads(response.content);value['allow_registration']=False;value['photoFusionHost']=True
             return JsonResponse(value)
-        if path=='/api/firsttimesetup':return JsonResponse({'isFirstTimeSetup':False,'photoFusionHost':True})
+        if path=='/api/firsttimesetup':
+            response = JsonResponse({'isFirstTimeSetup':False,'photoFusionHost':True})
+            tag = fusion_lan.identity(cfg)
+            if tag:
+                response['X-Photo-Fusion-Id'] = tag
+            return response
         if path=='/api/auth/token/obtain':return self.login(request,cat,cfg)
         if path=='/api/auth/token/refresh':return self.refresh(request,cat,cfg)
         if path.startswith(('/s/','/api/public/fusion-shares/')):

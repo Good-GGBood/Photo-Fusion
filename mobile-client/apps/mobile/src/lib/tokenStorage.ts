@@ -9,6 +9,7 @@ import type { TokenSupplier } from "@librephotos/api-client";
 const ACCESS_KEY = "librephotos.access";
 const REFRESH_KEY = "librephotos.refresh";
 const SERVER_KEY = "librephotos.serverUrl";
+const LAN_KEY = "photofusion.lanId";
 
 /**
  * The server URL is persisted next to the tokens because the two only mean
@@ -20,10 +21,14 @@ const SERVER_KEY = "librephotos.serverUrl";
  */
 export const serverStorage = {
   get: () => SecureStore.getItemAsync(SERVER_KEY),
-  async set(url: string) {
+  lanId: () => SecureStore.getItemAsync(LAN_KEY),
+  async set(url: string, lanId?: string) {
+    await SecureStore.deleteItemAsync(LAN_KEY);
     await SecureStore.setItemAsync(SERVER_KEY, url);
+    if (lanId) await SecureStore.setItemAsync(LAN_KEY, lanId);
   },
   async clear() {
+    await SecureStore.deleteItemAsync(LAN_KEY);
     await SecureStore.deleteItemAsync(SERVER_KEY);
   },
 };
@@ -42,7 +47,7 @@ function serialized<T>(action: () => Promise<T>): Promise<T> {
   return result;
 }
 export const tokenStorage: TokenSupplier & {
-  setTokens(access: string, refresh: string, server?: string): Promise<void>;
+  setTokens(access: string, refresh: string, server?: string, lanId?: string): Promise<void>;
   replaceAccessToken(expected: string, token: string): Promise<boolean>;
   clearTokensForRefresh(expected: string | null): Promise<boolean>;
 } = {
@@ -52,13 +57,13 @@ export const tokenStorage: TokenSupplier & {
     await SecureStore.setItemAsync(ACCESS_KEY, token);
     changed();
   }),
-  setTokens: (access, refresh, server) => serialized(async () => {
+  setTokens: (access, refresh, server, lanId) => serialized(async () => {
     if (server) {
       // Bootstrap requires a refresh token. Remove the old session first and
       // commit refresh last, so a crash cannot bind old tokens to a new PC.
       await SecureStore.deleteItemAsync(REFRESH_KEY);
       await SecureStore.deleteItemAsync(ACCESS_KEY);
-      await serverStorage.set(server);
+      await serverStorage.set(server, lanId);
     }
     await SecureStore.setItemAsync(ACCESS_KEY, access);
     await SecureStore.setItemAsync(REFRESH_KEY, refresh);
