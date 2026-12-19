@@ -8,7 +8,7 @@ import { useTheme } from "@/theme";
 export function StatsCard() {
   const { t } = useTranslation();
   const theme = useTheme();
-  const stats = useReactiveQuery((db) => libraryStats(db), []);
+  const stats = useReactiveQuery(libraryStats, [], ["remote_photo", "person", "user_album", "place_album", "thing_album"]);
 
   const cells: { key: keyof typeof stats; label: string }[] = [
     { key: "photos", label: t("stats.photos") },

@@ -18,7 +18,7 @@
  * lazily on button press, keeping this component's static module graph
  * test-friendly.
  */
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Pressable, ScrollView, Share, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -31,7 +31,7 @@ import { useAuthStore } from "@/stores/auth";
 import { useSyncStore } from "@/stores/sync";
 import { useTheme } from "@/theme";
 import { retryFailedJobs } from "@/sync/jobs/queue";
-import { jobQueueSnapshot, syncStages, type JobQueueSnapshot, type StageProgress } from "@/sync/jobs/status";
+import { jobQueueSnapshot, syncStages, type StageProgress } from "@/sync/jobs/status";
 import type { JobKind } from "@/sync/jobs/types";
 import {OutboxReview} from './OutboxReview';
 import { FileJobsPanel } from '@/features/files/FileJobsPanel';
@@ -67,12 +67,17 @@ const STAGE_LABEL_KEY: Record<StageProgress["stage"], string> = {
   thumbs: "sync.stageThumbs",
 };
 
-function fmtTime(ms: number | null | undefined, locale?: string): string {
-  if (!ms) return "—";
+function timeFormatter(locale: string) {
+  // Building a new Android formatter for every log row on every notification
+  // blocks the same JS thread that advances the sync.
   try {
-    return new Date(ms).toLocaleString(locale);
+    const formatter = new Intl.DateTimeFormat(locale, {
+      year: "numeric", month: "numeric", day: "numeric",
+      hour: "2-digit", minute: "2-digit", second: "2-digit",
+    });
+    return (ms?: number | null) => ms ? formatter.format(ms) : "—";
   } catch {
-    return String(ms);
+    return (ms?: number | null) => ms ? new Date(ms).toISOString() : "—";
   }
 }
 
@@ -82,15 +87,22 @@ export function SyncStatusScreen() {
   const db = useDb();
   const userId = useAuthStore((s) => s.userId);
 
-  const states = useReactiveQuery<SyncStateRow[]>((d) => allSyncState(d), []);
-  const logs = useReactiveQuery<SyncLogRow[]>((d) => recentSyncLog(d, 100), []);
-  const counts = useReactiveQuery<LocalCounts>((d) => localCounts(d), []);
-  const outbox = useReactiveQuery<OutboxSummary>((d) => outboxSummary(d), []);
-  const queue = useReactiveQuery<JobQueueSnapshot>((d) => jobQueueSnapshot(d), []);
-  const stages = useReactiveQuery<StageProgress[]>((d) => syncStages(d), []);
+  const fmtTime = useMemo(() => timeFormatter(i18n.language), [i18n.language]);
+  const [expanded, setExpanded] = useState(false);
+  const states = useReactiveQuery<SyncStateRow[]>(allSyncState, [], ["sync_state"]);
+  const logs = useReactiveQuery<SyncLogRow[]>((d) => recentSyncLog(d, expanded ? 100 : 9), [expanded], ["sync_log"]);
+  const counts = useReactiveQuery<LocalCounts>(localCounts, [],
+    ["remote_photo", "person", "user_album", "auto_album", "thing_album", "place_album", "tag_album"]);
+  const outbox = useReactiveQuery<OutboxSummary>(outboxSummary, [], ["outbox"]);
+  const { queue, stages } = useReactiveQuery((d) => {
+    const snapshot = jobQueueSnapshot(d);
+    return { queue: snapshot, stages: syncStages(d, snapshot) };
+  }, [], ["job_queue", "sync_state", "remote_photo", "local_asset", "local_album", "upload_queue", "thumb_cache"]);
 
   const running = useSyncStore((s) => s.running);
-  const progress = useSyncStore((s) => s.progress);
+  const latest = useSyncStore((s) => s.progress);
+  const progress = running && !queue.inFlight.some((job) => job.kind !== "remote_delta") &&
+    !states.some((row) => row.entity === latest?.entity && row.status === "done") ? latest : null;
   const lastError = useSyncStore((s) => s.lastError);
 
   const [busy, setBusy] = useState(false);
@@ -127,14 +139,14 @@ export function SyncStatusScreen() {
   }, [db, userId]);
 
   const onExport = useCallback(async () => {
-    const lines = logs.map(
+    const lines = recentSyncLog(db, 100).map(
       (l) =>
-        `${fmtTime(l.ts, i18n.language)}\t${l.level}\t${l.op ?? ""}\t${l.entity ?? ""}\t` +
+        `${fmtTime(l.ts)}\t${l.level}\t${l.op ?? ""}\t${l.entity ?? ""}\t` +
         `applied=${l.applied ?? ""}\tdeleted=${l.deleted ?? ""}\t${l.message ?? ""}`
     );
     const header = `Photo Fusion Mobile · ${t("sync.exportLogs")}`;
     await Share.share({ message: [header, ...lines].join("\n") });
-  }, [logs, t, i18n.language]);
+  }, [db, t, fmtTime]);
 
   const byEntity = new Map(states.map((s) => [s.entity, s]));
   const orderedEntities = Object.keys(ENTITY_LABEL);
@@ -257,7 +269,8 @@ export function SyncStatusScreen() {
             <View key={stage.stage} testID={`sync-stage-${stage.stage}`} style={{ gap: 2 }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
                 <Text style={{ color: theme.text, fontSize: 12, fontWeight: stage.active ? "700" : "400" }}>
-                  {t(STAGE_LABEL_KEY[stage.stage])}
+                  {t(stage.stage === "scan" && stage.queued > 0 && stage.total > 0 && stage.done >= stage.total
+                    ? "sync.stageReconciling" : STAGE_LABEL_KEY[stage.stage])}
                   {stage.active ? " ●" : ""}
                 </Text>
                 <Text testID={`sync-stage-progress-${stage.stage}`} style={{ color: theme.muted, fontSize: 12 }}>
@@ -335,8 +348,8 @@ export function SyncStatusScreen() {
                   <Text style={{ color: theme.muted, fontSize: 12 }}>{s?.status ? t(`fusion.state.${s.status}`, { defaultValue: s.status }) : "—"}</Text>
                 </View>
                 <Text style={{ color: theme.muted, fontSize: 11 }}>
-                  {t("sync.lastRun")}: {fmtTime(s?.last_full_sync, i18n.language)} · {t("sync.upTo")}:{" "}
-                  {fmtTime(s?.cursor_modified, i18n.language)}
+                  {t("sync.lastRun")}: {fmtTime(s?.last_full_sync)} · {t("sync.upTo")}:{" "}
+                  {fmtTime(s?.cursor_modified)}
                 </Text>
                 {s && s.progress_total > 0 && s.status === "running" ? (
                   <Text style={{ color: theme.muted, fontSize: 11 }}>
@@ -370,18 +383,23 @@ export function SyncStatusScreen() {
               {t("sync.logEmpty")}
             </Text>
           ) : (
-            logs.map((l) => (
+            (expanded ? logs : logs.slice(0, 8)).map((l) => (
               <Text
                 key={l.id}
                 testID={`sync-log-${l.id}`}
                 style={{ color: l.level === "error" ? "#dc2626" : theme.muted, fontSize: 11 }}
               >
-                {fmtTime(l.ts, i18n.language)} · {l.op ?? ""}
+                {fmtTime(l.ts)} · {l.op ?? ""}
                 {l.entity ? `/${l.entity}` : ""} · {l.message ?? ""}
                 {l.applied != null ? ` (+${l.applied}${l.deleted ? `/-${l.deleted}` : ""})` : ""}
               </Text>
             ))
           )}
+          {logs.length > 8 ? (
+            <Pressable accessibilityRole="button" testID="sync-log-expand" onPress={() => setExpanded(!expanded)} style={{ paddingVertical: 12 }}>
+              <Text style={{ color: theme.brand }}>{t(expanded ? "sync.lessLogs" : "sync.moreLogs")}</Text>
+            </Pressable>
+          ) : null}
         </View>
       </ScrollView>
     </SafeAreaView>

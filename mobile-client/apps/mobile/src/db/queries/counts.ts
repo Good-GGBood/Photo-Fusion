@@ -5,6 +5,7 @@
  */
 import { sql } from "drizzle-orm";
 import type { AppDatabase } from "../types";
+import type { SyncEntity } from "./sync-state";
 
 /** Shape mirrors the server counts payload (minus server_time). */
 export type LocalCounts = {
@@ -20,6 +21,22 @@ export type LocalCounts = {
 function count(db: AppDatabase, table: string): number {
   const row = db.get(sql.raw(`SELECT COUNT(*) AS c FROM ${table}`)) as { c: number } | undefined;
   return row?.c ?? 0;
+}
+
+const MIRROR_TABLES: Record<SyncEntity, string> = {
+  photo: "remote_photo",
+  person: "person",
+  user_album: "user_album",
+  auto_album: "auto_album",
+  thing_album: "thing_album",
+  place_album: "place_album",
+  tag_album: "tag_album",
+  sharing: "shared_user",
+};
+
+/** Only static identifiers from the mirror schema may enter the count query. */
+export function mirrorCount(db: AppDatabase, entity: SyncEntity): number {
+  return count(db, MIRROR_TABLES[entity]);
 }
 
 export function localCounts(db: AppDatabase): LocalCounts {

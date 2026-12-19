@@ -22,13 +22,13 @@ export function ProfileScreen() {
   const queryClient = useQueryClient();
   const serverUrl = useSettingsStore((s) => s.serverUrl);
   const user = useUserSelfDetailsQuery(userId ?? undefined);
-  const pending = useReactiveQuery((db) => outboxSummary(db).total, []);
+  const pending = useReactiveQuery((db) => outboxSummary(db).total, [], ["outbox"]);
 
   const name = user.data
     ? `${user.data.first_name} ${user.data.last_name}`.trim() ||
       user.data.username
     : "…";
-  const stats = useReactiveQuery((db) => libraryStats(db), []);
+  const stats = useReactiveQuery(libraryStats, [], ["remote_photo", "person", "user_album", "place_album", "thing_album"]);
 
   return (
     <SafeAreaView

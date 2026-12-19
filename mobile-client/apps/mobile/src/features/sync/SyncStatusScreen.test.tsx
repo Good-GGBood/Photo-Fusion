@@ -1,4 +1,4 @@
-import { waitFor } from "@testing-library/react-native";
+import { fireEvent, waitFor } from "@testing-library/react-native";
 import { sql } from "drizzle-orm";
 import { SyncStatusScreen } from "./SyncStatusScreen";
 import { renderWithDb } from "@/test/test-utils";
@@ -100,6 +100,10 @@ describe("SyncStatusScreen: work queue", () => {
   });
 
   it("names the job in flight and the depth per kind", async () => {
+    useSyncStore.setState({
+      running: true,
+      progress: { entity: "tag_album", current: 1, total: 1, phase: "delta" },
+    });
     enqueueJobs(t.db, [
       { kind: "device_scan", payload: { chunk: 0 } },
       { kind: "upload_asset", payload: { assetId: "a1" } },
@@ -107,13 +111,25 @@ describe("SyncStatusScreen: work queue", () => {
     ]);
     claimNextJob(t.db, 1_000); // device_scan is now running
 
-    const { getByTestId } = renderWithDb(<SyncStatusScreen />, t.db);
+    const { getByTestId, queryByTestId } = renderWithDb(<SyncStatusScreen />, t.db);
     await waitFor(() => {
+      expect(queryByTestId("sync-progress-bar")).toBeNull();
       // "which stage is running"
       expect(getByTestId("sync-queue-inflight-device_scan")).toBeTruthy();
       // "how deep is the backlog"
       expect(getByTestId("sync-queue-kind-upload_asset")).toBeTruthy();
     });
+  });
+
+  it("keeps the live log short and expands older entries on demand", async () => {
+    for (let n = 0; n < 15; n++) appendSyncLog(t.db, { op: "job", message: `scan batch ${n}` });
+    const { getByTestId, queryByText } = renderWithDb(<SyncStatusScreen />, t.db);
+    expect(queryByText(/scan batch 14/)).toBeTruthy();
+    expect(queryByText(/scan batch 0/)).toBeNull();
+    fireEvent.press(getByTestId("sync-log-expand"));
+    await waitFor(() => expect(queryByText(/scan batch 0/)).toBeTruthy());
+    fireEvent.press(getByTestId("sync-log-expand"));
+    await waitFor(() => expect(queryByText(/scan batch 0/)).toBeNull());
   });
 
   it("shows each failure with its own reason, and offers a retry", async () => {

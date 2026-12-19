@@ -220,15 +220,16 @@ export function hashCounts(db: AppDatabase): {
   };
 }
 
-/** Remote mirror progress, summed over every entity's determinate seed total. */
+/** Count photos only. Other feeds have their own rows in the details table. */
 export function remoteCounts(db: AppDatabase): {
   applied: number;
   total: number;
 } {
   const row = db.get(
-    sql`SELECT COALESCE(SUM(progress_current), 0) AS applied,
-               COALESCE(SUM(MAX(progress_total, progress_current)), 0) AS total
-        FROM sync_state`,
+    sql`SELECT COUNT(*) AS applied,
+               MAX(COUNT(*), COALESCE((SELECT progress_total FROM sync_state
+                 WHERE entity = 'photo' AND last_full_sync IS NULL AND status <> 'done'), 0)) AS total
+        FROM remote_photo`,
   ) as { applied: number; total: number };
   return { applied: row?.applied ?? 0, total: row?.total ?? 0 };
 }

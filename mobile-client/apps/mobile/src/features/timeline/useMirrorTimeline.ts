@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { sql } from "drizzle-orm";
 import { useReactiveQuery } from "@/db/provider";
 import { timelinePage, timelineRowKey } from "@/db/queries/timeline";
 import type { MergedTimelineRow } from "@/db/types";
@@ -25,20 +26,23 @@ export function rowToItem(r: MergedTimelineRow): TimelineItem {
  * future windowed refinement; a growing window keeps Phase 1 simple + reactive.
  */
 /**
- * Every table `timelinePage` reads, across both of its shapes: the remote fast
- * path (`remote_photo` only) and the merged `UNION ALL` (adds the three local
- * media tables, including the `backup_selection` join). Declared so the query is
- * not re-run by unrelated churn — during a scan that is `job_queue`, `sync_log`
- * and `app_meta` on essentially every job.
+ * Without a selected album no local row can appear in the grid. Keep watching
+ * selection changes, but don't rebuild every visible tile for every local hash.
+ * A selection change immediately re-reads the page and switches subscriptions.
  */
 const TIMELINE_TABLES = ["remote_photo", "local_asset", "local_album", "local_album_asset"] as const;
 
 export function useMirrorTimeline() {
   const [limit, setLimit] = useState(PAGE);
+  const includeLocal = useReactiveQuery(
+    (db) => !!db.get(sql`SELECT 1 FROM local_album WHERE backup_selection = 1 LIMIT 1`),
+    [],
+    ["local_album"],
+  );
   const items = useReactiveQuery(
     (db) => timelinePage(db, { limit }).rows.map(rowToItem),
-    [limit],
-    TIMELINE_TABLES
+    [limit, includeLocal],
+    includeLocal ? TIMELINE_TABLES : ["remote_photo"]
   );
   const loadMore = useCallback(() => {
     if (items.length >= limit) setLimit((n) => n + PAGE);

@@ -308,10 +308,6 @@ export function createJobHandlers(seams: JobSeams): JobHandlers {
         signal: ctx.signal,
         now: ctx.now,
         log: ctx.log,
-        // Progress counters restart only on the first page of a pass; a resumed
-        // pass must keep the durable count or the seed bar would jump back to 0
-        // on every app launch.
-        resetProgress: page === 0,
       });
       // A fresh successful page supersedes old pre-upgrade transport failures.
       // Keep other feeds and queued mutations visible until they recover too.

@@ -5,7 +5,7 @@ import { getSyncState } from "@/db/queries/sync-state";
 import { NetworkTransportError } from "../network-requests";
 import { enqueueJob, enqueueJobs, getJob, failJob, deferPendingNetworkJobs } from "../jobs/queue";
 import { syncAll, repairSync } from "../orchestrator";
-import { jobQueueSnapshot } from "../jobs/status";
+import { jobQueueSnapshot, remoteCounts } from "../jobs/status";
 import { createJobHandlers } from "../jobs/handlers";
 import { resetBootReclaimForTests, runWorker } from "../jobs/worker";
 import { createRemotePageSizer } from "../remote/page-size";
@@ -99,6 +99,17 @@ it("keeps the first photos and cursor through six hotspot failures, then automat
     ).toBe(3006);
     expect(cursors.filter((v) => v == null)).toHaveLength(1);
     expect(jobQueueSnapshot(t.db).failures).toHaveLength(0);
+    // Old builds persisted the empty delta's change count after a cold start.
+    t.db.run(sql`UPDATE sync_state SET progress_current = 0 WHERE entity = 'photo'`);
+    t.db.run(sql`UPDATE sync_state SET progress_current = 12, progress_total = 12 WHERE entity = 'person'`);
+    expect(remoteCounts(t.db)).toEqual({ applied: 3006, total: 3006 });
+    const update = await pullEntity(t.db, source, "photo");
+    expect(update.applied).toBe(0);
+    expect(getSyncState(t.db, "photo")).toMatchObject({ progress_current: 3006, progress_total: 3006 });
+    store.photo[1] = photoItem("p1", { last_modified: 9000 });
+    await pullEntity(t.db, new FakeSource(store, { tombstones: { photo: ["p2"] } }), "photo");
+    expect(getSyncState(t.db, "photo")).toMatchObject({ progress_current: 3005, progress_total: 3005 });
+    expect(remoteCounts(t.db)).toEqual({ applied: 3005, total: 3005 });
   } finally {
     t.close();
   }
@@ -122,7 +133,10 @@ it("preserves seed progress when a new pass resumes an unfinished durable cursor
       pullEntity(t.db, source, "photo", { pageSize: 5 }),
     ).rejects.toThrow();
     expect(getSyncState(t.db, "photo")?.progress_current).toBe(5);
-    await pullEntity(t.db, new FakeSource(store), "photo", { pageSize: 4 });
+    expect(remoteCounts(t.db)).toEqual({ applied: 5, total: 17 });
+    const onProgress = jest.fn();
+    await pullEntity(t.db, new FakeSource(store), "photo", { pageSize: 4, onProgress });
+    expect(onProgress).toHaveBeenCalledWith(expect.objectContaining({ phase: "seed", current: 9, total: 17 }));
     expect(getSyncState(t.db, "photo")).toMatchObject({
       progress_current: 17,
       progress_total: 17,

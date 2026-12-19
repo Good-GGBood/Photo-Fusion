@@ -19,6 +19,7 @@
 import { ApiError } from "@librephotos/api-client";
 import type { AppDatabase } from "@/db/types";
 import { clearEntity } from "@/db/reset";
+import { mirrorCount } from "@/db/queries/counts";
 import {
   getSyncState,
   upsertSyncState,
@@ -157,12 +158,6 @@ function handlerFor(
 }
 
 export type PullStepOptions = PullOptions & {
-  /**
-   * Restart the entity's progress counters at zero — set on the first step of a
-   * pass. Progress is durable (it lives in `sync_state`), so a resumed pass must
-   * *not* reset it or the seed bar would restart from zero on every app launch.
-   */
-  resetProgress?: boolean;
   /** Allow one 410-driven reseed. The caller tracks "once" across steps. */
   allowReseed?: boolean;
 };
@@ -192,10 +187,11 @@ export async function pullEntityStep(
   const prev = getSyncState(db, entity);
   const cursor: string | null = prev?.cursor_id ?? null;
   const seeded = cursor == null;
-  const restartProgress =
-    opts.resetProgress && (prev?.status === "done" || seeded);
-  const base = restartProgress ? 0 : (prev?.progress_current ?? 0);
-  let total = restartProgress && seeded ? 0 : (prev?.progress_total ?? 0);
+  // An incremental page may contain zero changes, updated rows, or removals.
+  // Count the mirror, including on upgrade from a stored 0/N after restart.
+  const initialSync = prev?.last_full_sync == null;
+  const base = mirrorCount(db, entity);
+  let total = initialSync ? Math.max(base, prev?.progress_total ?? 0) : base;
 
   // Initialise the row so the applier's in-transaction cursor UPDATE has a row
   // to hit. cursor_id is COALESCE-preserved by upsertSyncState.
@@ -258,8 +254,9 @@ export async function pullEntityStep(
 
   const applyStarted = Date.now();
   const res = page.apply(db, now);
-  const applied = base + res.applied;
+  const applied = mirrorCount(db, entity);
   const done = page.next_cursor == null;
+  total = done || !initialSync ? applied : Math.max(total, applied);
 
   upsertSyncState(db, entity, {
     status: done ? "done" : "running",
@@ -275,7 +272,7 @@ export async function pullEntityStep(
     entity,
     current: applied,
     total: Math.max(total, applied),
-    phase: seeded ? "seed" : "delta",
+    phase: initialSync ? "seed" : "delta",
   });
 
   return {
@@ -310,23 +307,19 @@ export async function pullEntity(
   let deleted = 0;
   let pages = 0;
   let seeded = (getSyncState(db, entity)?.cursor_id ?? null) == null;
-  let first = true;
 
   for (;;) {
     throwIfAborted(opts.signal);
     const step = await pullEntityStep(db, source, entity, {
       ...opts,
-      resetProgress: first,
       allowReseed: !didReseed,
     });
-    first = false;
     if (step.reseeded) {
       didReseed = true;
       seeded = true;
       applied = 0;
       deleted = 0;
       pages = 0;
-      first = true;
       continue;
     }
     applied += step.applied;

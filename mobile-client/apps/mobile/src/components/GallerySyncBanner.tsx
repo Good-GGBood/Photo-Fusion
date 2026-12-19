@@ -24,7 +24,7 @@ export function GallerySyncBanner() {
     [],
     ["sync_state", "job_queue"],
   );
-  if (status.photo?.status === "done" && status.failures.length === 0)
+  if ((status.photo?.status === "done" || status.photo?.last_full_sync != null) && status.failures.length === 0)
     return null;
   const message = !online
     ? t("fusion.syncOffline")
