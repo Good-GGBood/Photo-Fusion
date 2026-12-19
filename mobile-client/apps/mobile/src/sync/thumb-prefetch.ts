@@ -13,7 +13,7 @@ import type { AppDatabase } from "@/db/types";
 import { getMeta } from "@/db/queries/app-meta";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
-import { networkRequests } from "./network-requests";
+import { networkRequests, NetworkTransportError } from "./network-requests";
 import {
   DEFAULT_THUMB_CAP_BYTES,
   getThumb,
@@ -26,6 +26,9 @@ import {
 } from "./thumbs";
 
 const THUMB_DIR = `${FileSystem.cacheDirectory ?? ""}thumbs/`;
+const THUMB_WAIT_MS = 12_000;
+class ThumbUnauthorized extends Error {}
+export type ThumbCursor = { timestamp: number; id: string };
 
 async function ensureDir(directory: string): Promise<void> {
   const info = await FileSystem.getInfoAsync(directory);
@@ -85,14 +88,25 @@ export async function prefetchThumb(
       signal.addEventListener("abort", cancel, { once: true });
       try {
         return await task.downloadAsync();
+      } catch (error) {
+        // Native download errors bypass fetch. Only connectivity errors should
+        // park the network queue. A disk error must keep its finite retry cap.
+        if (!signal.aborted && error instanceof Error &&
+          /network|socket|failed to connect|connectexception|unknownhost|timed? ?out|connection (?:reset|refused|abort)|unexpected end of stream|unable to resolve host/i.test(error.message))
+          throw new NetworkTransportError();
+        throw error;
       } finally {
         signal.removeEventListener("abort", cancel);
       }
     },
-    { signal: args.signal },
+    { signal: args.signal, timeoutMs: THUMB_WAIT_MS },
   );
   if (!result || result.status !== 200) {
     await FileSystem.deleteAsync(dest, { idempotent: true });
+    if (!result) throw new NetworkTransportError();
+    if (result.status === 401) throw new ThumbUnauthorized("Thumbnail authorization expired");
+    if (result.status === 408 || result.status === 429 || result.status >= 500)
+      throw new Error(`Thumbnail service HTTP ${result.status}`);
     return null;
   }
   const info = await FileSystem.getInfoAsync(dest);
@@ -116,8 +130,8 @@ export async function prefetchThumb(
 /**
  * Sync step 6 (doc 03 §1): best-effort prefetch of grid thumbnails for the most
  * recent visible remote photos that aren't cached yet, so a freshly-synced
- * timeline scrolls without network. Bounded and cancellable; per-item failures
- * are swallowed (a missing thumb just falls back to network expo-image).
+ * timeline scrolls without network. A missing image must not hide the next
+ * page. A failed connection must reach the durable worker on the first error.
  */
 export async function prefetchNewThumbs(
   db: AppDatabase,
@@ -127,39 +141,52 @@ export async function prefetchNewThumbs(
     capBytes?: number;
     limit?: number;
     signal?: AbortSignal;
+    after?: ThumbCursor;
+    refreshAccess?: () => Promise<string | null>;
   },
-): Promise<number> {
-  if (!args.serverAddress) return 0;
+): Promise<{ fetched: number; next?: ThumbCursor }> {
+  if (!args.serverAddress) return { fetched: 0 };
   const limit = args.limit ?? 60;
+  const after = args.after;
   const rows = db.all(
-    sql`SELECT rp.id AS id, rp.image_hash AS image_hash
+    sql`SELECT rp.id AS id, rp.image_hash AS image_hash, rp.timestamp AS timestamp
         FROM remote_photo rp
         LEFT JOIN thumb_cache tc ON tc.photo_id = rp.id
         WHERE tc.photo_id IS NULL
           AND rp.hidden = 0 AND rp.in_trashcan = 0 AND rp.removed = 0
           AND rp.timestamp IS NOT NULL
-        ORDER BY rp.timestamp DESC
-        LIMIT ${limit}`,
-  ) as { id: string; image_hash: string }[];
+          ${after ? sql`AND (rp.timestamp, rp.id) < (${after.timestamp}, ${after.id})` : sql``}
+        ORDER BY rp.timestamp DESC, rp.id DESC
+        LIMIT ${limit + 1}`,
+  ) as (ThumbCursor & { image_hash: string })[];
 
   let fetched = 0;
-  for (const row of rows) {
-    if (args.signal?.aborted) break;
+  let token = args.accessToken;
+  let refreshed = false;
+  for (const row of rows.slice(0, limit)) {
+    if (args.signal?.aborted) throw new Error("Thumbnail batch cancelled");
+    const fetchOne = () => prefetchThumb(db, {
+      photoId: row.id,
+      imageHash: row.image_hash,
+      serverAddress: args.serverAddress,
+      accessToken: token,
+      capBytes: args.capBytes,
+      signal: args.signal,
+    });
     try {
-      const uri = await prefetchThumb(db, {
-        photoId: row.id,
-        imageHash: row.image_hash,
-        serverAddress: args.serverAddress,
-        accessToken: args.accessToken,
-        capBytes: args.capBytes,
-        signal: args.signal,
-      });
-      if (uri) fetched += 1;
-    } catch {
-      // Best-effort — ignore and continue.
+      if (await fetchOne()) fetched += 1;
+    } catch (error) {
+      if (!(error instanceof ThumbUnauthorized) || refreshed || !args.refreshAccess) throw error;
+      refreshed = true;
+      token = await args.refreshAccess();
+      if (!token || args.signal?.aborted) throw error;
+      if (await fetchOne()) fetched += 1;
     }
   }
-  return fetched;
+  const last = rows[limit - 1];
+  return rows.length > limit && last
+    ? { fetched, next: { id: last.id, timestamp: last.timestamp } }
+    : { fetched };
 }
 
 /** Evict least-recently-used thumbs (rows + files) to fit `incomingBytes`. */

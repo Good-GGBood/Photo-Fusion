@@ -29,7 +29,7 @@ import {
 } from "./orchestrator";
 import { createApiSyncSource, type RemoteSyncSource } from "./remote/source";
 import { replayOutbox } from "./outbox/executor";
-import { prefetchNewThumbs } from "./thumb-prefetch";
+import { prefetchNewThumbs, type ThumbCursor } from "./thumb-prefetch";
 import { syncDeviceMedia } from "./device/media-sync";
 import { runHashPass } from "./device/hasher";
 import { createExpoMediaProvider } from "./device/expo-media-provider";
@@ -113,6 +113,8 @@ async function appSeams(
     return token;
   };
   const accountScope = JSON.stringify([base, scope.ownerId]);
+  // Reset on a new sync. A restarted run skips already cached files in SQL.
+  let thumbCursor: ThumbCursor | undefined;
   let favoriteMinRating: number | null = null;
   const access = createUploadAccess({
     db,
@@ -324,14 +326,21 @@ async function appSeams(
 
     prefetchThumbs: async (ctx, limit) => {
       const token = await scopedToken();
-      const fetched = await prefetchNewThumbs(ctx.db, {
+      const { fetched, next } = await prefetchNewThumbs(ctx.db, {
         serverAddress: base,
         accessToken: token,
+        after: thumbCursor,
+        refreshAccess: async () => {
+          // The scoped client refreshes the same session on expiration.
+          await endpoints.fetchUserSelfDetails(client, scope.ownerId);
+          return scopedToken();
+        },
         capBytes: useSettingsStore.getState().thumbCapBytes,
         limit,
         signal: ctx.signal,
       });
-      return { fetched, more: fetched >= limit };
+      thumbCursor = next;
+      return { fetched, more: next != null };
     },
 
     backupEnabled: () => backupAllowed(),
