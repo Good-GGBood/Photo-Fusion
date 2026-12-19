@@ -1,5 +1,7 @@
 import { act } from "@testing-library/react-native";
 import { AppState } from "react-native";
+import { sql } from "drizzle-orm";
+import { claimNextJob, enqueueJob, pendingJobCount } from "@/sync/jobs/queue";
 import { createTestDb, type TestDb } from "@/db/test-db";
 import { enqueueOutbox, failOutboxRow } from "@/mutations/outbox";
 import { renderWithDb } from "@/test/test-utils";
@@ -64,6 +66,57 @@ it("does not retry offline and cancels its deadline when the app goes to the bac
   expect(runSync).not.toHaveBeenCalled();
   second.unmount();
 });
+it("schedules a due edit ahead of more photo work without starting another sync", async () => {
+  useSyncStore.setState({ running: true });
+  enqueueJob(t.db, { kind: "hash_batch" });
+  const ui = renderWithDb(<SyncRetryWakeup />, t.db);
+  await act(async () => {});
+  await act(async () => { jest.advanceTimersByTime(1000); });
+  expect(pendingJobCount(t.db)).toBe(1);
+  await act(async () => { jest.advanceTimersByTime(29000); });
+  expect(pendingJobCount(t.db)).toBe(2);
+  expect(claimNextJob(t.db)?.kind).toBe("outbox_replay");
+  expect(claimNextJob(t.db)?.kind).toBe("hash_batch");
+  expect(runSync).not.toHaveBeenCalled();
+  ui.unmount();
+});
+
+it("prioritizes new favorites during prefetch and keeps a single replay job", async () => {
+  useSyncStore.setState({ running: true });
+  enqueueOutbox(t.db, "favorite", { imageHashes: ["p1"], favorite: true });
+  enqueueJob(t.db, { kind: "thumb_prefetch" });
+  const ui = renderWithDb(<SyncRetryWakeup />, t.db);
+  await act(async () => {});
+  await act(async () => { jest.advanceTimersByTime(1200); });
+  expect(pendingJobCount(t.db)).toBe(2);
+  ui.unmount();
+  const again = renderWithDb(<SyncRetryWakeup />, t.db);
+  await act(async () => { jest.advanceTimersByTime(1500); });
+  expect(pendingJobCount(t.db)).toBe(2);
+  expect(claimNextJob(t.db)?.kind).toBe("outbox_replay");
+  expect(runSync).not.toHaveBeenCalled();
+  again.unmount();
+});
+
+it("does not enqueue a stale or offline edit in an active sync", async () => {
+  useSyncStore.setState({ running: true });
+  globalThis.__mockNetworkConnected = false;
+  const ui = renderWithDb(<SyncRetryWakeup />, t.db);
+  // Allow the async network snapshot to settle before advancing the clock.
+  await act(async () => {});
+  await act(async () => { jest.advanceTimersByTime(31000); });
+  expect(pendingJobCount(t.db)).toBe(0);
+  ui.unmount();
+  globalThis.__mockNetworkConnected = true;
+  const online = renderWithDb(<SyncRetryWakeup />, t.db);
+  await act(async () => {});
+  t.db.run(sql`DELETE FROM outbox`);
+  await act(async () => { jest.advanceTimersByTime(1300); });
+  expect(pendingJobCount(t.db)).toBe(0);
+  expect(runSync).not.toHaveBeenCalled();
+  online.unmount();
+});
+
 it("clears the timer when the signed-in session unmounts", async () => {
   const ui = renderWithDb(<SyncRetryWakeup />, t.db);
   await act(async () => {});
