@@ -142,6 +142,25 @@ describe("PhotoViewerScreen", () => {
     ]);
   });
 
+  it("keeps both image views mounted when paging back and forth", async () => {
+    const otherId = "22222222-2222-4222-8222-222222222222";
+    seedRemotePhotos(t.db, [
+      remotePhoto({ id: otherId, imageHash: "hashB", timestamp: Date.UTC(2024, 0, 2) }),
+    ]);
+    const ui = renderWithDb(<PhotoViewerScreen />, t.db, onlineClient());
+    const next = await ui.findByTestId("viewer-image-hashB");
+    const first = ui.getByTestId("viewer-image-hashA");
+    for (const index of [1, 0, 1, 0]) {
+      fireEvent(ui.getByTestId("viewer-pager"), "viewableItemsChanged", {
+        viewableItems: [{ key: index ? otherId : PHOTO_ID, index }],
+      });
+      expect(ui.getByTestId("viewer-image-hashA") === first).toBe(true);
+      expect(ui.getByTestId("viewer-image-hashB") === next).toBe(true);
+    }
+    expect(first.props.transition).toBe(0);
+    expect(next.props.transition).toBe(0);
+  });
+
   it("keeps readonly viewing and details while hiding metadata, people and album mutations", async () => {
     grantTestAccount(t.db, {
       upload: false,

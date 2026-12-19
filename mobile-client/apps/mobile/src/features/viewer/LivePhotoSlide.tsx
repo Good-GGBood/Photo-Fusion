@@ -7,15 +7,26 @@ import { tokenStorage } from "@/lib/tokenStorage";
 import { serverAddress } from "@/lib/apiClient";
 import { VideoSlide } from "./VideoSlide";
 
-/** Mounted only for the visible, focused photo with a confirmed server clip. */
-export function LivePhotoSlide({ uri, base, photoHash, width, height, top, children }: {
-  uri: string;
-  base: string;
-  photoHash: string;
-  width: number;
-  height: number;
-  top: number;
+type SlideProps = { base: string; width: number; height: number; top: number };
+
+/** Keep the still mounted while clip metadata arrives or focus moves away. */
+export function LivePhotoSlide({ uri, photoHash, children, ...props }: SlideProps & {
+  uri?: string;
+  photoHash: string | null;
   children: ReactNode;
+}) {
+  return <View style={{ width: props.width, height: props.height }}>
+    {children}
+    {uri && photoHash ? (
+      <LivePhotoControls key={JSON.stringify([props.base, photoHash, uri])}
+        {...props} uri={uri} photoHash={photoHash} />
+    ) : null}
+  </View>;
+}
+
+/** Only the visible, focused photo with a confirmed clip owns a player. */
+function LivePhotoControls({ uri, base, photoHash, width, height, top }: SlideProps & {
+  uri: string; photoHash: string;
 }) {
   const { t } = useTranslation();
   const client = useApiClient();
@@ -58,10 +69,10 @@ export function LivePhotoSlide({ uri, base, photoHash, width, height, top, child
     }
   }, [base, client, fail, photoHash, uri]);
   const playing = session !== null;
-  return <View style={{ width, height }}>
+  return <View pointerEvents="box-none" style={{ position: "absolute", left: 0, top: 0, width, height, backgroundColor: playing ? "#000" : "transparent" }}>
     {playing ? <VideoSlide uri={uri} posterUri={null} headers={session.headers}
       width={width} height={height} active fullscreenEnabled={false} testID="viewer-live-video"
-      onEnd={stop} onError={fail} onReady={ready} onBackground={stop} /> : children}
+      onEnd={stop} onError={fail} onReady={ready} onBackground={stop} /> : null}
     <View pointerEvents="box-none" style={{ position: "absolute", top, left: 16, right: 16, alignItems: "flex-start" }}>
       <Pressable testID="viewer-live-toggle" accessibilityRole="button"
         accessibilityLabel={t(playing || loading ? "fusion.livePhoto.backToPhoto" : failed ? "fusion.livePhoto.retry" : "fusion.livePhoto.play")}

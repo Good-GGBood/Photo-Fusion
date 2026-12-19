@@ -15,6 +15,8 @@ export function RemotePhotoSlide({ base, hash, active, source, placeholder, widt
   const [state, setState] = useState<{ revision: number; headers?: Record<string, string>; previousHeaders?: Record<string, string>; failed: boolean; loading: boolean }>({ revision: 0, failed: false, loading: false });
   const alive = useRef(false);
   const attempt = useRef(0);
+  // Leaving invalidates the request. Only an interrupted retry needs a reset.
+  if (!active && state.loading) setState({ ...state, failed: true, loading: false });
   useEffect(() => {
     alive.current = active;
     const guard = attempt;
@@ -34,7 +36,7 @@ export function RemotePhotoSlide({ base, hash, active, source, placeholder, widt
   const fail = useCallback(() => setState(s => ({ ...s, failed: true, loading: false })), []);
   const loaded = useCallback(() => setState(s => s.failed ? { ...s, failed: false } : s), []);
   return <View style={{ width, height }}>
-    <ZoomableImage key={state.revision} source={state.headers && source.headers === state.previousHeaders ? { ...source, headers: state.headers } : source}
+    <ZoomableImage active={active} key={state.revision} source={state.headers && source.headers === state.previousHeaders ? { ...source, headers: state.headers } : source}
       placeholder={placeholder} width={width} height={height} onTap={onTap} overlay={overlay} testID={testID}
       onError={fail} onLoad={loaded} />
     {active && (state.failed || state.loading) ? <MediaRetry loading={state.loading} failed={state.failed} onRetry={() => void retry()} top={top} /> : null}

@@ -81,6 +81,22 @@ it("releases a playing video on background and resumes only on explicit request"
   await waitFor(() => expect(lastPlayer()).not.toBe(first));
   expect(lastPlayer().currentTime).toBe(2);
 });
+it("allows retry again after leaving the page during an unfinished photo retry", async () => {
+  let finish!: (response: Response) => void;
+  const ui = renderWithProviders(photo(), makeMockClient(() => new Promise(r => { finish = r; })));
+  const image = ui.getByTestId("image");
+  fireEvent(image, "error", { error: "offline" });
+  fireEvent.press(ui.getByTestId("viewer-media-retry"));
+  await waitFor(() => expect(typeof finish).toBe("function"));
+  ui.rerender(photo(false));
+  expect(ui.queryByTestId("viewer-media-retry")).toBeNull();
+  ui.rerender(photo());
+  await act(async () => finish(jsonResponse(detail(false))));
+  expect(ui.getByTestId("viewer-media-error")).toBeTruthy();
+  expect(ui.getByTestId("viewer-media-retry")).toBeEnabled();
+  expect(ui.getByTestId("image") === image).toBe(true);
+});
+
 it("discards an image retry response after closing the viewer", async () => {
   let finish!: (response: Response) => void;
   const ui = renderWithProviders(photo(), makeMockClient(() => new Promise(r => { finish = r; })));

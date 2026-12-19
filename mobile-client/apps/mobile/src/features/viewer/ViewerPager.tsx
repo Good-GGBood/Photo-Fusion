@@ -9,5 +9,5 @@ export const ViewerPager = forwardRef<FlatList<ViewerSlide>, Props>(function Vie
   const getItemLayout = useCallback((_data: ArrayLike<ViewerSlide> | null | undefined, index: number) => ({ length: width, offset: width * index, index }), [width]);
   return <FlatList {...props} ref={ref} horizontal pagingEnabled initialScrollIndex={0}
     getItemLayout={getItemLayout} initialNumToRender={1} maxToRenderPerBatch={3}
-    windowSize={5} showsHorizontalScrollIndicator={false} />;
+    windowSize={5} removeClippedSubviews={false} showsHorizontalScrollIndicator={false} />;
 });

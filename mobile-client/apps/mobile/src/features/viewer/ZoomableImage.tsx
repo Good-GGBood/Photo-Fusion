@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { Image, type ImageSource } from "expo-image";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -27,6 +27,7 @@ const DOUBLE_TAP_SCALE = 2.5;
  *    the pinch/pan gestures wrapped around it.
  */
 export function ZoomableImage({
+  active,
   source,
   placeholder,
   width,
@@ -37,6 +38,7 @@ export function ZoomableImage({
   onError,
   onLoad,
 }: {
+  active: boolean;
   source: ImageSource;
   /**
    * The grid tile the user just tapped, if it has one. expo-image already has
@@ -124,6 +126,18 @@ export function ZoomableImage({
     ],
   }));
 
+  // A retained neighbour must not keep a zoomed-in crop on the next visit.
+  if (!active && zoomed) setZoomed(false);
+  useEffect(() => {
+    if (active) return;
+    scale.set(1);
+    savedScale.set(1);
+    translateX.set(0);
+    translateY.set(0);
+    savedX.set(0);
+    savedY.set(0);
+  }, [active, scale, savedScale, translateX, translateY, savedX, savedY]);
+
   return (
     <GestureDetector gesture={gesture}>
       <Animated.View
@@ -140,7 +154,7 @@ export function ZoomableImage({
             placeholderContentFit="contain"
             contentFit="contain"
             cachePolicy="disk"
-            transition={150}
+            transition={0}
           />
           {overlay ? (
             <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width, height }}>

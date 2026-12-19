@@ -470,9 +470,13 @@ export function PhotoViewerScreen() {
         );
       }
 
+      const slideDetail =
+        active && item.image_hash && detail.detail?.image_hash === item.image_hash
+          ? detail.detail
+          : undefined;
       const face =
-        active && highlightedFace != null
-          ? detail.detail?.people?.find((p) => p.face_id === highlightedFace)
+        highlightedFace != null
+          ? slideDetail?.people?.find((p) => p.face_id === highlightedFace)
           : undefined;
 
       const imageProps = {
@@ -484,7 +488,7 @@ export function PhotoViewerScreen() {
           item,
           base,
           headers,
-          active && isAnimated(detail.detail?.image_path),
+          isAnimated(slideDetail?.image_path),
         ),
         placeholder: placeholderFor(item, base, headers),
         overlay:
@@ -501,10 +505,12 @@ export function PhotoViewerScreen() {
             />
           ) : null,
       };
+      // Paging changes focus, never the parent or key of a loaded image.
+      // Replacing it here drops the native drawable even on a disk cache hit.
       const image =
-        active && item.image_hash && !item.local_uri ? (
+        item.image_hash && !item.local_uri ? (
           <RemotePhotoSlide
-            key={base + item.key}
+            key={JSON.stringify([base, item.key, item.image_hash])}
             base={base}
             hash={item.image_hash}
             active={active}
@@ -512,36 +518,30 @@ export function PhotoViewerScreen() {
             {...imageProps}
           />
         ) : (
-          <ZoomableImage {...imageProps} />
+          <ZoomableImage active={active} {...imageProps} />
         );
       // Use the resource's own ID and require detail identity to match this slide.
       // A late detail response must never play the previous photo's companion.
       const clip =
-        active &&
-        detent === "hidden" &&
-        item.image_hash === detail.detail?.image_hash &&
-        !detail.detail.video
-          ? detail.detail.embedded_media.find(
+        slideDetail && detent === "hidden" && !slideDetail.video
+          ? slideDetail.embedded_media.find(
               (m) =>
                 m.type === "video" &&
                 /^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9]+)?$/.test(m.id) &&
                 m.id.length <= 256,
             )
           : undefined;
-      return clip && item.image_hash ? (
+      return (
         <LivePhotoSlide
-          key={item.key + clip.id + base}
           base={base}
           photoHash={item.image_hash}
-          uri={embeddedMediaUrl(base, clip.id)}
+          uri={clip ? embeddedMediaUrl(base, clip.id) : undefined}
           width={width}
           height={height}
           top={insets.top + 52}
         >
           {image}
         </LivePhotoSlide>
-      ) : (
-        image
       );
     },
     [

@@ -10,8 +10,8 @@ import { createApiClient } from "@librephotos/api-client";
 import photoFixture from "../../../../../packages/api-client/src/__tests__/fixtures/photoDetail.json";
 
 const BASE = "https://test.local";
-function subject() {
-  return <LivePhotoSlide uri={BASE + "/media/embedded_media/actual_resource_motion"} base={BASE} photoHash="hashA" width={390} height={844} top={99}>
+function subject(available = true) {
+  return <LivePhotoSlide uri={available ? BASE + "/media/embedded_media/actual_resource_motion" : undefined} base={BASE} photoHash="hashA" width={390} height={844} top={99}>
     <View testID="still-photo" />
   </LivePhotoSlide>;
 }
@@ -30,6 +30,18 @@ beforeEach(async () => {
   await tokenStorage.setAccessToken("access-before-refresh");
 });
 afterEach(() => jest.restoreAllMocks());
+
+it("retains the still image when clip metadata arrives and when the page loses focus", () => {
+  const ui = renderWithProviders(subject(false), makeMockClient(async () => jsonResponse(detail)));
+  const still = ui.getByTestId("still-photo");
+  ui.rerender(subject());
+  expect(ui.getByTestId("viewer-live-toggle")).toBeTruthy();
+  expect(ui.getByTestId("still-photo") === still).toBe(true);
+  ui.rerender(subject(false));
+  expect(ui.queryByTestId("viewer-live-toggle")).toBeNull();
+  expect(ui.getByTestId("still-photo") === still).toBe(true);
+  expect(useVideoPlayer).not.toHaveBeenCalled();
+});
 
 it("shows the photo without allocating a decoder until explicitly played, using the latest JWT and returned resource", async () => {
   const ui = renderLive();
