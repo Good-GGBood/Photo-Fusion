@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { sql } from "drizzle-orm";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
+import { LayoutPicker } from "@/features/layout/LayoutPicker";
 import { MirrorGrid, type GridItem } from "@/components/MirrorGrid";
 import { TextPromptModal } from "@/components/TextPromptModal";
 import { useReactiveQuery } from "@/db/provider";
@@ -142,6 +143,7 @@ export function AlbumDetailScreen({
         >
           {liveTitle}
         </Text>
+        <LayoutPicker compact />
         {canShare ? (
           <Pressable
             testID="album-share-button"

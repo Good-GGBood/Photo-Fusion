@@ -135,7 +135,7 @@ export function Chip({
       {leading}
       <Text
         numberOfLines={1}
-        style={{ color: active ? "#fff" : theme.text, fontSize: 13, fontWeight: "600" }}
+        style={{ color: active ? theme.onBrand : theme.text, fontSize: 13, fontWeight: "600" }}
       >
         {label}
       </Text>

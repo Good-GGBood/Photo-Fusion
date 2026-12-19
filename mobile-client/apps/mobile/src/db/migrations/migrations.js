@@ -10,6 +10,7 @@ import m0005 from './0005_special_wolf_cub.sql';
 import m0006 from './0006_tidy_tiger_shark.sql';
 import m0007 from './0007_fusion_album_lock.sql';
 import m0008 from './0008_media_scan_checkpoint.sql';
+import m0009 from './0009_photo_card_name.sql';
 
   export default {
     journal,
@@ -22,7 +23,8 @@ m0004,
 m0005,
 m0006,
 m0007,
-m0008
+m0008,
+m0009
     }
   }
   

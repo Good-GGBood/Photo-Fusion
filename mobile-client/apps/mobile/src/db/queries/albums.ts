@@ -32,7 +32,7 @@ export type AutoAlbumRow = {
   last_modified: number | null;
 };
 
-const TILE_COLS = sql`rp.id, rp.image_hash, rp.timestamp, rp.added_on, rp.type, rp.aspect_ratio, rp.is_favorite, rp.dominant_color, rp.bucket_day`;
+const TILE_COLS = sql`rp.id, rp.image_hash, rp.timestamp, rp.added_on, rp.type, rp.aspect_ratio, rp.is_favorite, rp.dominant_color, rp.bucket_day, rp.file_name, rp.search_location`;
 
 /** All user albums, favorites first then most-recent. */
 export function userAlbums(db: AppDatabase): UserAlbumRow[] {

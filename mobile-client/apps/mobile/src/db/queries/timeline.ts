@@ -97,7 +97,7 @@ export function remoteTimelinePage(db: AppDatabase, opts: TimelinePageOptions): 
   const dir = order(direction);
   const rows = db.all(
     sql`SELECT id AS remote_id, NULL AS local_id, timestamp, type, aspect_ratio, is_favorite,
-               bucket_day, image_hash, NULL AS local_uri, dominant_color, id AS sort_id
+               bucket_day, image_hash, NULL AS local_uri, dominant_color, file_name, search_location, id AS sort_id
         FROM remote_photo
         WHERE ${VISIBLE} AND ${keyset("timestamp", "id", cursor, direction, inclusive)}
         ORDER BY timestamp ${dir}, id ${dir}
@@ -134,7 +134,7 @@ const REMOTE_ARM = `
          rp.timestamp AS timestamp, rp.type AS type, rp.aspect_ratio AS aspect_ratio,
          rp.is_favorite AS is_favorite, rp.bucket_day AS bucket_day, rp.image_hash AS image_hash,
          (SELECT la.uri FROM local_asset la WHERE la.hash = rp.image_hash LIMIT 1) AS local_uri,
-         rp.dominant_color AS dominant_color, rp.id AS sort_id
+         rp.dominant_color AS dominant_color, rp.file_name, rp.search_location, rp.id AS sort_id
   FROM remote_photo rp`;
 
 const REMOTE_ARM_WHERE = `rp.hidden = 0 AND rp.in_trashcan = 0 AND rp.removed = 0 AND rp.timestamp IS NOT NULL`;
@@ -144,7 +144,7 @@ const LOCAL_ARM = `
          CAST(la.width AS REAL) / la.height AS aspect_ratio, 0 AS is_favorite,
          strftime('%Y-%m-%d', la.created_at / 1000, 'unixepoch', 'localtime') AS bucket_day,
          la.hash AS image_hash, la.uri AS local_uri, NULL AS dominant_color,
-         la.id AS sort_id
+         la.name AS file_name, NULL AS search_location, la.id AS sort_id
   FROM local_asset la`;
 
 /**
@@ -196,7 +196,7 @@ function mergedPageSql(opts: TimelinePageOptions): SQL {
   const dir = order(direction);
   return sql`
     SELECT remote_id, local_id, timestamp, type, aspect_ratio, is_favorite,
-           bucket_day, image_hash, local_uri, dominant_color, sort_id
+           bucket_day, image_hash, local_uri, dominant_color, file_name, search_location, sort_id
     FROM (
       SELECT * FROM (
         ${sql.raw(REMOTE_ARM)}

@@ -19,7 +19,8 @@ import {
 } from "@/features/memories/notifications";
 import { clearThumbCache, thumbCacheTotalBytes } from "@/sync/thumbs";
 import { useAuthStore } from "@/stores/auth";
-import { useSettingsStore, type ThemePreference } from "@/stores/settings";
+import { useSettingsStore } from "@/stores/settings";
+import { ThemePicker } from "./ThemePicker";
 import { useAccountPermissions } from "@/features/albums/useAccountPermissions";
 import { useToastStore } from "@/stores/toasts";
 import { formatBytes } from "@/lib/format";
@@ -46,8 +47,6 @@ export function SettingsScreen() {
   const server = useSettingsStore((s) => s.serverUrl);
   const { data: user } = useUserSelfDetailsQuery(userId ?? undefined);
 
-  const themePref = useSettingsStore((s) => s.theme);
-  const setTheme = useSettingsStore((s) => s.setTheme);
   const locale = useSettingsStore((s) => s.locale);
   const setLocale = useSettingsStore((s) => s.setLocale);
   const capBytes = useSettingsStore((s) => s.thumbCapBytes);
@@ -142,43 +141,7 @@ export function SettingsScreen() {
           <Text style={{ color: theme.muted, fontSize: 13, marginBottom: 6 }}>
             {t("settings.theme")}
           </Text>
-          <View
-            style={{
-              flexDirection: "row",
-              backgroundColor: theme.background,
-              borderRadius: 8,
-              padding: 4,
-            }}
-          >
-            {(["system", "light", "dark"] as ThemePreference[]).map((opt) => (
-              <Pressable
-                key={opt}
-                testID={`theme-${opt}`}
-                onPress={() => setTheme(opt)}
-                style={{
-                  flex: 1,
-                  paddingVertical: 8,
-                  borderRadius: 6,
-                  alignItems: "center",
-                  backgroundColor:
-                    themePref === opt ? theme.brand : "transparent",
-                }}
-              >
-                <Text
-                  style={{
-                    color: themePref === opt ? "#fff" : theme.text,
-                    fontWeight: "600",
-                  }}
-                >
-                  {opt === "system"
-                    ? t("settings.themeSystem")
-                    : opt === "light"
-                      ? t("settings.themeLight")
-                      : t("settings.themeDark")}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
+          <ThemePicker />
 
           <Pressable
             testID="settings-language"
@@ -260,7 +223,7 @@ export function SettingsScreen() {
                     backgroundColor: active ? theme.brand : "transparent",
                   }}
                 >
-                  <Text style={{ color: active ? "#fff" : theme.text }}>
+                  <Text style={{ color: active ? theme.onBrand : theme.text }}>
                     {gb} GB
                   </Text>
                 </Pressable>

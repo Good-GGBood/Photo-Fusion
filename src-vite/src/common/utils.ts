@@ -1,3 +1,4 @@
+import { photoThemes } from "./photoThemes";
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
 import { convertFileSrc } from '@tauri-apps/api/core';
 import { useUIStore } from '@/stores/uiStore';
@@ -69,7 +70,8 @@ export function setTheme(appearance: number, themeId: number) {
     "abyss"
   ][themeId] || 'dark';
 
-  document.documentElement.setAttribute('data-theme', theme);
+  const custom = photoThemes.find(option => option.appearance === appearance && option.value === themeId);
+  document.documentElement.setAttribute('data-theme', custom?.id ?? theme);
 }
 
 /// get the select options for a dropdown list

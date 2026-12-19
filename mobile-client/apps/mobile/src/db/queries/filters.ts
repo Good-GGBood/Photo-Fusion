@@ -8,6 +8,8 @@ import { sql, type SQL } from "drizzle-orm";
 import type { AppDatabase } from "../types";
 
 export type PhotoTileRow = {
+  file_name?: string | null;
+  search_location?: string | null;
   id: string;
   image_hash: string;
   timestamp: number | null;
@@ -19,7 +21,7 @@ export type PhotoTileRow = {
   bucket_day: string;
 };
 
-const COLS = sql`id, image_hash, timestamp, added_on, type, aspect_ratio, is_favorite, dominant_color, bucket_day`;
+const COLS = sql`id, image_hash, timestamp, added_on, type, aspect_ratio, is_favorite, dominant_color, bucket_day, file_name, search_location`;
 
 export type PhotoFilter =
   | "favorites"

@@ -371,7 +371,7 @@ export function LoginScreen({ onSuccess }: { onSuccess?: () => void }) {
             ) : (
               <Text
                 style={{
-                  color: canSubmit ? "#fff" : theme.muted,
+                  color: canSubmit ? theme.onBrand : theme.muted,
                   fontWeight: "600",
                   fontSize: 16,
                 }}

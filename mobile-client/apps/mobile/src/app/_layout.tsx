@@ -15,7 +15,8 @@ import { CaptureTimeCacheInvalidation } from "@/features/viewer/CaptureTimeCache
 import { AccountPermissionsSync } from "@/features/albums/useAccountPermissions";
 import { noteInteraction } from "@/sync/activity";
 import { useAuthStore } from "@/stores/auth";
-import { useResolvedScheme, useTheme } from "@/theme";
+import { useTheme } from "@/theme";
+import { useSettingsStore } from "@/stores/settings";
 
 /**
  * Capture-phase touch sniffer. Returning false declines the responder, so the
@@ -51,12 +52,13 @@ function RootNavigator() {
   const status = useAuthStore((s) => s.status);
   const userId = useAuthStore((s) => s.userId);
   const bootstrap = useAuthStore((s) => s.bootstrap);
-  const scheme = useResolvedScheme();
+  const hydrateTheme = useSettingsStore(s => s.hydrateTheme);
   const theme = useTheme();
 
   useEffect(() => {
+    void hydrateTheme();
     void bootstrap();
-  }, [bootstrap]);
+  }, [bootstrap, hydrateTheme]);
 
   if (status === "unknown") {
     return (
@@ -80,7 +82,7 @@ function RootNavigator() {
   // it; the seeder runs after login.
   const screens = (
     <>
-      <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+      <StatusBar style={theme.scheme === "dark" ? "light" : "dark"} />
       {isAuthed ? <SeedOnLogin /> : null}
       {isAuthed ? <AccountPermissionsSync /> : null}
       {isAuthed ? <TagCacheInvalidation /> : null}

@@ -64,6 +64,13 @@
       "when": 1796295105622,
       "tag": "0008_media_scan_checkpoint",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797753600000,
+      "tag": "0009_photo_card_name",
+      "breakpoints": true
     }
   ]
 }

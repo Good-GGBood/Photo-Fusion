@@ -69,9 +69,28 @@
               <div class="flex flex-col gap-0.5 text-sm leading-5">
                 <div>{{ $t('settings.general.theme') }}</div>
               </div>
-              <select class="select select-bordered select-sm min-w-32" v-model="currentTheme">
+              <select class="select select-bordered select-sm min-w-32" :aria-label="$t('settings.general.theme')" v-model="currentTheme">
                 <option v-for="(option, index) in themeOptions" :key="index" :value="option.value">{{ option.label }}</option>
               </select>
+            </div>
+            <div class="grid grid-cols-4 gap-2 px-1" role="group" :aria-label="$t('settings.general.theme')">
+              <button v-for="option in photoThemes" :key="option.id" type="button"
+                class="rounded-box border-2 p-2 text-sm font-medium transition-colors hover:brightness-95 focus-visible:outline-2"
+                :data-photo-theme="option.id"
+                :aria-pressed="currentTheme === option.value && config.settings.appearance === option.appearance"
+                :style="{ backgroundColor: option.swatches[0], color: option.swatches[3],
+                  borderColor: currentTheme === option.value && config.settings.appearance === option.appearance ? option.swatches[2] : option.swatches[1] }"
+                @click="choosePhotoTheme(option)">
+                <span class="flex items-center justify-between gap-1">
+                  {{ photoThemeName(option, config.settings.language) }}
+                  <span v-if="currentTheme === option.value && config.settings.appearance === option.appearance"
+                    class="size-2 rounded-full" :style="{ backgroundColor: option.swatches[2] }" />
+                </span>
+                <span aria-hidden="true" class="mt-2 flex gap-1">
+                  <span v-for="swatch in option.swatches.slice(1)" :key="swatch"
+                    class="h-2 flex-1 rounded-full" :style="{ backgroundColor: swatch }" />
+                </span>
+              </button>
             </div>
             <div class="flex items-center justify-between px-1 rounded-box hover:bg-base-100/10 transition-colors duration-200">
               <div class="flex flex-col gap-0.5 text-sm leading-5">
@@ -630,6 +649,7 @@ import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { emit } from '@tauri-apps/api/event';
 import { ask, open as openDialog } from '@tauri-apps/plugin-dialog';
 import { useI18n } from 'vue-i18n';
+import { photoThemes, photoThemeName } from '@/common/photoThemes';
 import { config, libConfig } from '@/common/config';
 import { normalizeThumbnailSize } from '@/common/thumbnailProfiles';
 import { THUMBNAIL_BADGE, MAP_MARKER_SIZES, SETTINGS_TAB, SETTINGS_BASE_WIDTH, SETTINGS_BASE_HEIGHT } from '@/common/constants';
@@ -729,8 +749,18 @@ const themeOptions = computed(() => {
   for (let i = 0; i < options.length; i++) {
     result.push({ label: options[i], value: i });
   }
+  for (const option of photoThemes) {
+    if (option.appearance === config.settings.appearance) {
+      result.push({ label: photoThemeName(option, config.settings.language), value: option.value });
+    }
+  }
   return result;
 });
+
+function choosePhotoTheme(option: typeof photoThemes[number]) {
+  config.settings.appearance = option.appearance;
+  currentTheme.value = option.value;
+}
 
 const currentTheme = computed({
   get() {

@@ -169,7 +169,7 @@ function Row({
               paddingVertical: 2,
             }}
           >
-            <Text style={{ color: "#fff", fontSize: 12, fontWeight: "700" }}>
+            <Text style={{ color: theme.onBrand, fontSize: 12, fontWeight: "700" }}>
               {badge}
             </Text>
           </View>

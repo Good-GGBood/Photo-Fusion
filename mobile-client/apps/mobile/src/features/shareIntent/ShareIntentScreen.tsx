@@ -105,7 +105,7 @@ export function ShareIntentScreen() {
           disabled={items.length === 0 || uploading}
           style={{ backgroundColor: theme.brand, borderRadius: 10, paddingVertical: 14, alignItems: "center", opacity: items.length === 0 || uploading ? 0.5 : 1 }}
         >
-          <Text style={{ color: "#fff", fontWeight: "700" }}>{t("shareIntent.upload")}</Text>
+          <Text style={{ color: theme.onBrand, fontWeight: "700" }}>{t("shareIntent.upload")}</Text>
         </Pressable>
         <Pressable testID="share-cancel" onPress={() => goBackOr(router, "/photos")} style={{ paddingVertical: 8, alignItems: "center" }}>
           <Text style={{ color: theme.muted }}>{t("common.cancel")}</Text>

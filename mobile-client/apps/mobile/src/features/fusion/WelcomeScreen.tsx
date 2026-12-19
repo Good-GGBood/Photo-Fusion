@@ -20,17 +20,17 @@ export function WelcomeScreen() {
         <LanguageSwitcher />
         <View style={{ paddingTop: 24, gap: 12 }}>
           <View style={{ width: 62, height: 62, borderRadius: 20, backgroundColor: theme.brand, justifyContent: "center", alignItems: "center" }}>
-            <Ionicons name="images-outline" size={32} color="#fff" />
+            <Ionicons name="images-outline" size={32} color={theme.onBrand} />
           </View>
           <Text style={{ fontSize: 30, fontWeight: "800", color: theme.text }}>Photo Fusion</Text>
           <Text style={{ fontSize: 17, lineHeight: 26, color: theme.muted }}>{t("fusion.tagline")}</Text>
         </View>
 
         <Pressable accessibilityRole="button" onPress={() => router.dismissTo("/login")} style={{ backgroundColor: theme.brand, borderRadius: 20, padding: 22, gap: 12 }}>
-          <Ionicons name="albums-outline" size={28} color="#fff" />
-          <Text style={{ fontSize: 22, fontWeight: "700", color: "#fff" }}>{t("fusion.connectAlbum")}</Text>
-          <Text style={{ fontSize: 14, lineHeight: 22, color: "#fff" }}>{t("fusion.connectDescription")}</Text>
-          <Text style={{ fontWeight: "700", color: "#fff", marginTop: 4 }}>{t("fusion.connectAction")}</Text>
+          <Ionicons name="albums-outline" size={28} color={theme.onBrand} />
+          <Text style={{ fontSize: 22, fontWeight: "700", color: theme.onBrand }}>{t("fusion.connectAlbum")}</Text>
+          <Text style={{ fontSize: 14, lineHeight: 22, color: theme.onBrand }}>{t("fusion.connectDescription")}</Text>
+          <Text style={{ fontWeight: "700", color: theme.onBrand, marginTop: 4 }}>{t("fusion.connectAction")}</Text>
         </Pressable>
 
         <Pressable accessibilityRole="button" onPress={() => router.push("/fusion-transfer")} style={{ backgroundColor: theme.card, borderRadius: 20, padding: 22, gap: 12, borderWidth: 1, borderColor: theme.border }}>

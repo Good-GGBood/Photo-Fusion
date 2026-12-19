@@ -16,6 +16,8 @@ export type AppDatabase = BaseSQLiteDatabase<"sync", unknown, Schema>;
 
 /** A row of the merged timeline (remote UNION local-only), doc 02 §4. */
 export type MergedTimelineRow = {
+  file_name?: string | null;
+  search_location?: string | null;
   remote_id: string | null;
   local_id: string | null;
   timestamp: number | null;

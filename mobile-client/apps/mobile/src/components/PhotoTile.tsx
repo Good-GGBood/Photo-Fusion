@@ -1,6 +1,9 @@
 import { Pressable, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { squareThumbnailUrl } from "@librephotos/api-client";
+import { useTranslation } from "react-i18next";
+import { useTheme } from "@/theme";
+import { Icon } from "./Icon";
 import { useDb } from "@/db/provider";
 import { getThumb } from "@/sync/thumbs";
 
@@ -12,6 +15,12 @@ export type GridItem = {
   type: string | null;
   dominantColor: string | null;
   localUri: string | null;
+  aspectRatio?: number | null;
+  day?: string;
+  timestamp?: number | null;
+  fileName?: string | null;
+  location?: string | null;
+  favorite?: boolean;
 };
 
 /**
@@ -22,6 +31,8 @@ export type GridItem = {
 export function PhotoTile({
   item,
   size,
+  height = size,
+  captionHeight = 0,
   serverAddress,
   headers,
   onPress,
@@ -31,6 +42,8 @@ export function PhotoTile({
 }: {
   item: GridItem;
   size: number;
+  height?: number;
+  captionHeight?: number;
   serverAddress: string;
   headers: Record<string, string>;
   onPress?: (item: GridItem) => void;
@@ -39,6 +52,7 @@ export function PhotoTile({
   selected?: boolean;
 }) {
   const db = useDb();
+  const theme = useTheme();
   const uri = resolveUri(db, item, serverAddress);
   // SecureStore resolves asynchronously on entry. A remote image must wait for
   // its account header instead of issuing a burst of anonymous requests. Local
@@ -52,20 +66,23 @@ export function PhotoTile({
       onPress={() => onPress?.(item)}
       onLongPress={() => onLongPress?.(item)}
       delayLongPress={250}
-      style={{ width: size, height: size, opacity: selectionActive && !selected ? 0.6 : 1 }}
+      style={{ width: size, height: height + captionHeight, opacity: selectionActive && !selected ? 0.6 : 1,
+        backgroundColor: captionHeight ? theme.card : undefined, borderRadius: captionHeight ? 13 : 0, overflow: "hidden" }}
     >
       <Image
         testID={`thumb-${item.key}`}
-        style={{ width: "100%", height: "100%", backgroundColor: item.dominantColor ?? "#e5e7eb" }}
+        recyclingKey={item.key}
+        style={{ width: "100%", height, backgroundColor: item.dominantColor ?? "#e5e7eb" }}
         source={uri && (!remote || authorized) ? { uri, headers } : undefined}
         contentFit="cover"
         cachePolicy="disk"
         transition={120}
       />
+      {captionHeight ? <CardCaption item={item} /> : null}
       {item.type === "video" ? (
         <View
           testID={`video-badge-${item.key}`}
-          style={{ position: "absolute", right: 4, bottom: 4, width: 8, height: 8, borderRadius: 4, backgroundColor: "#fff" }}
+          style={{ position: "absolute", right: 4, bottom: captionHeight + 4, width: 8, height: 8, borderRadius: 4, backgroundColor: "#fff" }}
         />
       ) : null}
       {/* Local-only asset (no remote counterpart yet): pending-upload badge.
@@ -101,15 +118,39 @@ export function PhotoTile({
             borderRadius: 10,
             borderWidth: 2,
             borderColor: "#fff",
-            backgroundColor: selected ? "#208AEF" : "rgba(0,0,0,0.25)",
+            backgroundColor: selected ? theme.brand : "rgba(0,0,0,0.25)",
             alignItems: "center",
             justifyContent: "center",
           }}
         >
-          {selected ? <Text style={{ color: "#fff", fontSize: 11, fontWeight: "900", lineHeight: 13 }}>✓</Text> : null}
+          {selected ? <Text style={{ color: theme.onBrand, fontSize: 11, fontWeight: "900", lineHeight: 13 }}>✓</Text> : null}
         </View>
       ) : null}
     </Pressable>
+  );
+}
+
+function CardCaption({ item }: { item: GridItem }) {
+  const theme = useTheme();
+  const { t, i18n } = useTranslation();
+  const type = t(item.type === "video" ? "fusion.views.video" :
+    item.type === "motion_photo" ? "fusion.views.motion" : "fusion.views.image");
+  const date = item.timestamp == null ? null : new Date(item.timestamp);
+  const time = date && Number.isFinite(date.getTime()) ? date.toLocaleString(i18n.language, {
+    month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
+  }) : t("fusion.views.timeUnknown");
+  const title = item.fileName?.trim() || item.location?.trim() || type;
+  const location = item.location?.trim();
+  return (
+    <View testID={"card-" + item.key} style={{ flex: 1, justifyContent: "center", gap: 3, paddingHorizontal: 9 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+        <Text numberOfLines={1} ellipsizeMode="middle" style={{ flex: 1, fontSize: 14, fontWeight: "600", color: theme.text }}>{title}</Text>
+        {item.favorite ? <Icon name="star" size={15} color={theme.brand} /> : null}
+      </View>
+      <Text numberOfLines={1} style={{ color: theme.muted, fontSize: 12 }}>
+        {location && location !== title ? location + " · " : ""}{time}
+      </Text>
+    </View>
   );
 }
 

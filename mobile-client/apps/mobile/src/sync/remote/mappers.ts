@@ -36,6 +36,7 @@ export function syncPhotoToRow(
   const capture = FusionCaptureTime.safeParse(item.fusion_capture_time);
   const computerDay = typeof item.fusion_bucket_day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item.fusion_bucket_day) ? item.fusion_bucket_day : null;
   return {
+    fileName: typeof item.file_name === "string" ? item.file_name.split(/[\\/]/).pop() || null : null,
     captureTime: capture.success ? capture.data : undefined,
     id: item.id,
     imageHash: item.image_hash,

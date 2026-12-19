@@ -4,13 +4,18 @@ import { changeAppLanguage } from "@/i18n";
 import { DEFAULT_LOCALE, normalizeAppLocale, type AppLocale } from "@/i18n/locales";
 import { readAppLocale, writeAppLocale } from "@/i18n/preferences";
 
-export type ThemePreference = "system" | "light" | "dark";
+import * as SecureStore from "expo-secure-store";
+import { readThemeChoice, type ThemePreference } from "@/theme/palettes";
+export type { ThemePreference } from "@/theme/palettes";
+
+const themeKey = "photo-fusion.theme";
+let themeWrite = Promise.resolve();
 
 /**
  * App settings (client state, not synced). The self-hosted server URL lives
  * here so the login screen can set it before any authenticated request. Kept
  * deliberately small. Server address and UI language persist independently of
- * account tokens; theme and thumbnail cap remain in-session preferences here.
+ * account tokens. The theme is also device-local.
  */
 /** Default thumbnail-cache byte cap (2 GB), mirrored from sync/thumbs. */
 export const DEFAULT_THUMB_CAP_BYTES = 2 * 1024 * 1024 * 1024;
@@ -27,6 +32,8 @@ type SettingsState = {
   /** Restore the persisted server URL. Must complete before any sync runs. */
   hydrateServerUrl: () => Promise<string | null>;
   setTheme: (theme: ThemePreference) => void;
+  hydrateTheme: () => Promise<void>;
+  themeReady: boolean;
   setLocale: (locale: string) => Promise<void>;
   hydrateLocale: () => Promise<void>;
   setThumbCapBytes: (bytes: number) => void;
@@ -39,7 +46,7 @@ export function normalizeServerUrl(raw: string): string {
   return url.replace(/\/+$/, "");
 }
 
-export const useSettingsStore = create<SettingsState>(set => ({
+export const useSettingsStore = create<SettingsState>((set, get) => ({
   serverUrl: null,
   theme: "system",
   locale: DEFAULT_LOCALE,
@@ -56,7 +63,16 @@ export const useSettingsStore = create<SettingsState>(set => ({
     if (stored) set({ serverUrl: stored });
     return stored;
   },
-  setTheme: theme => set({ theme }),
+  themeReady: false,
+  setTheme(theme) {
+    set({ theme, themeReady: true });
+    themeWrite = themeWrite.then(() => SecureStore.setItemAsync(themeKey, theme)).catch(() => undefined);
+  },
+  async hydrateTheme() {
+    if (get().themeReady) return;
+    const saved = await SecureStore.getItemAsync(themeKey).catch(() => null);
+    if (!get().themeReady) set({ theme: readThemeChoice(saved), themeReady: true });
+  },
   async setLocale(code) {
     const locale = normalizeAppLocale(code);
     set({ locale });

@@ -1,3 +1,4 @@
+import { parseServerTimestamp } from "@/db/time";
 import { imageHashOf, type DatePhotosGroup, type PigPhoto } from "@librephotos/api-client";
 import type { GridItem } from "@/components/PhotoTile";
 
@@ -11,6 +12,9 @@ export function pigPhotoToItem(photo: PigPhoto): GridItem {
     type: photo.type ?? "image",
     dominantColor: photo.dominantColor ?? null,
     localUri: null,
+    aspectRatio: photo.aspectRatio,
+    location: photo.location,
+    timestamp: parseServerTimestamp(photo.date),
   };
 }
 

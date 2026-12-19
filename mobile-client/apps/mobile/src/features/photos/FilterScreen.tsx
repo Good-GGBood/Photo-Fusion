@@ -3,6 +3,7 @@ import { useCallback } from "react";
 import { Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
+import { LayoutPicker } from "@/features/layout/LayoutPicker";
 import { MirrorGrid, type GridItem } from "@/components/MirrorGrid";
 import { useReactiveQuery } from "@/db/provider";
 import { filterPhotos, type PhotoFilter, type PhotoTileRow } from "@/db/queries/filters";
@@ -33,6 +34,11 @@ export function tileRowToItem(r: PhotoTileRow): GridItem {
     imageHash: r.image_hash,
     type: r.type,
     dominantColor: r.dominant_color,
+    aspectRatio: r.aspect_ratio,
+    timestamp: r.timestamp,
+    fileName: r.file_name,
+    location: r.search_location,
+    favorite: r.is_favorite === 1,
     localUri: null,
   };
 }
@@ -68,10 +74,11 @@ export function FilterScreen({ filter, title }: { filter: PhotoFilter; title: st
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={["top"]}>
-      <View style={{ paddingHorizontal: 16, paddingVertical: 12 }}>
-        <Text testID="filter-title" style={{ fontSize: 24, fontWeight: "700", color: theme.text }}>
+      <View style={{ paddingHorizontal: 16, paddingVertical: 8, flexDirection: "row", alignItems: "center" }}>
+        <Text testID="filter-title" style={{ flex: 1, fontSize: 24, fontWeight: "700", color: theme.text }}>
           {title}
         </Text>
+        <LayoutPicker />
       </View>
       <View style={{ flex: 1 }}>
         <MirrorGrid

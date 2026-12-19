@@ -56,6 +56,7 @@ export const remotePhoto = sqliteTable(
     isPublic: integer("is_public", { mode: "boolean" })
       .notNull()
       .default(false),
+    fileName: text("file_name"),
     aspectRatio: real("aspect_ratio"),
     latitude: real("latitude"),
     longitude: real("longitude"),

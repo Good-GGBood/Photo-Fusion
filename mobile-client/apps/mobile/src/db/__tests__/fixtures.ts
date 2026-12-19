@@ -20,6 +20,7 @@ export function remotePhoto(overrides: Partial<RemotePhotoInput> = {}): RemotePh
   const basis = timestamp ?? overrides.addedOn ?? Date.now();
   return {
     id,
+    fileName: overrides.fileName,
     imageHash: overrides.imageHash ?? `hash-${id}`,
     ownerId: overrides.ownerId ?? 1,
     timestamp,

@@ -14,6 +14,11 @@ export function rowToItem(r: MergedTimelineRow): TimelineItem {
     imageHash: r.image_hash,
     type: r.type,
     dominantColor: r.dominant_color,
+    aspectRatio: r.aspect_ratio,
+    timestamp: r.timestamp,
+    fileName: r.file_name,
+    location: r.search_location,
+    favorite: r.is_favorite === 1,
     localUri: r.local_uri,
     day: r.bucket_day,
   };

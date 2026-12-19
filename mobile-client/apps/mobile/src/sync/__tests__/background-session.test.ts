@@ -15,7 +15,7 @@ jest.mock("@/lib/tokenStorage",()=>({tokenStorage:{getRefreshToken:jest.fn(async
 jest.mock("@/stores/settings",()=>({useSettingsStore:{getState:jest.fn()}}));
 jest.mock("../run",()=>({runSync:jest.fn(async()=>null)}));
 function settings(hydrateServerUrl:()=>Promise<string|null>):ReturnType<typeof useSettingsStore.getState>{
- const value:ReturnType<typeof useSettingsStore.getState>={serverUrl:null,theme:"system",locale:"zh-Hans",thumbCapBytes:1024,
+ const value:ReturnType<typeof useSettingsStore.getState>={serverUrl:null,theme:"system",themeReady:false,hydrateTheme:async()=>{},locale:"zh-Hans",thumbCapBytes:1024,
  setServerUrl:()=>{},hydrateServerUrl:async()=>{const server=await hydrateServerUrl();value.serverUrl=server;return server;},setTheme:()=>{},setLocale:async()=>{},hydrateLocale:async()=>{},setThumbCapBytes:()=>{}};
  return value;
 }

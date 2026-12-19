@@ -6,6 +6,150 @@
   logs: false;
 }
 
+/* Celadon */
+@plugin "daisyui/theme" {
+  name: "pf-celadon";
+  default: false;
+  prefersdark: false;
+  color-scheme: light;
+  --color-base-100: #F3F8F5;
+  --color-base-200: #E3F0E9;
+  --color-base-300: #C3DBCF;
+  --color-base-content: #16382F;
+  --color-primary: #006C58;
+  --color-primary-content: #FFFFFF;
+  --color-secondary: #945333;
+  --color-secondary-content: #FFFFFF;
+  --color-accent: #346987;
+  --color-accent-content: #FFFFFF;
+  --color-neutral: #16382F;
+  --color-neutral-content: #F3F8F5;
+  --color-info: #1764A5;
+  --color-info-content: #FFFFFF;
+  --color-success: #10714D;
+  --color-success-content: #FFFFFF;
+  --color-warning: #925114;
+  --color-warning-content: #FFFFFF;
+  --color-error: #AB3542;
+  --color-error-content: #FFFFFF;
+  --radius-selector: 0.5rem;
+  --radius-field: 0.55rem;
+  --radius-box: 0.95rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+/* Apricot */
+@plugin "daisyui/theme" {
+  name: "pf-apricot";
+  default: false;
+  prefersdark: false;
+  color-scheme: light;
+  --color-base-100: #FFFAF2;
+  --color-base-200: #F8ECDD;
+  --color-base-300: #E9CDB6;
+  --color-base-content: #3E291F;
+  --color-primary: #99401F;
+  --color-primary-content: #FFFFFF;
+  --color-secondary: #39705F;
+  --color-secondary-content: #FFFFFF;
+  --color-accent: #8B455B;
+  --color-accent-content: #FFFFFF;
+  --color-neutral: #3E291F;
+  --color-neutral-content: #FFFAF2;
+  --color-info: #1764A5;
+  --color-info-content: #FFFFFF;
+  --color-success: #10714D;
+  --color-success-content: #FFFFFF;
+  --color-warning: #925114;
+  --color-warning-content: #FFFFFF;
+  --color-error: #AB3542;
+  --color-error-content: #FFFFFF;
+  --radius-selector: 0.5rem;
+  --radius-field: 0.55rem;
+  --radius-box: 0.95rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+/* Deep Sea */
+@plugin "daisyui/theme" {
+  name: "pf-tide";
+  default: false;
+  prefersdark: false;
+  color-scheme: dark;
+  --color-base-100: #0B1928;
+  --color-base-200: #132B40;
+  --color-base-300: #264762;
+  --color-base-content: #E5F5FF;
+  --color-primary: #63DDCE;
+  --color-primary-content: #082627;
+  --color-secondary: #95BCFF;
+  --color-secondary-content: #082627;
+  --color-accent: #FFC283;
+  --color-accent-content: #082627;
+  --color-neutral: #E5F5FF;
+  --color-neutral-content: #0B1928;
+  --color-info: #8EC8FF;
+  --color-info-content: #082627;
+  --color-success: #6FE3AA;
+  --color-success-content: #082627;
+  --color-warning: #FFD07E;
+  --color-warning-content: #082627;
+  --color-error: #FF9DAD;
+  --color-error-content: #082627;
+  --radius-selector: 0.5rem;
+  --radius-field: 0.55rem;
+  --radius-box: 0.95rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+/* Wisteria */
+@plugin "daisyui/theme" {
+  name: "pf-wisteria";
+  default: false;
+  prefersdark: false;
+  color-scheme: dark;
+  --color-base-100: #191525;
+  --color-base-200: #2B233D;
+  --color-base-300: #493B62;
+  --color-base-content: #F5EEFF;
+  --color-primary: #D0AEFF;
+  --color-primary-content: #2A113D;
+  --color-secondary: #FFACC3;
+  --color-secondary-content: #2A113D;
+  --color-accent: #88DAD1;
+  --color-accent-content: #2A113D;
+  --color-neutral: #F5EEFF;
+  --color-neutral-content: #191525;
+  --color-info: #8EC8FF;
+  --color-info-content: #2A113D;
+  --color-success: #6FE3AA;
+  --color-success-content: #2A113D;
+  --color-warning: #FFD07E;
+  --color-warning-content: #2A113D;
+  --color-error: #FF9DAD;
+  --color-error-content: #2A113D;
+  --radius-selector: 0.5rem;
+  --radius-field: 0.55rem;
+  --radius-box: 0.95rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
 html, body {
   overscroll-behavior: none;
 }

@@ -14,6 +14,11 @@ import { Ionicons } from "@expo/vector-icons";
  * costs no native code and no dev build.
  */
 export type IconName =
+  | "tiles"
+  | "cards"
+  | "justified"
+  | "masonry"
+  | "strip"
   | "explore"
   | "myAlbums"
   | "people"
@@ -57,6 +62,11 @@ export type IconName =
 type IoniconName = React.ComponentProps<typeof Ionicons>["name"];
 
 const GLYPHS: Record<IconName, IoniconName> = {
+  tiles: "grid-outline",
+  cards: "albums-outline",
+  justified: "reorder-three-outline",
+  masonry: "barcode-outline",
+  strip: "film-outline",
   explore: "albums-outline",
   myAlbums: "bookmark-outline",
   people: "people-outline",

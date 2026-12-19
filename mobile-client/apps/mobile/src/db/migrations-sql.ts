@@ -58,4 +58,5 @@ export const MIGRATION_STATEMENTS: string[] = [
   "ALTER TABLE `local_asset` ADD `hash_state` text;",
   "ALTER TABLE `user_album` ADD `locked` integer DEFAULT true NOT NULL;",
   "ALTER TABLE `local_album_asset` ADD `scan_generation` text;",
+  "ALTER TABLE `remote_photo` ADD `file_name` text;",
 ];

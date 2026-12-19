@@ -209,7 +209,7 @@ function FaceTaggingContent({ suppliedClient, access }: { suppliedClient?: ApiCl
             disabled={busy}
             style={{ backgroundColor: theme.brand, borderRadius: 8, paddingHorizontal: 16, paddingVertical: 10 }}
           >
-            <Text style={{ color: "#fff", fontWeight: "700" }}>{t("faces.assignName")}</Text>
+            <Text style={{ color: theme.onBrand, fontWeight: "700" }}>{t("faces.assignName")}</Text>
           </Pressable>
         </View>
       ) : null}

@@ -1,43 +1,14 @@
 import { useColorScheme } from "react-native";
 import { useSettingsStore } from "@/stores/settings";
+import { themes } from "./palettes";
+export { themes, type ThemeColors } from "./palettes";
 
-export type ThemeColors = {
-  background: string;
-  card: string;
-  text: string;
-  muted: string;
-  border: string;
-  brand: string;
-};
-
-const light: ThemeColors = {
-  background: "#ffffff",
-  card: "#f4f5f7",
-  text: "#11181c",
-  muted: "#6b7280",
-  border: "#e5e7eb",
-  brand: "#208AEF",
-};
-
-const dark: ThemeColors = {
-  background: "#0b0d0f",
-  card: "#16191d",
-  text: "#ecedee",
-  muted: "#9aa0a6",
-  border: "#272b30",
-  brand: "#4aa3ff",
-};
-
-export const themes = { light, dark };
-
-/** Resolve the effective color scheme from the settings preference + OS. */
-export function useResolvedScheme(): "light" | "dark" {
-  const system = useColorScheme();
+export function useTheme() {
   const preference = useSettingsStore(s => s.theme);
-  if (preference === "system") return system === "dark" ? "dark" : "light";
-  return preference;
+  const system = useColorScheme();
+  return themes[preference === "system" ? (system === "dark" ? "dark" : "light") : preference];
 }
 
-export function useTheme(): ThemeColors {
-  return themes[useResolvedScheme()];
+export function useResolvedScheme(): "light" | "dark" {
+  return useTheme().scheme;
 }
