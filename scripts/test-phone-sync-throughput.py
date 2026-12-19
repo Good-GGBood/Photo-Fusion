@@ -1,12 +1,17 @@
 """Synthetic catalog regressions for the second physical-phone feedback."""
 from pathlib import Path
+import concurrent.futures
 import contextlib
 import json
 import re
 import shutil
+import socket
 import sqlite3
+import struct
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from unittest.mock import patch
 
@@ -14,6 +19,7 @@ ROOT=Path(__file__).resolve().parents[1]
 WORK=ROOT/'work/real-phone-round2-20261203'
 sys.path.insert(0,str(ROOT/'deployment/librephotos'))
 from fusion_catalog import Catalog
+import fusion_native
 
 
 class PhoneSyncThroughput(unittest.TestCase):
@@ -59,6 +65,29 @@ class PhoneSyncThroughput(unittest.TestCase):
         limited=dict(self.grant,libraries=json.dumps(['two' if selected['library']=='one' else 'one']))
         with self.assertRaises(PermissionError):self.cat.photo(selected['image_hash'],limited)
         with self.assertRaises(PermissionError):self.cat.photo('pf_bad_1',self.grant)
+
+    def test_counts_use_one_fresh_grant_scoped_pass_and_keep_visibility_rules(self):
+        limited=dict(self.grant,libraries='["one"]')
+        with self.cat.db('one',True) as c:
+            c.execute("UPDATE afiles SET geo_admin1='A',geo_name='B' WHERE id=1")
+            c.execute("UPDATE afiles SET geo_admin1='C',geo_name='D' WHERE id=2")
+            c.execute("INSERT INTO atags VALUES (1,'From first library')")
+        initial=self.cat.sync_counts(limited)
+        self.assertEqual((initial['photos'],initial['place_albums'],initial['tags']),(12,4,1))
+        self.cat.set_state(self.cat.photos(limited,only_id=1),'hidden',True)
+        self.cat.set_state(self.cat.photos(limited,only_id=2),'trashed',True)
+        with patch.object(self.cat,'photos',wraps=self.cat.photos) as read:
+            result=self.cat.sync_counts(limited)
+            read.assert_called_once_with(limited,True)
+        self.assertEqual((result['photos'],result['place_albums'],result['tags']),(12,0,1))
+        self.assertEqual(result['user_albums'],1)
+        self.assertEqual(self.cat.sync_counts(self.grant)['photos'],24)
+        other=self.cat.sync_counts(dict(limited,libraries='["two"]'))
+        self.assertEqual((other['photos'],other['tags']),(12,0))
+        self.cat.set_state(self.cat.photos(limited,True),'hidden',True)
+        with patch.object(self.cat,'photos',wraps=self.cat.photos) as read:
+            self.assertEqual(self.cat.sync_counts(limited)['photos'],12)
+            read.assert_called_once_with(limited,True)
 
     def test_3006_rows_page_without_rebuilding_the_catalog(self):
         items=[dict(id=str(n),owner_id=17) for n in range(3006)]
@@ -106,6 +135,78 @@ class PhoneSyncThroughput(unittest.TestCase):
         with self.cat.state() as c:
             self.assertEqual(c.execute('SELECT COUNT(*) FROM feed_rows').fetchone()[0],0)
             self.assertEqual(c.execute('SELECT COUNT(*) FROM photo_feed_snapshots').fetchone()[0],0)
+
+
+class NativePreviewPressure(unittest.TestCase):
+    def test_grid_and_prefetch_share_two_slots(self):
+        lock=threading.Lock()
+        active=peak=0
+        pair=threading.Event()
+        def exchange(config,action,payload):
+            nonlocal active,peak
+            with lock:
+                active+=1
+                peak=max(peak,active)
+                if active==2:pair.set()
+            self.assertTrue(pair.wait(timeout=3))
+            time.sleep(0.01)
+            with lock:active-=1
+            return payload
+        with patch.object(fusion_native,'_exchange',side_effect=exchange):
+            with concurrent.futures.ThreadPoolExecutor(8) as workers:
+                results=list(workers.map(lambda n:fusion_native.call({},'media_preview',n),range(32)))
+        self.assertEqual(results,list(range(32)))
+        self.assertEqual(peak,2)
+
+    def test_closed_bridge_before_reply_retries_once_with_same_payload(self):
+        cfg={'nativeBridge':dict(protocol=1,port=12345,token='fixture')}
+        first,closed=socket.socketpair()
+        second,responding=socket.socketpair()
+        with first,second,closed,responding:
+            closed.shutdown(socket.SHUT_WR)
+            raw=json.dumps({'ok':True,'value':{'bytes':21}}).encode()
+            responding.sendall(struct.pack('!I',len(raw))+raw)
+            with patch.object(socket,'create_connection',side_effect=[first,second]) as connect:
+                result=fusion_native.call(cfg,'media_preview',{'file_id':5})
+            self.assertEqual(result,{'bytes':21})
+            self.assertEqual(connect.call_count,2)
+            def received(peer):
+                peer.settimeout(2)
+                with peer.makefile('rb') as stream:
+                    size=struct.unpack('!I',stream.read(4))[0]
+                    return json.loads(stream.read(size))
+            request=received(closed)
+            self.assertEqual(request,received(responding))
+            self.assertEqual(request['payload'],{'file_id':5})
+
+    def test_only_disconnected_previews_retry_and_attempts_are_bounded(self):
+        reset=fusion_native.NativeUnavailable("reset")
+        reset.__cause__=ConnectionResetError()
+        with patch.object(fusion_native.time,'sleep'), patch.object(fusion_native,'_exchange') as exchange:
+            exchange.side_effect=[reset,{'key':'ok'}]
+            self.assertEqual(fusion_native.call({},'media_preview'),{'key':'ok'})
+            self.assertEqual(exchange.call_count,2)
+            for action,error,attempts in [
+                ('media_preview',reset,4),
+                ('media_preview',fusion_native.NativeUnavailable("bad reply"),1),
+                ('media_index_photo',reset,1),
+                ('discovery_register',reset,1),
+            ]:
+                exchange.reset_mock()
+                exchange.side_effect=error
+                with self.assertRaises(fusion_native.NativeUnavailable):
+                    fusion_native.call({},action)
+                self.assertEqual(exchange.call_count,attempts)
+
+    def test_busy_queue_times_out_and_does_not_block_other_actions(self):
+        slots=threading.BoundedSemaphore(2)
+        with patch.object(fusion_native,'_PREVIEW_SLOTS',slots), patch.object(fusion_native,'_PREVIEW_WAIT_SECONDS',0.01), patch.object(fusion_native,'_exchange',return_value='ok') as exchange:
+            with slots,slots:
+                with self.assertRaises(fusion_native.NativeUnavailable):
+                    fusion_native.call({},'media_preview')
+                exchange.assert_not_called()
+                self.assertEqual(fusion_native.call({},'status'),'ok')
+            self.assertEqual(fusion_native.call({},'media_preview'),'ok')
 
 
 if __name__=='__main__':unittest.main(verbosity=2)

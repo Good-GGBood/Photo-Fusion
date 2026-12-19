@@ -19,8 +19,11 @@ def identifier(value,zero=False):
     return int(value)
 
 class People:
-    def __init__(self,cat,grant=None,only_photo=None,connections=None):
-        self.cat=cat;self.grant=grant;self.photos=[only_photo] if only_photo is not None else cat.photos(grant);self.faces=[];self.people=[];self.retired=[]
+    def __init__(self,cat,grant=None,only_photo=None,connections=None,*,photos=None):
+        self.cat=cat;self.grant=grant
+        if only_photo is not None:self.photos=[only_photo]
+        else:self.photos=cat.photos(grant) if photos is None else photos
+        self.faces=[];self.people=[];self.retired=[]
         for library in cat.libraries(grant):
             lib=library['id'];visible={p['id']:p for p in self.photos if p['library']==lib and not p['folder_search_excluded']}
             if not visible:continue

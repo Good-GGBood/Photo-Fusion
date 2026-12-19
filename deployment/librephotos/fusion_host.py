@@ -430,7 +430,7 @@ class DesktopCatalogMiddleware:
 
     def sync(self,request,cat,grant,user,path):
         feed=path.removeprefix('/api/sync/');items=[]
-        if feed=='counts':return JsonResponse(dict(photos=len(cat.photos(grant,True)),persons=len(fusion_people.People(cat,grant).people),user_albums=len(cat.albums(grant)),auto_albums=len(fusion_events.events(cat,grant)),thing_albums=len(fusion_scenes.albums(cat,grant)),place_albums=len(cat.places(grant)),tags=len(cat.tags(grant)),server_time=now_iso()))
+        if feed=='counts':return JsonResponse(cat.sync_counts(grant))
         if feed=='photos':
             return JsonResponse(cat.sync_photo_page(grant,user.id,request.GET.get('cursor'),
                 max(1,min(1000,int(request.GET.get('page_size','1000'))))))

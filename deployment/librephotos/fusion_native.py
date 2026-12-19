@@ -5,6 +5,8 @@ import json
 import math
 import socket
 import struct
+import threading
+import time
 import re
 
 
@@ -12,7 +14,37 @@ class NativeUnavailable(ValueError):
     pass
 
 
+# t_cloud/native.rs admits two calls and closes excess sockets immediately.
+# Phone grids and background prefetch share this process. Apply backpressure
+# before opening sockets, without serializing unrelated desktop operations.
+_PREVIEW_SLOTS=threading.BoundedSemaphore(2)
+_PREVIEW_WAIT_SECONDS=4.0
+
+
 def call(config,action,payload=None):
+    if action!='media_preview':
+        return _exchange(config,action,payload)
+    deadline=time.monotonic()+_PREVIEW_WAIT_SECONDS
+    if not _PREVIEW_SLOTS.acquire(timeout=_PREVIEW_WAIT_SECONDS):
+        raise NativeUnavailable('电脑正在生成预览，请稍后重试')
+    try:
+        # Other native jobs can occupy a slot too. Only retry read-only
+        # previews on immediate disconnect, never server or decode errors.
+        delays=iter((0.04,0.10,0.20))
+        while True:
+            try:
+                return _exchange(config,action,payload)
+            except NativeUnavailable as error:
+                delay=next(delays,None)
+                if (delay is None or time.monotonic()+delay>=deadline or
+                        not isinstance(error.__cause__,(ConnectionResetError,ConnectionAbortedError,BrokenPipeError))):
+                    raise
+                time.sleep(delay)
+    finally:
+        _PREVIEW_SLOTS.release()
+
+
+def _exchange(config,action,payload):
     media=action in ('media_index_photo','media_preview')
     bridge=config.get('nativeBridge') or {}
     if bridge.get('protocol')!=1 or type(bridge.get('port')) is not int or not 0<bridge['port']<65536 or not isinstance(bridge.get('token'),str):
@@ -23,7 +55,10 @@ def call(config,action,payload=None):
         value=bytearray()
         while len(value)<length:
             chunk=connection.recv(length-len(value))
-            if not chunk:raise NativeUnavailable('电脑 AI 连接中断，请稍后重试')
+            if not chunk:
+                if action=='media_preview' and length==4 and not value:
+                    raise ConnectionResetError('预览连接已关闭')
+                raise NativeUnavailable('电脑 AI 连接中断，请稍后重试')
             value.extend(chunk)
         return value
     try:

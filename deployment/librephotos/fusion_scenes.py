@@ -130,8 +130,10 @@ def step(cat):
         if isinstance(error,NativeUnavailable):raise
     return True
 
-def albums(cat,grant=None):
-    schema(cat);visible={(p['library'],p['id']):p for p in cat.photos(grant) if not p['folder_search_excluded']}
+def albums(cat,grant=None,*,photos=None):
+    schema(cat)
+    if photos is None:photos=cat.photos(grant)
+    visible={(p['library'],p['id']):p for p in photos if not p['folder_search_excluded']}
     libraries=cat.libraries(grant);cache={}
     with cat.state() as c:
         for library in libraries:

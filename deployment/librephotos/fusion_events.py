@@ -8,8 +8,9 @@ import re
 from fusion_catalog import iso
 from fusion_media import VIDEO
 
-def events(cat,grant=None):
-    visible=cat.photos(grant);result=[]
+def events(cat,grant=None,*,photos=None):
+    visible=cat.photos(grant) if photos is None else photos
+    result=[]
     for library in cat.libraries(grant):
         lib=library['id']
         with cat.db(lib) as c:

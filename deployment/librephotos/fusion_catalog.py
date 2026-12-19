@@ -189,6 +189,10 @@ class Catalog:
                     FROM afiles a JOIN afolders f ON f.id=a.folder_id'''
                 values=(os.sep,)
                 if selected is not None:query+=f' WHERE a.id IN ({markers})';values+=tuple(selected)
+                # Resolve each album root once for this query only. Keep verifying
+                # every individual path (including symlinks) against that root.
+                resolved_roots={}
+                library_key=uuid.uuid5(NAMESPACE,library['id']).hex
                 for raw in c.execute(query,values):
                     p=dict(raw);root=roots.get(p['album_id'])
                     state=states.get(p['id'],{})
@@ -199,7 +203,9 @@ class Catalog:
                     path=Path(p['folder_path'])/p['name']
                     try:
                         relative=path.relative_to(root['path'])
-                        if not path.resolve().is_relative_to(Path(root['path']).resolve()):continue
+                        if root['id'] not in resolved_roots:
+                            resolved_roots[root['id']]=Path(root['path']).resolve()
+                        if not path.resolve().is_relative_to(resolved_roots[root['id']]):continue
                     except ValueError:continue
                     if relative.parts and relative.parts[0] in json.loads(root.get('excluded_folders') or '[]'):continue
                     size_filter=root.get('small_image_filter',0) or 0
@@ -208,7 +214,7 @@ class Catalog:
                     p.update(hidden=bool(state.get('hidden')),trashed=bool(state.get('trashed')),trashed_at=state.get('trashed_at'),version=versions.get(p['id'],0))
                     capture=capture_times.get(p['id'])
                     p.update(incarnation=incarnations[p['id']],capture_manual=capture is not None,capture_source_seconds=capture['source_seconds'] if capture else p['taken_date'])
-                    p['image_hash']='pf_'+uuid.uuid5(NAMESPACE,library['id']).hex+'_'+str(p['id'])
+                    p['image_hash']='pf_'+library_key+'_'+str(p['id'])
                     p['uuid']=str(uuid.uuid5(NAMESPACE,p['image_hash']))
                     known=content.get((library['id'],p['id']))
                     if grant and grant.get('user_id') and known and known['size']==p['size'] and known['mtime']==p['modified_at']:
@@ -255,8 +261,9 @@ class Catalog:
             groups.setdefault(date,[]).append(p)
         return [dict(id=int(date.replace('-','')) if date else 1,date=date,location='',numberOfItems=len(items),incomplete=incomplete,items=[] if incomplete else [self.pig(p,user_id) for p in items]) for date,items in groups.items()]
 
-    def albums(self,grant=None):
-        photos=self.photos(grant);by_lib={x['id']:x for x in self.libraries(grant)};result=[]
+    def albums(self,grant=None,*,photos=None):
+        if photos is None:photos=self.photos(grant)
+        by_lib={x['id']:x for x in self.libraries(grant)};result=[]
         for library in by_lib:
             with self.db(library) as c:
                 for row in c.execute('SELECT id,name,created_at,updated_at FROM acollections ORDER BY sort_order,id'):
@@ -272,8 +279,9 @@ class Catalog:
         cover=self.pig(a['items'][0],user_id) if a['items'] else None
         return dict(id=a['id'],title=a['title'],cover_photo=cover,photo_count=len(a['items']),owner=dict(id=user_id,username='Photo Fusion',first_name='',last_name=''),shared_to=[],created_on=a['created_on'] or iso(1),favorited=False,locked=a['folder'])
 
-    def tags(self,grant=None):
-        photos=self.photos(grant);result=[]
+    def tags(self,grant=None,*,photos=None):
+        if photos is None:photos=self.photos(grant)
+        result=[]
         for library in self.libraries(grant):
             lib=library['id']
             with self.db(lib) as c:
@@ -410,6 +418,22 @@ class Catalog:
             response=dict(v=1,items=answer,tombstones=[r['entity'] for r in rows if r['deleted']],next_cursor=next_cursor,server_time=now_iso())
             if not cursor:response['total']=total
             return response
+
+    def sync_counts(self,grant):
+        """One request, one grant, one pass over the originals. Never cache across requests."""
+        import fusion_events, fusion_people, fusion_scenes
+        photos=self.photos(grant,True)
+        # The photo feed includes hidden and trashed entries for reconciliation.
+        # Every collection uses just the rows a normal photos(grant) call exposes.
+        visible=[p for p in photos if not p['hidden'] and not p['trashed']]
+        return dict(photos=len(photos),
+                    persons=len(fusion_people.People(self,grant,photos=visible).people),
+                    user_albums=len(self.albums(grant,photos=visible)),
+                    auto_albums=len(fusion_events.events(self,grant,photos=visible)),
+                    thing_albums=len(fusion_scenes.albums(self,grant,photos=visible)),
+                    place_albums=len(self.places(grant,photos=visible)),
+                    tags=len(self.tags(grant,photos=visible)),
+                    server_time=now_iso())
 
     def sync_photo_page(self,grant,user_id,cursor=None,page_size=1000):
         # Authorization happens in the middleware on every request. A snapshot
