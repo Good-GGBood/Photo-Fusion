@@ -1,9 +1,23 @@
 import * as SecureStore from "expo-secure-store";
-import { tokenStorage } from "./tokenStorage";
+import { serverStorage, tokenStorage } from "./tokenStorage";
 
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(), setItemAsync: jest.fn(), deleteItemAsync: jest.fn(),
 }));
+
+it("keeps old tokens away from a new computer after an interrupted login", async () => {
+  await serverStorage.set("https://old.test");
+  await tokenStorage.setTokens("old-access", "old-refresh");
+  jest.mocked(SecureStore.setItemAsync).mockImplementation(async (key, value) => {
+    if (value === "new-refresh") throw new Error("write interrupted");
+    values.set(key, value);
+  });
+  await expect(tokenStorage.setTokens("new-access", "new-refresh", "https://new.test"))
+    .rejects.toThrow("write interrupted");
+  expect(await tokenStorage.getRefreshToken()).toBeNull();
+  expect(await tokenStorage.getAccessToken()).not.toBe("old-access");
+  expect(await tokenStorage.replaceAccessToken("old-refresh", "stale")).toBe(false);
+});
 
 const values = new Map<string, string>();
 beforeEach(async () => {

@@ -1,67 +1,196 @@
-import { LoginScreen } from "./LoginScreen";
 import { fireEvent, waitFor } from "@testing-library/react-native";
+import { getIpAddressAsync } from "expo-network";
 import {
   makeMockClient,
   renderWithProviders,
   jsonResponse,
 } from "@/test/test-utils";
 import { useSettingsStore } from "@/stores/settings";
+import { useAuthStore } from "@/stores/auth";
+import { serverStorage, tokenStorage } from "@/lib/tokenStorage";
 import i18n from "@/i18n";
+import { LoginScreen } from "./LoginScreen";
 
-beforeEach(() => useSettingsStore.setState({ serverUrl: null }));
+jest.mock("expo-device", () => ({ isDevice: true }));
+jest.mock("expo-network", () => ({ getIpAddressAsync: jest.fn() }));
 
-describe("LoginScreen", () => {
-  it("renders the server-URL-first login form", () => {
-    const client = makeMockClient(
-      async () => new Response("{}", { status: 200 }),
-    );
-    const { getByTestId } = renderWithProviders(<LoginScreen />, client);
-
-    // Server URL field comes first (self-hosted).
-    expect(getByTestId("login-title")).toBeTruthy();
-    expect(getByTestId("login-server")).toBeTruthy();
-    expect(getByTestId("login-username")).toBeTruthy();
-    expect(getByTestId("login-password")).toBeTruthy();
-    expect(getByTestId("login-submit")).toBeTruthy();
+const hotspot = "http://192.168.137.1:8000";
+const probe = hotspot + "/api/firsttimesetup/";
+const host = () =>
+  jsonResponse({ photoFusionHost: true, isFirstTimeSetup: false });
+const login = () =>
+  jsonResponse({
+    access:
+      "e30." + Buffer.from('{"user_id":17}').toString("base64url") + ".sig",
+    refresh: "new-refresh",
   });
-
-  it("blocks phone loopback locally without sending any password", async () => {
-    const request = jest.fn(async () => jsonResponse({}, 401));
-    const ui = renderWithProviders(<LoginScreen />, makeMockClient(request));
-    fireEvent.changeText(
-      ui.getByTestId("login-server"),
-      "http://127.0.0.1:8000",
-    );
-    fireEvent.changeText(ui.getByTestId("login-username"), "qa");
-    fireEvent.changeText(ui.getByTestId("login-password"), "qa-password");
-    fireEvent.press(ui.getByTestId("login-submit"));
-    await waitFor(() =>
-      expect(ui.getByTestId("login-error").props.children).toBe(
-        i18n.t("fusion.loginLoopback"),
-      ),
-    );
-    expect(request).not.toHaveBeenCalled();
-  });
-
-  it("explains an account rejection and preserves password whitespace exactly", async () => {
-    const sent: unknown[] = [];
-    const client = makeMockClient(async (_url, init) => {
-      sent.push(JSON.parse(String(init?.body)));
-      return jsonResponse({ detail: "invalid credentials" }, 401);
-    });
-    const ui = renderWithProviders(<LoginScreen />, client);
-    fireEvent.changeText(ui.getByTestId("login-server"), "192.168.137.1:8000");
-    fireEvent.changeText(ui.getByTestId("login-username"), " qa ");
-    fireEvent.changeText(ui.getByTestId("login-password"), " qa password ");
-    fireEvent.press(ui.getByTestId("login-submit"));
-    await waitFor(() =>
-      expect(ui.getByTestId("login-error").props.children).toBe(
-        i18n.t("fusion.loginCredentials"),
-      ),
-    );
-    expect(sent).toEqual([{ username: "qa", password: " qa password " }]);
-    expect(useSettingsStore.getState().serverUrl).toBe(
-      "http://192.168.137.1:8000",
-    );
-  });
+const request = jest.fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>();
+const originalFetch = globalThis.fetch;
+beforeEach(async () => {
+  request.mockReset().mockImplementation(async () => host());
+  globalThis.fetch = request;
+  jest
+    .mocked(getIpAddressAsync)
+    .mockReset()
+    .mockResolvedValue("192.168.137.52");
+  useSettingsStore.setState({ serverUrl: null });
+  useAuthStore.setState({ status: "unauthenticated", userId: null });
+  await tokenStorage.clearTokens();
+  await serverStorage.clear();
 });
+afterEach(() => {
+  globalThis.fetch = originalFetch;
+});
+
+function form() {
+  const ui = renderWithProviders(
+    <LoginScreen />,
+    makeMockClient(async () => {
+      throw new Error("Should never use an existing authenticated session");
+    }),
+  );
+  return {
+    ...ui,
+    fill() {
+      fireEvent.changeText(ui.getByTestId("login-username"), " qa ");
+      fireEvent.changeText(ui.getByTestId("login-password"), " qa password ");
+    },
+    submit() {
+      fireEvent.press(ui.getByTestId("login-submit"));
+    },
+  };
+}
+
+it("needs only account and password on the hotspot, probes anonymously and saves a successful origin", async () => {
+  await tokenStorage.setTokens("old", "old-refresh");
+  request.mockImplementation(async (input) =>
+    String(input) === probe ? host() : login(),
+  );
+  const ui = form();
+  expect(ui.queryByTestId("login-server")).toBeNull();
+  await waitFor(() =>
+    expect(ui.getByTestId("login-destination").props.children).toContain(
+      hotspot,
+    ),
+  );
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(await serverStorage.get()).toBeNull();
+  ui.fill();
+  ui.submit();
+  fireEvent(ui.getByTestId("login-password"), "submitEditing");
+  await waitFor(() => expect(useAuthStore.getState().userId).toBe(17));
+  expect(request.mock.calls.map(([url]) => url)).toEqual([
+    probe,
+    probe,
+    hotspot + "/api/auth/token/obtain/",
+  ]);
+  for (const [url, init] of request.mock.calls) {
+    expect(init?.credentials).toBe("omit");
+    expect(init?.redirect).toBe("error");
+    expect(new Headers(init?.headers).has("Authorization")).toBe(false);
+    if (url === probe) expect(init?.body).toBeUndefined();
+    else
+      expect(JSON.parse(String(init?.body))).toEqual({
+        username: "qa",
+        password: " qa password ",
+      });
+  }
+  expect(useSettingsStore.getState().serverUrl).toBe(hotspot);
+  expect(await serverStorage.get()).toBe(hotspot);
+  expect(await tokenStorage.getRefreshToken()).toBe("new-refresh");
+});
+
+it("prefers the previous computer and does not try another after rejection", async () => {
+  useSettingsStore.setState({ serverUrl: "https://saved.test" });
+  request.mockResolvedValueOnce(jsonResponse({}, 401));
+  const ui = form();
+  expect(ui.queryByTestId("login-server")).toBeNull();
+  ui.fill();
+  ui.submit();
+  await waitFor(() =>
+    expect(ui.getByTestId("login-error").props.children).toBe(
+      i18n.t("fusion.loginCredentials"),
+    ),
+  );
+  expect(request.mock.calls.map(([url]) => url)).toEqual([
+    "https://saved.test/api/auth/token/obtain/",
+  ]);
+  expect(getIpAddressAsync).not.toHaveBeenCalled();
+});
+
+it("does not replace a working server on a failed manual login", async () => {
+  useSettingsStore.setState({ serverUrl: "https://saved.test" });
+  await serverStorage.set("https://saved.test");
+  request.mockResolvedValueOnce(jsonResponse({}, 401));
+  const ui = form();
+  fireEvent.press(ui.getByTestId("login-change"));
+  fireEvent.changeText(ui.getByTestId("login-server"), "192.168.137.1：8000");
+  ui.fill();
+  ui.submit();
+  await waitFor(() =>
+    expect(ui.getByTestId("login-error").props.children).toBe(
+      i18n.t("fusion.loginCredentials"),
+    ),
+  );
+  expect(request.mock.calls[0][0]).toBe(hotspot + "/api/auth/token/obtain/");
+  expect(useSettingsStore.getState().serverUrl).toBe("https://saved.test");
+  expect(await serverStorage.get()).toBe("https://saved.test");
+});
+
+it("does not probe other Wi-Fi networks and blocks loopback before sending a password", async () => {
+  jest.mocked(getIpAddressAsync).mockResolvedValue("192.168.1.12");
+  const ui = form();
+  await ui.findByTestId("login-retry");
+  fireEvent.press(ui.getByTestId("login-change"));
+  fireEvent.changeText(ui.getByTestId("login-server"), "http://127.0.0.1:8000");
+  ui.fill();
+  ui.submit();
+  expect(ui.getByTestId("login-error").props.children).toBe(
+    i18n.t("fusion.loginLoopback"),
+  );
+  expect(request).not.toHaveBeenCalled();
+});
+
+it("keeps typed credentials local if the network changes before submit", async () => {
+  const ui = form();
+  await waitFor(() =>
+    expect(ui.getByTestId("login-destination").props.children).toContain(
+      hotspot,
+    ),
+  );
+  ui.fill();
+  jest.mocked(getIpAddressAsync).mockResolvedValue("10.1.2.3");
+  ui.submit();
+  await ui.findByTestId("login-retry");
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(request.mock.calls[0][1]?.body).toBeUndefined();
+  expect(await serverStorage.get()).toBeNull();
+});
+
+it.each(["different service", "redirect", "offline"])(
+  "offers retry without sending credentials on %s",
+  async (reason) => {
+    const response =
+      reason === "different service" ? jsonResponse({ ready: true }) : host();
+    if (reason === "redirect")
+      Object.defineProperty(response, "redirected", { value: true });
+    if (reason === "offline")
+      request.mockRejectedValueOnce(new TypeError("offline"));
+    else request.mockResolvedValueOnce(response);
+    const ui = form();
+    ui.fill();
+    const retry = await ui.findByTestId("login-retry");
+    ui.submit();
+    expect(request).toHaveBeenCalledTimes(1);
+    fireEvent.press(retry);
+    await waitFor(() =>
+      expect(ui.getByTestId("login-destination").props.children).toContain(
+        hotspot,
+      ),
+    );
+    expect(
+      request.mock.calls.every(([, init]) => init?.body === undefined),
+    ).toBe(true);
+    expect(ui.getByTestId("login-username").props.value).toBe(" qa ");
+  },
+);

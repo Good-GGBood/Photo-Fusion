@@ -26,7 +26,7 @@ export function WelcomeScreen() {
           <Text style={{ fontSize: 17, lineHeight: 26, color: theme.muted }}>{t("fusion.tagline")}</Text>
         </View>
 
-        <Pressable accessibilityRole="button" onPress={() => router.push("/login")} style={{ backgroundColor: theme.brand, borderRadius: 20, padding: 22, gap: 12 }}>
+        <Pressable accessibilityRole="button" onPress={() => router.dismissTo("/login")} style={{ backgroundColor: theme.brand, borderRadius: 20, padding: 22, gap: 12 }}>
           <Ionicons name="albums-outline" size={28} color="#fff" />
           <Text style={{ fontSize: 22, fontWeight: "700", color: "#fff" }}>{t("fusion.connectAlbum")}</Text>
           <Text style={{ fontSize: 14, lineHeight: 22, color: "#fff" }}>{t("fusion.connectDescription")}</Text>

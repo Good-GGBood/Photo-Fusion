@@ -16,7 +16,7 @@ type AuthState = {
   status: AuthStatus;
   userId: number | null;
   bootstrap: () => Promise<void>;
-  onLoggedIn: (access: string, refresh: string) => Promise<void>;
+  onLoggedIn: (access: string, refresh: string, server?: string) => Promise<void>;
   onLoggedOut: () => void;
 };
 
@@ -40,9 +40,10 @@ export const useAuthStore = create<AuthState>(set => ({
       set({ status: "unauthenticated", userId: null });
     }
   },
-  async onLoggedIn(access, refresh) {
+  async onLoggedIn(access, refresh, server) {
     clearViewerContexts();
-    await tokenStorage.setTokens(access, refresh);
+    await tokenStorage.setTokens(access, refresh, server);
+    if (server) useSettingsStore.setState({ serverUrl: server });
     // Touch decodeJwtExp so an unparseable token surfaces immediately in dev.
     decodeJwtExp(access);
     set({ status: "authenticated", userId: userIdFromAccessToken(access) });

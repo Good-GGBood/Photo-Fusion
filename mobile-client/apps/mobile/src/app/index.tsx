@@ -15,5 +15,5 @@ export default function Index() {
   const status = useAuthStore((s) => s.status);
 
   if (status === "unknown") return null;
-  return <Redirect href={status === "authenticated" ? "/photos" : "/welcome"} />;
+  return <Redirect href={status === "authenticated" ? "/photos" : "/login"} />;
 }

@@ -42,7 +42,7 @@ function serialized<T>(action: () => Promise<T>): Promise<T> {
   return result;
 }
 export const tokenStorage: TokenSupplier & {
-  setTokens(access: string, refresh: string): Promise<void>;
+  setTokens(access: string, refresh: string, server?: string): Promise<void>;
   replaceAccessToken(expected: string, token: string): Promise<boolean>;
   clearTokensForRefresh(expected: string | null): Promise<boolean>;
 } = {
@@ -52,7 +52,14 @@ export const tokenStorage: TokenSupplier & {
     await SecureStore.setItemAsync(ACCESS_KEY, token);
     changed();
   }),
-  setTokens: (access, refresh) => serialized(async () => {
+  setTokens: (access, refresh, server) => serialized(async () => {
+    if (server) {
+      // Bootstrap requires a refresh token. Remove the old session first and
+      // commit refresh last, so a crash cannot bind old tokens to a new PC.
+      await SecureStore.deleteItemAsync(REFRESH_KEY);
+      await SecureStore.deleteItemAsync(ACCESS_KEY);
+      await serverStorage.set(server);
+    }
     await SecureStore.setItemAsync(ACCESS_KEY, access);
     await SecureStore.setItemAsync(REFRESH_KEY, refresh);
     changed();

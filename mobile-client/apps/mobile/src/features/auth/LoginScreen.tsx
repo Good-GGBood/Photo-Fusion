@@ -1,186 +1,343 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "expo-router";
 import {
   ActivityIndicator,
+  AppState,
   Pressable,
   ScrollView,
   Text,
   TextInput,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
-import { useLoginMutation } from "@librephotos/api-client";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useAuthStore } from "@/stores/auth";
 import { useSettingsStore } from "@/stores/settings";
 import { useTheme } from "@/theme";
 import { loginAddress, loginErrorKey } from "./login-feedback";
+import { findHotspot, loginToDesktop } from "./desktop-login";
 
-/**
- * Self-hosted login: the server URL comes FIRST (there is no default server).
- * We set the server URL in the settings store before firing the JWT obtain
- * request (the api-client reads baseUrl live from that store), then persist the
- * returned tokens to secure-store via the auth store.
- */
+type Mode = "saved" | "auto" | "manual";
+
 export function LoginScreen({ onSuccess }: { onSuccess?: () => void }) {
   const router = useRouter();
   const { t } = useTranslation();
   const theme = useTheme();
-  const setServerUrl = useSettingsStore((s) => s.setServerUrl);
   const onLoggedIn = useAuthStore((s) => s.onLoggedIn);
-
-  const [server, setServer] = useState(
-    () => useSettingsStore.getState().serverUrl ?? "",
-  );
+  const [saved] = useState(() => {
+    const address = loginAddress(useSettingsStore.getState().serverUrl ?? "");
+    return "url" in address ? address.url : null;
+  });
+  const [mode, setMode] = useState<Mode>(saved ? "saved" : "auto");
+  const [server, setServer] = useState(saved ?? "");
+  const [detected, setDetected] = useState<string | null>();
+  const [attempt, setAttempt] = useState(0);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const submitting = useRef<AbortController | null>(null);
+  const passwordInput = useRef<TextInput>(null);
 
-  const login = useLoginMutation();
+  function search() {
+    if (submitting.current) return;
+    setError(null);
+    setMode("auto");
+    setDetected(undefined);
+    setAttempt((n) => n + 1);
+  }
 
-  const canSubmit =
-    server.trim().length > 0 &&
-    username.length > 0 &&
-    password.length > 0 &&
-    !login.isPending;
+  useEffect(() => {
+    if (mode !== "auto") return;
+    const controller = new AbortController();
+    void findHotspot(controller.signal).then((origin) => {
+      if (!controller.signal.aborted) setDetected(origin);
+    });
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") search();
+    });
+    return () => {
+      controller.abort();
+      subscription.remove();
+    };
+  }, [mode, attempt]);
+
+  useEffect(() => () => submitting.current?.abort(), []);
+
+  const origin =
+    mode === "manual" ? server.trim() : mode === "saved" ? saved : detected;
+  const searching = mode === "auto" && detected === undefined;
+  const canSubmit = !!origin && !!username.trim() && !!password && !busy;
 
   async function handleSubmit() {
+    if (!origin || !canSubmit || submitting.current) return;
     setError(null);
-    if (server.trim().length === 0) {
-      setError(t("login.missingServer"));
-      return;
-    }
-    const address = loginAddress(server);
+    const address = loginAddress(origin);
     if ("error" in address) {
-      setError(t(address.error));
+      setError(address.error);
       return;
     }
-    // Must be set before the mutation runs — the transport reads it live.
-    setServerUrl(address.url);
+    const controller = new AbortController();
+    submitting.current = controller;
+    setBusy(true);
     try {
-      const data = await login.mutateAsync({
-        username: username.trim(),
+      // The Wi-Fi connection can change while the user types. Never move a
+      // pending login to a different destination or replay it after a failure.
+      if (
+        mode === "auto" &&
+        (await findHotspot(controller.signal)) !== address.url
+      ) {
+        if (!controller.signal.aborted) setDetected(null);
+        return;
+      }
+      const data = await loginToDesktop(
+        address.url,
+        username,
         password,
-      });
-      await onLoggedIn(data.access, data.refresh);
+        controller.signal,
+      );
+      if (controller.signal.aborted) return;
+      await onLoggedIn(data.access, data.refresh, address.url);
+      setPassword("");
       onSuccess?.();
-    } catch (error) {
-      setError(t(loginErrorKey(error)));
+    } catch (err) {
+      if (!controller.signal.aborted) setError(loginErrorKey(err));
+    } finally {
+      submitting.current = null;
+      if (!controller.signal.aborted) setBusy(false);
     }
   }
 
   const inputStyle = {
     borderWidth: 1,
     borderColor: theme.border,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
+    minHeight: 48,
+    fontSize: 16,
     color: theme.text,
     backgroundColor: theme.card,
   } as const;
+  const note = { color: theme.muted, fontSize: 13, lineHeight: 20 };
+  const link = { color: theme.brand, fontSize: 14, paddingVertical: 10 };
+  const changeMode = (next: Mode) => {
+    if (submitting.current) return;
+    setMode(next);
+    setError(null);
+  };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
         contentContainerStyle={{
           flexGrow: 1,
-          justifyContent: "center",
           paddingHorizontal: 24,
-          paddingVertical: 24,
-          gap: 14,
+          paddingVertical: 12,
+          width: "100%",
+          maxWidth: 520,
+          alignSelf: "center",
         }}
       >
-        <Text
-          testID="login-title"
+        <LanguageSwitcher />
+        <View
           style={{
-            fontSize: 28,
-            fontWeight: "700",
-            color: theme.text,
-            marginBottom: 8,
+            flexGrow: 1,
+            justifyContent: "center",
+            gap: 12,
+            paddingVertical: 12,
           }}
         >
-          {t("login.title")}
-        </Text>
-        <Text style={{ color: theme.muted, fontSize: 13, lineHeight: 20 }}>
-          {t("fusion.loginHint")}
-        </Text>
-
-        <Text style={{ color: theme.muted, fontSize: 13 }}>
-          {t("login.serverUrl")}
-        </Text>
-        <TextInput
-          testID="login-server"
-          value={server}
-          onChangeText={setServer}
-          placeholder={t("login.serverUrlPlaceholder")}
-          placeholderTextColor={theme.muted}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          style={inputStyle}
-        />
-
-        <Text style={{ color: theme.muted, fontSize: 13, lineHeight: 20 }}>
-          {t("fusion.loginAddressHelp")}
-        </Text>
-
-        <Text style={{ color: theme.muted, fontSize: 13 }}>
-          {t("login.username")}
-        </Text>
-        <TextInput
-          testID="login-username"
-          value={username}
-          onChangeText={setUsername}
-          autoCapitalize="none"
-          autoCorrect={false}
-          style={inputStyle}
-        />
-
-        <Text style={{ color: theme.muted, fontSize: 13 }}>
-          {t("login.password")}
-        </Text>
-        <TextInput
-          testID="login-password"
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-          autoCapitalize="none"
-          autoCorrect={false}
-          style={inputStyle}
-        />
-
-        {error ? (
-          <Text testID="login-error" style={{ color: "#dc2626" }}>
-            {error}
-          </Text>
-        ) : null}
-
-        <Pressable
-          testID="login-submit"
-          disabled={!canSubmit}
-          onPress={handleSubmit}
-          style={{
-            backgroundColor: canSubmit ? theme.brand : theme.border,
-            borderRadius: 10,
-            paddingVertical: 14,
-            alignItems: "center",
-            marginTop: 8,
-          }}
-        >
-          {login.isPending ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={{ color: "#fff", fontWeight: "600" }}>
-              {t("login.submit")}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <Ionicons name="images-outline" size={30} color={theme.brand} />
+            <Text
+              testID="login-title"
+              style={{ fontSize: 26, fontWeight: "700", color: theme.text }}
+            >
+              Photo Fusion
             </Text>
+          </View>
+          <Text style={note}>{t("fusion.loginHint")}</Text>
+
+          {mode === "manual" ? (
+            <View style={{ gap: 6 }}>
+              <Text style={note}>{t("login.serverUrl")}</Text>
+              <TextInput
+                testID="login-server"
+                accessibilityLabel={t("login.serverUrl")}
+                value={server}
+                onChangeText={setServer}
+                editable={!busy}
+                placeholder="192.168.137.1:8000"
+                placeholderTextColor={theme.muted}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+                style={inputStyle}
+              />
+              <View style={{ flexDirection: "row", gap: 20, flexWrap: "wrap" }}>
+                <Pressable
+                  accessibilityRole="button"
+                  testID="login-hotspot"
+                  disabled={busy}
+                  onPress={search}
+                >
+                  <Text style={link}>{t("fusion.loginHotspot")}</Text>
+                </Pressable>
+                {saved ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={busy}
+                    onPress={() => changeMode("saved")}
+                  >
+                    <Text style={link}>{t("fusion.loginUseSaved")}</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            </View>
+          ) : (
+            <View
+              style={{ flexDirection: "row", gap: 10, alignItems: "center" }}
+            >
+              {searching ? (
+                <ActivityIndicator size="small" color={theme.brand} />
+              ) : (
+                <Ionicons
+                  name="desktop-outline"
+                  size={20}
+                  color={origin ? theme.brand : theme.muted}
+                />
+              )}
+              <View style={{ flex: 1 }} accessibilityLiveRegion="polite">
+                <Text style={note} testID="login-destination">
+                  {origin
+                    ? t(
+                        mode === "saved"
+                          ? "fusion.loginSaved"
+                          : "fusion.loginFound",
+                        { server: origin },
+                      )
+                    : t(
+                        searching
+                          ? "fusion.loginSearching"
+                          : "fusion.loginNotFound",
+                      )}
+                </Text>
+                {!origin && !searching ? (
+                  <Pressable
+                    testID="login-retry"
+                    accessibilityRole="button"
+                    disabled={busy}
+                    onPress={search}
+                  >
+                    <Text style={link}>{t("common.retry")}</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+              <Pressable
+                testID="login-change"
+                accessibilityRole="button"
+                disabled={busy}
+                hitSlop={6}
+                onPress={() => changeMode("manual")}
+              >
+                <Text style={link}>
+                  {t(origin ? "fusion.loginChange" : "fusion.loginManual")}
+                </Text>
+              </Pressable>
+            </View>
           )}
-        </Pressable>
-        <Pressable
-          onPress={() => router.push("/fusion-transfer")}
-          style={{ paddingVertical: 14, alignItems: "center" }}
-        >
-          <Text style={{ color: theme.brand }}>{t("fusion.transferLink")}</Text>
-        </Pressable>
+
+          <TextInput
+            testID="login-username"
+            accessibilityLabel={t("login.username")}
+            placeholder={t("login.username")}
+            placeholderTextColor={theme.muted}
+            value={username}
+            onChangeText={setUsername}
+            editable={!busy}
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="next"
+            onSubmitEditing={() => passwordInput.current?.focus()}
+            style={inputStyle}
+          />
+          <TextInput
+            ref={passwordInput}
+            testID="login-password"
+            accessibilityLabel={t("login.password")}
+            placeholder={t("login.password")}
+            placeholderTextColor={theme.muted}
+            value={password}
+            onChangeText={setPassword}
+            editable={!busy}
+            secureTextEntry
+            autoComplete="current-password"
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="go"
+            onSubmitEditing={handleSubmit}
+            style={inputStyle}
+          />
+          {error ? (
+            <Text
+              accessibilityRole="alert"
+              testID="login-error"
+              style={{ color: "#dc2626" }}
+            >
+              {t(error)}
+            </Text>
+          ) : null}
+          <Pressable
+            testID="login-submit"
+            accessibilityRole="button"
+            disabled={!canSubmit}
+            accessibilityState={{ disabled: !canSubmit, busy }}
+            onPress={handleSubmit}
+            style={{
+              backgroundColor: canSubmit ? theme.brand : theme.border,
+              borderRadius: 12,
+              minHeight: 50,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            {busy ? (
+              <ActivityIndicator color={theme.brand} />
+            ) : (
+              <Text
+                style={{
+                  color: canSubmit ? "#fff" : theme.muted,
+                  fontWeight: "600",
+                  fontSize: 16,
+                }}
+              >
+                {t("login.submit")}
+              </Text>
+            )}
+          </Pressable>
+        </View>
+        <View style={{ alignItems: "center", paddingVertical: 10 }}>
+          <Pressable
+            accessibilityRole="button"
+            disabled={busy}
+            onPress={() => router.push("/fusion-transfer")}
+          >
+            <Text style={link}>{t("fusion.transferLink")}</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            disabled={busy}
+            onPress={() => router.push("/welcome")}
+          >
+            <Text style={link}>{t("fusion.loginHelp")}</Text>
+          </Pressable>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
