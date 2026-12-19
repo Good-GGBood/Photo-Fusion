@@ -1,0 +1,1 @@
+ALTER TABLE `local_album_asset` ADD `scan_generation` text;

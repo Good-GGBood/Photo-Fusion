@@ -81,6 +81,9 @@ export type JobOutcome = {
   deleted?: number;
   /** Short note for the sync log; omitted means "nothing worth saying". */
   note?: string;
+  /** Active handler duration, excluding explicitly measured interaction holds. */
+  workDurationMs?: number;
+  interactionWaitMs?: number;
 } | void;
 
 export type JobHandler = (ctx: JobContext) => Promise<JobOutcome>;
@@ -212,7 +215,7 @@ export async function runWorker(
   return stats;
 }
 
-/** Fold one job's wall time into the drain's responsiveness metrics. */
+/** Fold active work into responsiveness metrics (wall time for uninstrumented jobs). */
 function recordDuration(
   stats: WorkerStats,
   kind: JobKind,
@@ -290,7 +293,8 @@ async function runOne(
     stats.byKind[job.kind] = (stats.byKind[job.kind] ?? 0) + 1;
 
     const durationMs = Date.now() - started;
-    recordDuration(stats, job.kind, durationMs);
+    const workDurationMs = outcome?.workDurationMs ?? durationMs;
+    recordDuration(stats, job.kind, workDurationMs);
     if (outcome) {
       stats.applied += outcome.applied ?? 0;
       stats.deleted += outcome.deleted ?? 0;
@@ -304,9 +308,11 @@ async function runOne(
     // exported sync log instead of something you have to spot by reading 500
     // rows of durations — that is how the 400-asset scan chunk and the 50-photo
     // hash batch stayed invisible until a device report.
-    const slow = durationMs >= JOB_SLOW_MS;
+    const slow = workDurationMs >= JOB_SLOW_MS;
     if (outcome?.note || slow) {
-      const note = outcome?.note ?? "done";
+      const timing = (outcome?.interactionWaitMs ?? 0) > 0
+        ? ` (work ${workDurationMs}ms, interaction wait ${outcome?.interactionWaitMs}ms)` : "";
+      const note = (outcome?.note ?? "done") + timing;
       log({
         op: "job",
         entity: job.kind,
@@ -315,7 +321,7 @@ async function runOne(
         deleted: outcome?.deleted,
         durationMs,
         message: slow
-          ? `${note} — SLOW: ${durationMs}ms (budget ${JOB_SLOW_MS}ms)`
+          ? `${note} — SLOW: ${workDurationMs}ms (budget ${JOB_SLOW_MS}ms)`
           : note,
       });
     }

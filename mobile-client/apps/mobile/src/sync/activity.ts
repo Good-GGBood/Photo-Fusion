@@ -96,6 +96,8 @@ export type AdaptiveYieldOptions = {
   now?: () => number;
   busySliceMs?: number;
   maxHoldMs?: number;
+  /** Deliberate interaction back-off only; excludes the initial scheduling yield. */
+  onHold?: (ms: number) => void;
 };
 
 const defaultSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -124,5 +126,6 @@ export function createAdaptiveYield(opts: AdaptiveYieldOptions = {}): () => Prom
     while (busy() && now() - startedAt < maxHoldMs) {
       await sleep(sliceMs);
     }
+    opts.onHold?.(Math.max(0, now() - startedAt));
   };
 }

@@ -59,6 +59,8 @@ export type ScanChunkResult = {
   complete: boolean;
   added: number;
   scanned: number;
+  workDurationMs?: number;
+  interactionWaitMs?: number;
 };
 export type HashBatchResult = {
   hashed: number;
@@ -67,6 +69,8 @@ export type HashBatchResult = {
   deferred?: number;
   /** True when un-hashed assets remain (or a scan may still produce some). */
   more: boolean;
+  workDurationMs?: number;
+  interactionWaitMs?: number;
 };
 export type UploadAssetResult = {
   uploaded: boolean;
@@ -336,7 +340,7 @@ export function createJobHandlers(seams: JobSeams): JobHandlers {
       // Only feed the controller when *it* chose the budget; an explicit override
       // (tests, repair flows) must not teach it about a size it did not pick.
       if (budgets.scan == null)
-        sizer.observe("device_scan", Date.now() - startedAt);
+        sizer.observe("device_scan", result.workDurationMs ?? Date.now() - startedAt);
 
       const next: JobSpec[] = [];
       // Hash what the scan has already committed — the whole point of splitting
@@ -349,6 +353,8 @@ export function createJobHandlers(seams: JobSeams): JobHandlers {
       }
       return {
         applied: result.added,
+        workDurationMs: result.workDurationMs,
+        interactionWaitMs: result.interactionWaitMs,
         note: `chunk ${chunk} (budget ${budget}): scanned ${result.scanned}, +${result.added}${result.complete ? " (complete)" : ""}`,
         enqueue: next,
       };
@@ -362,7 +368,7 @@ export function createJobHandlers(seams: JobSeams): JobHandlers {
       const startedAt = Date.now();
       const result = await seams.hashBatch(ctx, budget);
       if (budgets.hash == null)
-        sizer.observe("hash_batch", Date.now() - startedAt);
+        sizer.observe("hash_batch", result.workDurationMs ?? Date.now() - startedAt);
 
       const next: JobSpec[] = [];
       // Uploads must start *during* hashing, not after it. Every batch tops the
@@ -382,6 +388,8 @@ export function createJobHandlers(seams: JobSeams): JobHandlers {
       const deferred = result.deferred ?? 0;
       return {
         applied: result.hashed,
+        workDurationMs: result.workDurationMs,
+        interactionWaitMs: result.interactionWaitMs,
         note:
           `hashed ${result.hashed}, failed ${result.failed}` +
           (deferred > 0 ? `, iCloud ${deferred}` : "") +

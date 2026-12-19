@@ -253,6 +253,7 @@ export const localAlbumAsset = sqliteTable(
   {
     albumId: text("album_id").notNull(),
     assetId: text("asset_id").notNull(),
+    scanGeneration: text("scan_generation"),
   },
   (t) => [
     primaryKey({ columns: [t.albumId, t.assetId] }),

@@ -32,9 +32,10 @@
  *     are now written as they arrive, so rows land in the mirror incrementally.
  *
  * Two further guards: assets already written this run are never re-written
- * (`seen`), and `maxAssetsPerRun` bounds the initial pass — the fast path runs
- * `ascending` and stores a watermark, so a truncated run simply resumes where
- * it stopped on the next sync.
+ * (`seen`), and `maxAssetsPerRun` bounds a batch. Album, query phase and page
+ * cursor are persisted, with a fixed watermark until the query is exhausted.
+ * Full diffs mark durable generations, so truncated batches cannot prune
+ * unread assets or repeatedly enumerate the first page.
  */
 import type { AppDatabase } from "@/db/types";
 import type { SyncLogEntry } from "@/db/queries/sync-log";
@@ -46,13 +47,19 @@ import {
   getAlbumWatermark,
   getLocalAlbum,
   linkAlbumAssets,
+  markScannedAlbumAssets,
   setAlbumWatermark,
   setMediaAccess,
   sweepOrphanAssets,
   unlinkAlbumAssets,
+  unseenAlbumAssets,
   upsertLocalAlbum,
   upsertLocalAssets,
 } from "./media-store";
+import {
+  clearScanCheckpoint, createScanCheckpoint, readScanCheckpoint, saveScanCheckpoint,
+  type ScanCheckpoint,
+} from "./scan-checkpoint";
 
 /** Synthetic album id used for the iOS "limited" fallback (whole selection). */
 export const LIMITED_ALBUM_ID = "__limited__";
@@ -163,6 +170,7 @@ type RunContext = {
   albumIndex: number;
   albums: number;
   total: number;
+  checkpoint: ScanCheckpoint;
 };
 
 function throwIfAborted(signal?: AbortSignal): void {
@@ -179,7 +187,8 @@ async function streamAssets(
   base: { albumId?: string; createdAfter?: number; ascending?: boolean },
   onPage: (assets: MediaAsset[]) => void
 ): Promise<void> {
-  let after: string | undefined;
+  if (ctx.checkpoint.exhausted) return;
+  let after = ctx.checkpoint.after;
   for (;;) {
     throwIfAborted(ctx.signal);
     // Clamp the fetch to what is left of the budget. Without this the budget was
@@ -196,6 +205,9 @@ async function streamAssets(
       first: Math.min(ctx.pageSize, remaining),
       after,
     });
+    throwIfAborted(ctx.signal);
+    if (page.hasNextPage && (page.assets.length === 0 || !page.endCursor || page.endCursor === after))
+      throw new Error("Media library pagination did not advance");
     if (page.assets.length > 0) {
       onPage(page.assets);
       ctx.scanned += page.assets.length;
@@ -207,11 +219,17 @@ async function streamAssets(
         total: ctx.total,
       });
     }
+    // Writes precede the checkpoint: a crash can replay an idempotent page, but
+    // can never skip records which have not reached SQLite. Keep createdAfter
+    // fixed for the entire query; advancing it mid-query loses timestamp ties.
+    ctx.checkpoint.after = page.endCursor;
+    ctx.checkpoint.exhausted = !page.hasNextPage;
+    saveScanCheckpoint(ctx.db, ctx.checkpoint, ctx.now);
     // Hand the thread back before touching the provider again. This is the
     // single most important line in the module: without it a large library
     // locks the UI until enumeration finishes.
     await ctx.yield();
-    if (!page.hasNextPage || page.assets.length === 0) return;
+    if (!page.hasNextPage) return;
     if (ctx.scanned >= ctx.budget) {
       ctx.truncated = true;
       return;
@@ -258,59 +276,64 @@ async function syncAlbum(ctx: RunContext, album: MediaAlbum): Promise<void> {
     modifiedAt: ctx.now,
   });
 
-  const watermark = getAlbumWatermark(ctx.db, album.id);
-  const isFirstSync = stored == null || watermark == null;
+  const checkpoint = ctx.checkpoint;
+  if (checkpoint.albumId !== album.id) {
+    const watermark = getAlbumWatermark(ctx.db, album.id);
+    checkpoint.albumId = album.id;
+    checkpoint.phase = "additions";
+    checkpoint.after = undefined;
+    checkpoint.exhausted = false;
+    checkpoint.createdAfter = stored == null ? undefined : watermark ?? undefined;
+    checkpoint.maxCreated = watermark ?? 0;
+    saveScanCheckpoint(ctx.db, checkpoint, ctx.now);
+  }
   const albumId = isSyntheticAlbum(album.id) ? undefined : album.id;
 
   // ---- fast path: additions since the watermark --------------------------
-  // Ascending on purpose: the watermark then advances monotonically, so a run
-  // cut short by the budget resumes exactly where it stopped.
-  let maxCreated = watermark ?? 0;
-  let sawAny = false;
-  await streamAssets(
-    ctx,
-    { albumId, createdAfter: isFirstSync ? undefined : (watermark ?? undefined), ascending: true },
-    (assets) => {
-      sawAny = true;
-      writeAssets(
-        ctx,
-        album.id,
-        assets,
-        assets.map((a) => a.id)
-      );
-      for (const a of assets) maxCreated = Math.max(maxCreated, a.creationTime);
-    }
-  );
-  if (sawAny) setAlbumWatermark(ctx.db, album.id, maxCreated, ctx.now);
-  else if (isFirstSync) setAlbumWatermark(ctx.db, album.id, 0, ctx.now);
+  // Ascending with a fixed query cutoff. Only the page cursor moves between
+  // batches; the watermark commits once the entire additions query is done.
+  if (checkpoint.phase === "additions") {
+    await streamAssets(
+      ctx,
+      { albumId, createdAfter: checkpoint.createdAfter, ascending: true },
+      (assets) => {
+        writeAssets(ctx, album.id, assets, assets.map((a) => a.id));
+        for (const a of assets)
+          checkpoint.maxCreated = Math.max(checkpoint.maxCreated, a.creationTime);
+      }
+    );
 
-  // A truncated album is *expected* to disagree with the provider count — the
-  // rest of it simply has not been read yet. Running the full diff here would
-  // re-scan the album from scratch and defeat the budget.
-  if (ctx.truncated) return;
+    // A truncated album is expected to disagree: its remaining pages are unread.
+    if (ctx.truncated) return;
+    setAlbumWatermark(ctx.db, album.id, checkpoint.maxCreated, ctx.now);
 
-  // ---- full diff fallback: only when counts still disagree ----------------
-  const ourCount = albumMembershipCount(ctx.db, album.id);
-  if (ourCount !== album.assetCount) await fullDiff(ctx, album, albumId);
+    // ---- full diff fallback: only when counts still disagree --------------
+    const ourCount = albumMembershipCount(ctx.db, album.id);
+    if (ourCount === album.assetCount) return;
+    checkpoint.phase = "full";
+    checkpoint.after = undefined;
+    checkpoint.exhausted = false;
+    saveScanCheckpoint(ctx.db, checkpoint, ctx.now);
+  }
+  await fullDiff(ctx, album, albumId);
 }
 
 /**
  * Metadata-only sorted-merge of the album's full asset id set against the DB.
  * Adds missing, re-links, upserts modified (modificationTime change ⇒ hash
  * invalidation via upsertLocalAssets), and unlinks assets gone from the album.
- * Streams page by page like the fast path; only the id set is held in memory.
+ * Streams page by page. Seen generations are durable; no full album id set
+ * needs to be loaded again for each small batch.
  */
 async function fullDiff(ctx: RunContext, album: MediaAlbum, albumId: string | undefined): Promise<void> {
-  const stored = albumAssetIndex(ctx.db, album.id);
-  const present = new Set<string>();
   let addedLinks = 0;
   let changed = 0;
 
   await streamAssets(ctx, { albumId, ascending: false }, (assets) => {
+    const stored = albumAssetIndex(ctx.db, album.id, assets.map(a => a.id));
     const toWrite: MediaAsset[] = [];
     const toLink: string[] = [];
     for (const a of assets) {
-      present.add(a.id);
       const prevModified = stored.get(a.id);
       if (prevModified === undefined) {
         toWrite.push(a);
@@ -323,14 +346,23 @@ async function fullDiff(ctx: RunContext, album: MediaAlbum, albumId: string | un
       }
     }
     writeAssets(ctx, album.id, toWrite, toLink);
+    markScannedAlbumAssets(ctx.db, album.id, assets.map(a => a.id), ctx.checkpoint.generation);
   });
 
   // A truncated full diff has not seen the whole album, so "missing" ids are
   // simply unread — unlinking them would delete live photos from the mirror.
   if (ctx.truncated) return;
 
-  const removed = [...stored.keys()].filter((id) => !present.has(id));
+  const removed = unseenAlbumAssets(ctx.db, album.id, ctx.checkpoint.generation);
   if (removed.length > 0) {
+    // Offset cursors can skip assets if the OS library changes between pages.
+    // Before pruning, verify the complete set against the current filtered count.
+    const head = await ctx.provider.getAssets({ albumId, first: 1, ascending: false });
+    throwIfAborted(ctx.signal);
+    if (albumMembershipCount(ctx.db, album.id) - removed.length !== head.totalCount) {
+      clearScanCheckpoint(ctx.db);
+      throw new Error("Media library changed during scanning");
+    }
     unlinkAlbumAssets(ctx.db, album.id, removed);
     for (const id of removed) ctx.removedIds.add(id);
   }
@@ -364,7 +396,7 @@ async function resolveAlbums(
   };
   const userAlbums = (await provider.getAlbums()).filter(
     (a) => a.isSmart !== true && !isSyntheticAlbum(a.id)
-  );
+  ).sort((a, b) => a.id.localeCompare(b.id));
   return [library, ...userAlbums];
 }
 
@@ -401,6 +433,11 @@ export async function syncDeviceMedia(
 
   const albums = await resolveAlbums(provider, perm.accessPrivileges, opts.libraryTitle ?? "All Photos");
   acc.albums = albums.length;
+  const signature = JSON.stringify([perm.accessPrivileges, albums.map(a => [a.id, a.assetCount])]);
+  let checkpoint = readScanCheckpoint(db, signature);
+  if (checkpoint == null || checkpoint.albumIndex > albums.length)
+    checkpoint = createScanCheckpoint(db, signature, now);
+  saveScanCheckpoint(db, checkpoint, now);
 
   const ctx: RunContext = {
     db,
@@ -423,14 +460,24 @@ export async function syncDeviceMedia(
     albumIndex: 0,
     albums: albums.length,
     total: albums.reduce((sum, a) => sum + (a.assetCount || 0), 0),
+    checkpoint,
   };
 
-  for (const [index, album] of albums.entries()) {
+  for (let index = checkpoint.albumIndex; index < albums.length; index++) {
+    const album = albums[index];
     throwIfAborted(opts.signal);
     if (ctx.truncated) break;
     ctx.album = album.title;
     ctx.albumIndex = index;
     await syncAlbum(ctx, album);
+    if (ctx.truncated) break;
+    checkpoint.albumIndex = index + 1;
+    checkpoint.albumId = undefined;
+    saveScanCheckpoint(db, checkpoint, now);
+    if (ctx.scanned >= ctx.budget && index + 1 < albums.length) {
+      ctx.truncated = true;
+      break;
+    }
   }
 
   acc.added = ctx.addedIds.size;
@@ -445,6 +492,7 @@ export async function syncDeviceMedia(
   // assets are not orphans, they are simply unread.
   if (!ctx.truncated) {
     acc.deleted = sweepOrphanAssets(db).length;
+    clearScanCheckpoint(db);
   }
 
   opts.log?.({

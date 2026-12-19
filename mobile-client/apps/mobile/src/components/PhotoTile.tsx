@@ -40,6 +40,12 @@ export function PhotoTile({
 }) {
   const db = useDb();
   const uri = resolveUri(db, item, serverAddress);
+  // SecureStore resolves asynchronously on entry. A remote image must wait for
+  // its account header instead of issuing a burst of anonymous requests. Local
+  // originals and cached files remain immediately usable while offline.
+  const remote = uri != null && /^https?:\/\//i.test(uri);
+  const authorized = Object.entries(headers).some(([key, value]) =>
+    key.toLowerCase() === "authorization" && value.trim().length > 0);
   return (
     <Pressable
       testID={`tile-${item.key}`}
@@ -51,7 +57,7 @@ export function PhotoTile({
       <Image
         testID={`thumb-${item.key}`}
         style={{ width: "100%", height: "100%", backgroundColor: item.dominantColor ?? "#e5e7eb" }}
-        source={uri ? { uri, headers } : undefined}
+        source={uri && (!remote || authorized) ? { uri, headers } : undefined}
         contentFit="cover"
         cachePolicy="disk"
         transition={120}

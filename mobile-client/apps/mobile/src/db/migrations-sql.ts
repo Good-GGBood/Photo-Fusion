@@ -57,4 +57,5 @@ export const MIGRATION_STATEMENTS: string[] = [
   "CREATE INDEX `idx_local_asset_timeline` ON `local_asset` (`created_at`,`id`);",
   "ALTER TABLE `local_asset` ADD `hash_state` text;",
   "ALTER TABLE `user_album` ADD `locked` integer DEFAULT true NOT NULL;",
+  "ALTER TABLE `local_album_asset` ADD `scan_generation` text;",
 ];

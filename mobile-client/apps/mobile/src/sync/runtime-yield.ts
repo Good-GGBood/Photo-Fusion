@@ -21,4 +21,10 @@ export function foregroundSleep(ms: number): Promise<void> {
   });
 }
 
-export const runtimeYield = createAdaptiveYield({ sleep: foregroundSleep });
+let interactionHoldMs = 0;
+/** Cumulative deliberate holds; per-job differences exclude scrolling from sizing. */
+export function runtimeInteractionHoldMs(): number { return interactionHoldMs; }
+export const runtimeYield = createAdaptiveYield({
+  sleep: foregroundSleep,
+  onHold: (ms) => { interactionHoldMs += ms; },
+});

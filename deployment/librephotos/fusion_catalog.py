@@ -11,15 +11,18 @@ import io
 import json
 import math
 import os
+import re
 from pathlib import Path
 import sqlite3
 import time
+import threading
 import uuid
 from urllib.parse import quote
 from fusion_media import VIDEO, RAW, media_kind, video_metadata
 
 NAMESPACE = uuid.UUID('74746743-75ba-4524-a526-7251569f85f5')
 SCHEMAS = set()
+PHOTO_FEED_LOCK = threading.RLock()
 
 
 def database_uri(path, write=False):
@@ -50,6 +53,8 @@ class Catalog:
               CREATE TABLE IF NOT EXISTS grants(user_id INTEGER PRIMARY KEY, libraries TEXT NOT NULL, upload_library TEXT NOT NULL, enabled INTEGER NOT NULL, revision INTEGER NOT NULL DEFAULT 1);
               CREATE TABLE IF NOT EXISTS ids(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, library TEXT NOT NULL, local_id INTEGER NOT NULL, UNIQUE(kind,library,local_id));
               CREATE TABLE IF NOT EXISTS feed_rows(user_id INTEGER, feed TEXT, entity TEXT, data TEXT NOT NULL, changed INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(user_id,feed,entity));
+              CREATE INDEX IF NOT EXISTS feed_rows_changed ON feed_rows(user_id,feed,changed,entity);
+              CREATE TABLE IF NOT EXISTS photo_feed_snapshots(user_id INTEGER PRIMARY KEY, fingerprint TEXT NOT NULL,total INTEGER NOT NULL);
               CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT NOT NULL);
               CREATE TABLE IF NOT EXISTS content_hashes(library TEXT,file_id INTEGER,md5 TEXT NOT NULL,size INTEGER,mtime INTEGER,PRIMARY KEY(library,file_id));
               CREATE TABLE IF NOT EXISTS place_keys(id INTEGER PRIMARY KEY AUTOINCREMENT,library TEXT NOT NULL,name_key TEXT NOT NULL,UNIQUE(library,name_key));
@@ -213,7 +218,20 @@ class Catalog:
 
     def photo(self, value, grant=None):
         value=str(value).removesuffix('.mp4')
-        found=next((p for p in self.photos(grant,True) if value in (p['image_hash'],p['uuid'])),None)
+        # Native media keys already carry an exact library and row identity.
+        # Keep every normal visibility/root/path check, but do not resolve the
+        # paths of thousands of unrelated originals for one thumbnail.
+        if value.startswith('pf_'):
+            match=re.fullmatch(r'pf_([0-9a-f]{32})_([1-9][0-9]{0,18})',value)
+            candidates=[]
+            if match and int(match[2])<=9223372036854775807:
+                library=next((lib for lib in self.libraries(grant)
+                    if uuid.uuid5(NAMESPACE,lib['id']).hex==match[1]),None)
+                if library:
+                    candidates=self.photos(grant,True,only_id=int(match[2]),library_id=library['id'])
+        else:
+            candidates=self.photos(grant,True)
+        found=next((p for p in candidates if value in (p['image_hash'],p['uuid'])),None)
         if not found:raise PermissionError('照片不存在或未授权')
         return found
 
@@ -331,11 +349,15 @@ class Catalog:
         self.changed()
         return sum(len(ids) for ids in chosen.values())
 
-    def revision_stamp(self):
+    def revision_stamp(self, libraries=None):
         values={}
-        for lib in self.config['libraries']:
-            if Path(lib['database']).is_file():
-                with self.db(lib['id']) as c:values[lib['id']]=c.execute('SELECT value FROM fusion_catalog_revision WHERE id=1').fetchone()[0]
+        for lib in self.config['libraries'] if libraries is None else libraries:
+            path=Path(lib['database'])
+            try: identity=path.stat()
+            except FileNotFoundError:continue
+            with self.db(lib['id']) as c:
+                revision=c.execute('SELECT value FROM fusion_catalog_revision WHERE id=1').fetchone()[0]
+            values[lib['id']]=[str(path),identity.st_dev,identity.st_ino,revision]
         return hashlib.sha256(json.dumps([self.setting('catalog_changed'),values],sort_keys=True).encode()).hexdigest()
 
     def mutate_photo(self,photos,field,value):
@@ -349,19 +371,28 @@ class Catalog:
     def changed(self):
         self.setting('catalog_changed',time.time_ns())
 
-    def sync(self,user_id,feed,items,cursor=None,page_size=1000):
+    def sync(self,user_id,feed,items,cursor=None,page_size=1000,*,snapshot=None,cached_total=None):
         # Durable keyset feed; changes and permission removals get tombstones.
         with self.state() as c:
-            old={r['entity']:r for r in c.execute('SELECT * FROM feed_rows WHERE user_id=? AND feed=?',(user_id,feed))}
-            stamp=max(int(time.time()*1000),max((r['changed'] for r in old.values()),default=0)+1)
-            current=set()
-            for item in items:
-                entity=str(item['id']);current.add(entity);data=json.dumps(item,sort_keys=True,separators=(',',':'))
-                prev=old.get(entity)
-                if not prev or prev['data']!=data or prev['deleted']:
-                    c.execute('INSERT OR REPLACE INTO feed_rows VALUES (?,?,?,?,?,0)',(user_id,feed,entity,data,stamp))
-            for entity,prev in old.items():
-                if entity not in current and not prev['deleted']:c.execute('UPDATE feed_rows SET changed=?,deleted=1 WHERE user_id=? AND feed=? AND entity=?',(stamp,user_id,feed,entity))
+            if items is not None:
+                old={r['entity']:r for r in c.execute('SELECT * FROM feed_rows WHERE user_id=? AND feed=?',(user_id,feed))}
+                stamp=max(int(time.time()*1000),max((r['changed'] for r in old.values()),default=0)+1)
+                current=set()
+                for item in items:
+                    entity=str(item['id']);current.add(entity);data=json.dumps(item,sort_keys=True,separators=(',',':'))
+                    prev=old.get(entity)
+                    if not prev or prev['data']!=data or prev['deleted']:
+                        c.execute('INSERT OR REPLACE INTO feed_rows VALUES (?,?,?,?,?,0)',(user_id,feed,entity,data,stamp))
+                for entity,prev in old.items():
+                    if entity not in current and not prev['deleted']:c.execute('UPDATE feed_rows SET changed=?,deleted=1 WHERE user_id=? AND feed=? AND entity=?',(stamp,user_id,feed,entity))
+                total=len(current)
+                if snapshot is not None:
+                    c.execute('INSERT OR REPLACE INTO photo_feed_snapshots VALUES(?,?,?)',(user_id,snapshot,total))
+                elif feed=='photos':
+                    c.execute('DELETE FROM photo_feed_snapshots WHERE user_id=?',(user_id,))
+            else:
+                if type(cached_total) is not int or cached_total<0:raise ValueError('同步快照无效')
+                total=cached_total
             after=(0,'')
             if cursor:
                 try:
@@ -377,8 +408,31 @@ class Catalog:
                 if not row['deleted']:
                     item=json.loads(row['data']);item['last_modified']=row['changed'];answer.append(item)
             response=dict(v=1,items=answer,tombstones=[r['entity'] for r in rows if r['deleted']],next_cursor=next_cursor,server_time=now_iso())
-            if not cursor:response['total']=len(current)
+            if not cursor:response['total']=total
             return response
+
+    def sync_photo_page(self,grant,user_id,cursor=None,page_size=1000):
+        # Authorization happens in the middleware on every request. A snapshot
+        # never substitutes for that check; it is scoped to this exact account,
+        # grant revision, library selection and computer timezone.
+        def fingerprint():
+            return hashlib.sha256(json.dumps(['photo-v1',self.revision_stamp(self.libraries(grant)),
+                self.config['currentLibrary'],grant,str(self.capture_zone)],
+                sort_keys=True,separators=(',',':')).encode()).hexdigest()
+        # Serialize first materialization so simultaneous requests cannot each
+        # rebuild the same 3006-row feed. SQLite still owns durable transactions.
+        with PHOTO_FEED_LOCK:
+            before=fingerprint()
+            with self.state() as c:
+                saved=c.execute('SELECT fingerprint,total FROM photo_feed_snapshots WHERE user_id=?',(user_id,)).fetchone()
+            if saved and saved['fingerprint']==before:
+                return self.sync(user_id,'photos',None,cursor,page_size,cached_total=saved['total'])
+            items=self.sync_photos(grant,user_id)
+            if fingerprint()!=before:
+                # Never mark a mixed catalog snapshot complete. The normal 503
+                # recovery path retries without changing the phone's cursor.
+                raise sqlite3.OperationalError('catalog changed while preparing photo feed')
+            return self.sync(user_id,'photos',items,cursor,page_size,snapshot=before)
 
     def sync_photo(self,p,user_id):
         from fusion_capture_time import describe,day_key
@@ -463,4 +517,5 @@ class Catalog:
             if old and (old['size'],old['mtime'])==(stat.st_size,int(stat.st_mtime)):return
         with path.open('rb') as source:md5=hashlib.file_digest(source,'md5').hexdigest()
         with self.state() as c:c.execute('INSERT OR REPLACE INTO content_hashes VALUES (?,?,?,?,?)',(library,file_id,md5,stat.st_size,int(stat.st_mtime)))
+        self.changed()
 

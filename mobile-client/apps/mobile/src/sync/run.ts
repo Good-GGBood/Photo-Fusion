@@ -45,7 +45,7 @@ import { makeUploadGate } from "./upload/gate";
 import { createExpoUploadTransport } from "./upload/expo-transport";
 import { createExpoDeviceProbe } from "./upload/expo-probe";
 import { jobQueueSnapshot } from "./jobs/status";
-import { runtimeYield } from "./runtime-yield";
+import { runtimeYield, runtimeInteractionHoldMs } from "./runtime-yield";
 import type { DeviceProbe } from "./upload/gate";
 import { networkRequests } from "./network-requests";
 import { currentFileScope, fusionFileClient } from "@/lib/fusionFileClient";
@@ -182,6 +182,8 @@ async function appSeams(
     // resumes exactly where it stopped on the next job instead of re-walking the
     // library from the start (which is what used to make a reload fatal).
     scanChunk: async (ctx, budget) => {
+      const started = Date.now();
+      const heldBefore = runtimeInteractionHoldMs();
       try {
         const result = await syncDeviceMedia(ctx.db, getMediaProvider(), {
           signal: ctx.signal,
@@ -190,10 +192,13 @@ async function appSeams(
           yield: runtimeYield,
           onProgress: (p) => useSyncStore.getState().setDeviceProgress(p),
         });
+        const interactionWaitMs = Math.max(0, runtimeInteractionHoldMs() - heldBefore);
         return {
           complete: result.complete,
           added: result.added,
           scanned: result.scanned,
+          interactionWaitMs,
+          workDurationMs: Math.max(0, Date.now() - started - interactionWaitMs),
         };
       } finally {
         useSyncStore.getState().setDeviceProgress(null);
@@ -204,6 +209,8 @@ async function appSeams(
     // upload time). Enqueuing uploads is the job handler's business, not ours.
     hashBatch: async (ctx, budget) => {
       if (userId == null) return { hashed: 0, failed: 0, more: false };
+      const started = Date.now();
+      const heldBefore = runtimeInteractionHoldMs();
       const result = await runHashPass(ctx.db, getAssetHasher(), {
         userId,
         signal: ctx.signal,
@@ -218,11 +225,14 @@ async function appSeams(
       // the only place allowed to fetch their bytes, and it hashes them on the
       // way out.
       if (backupAllowed()) enqueueBackups(ctx.db);
+      const interactionWaitMs = Math.max(0, runtimeInteractionHoldMs() - heldBefore);
       return {
         hashed: result.hashed,
         failed: result.failed,
         deferred: result.deferred,
         more: result.more === true,
+        interactionWaitMs,
+        workDurationMs: Math.max(0, Date.now() - started - interactionWaitMs),
       };
     },
 

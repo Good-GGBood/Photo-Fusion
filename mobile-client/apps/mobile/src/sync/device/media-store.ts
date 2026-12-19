@@ -106,15 +106,39 @@ export function existingAssetIds(db: AppDatabase, ids: string[], chunkSize = 400
 }
 
 /** Membership index (asset_id → modified_at) for one album, for the full diff. */
-export function albumAssetIndex(db: AppDatabase, albumId: string): Map<string, number> {
+export function albumAssetIndex(db: AppDatabase, albumId: string, ids?: string[]): Map<string, number> {
+  if (ids != null && ids.length > 400) {
+    const result = new Map<string, number>();
+    for (let i = 0; i < ids.length; i += 400)
+      for (const [id, modified] of albumAssetIndex(db, albumId, ids.slice(i, i + 400))) result.set(id, modified);
+    return result;
+  }
+  const selection = ids == null ? sql`` : sql`AND la.id IN (${sql.join(ids.map(id => sql`${id}`), sql`, `)})`;
+  if (ids?.length === 0) return new Map();
   const rows = db.all(
     sql`SELECT la.id AS id, la.modified_at AS modified_at
         FROM local_album_asset laa JOIN local_asset la ON la.id = laa.asset_id
-        WHERE laa.album_id = ${albumId}`
+        WHERE laa.album_id = ${albumId} ${selection}`
   ) as { id: string; modified_at: number | null }[];
   const out = new Map<string, number>();
   for (const r of rows) out.set(r.id, r.modified_at ?? 0);
   return out;
+}
+
+/** Mark membership only after its provider page has been committed. */
+export function markScannedAlbumAssets(db: AppDatabase, albumId: string, ids: string[], generation: string): void {
+  for (let i = 0; i < ids.length; i += 400) {
+    const chunk = ids.slice(i, i + 400);
+    db.run(sql`UPDATE local_album_asset SET scan_generation = ${generation}
+      WHERE album_id = ${albumId} AND asset_id IN (${sql.join(chunk.map(id => sql`${id}`), sql`, `)})`);
+  }
+}
+
+/** Called only after every page in this generation has been enumerated. */
+export function unseenAlbumAssets(db: AppDatabase, albumId: string, generation: string): string[] {
+  return (db.all(sql`SELECT asset_id FROM local_album_asset
+    WHERE album_id = ${albumId} AND scan_generation IS NOT ${generation}`) as
+    { asset_id: string }[]).map(row => row.asset_id);
 }
 
 /** Current membership count for an album (our DB's view). */

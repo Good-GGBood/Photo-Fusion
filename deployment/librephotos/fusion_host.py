@@ -222,6 +222,8 @@ class DesktopCatalogMiddleware:
             return JsonResponse({'status':True})
         if path.startswith('/media/'):
             return self.media(request,cat,grant)
+        if path.startswith('/api/sync/'):
+            return self.sync(request,cat,grant,user,path)
         if path=='/api/fusion-upload-resume' or path.startswith('/api/fusion-upload-resume/'):
             if desktop:raise PermissionError('请使用手机账号上传')
             permit(grant,'upload')
@@ -324,8 +326,6 @@ class DesktopCatalogMiddleware:
             p=cat.photo(match[1],grant)
             if match[2]:return JsonResponse({'results':[cat.album_wire(a,user.id) for a in cat.albums(grant) if any(x['uuid']==p['uuid'] for x in a['items'])]})
             return JsonResponse(cat.detail(p,user.id,desktop))
-        if path.startswith('/api/sync/'):
-            return self.sync(request,cat,grant,user,path)
         if path in ('/api/exists','/api/photos/exists','/api/checkphotos'):
             return JsonResponse({'results':[]})
         if path.startswith('/api/exists/'):
@@ -431,7 +431,9 @@ class DesktopCatalogMiddleware:
     def sync(self,request,cat,grant,user,path):
         feed=path.removeprefix('/api/sync/');items=[]
         if feed=='counts':return JsonResponse(dict(photos=len(cat.photos(grant,True)),persons=len(fusion_people.People(cat,grant).people),user_albums=len(cat.albums(grant)),auto_albums=len(fusion_events.events(cat,grant)),thing_albums=len(fusion_scenes.albums(cat,grant)),place_albums=len(cat.places(grant)),tags=len(cat.tags(grant)),server_time=now_iso()))
-        if feed=='photos':items=cat.sync_photos(grant,user.id)
+        if feed=='photos':
+            return JsonResponse(cat.sync_photo_page(grant,user.id,request.GET.get('cursor'),
+                max(1,min(1000,int(request.GET.get('page_size','1000'))))))
         elif feed=='persons':items=fusion_people.People(cat,grant).sync_rows()
         elif feed=='albums/user':items=[dict(id=a['id'],title=a['title'],owner_id=user.id,locked=bool(a['folder']),favorited=False,shared=0,cover_hash=a['items'][0]['image_hash'] if a['items'] else None,photo_count=len(a['items']),created_on=0 if not a['created_on'] else int(__import__('datetime').datetime.fromisoformat(a['created_on']).timestamp()*1000),photo_ids=[p['uuid'] for p in a['items']]) for a in cat.albums(grant)]
         elif feed=='albums/tag':items=[dict(id=t['id'],title=t['name'],photo_count=t['photo_count'],cover_hashes=[p['image_hash'] for p in t['items'][:4]]) for t in cat.tags(grant)]
