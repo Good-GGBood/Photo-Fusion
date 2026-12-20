@@ -1,4 +1,6 @@
 //! Native LibrePhotos companion and selected-resource receiver. No Docker dependency.
+mod runtime;
+
 use crate::t_usb::process_group::ProcessGroup;
 use serde_json::{Value, json};
 use std::{
@@ -66,18 +68,7 @@ fn resource(app: &tauri::AppHandle, path: &str) -> Result<PathBuf, String> {
         .map_err(|e| e.to_string())
 }
 fn librephotos_exe(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    let bundled = resource(app, "librephotos/librephotos.exe")?;
-    if bundled.is_file() {
-        return Ok(bundled);
-    }
-    let installed = dirs::home_dir()
-        .ok_or("用户目录不可用")?
-        .join("LibrePhotos-app/1.4.0/librephotos/librephotos.exe");
-    if installed.is_file() {
-        Ok(installed)
-    } else {
-        Err("缺少固定版本 LibrePhotos 1.4.0 独立运行组件，请运行配套准备脚本。".into())
-    }
+    runtime::bundled(&resource(app, "librephotos")?)
 }
 fn spawn(mut command: Command, log: &str, host: &str) -> Result<Owned, String> {
     #[cfg(windows)]
@@ -285,6 +276,10 @@ fn start_receiver(app: &tauri::AppHandle, state: &MobileState) -> Result<(), Str
     Ok(())
 }
 pub(crate) fn start_librephotos(app: &tauri::AppHandle, state: &MobileState) -> Result<(), String> {
+    // Retrying cannot repair missing package files. A manual start rechecks them.
+    let executable = librephotos_exe(app).inspect_err(|_| {
+        state.librephotos_requested.store(false, Ordering::SeqCst);
+    })?;
     prepare_network(app)?;
     crate::t_cloud::host::manifest(app)?;
     let mut lock = state.processes.lock().map_err(|e| e.to_string())?;
@@ -297,7 +292,6 @@ pub(crate) fn start_librephotos(app: &tauri::AppHandle, state: &MobileState) -> 
     }
     let c = config()?;
     check_bind(&c, 8000)?;
-    let executable = librephotos_exe(app)?;
     let mut command = Command::new(&executable);
     command
         .current_dir(executable.parent().ok_or("运行目录不可用")?)
