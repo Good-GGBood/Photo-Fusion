@@ -3,6 +3,8 @@ import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import { useTranslation } from "react-i18next";
 import { mediaHeaders } from "@librephotos/api-client";
+import { FilmEdge, StudioDay } from "@/theme/StudioArt";
+import type { Studio } from "@/theme/palettes";
 import { photoBlocks, type DayBlock, type PhotoBlock, type Layout, type Density } from "@/features/layout/geometry";
 import { usePhotoLayout } from "@/features/layout/preference";
 import { formatDayHeading } from "@/lib/format";
@@ -14,7 +16,7 @@ export type TimelineItem = GridItem & { day: string };
 
 type ListRow = PhotoBlock | DayBlock;
 
-function groupDays(items: GridItem[], width: number, layout: Layout, density: Density): ListRow[] {
+function groupDays(items: GridItem[], width: number, layout: Layout, density: Density, studio?: Studio): ListRow[] {
   const rows: ListRow[] = [];
   for (let start = 0; start < items.length;) {
     const day = items[start].day ?? "";
@@ -22,7 +24,7 @@ function groupDays(items: GridItem[], width: number, layout: Layout, density: De
     while (end < items.length && (items[end].day ?? "") === day) end++;
     const group = items.slice(start, end);
     rows.push({ kind: "header", day, key: "h-" + day, items: group });
-    rows.push(...photoBlocks(group, width, layout, density));
+    rows.push(...photoBlocks(group, width, layout, density, studio));
     start = end;
   }
   return rows;
@@ -66,12 +68,14 @@ export function TimelineList({
   const theme = useTheme();
   const { t, i18n } = useTranslation();
   const { width, fontScale } = useWindowDimensions();
-  const { layout, density } = usePhotoLayout();
+  const { layout, density, studio } = usePhotoLayout();
+  const film = studio === "tide" && layout === "justified";
+  const frames = useMemo(() => film ? new Map(items.map((item, i) => [item.key, i + 1])) : null, [film, items]);
   const captionHeight = layout === "cards" ? Math.ceil(20 + 35 * Math.max(1, fontScale)) : 0;
   const headers = useMemo(() => mediaHeaders(accessToken), [accessToken]);
   const rows = useMemo(() => grouped
-    ? groupDays(items, width, layout, density)
-    : photoBlocks(items, width, layout, density), [grouped, items, width, layout, density]);
+    ? groupDays(items, width, layout, density, studio)
+    : photoBlocks(items, width, layout, density, studio), [grouped, items, width, layout, density, studio]);
   // Section headers used to print the raw `bucket_day` key ("2026-07-24").
   // The testID keeps the key so tests and scroll targets stay stable.
   const dayLabels = useMemo(
@@ -81,7 +85,7 @@ export function TimelineList({
 
   return (
     <FlashList
-      key={layout + density}
+      key={(studio ?? "") + layout + density}
       testID={testID}
       data={rows}
       keyExtractor={(r) => r.key}
@@ -105,9 +109,14 @@ export function TimelineList({
             onPress={selectionActive && onToggleDay ? () => onToggleDay(row.items) : undefined}
             style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 12, paddingTop: 16, paddingBottom: 6 }}
           >
-            <Text style={{ color: theme.text, fontWeight: "600", fontSize: 15 }}>
-              {formatDayHeading(row.day, { locale: i18n.language, labels: dayLabels })}
-            </Text>
+            {studio ? (
+              <StudioDay studio={studio} day={row.day} count={row.items.length}
+                label={formatDayHeading(row.day, { locale: i18n.language, labels: dayLabels })} />
+            ) : (
+              <Text style={{ color: theme.text, fontWeight: "600", fontSize: 15 }}>
+                {formatDayHeading(row.day, { locale: i18n.language, labels: dayLabels })}
+              </Text>
+            )}
             {selectionActive ? (
               <Text testID={`section-select-${row.day}`} style={{ color: theme.brand, fontSize: 13, fontWeight: "600" }}>
                 ⊟
@@ -115,10 +124,12 @@ export function TimelineList({
             ) : null}
           </Pressable>
         ) : (
-          <View style={{ height: row.height + captionHeight }}>
+          <View style={{ height: row.height + captionHeight, backgroundColor: film ? "#050e18" : undefined }}>
             {row.cells.map(({ item, x, y, width: cellWidth, height }) => (
               <View key={item.key} style={{ position: "absolute", left: x, top: y }}>
+                {film ? <FilmEdge width={cellWidth} /> : null}
                 <PhotoTile
+                  studio={studio}
                   item={item}
                   size={cellWidth}
                   height={height}
@@ -130,6 +141,18 @@ export function TimelineList({
                   selectionActive={selectionActive}
                   selected={isSelected ? isSelected(item.key) : false}
                 />
+                {film ? (
+                  <Text allowFontScaling={false} pointerEvents="none" style={{ position: "absolute", top: 0,
+                    left: 0, paddingHorizontal: 4, fontSize: 10, lineHeight: 16,
+                    color: "#ffb668", backgroundColor: "#050e18", fontVariant: ["tabular-nums"] }}>
+                    {"▸ " + String(frames?.get(item.key)).padStart(2, "0")}
+                  </Text>
+                ) : null}
+                {studio === "apricot" && captionHeight ? (
+                  <View pointerEvents="none" style={{ position: "absolute", width: cellWidth * .34, height: 12,
+                    left: cellWidth * .33, top: -5, backgroundColor: "#e3b268ad",
+                    transform: [{ rotate: x < width / 2 ? "-5deg" : "5deg" }] }} />
+                ) : null}
               </View>
             ))}
           </View>

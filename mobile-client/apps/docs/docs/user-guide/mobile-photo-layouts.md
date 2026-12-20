@@ -1,10 +1,10 @@
 # Photo layouts and colors in Photo Fusion
 
-These features are available in the Photo Fusion Android 0.6.36 QA build and the Windows 0.66.4 preview.
+These features are available in the Photo Fusion Android 0.6.37 QA build and the Windows 0.66.5 preview.
 
 ## Browse photos
 
-In **Photos**, tap the current layout beside the title. Choose **Tiles** for a compact square grid or **Cards** for file names and capture information. **Justified** fits photos into rows using their proportions. **Masonry** combines tall and wide photos in columns. Use **Thumbnail size** to change density. The app remembers these choices and applies them to albums and filtered grids too.
+In **Photos**, tap the layout icon beside the title. Choose **Tiles** for a compact square grid or **Cards** for file names and capture information. **Justified** fits photos into rows using their proportions. **Masonry** combines tall and wide photos in columns. Use **Thumbnail size** to change density. The app remembers these choices and applies them to albums and filtered grids too.
 
 File names are supplied by Photo Fusion during sync. Photos saved before the upgrade may show the location or media type until their metadata next syncs. Photos without a capture date remain under the undated filter. Tap **Filmstrip** to open the first photo with the viewer's thumbnail strip. Tap the image to show hidden controls.
 
@@ -14,4 +14,15 @@ Tap **Map** in **Photos**. Only photos with coordinates that the computer makes 
 
 ## Choose a theme
 
-In phone settings, select **Celadon** or **Apricot** for a light palette, **Deep Sea** or **Wisteria** for a dark one. The system, light and dark choices are still available. In Windows settings, open the appearance section and use a color preview or the theme selector. Each device saves its own preference. The viewer keeps a neutral black background for photo inspection.
+Open **Profile → Settings → Theme** on the phone or **Settings → General → Appearance** on Windows. Each illustrated option pairs a layout with a distinct way of framing your photos.
+
+| Theme | Photo view |
+| --- | --- |
+| Celadon Gallery | Framed tiles. In a three-column phone grid, the first three images form a large print with two smaller companions. |
+| Apricot Journal | Paper prints with tape and captions. |
+| Tide Film | Justified rows with numbered frames and film perforations. |
+| Wisteria Sky | Rounded masonry columns with a moonlit header. |
+
+On the phone each theme remembers its own layout and density. System, Light and Dark keep the original shared layout. Day counts reflect the photos loaded so far. On Windows, choosing a theme preview applies its suggested grid. You can then change the grid in settings. If you already had a custom theme selected before updating, click its preview again to apply the new layout.
+
+These decorations only affect browsing. The viewer keeps a neutral black background for photo inspection and the originals stay unchanged.

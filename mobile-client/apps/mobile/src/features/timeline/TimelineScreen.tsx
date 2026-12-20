@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
@@ -15,6 +15,8 @@ import { serverAddress } from "@/lib/apiClient";
 import { useDb } from "@/db/provider";
 import { useAuthStore } from "@/stores/auth";
 import { runSync } from "@/sync/run";
+import { studioFor } from "@/theme/palettes";
+import { actions, StudioArt, titles } from "@/theme/StudioArt";
 import { useTheme } from "@/theme";
 import { photoRoute } from "@/features/viewer/route";
 
@@ -26,6 +28,11 @@ import { photoRoute } from "@/features/viewer/route";
 export function TimelineScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
+  const studio = studioFor(theme);
+  const { width, height, fontScale } = useWindowDimensions();
+  const compact = !!studio && (height < 420 || width / fontScale < 350);
+  const darkroom = studio === "tide";
+  const action = { padding: 10, borderRadius: 10, backgroundColor: theme.card, ...(studio ? actions[studio] : {}) };
   const router = useRouter();
   const db = useDb();
   const token = useAccessToken();
@@ -63,30 +70,35 @@ export function TimelineScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={["top"]}>
-      <View style={{ paddingHorizontal: 16, paddingVertical: 8 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: 16 }}>
-          <Text testID="timeline-title" style={{ flexGrow: 1, fontSize: 24, fontWeight: "700", color: theme.text }}>
+      <View testID={studio ? "masthead-" + studio : undefined}
+        style={{ paddingHorizontal: 16, paddingVertical: compact ? 4 : 8, gap: studio ? 4 : 0,
+          borderBottomWidth: studio ? 1 : 0, borderColor: theme.border,
+          borderStyle: studio === "apricot" ? "dashed" : "solid" }}>
+        <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: studio ? 8 : 16 }}>
+          <Text testID="timeline-title" style={[{ flexGrow: 1, fontSize: 24, fontWeight: "700", color: theme.text },
+            studio && titles[studio]]}>
             {t("timeline.title")}
           </Text>
-          <LayoutPicker />
+          {studio && !compact ? <StudioArt studio={studio} width={Math.min(154, width * .29)} /> : null}
+          <LayoutPicker compact={!!studio} />
           {!selection.active ? (
-            <Pressable testID="timeline-map" accessibilityRole="button" onPress={() => router.push("/photos/map")}
+            <Pressable testID="timeline-map" accessibilityLabel={t("fusion.views.map")} accessibilityRole="button" onPress={() => router.push("/photos/map")}
               style={{ flexDirection: "row", alignItems: "center", gap: 5, minHeight: 44 }}>
               <Icon name="places" size={19} color={theme.brand} />
-              <Text style={{ color: theme.brand, fontWeight: "600" }}>{t("fusion.views.map")}</Text>
+              {!compact ? <Text style={{ color: theme.brand, fontWeight: "600" }}>{t("fusion.views.map")}</Text> : null}
             </Pressable>
           ) : null}
         </View>
-        <View style={{ flexDirection: "row", gap: 8, marginTop: 4, flexWrap: "wrap" }}>
-          <Pressable accessibilityRole="button" onPress={() => router.push("/photos/recent")} style={{ padding: 10, borderRadius: 10, backgroundColor: theme.card }}>
+        <View style={{ flexDirection: "row", gap: darkroom ? 2 : 8, marginTop: studio ? 0 : 4, flexWrap: "wrap" }}>
+          <Pressable accessibilityRole="button" onPress={() => router.push("/photos/recent")} style={action}>
             <Text style={{ color: theme.brand }}>{t("fusion.allPhotos")}</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => router.push("/photos/notimestamp")} style={{ padding: 10, borderRadius: 10, backgroundColor: theme.card }}>
+          <Pressable accessibilityRole="button" onPress={() => router.push("/photos/notimestamp")} style={action}>
             <Text style={{ color: theme.brand }}>{t("fusion.undated")}</Text>
           </Pressable>
           {items.length > 0 && !selection.active ? (
             <Pressable testID="timeline-filmstrip" accessibilityRole="button" onPress={() => openPhoto(items[0])}
-              style={{ flexDirection: "row", alignItems: "center", gap: 4, padding: 10, borderRadius: 10, backgroundColor: theme.card }}>
+              style={{ flexDirection: "row", alignItems: "center", gap: 4, ...action }}>
               <Icon name="strip" size={16} color={theme.brand} />
               <Text style={{ color: theme.brand }}>{t("fusion.views.strip")}</Text>
             </Pressable>

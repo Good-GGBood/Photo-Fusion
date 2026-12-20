@@ -10,7 +10,7 @@ import { PlaceMapScreen } from "@/features/places/PlaceMapScreen";
 import { ThemePicker } from "@/features/settings/ThemePicker";
 import { customThemes, themes } from "@/theme/palettes";
 import { layouts, photoBlocks } from "./geometry";
-import { parsePreference, useLayoutStore } from "./preference";
+import { compositions, parsePreference, useLayoutStore } from "./preference";
 
 jest.mock("react-native-webview", () => ({ __esModule: true, default: "WebView" }));
 jest.mock("@/sync/run", () => ({ runSync: jest.fn(async () => undefined) }));
@@ -19,7 +19,7 @@ beforeEach(() => {
   db = createTestDb();
   useAuthStore.setState({ userId: 42 });
   useSettingsStore.setState({ serverUrl: "https://test.local", theme: "system", themeReady: true });
-  useLayoutStore.setState({ hydrated: true, preference: { layout: "tiles", density: 3 } });
+  useLayoutStore.setState({ hydrated: true, studios: {}, preference: { layout: "tiles", density: 3 } });
 });
 afterEach(() => { db.close(); });
 
@@ -121,6 +121,52 @@ it.each(customThemes)("stores %s and keeps small text legible", async choice => 
     for (const color of bg === c.brand ? [c.onBrand] : [c.text,c.muted,c.brand]) {
       const pair = [luminance(bg),luminance(color)];
       expect((Math.max(...pair)+.05)/(Math.min(...pair)+.05)).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+});
+
+it("gives the same library four compositions and restores personal adjustments independently", async () => {
+  const group = Array.from({ length: 6 }, (_, i) => remotePhoto({
+    id: "frame-" + i, fileName: "shot" + i + ".jpg", aspectRatio: i % 2 ? 1.8 : .65,
+  }));
+  seedRemotePhotos(db.db, group);
+  const ui = renderWithDb(<TimelineScreen />, db.db);
+  for (const theme of customThemes) {
+    await act(async () => { useSettingsStore.setState({ theme }); });
+    expect(ui.getByTestId("masthead-" + theme)).toBeTruthy();
+    expect(ui.getAllByTestId("day-" + theme).length).toBeGreaterThan(0);
+    expect(ui.getAllByTestId(/^tile-frame-/)).toHaveLength(6);
+    expect(ui.queryAllByTestId(/^card-frame-/)).toHaveLength(theme === "apricot" ? 6 : 0);
+    if (theme === "tide") expect(ui.getByText("▸ 01")).toBeTruthy();
+  }
+  fireEvent.press(ui.getByTestId("photo-layout"));
+  fireEvent.press(ui.getByTestId("layout-cards"));
+  expect(useLayoutStore.getState().studios.wisteria?.layout).toBe("cards");
+  expect(useLayoutStore.getState().preference.layout).toBe("tiles");
+  await act(async () => {
+    useLayoutStore.setState({ studios: {}, hydrated: false });
+    await useLayoutStore.getState().hydrate();
+  });
+  expect(useLayoutStore.getState().studios.wisteria).toEqual({ layout: "cards", density: 2 });
+  expect(useLayoutStore.getState().studios.tide).toEqual(compositions.tide);
+});
+
+it.each(customThemes)("keeps %s frames ordered, in bounds and disjoint with every layout override", studio => {
+  const items = Array.from({ length: 39 }, (_, i) => ({
+    key: String(i), type: "image", imageHash: null, localUri: null, photoId: null,
+    dominantColor: null, aspectRatio: [.4, NaN, 2.8, .4, 1][i%5],
+  }));
+  for (const width of [320, 390, 840]) for (const density of [2,3,4] as const) for (const layout of layouts) {
+    const rows = photoBlocks(items, width, layout, density, studio);
+    expect(rows.flatMap(row => row.cells.map(c => c.item.key))).toEqual(items.map(item => item.key));
+    if (studio === "celadon" && density === 3 && width < 580 && layout === "tiles") {
+      expect(rows[0].cells[0].width).toBeGreaterThan(2 * rows[0].cells[1].width);
+    }
+    for (const row of rows) {
+      expect(row.cells.every((a, i) => a.x >= 0 && a.y >= 0 && a.width > 0 && a.height > 0 &&
+        a.x + a.width <= width + .01 && a.y + a.height <= row.height + .01 &&
+        row.cells.slice(i+1).every(b => a.x + a.width <= b.x || b.x + b.width <= a.x ||
+          a.y + a.height <= b.y || b.y + b.height <= a.y))).toBe(true);
     }
   }
 });

@@ -1,3 +1,4 @@
+import type { Studio } from "@/theme/palettes";
 import type { GridItem } from "@/components/PhotoTile";
 
 export const layouts = ["tiles", "cards", "justified", "masonry"] as const;
@@ -69,7 +70,7 @@ function masonry(items: GridItem[], width: number, columns: number): PhotoBlock[
   return rows;
 }
 
-export function photoBlocks(items: GridItem[], width: number, layout: Layout, density: Density): PhotoBlock[] {
+function standardBlocks(items: GridItem[], width: number, layout: Layout, density: Density): PhotoBlock[] {
   const columns = Math.max(1, Math.min(8, density + Math.floor(Math.max(0, width - 420) / 160)));
   if (layout === "justified") return justified(items, width, columns);
   if (layout === "masonry") return masonry(items, width, columns);
@@ -85,6 +86,46 @@ export function photoBlocks(items: GridItem[], width: number, layout: Layout, de
       item, x: margin + j * (size + gutter), y: 0, width: size, height,
     }));
     rows.push(block(cells, height + gutter));
+  }
+  return rows;
+}
+
+export const filmHeight = 18;
+
+export function photoBlocks(
+  items: GridItem[], width: number, layout: Layout, density: Density, studio?: Studio,
+): PhotoBlock[] {
+  if (!studio) return standardBlocks(items, width, layout, density);
+  if (layout === "cards") {
+    const rows = standardBlocks(items, width, layout, density);
+    if (studio === "apricot") for (const row of rows) row.height += 7;
+    return rows;
+  }
+  const inset = studio === "tide" ? 4 : 12;
+  const inner = width - inset * 2;
+  const gutter = studio === "celadon" ? 9 : studio === "tide" ? 2 : 6;
+  const rows: PhotoBlock[] = [];
+  // A lead print with two small companions. Only the opening trio changes,
+  // so loading another page never moves earlier prints into a new group.
+  if (studio === "celadon" && layout === "tiles" && density === 3 && width < 580 && items.length >= 3) {
+    const side = (inner - 2 * gutter) / 3;
+    const lead = side * 2 + gutter;
+    rows.push(block([
+      { item: items[0], width: lead, height: lead, x: inset, y: 0 },
+      { item: items[1], width: side, height: side, x: inset + lead + gutter, y: 0 },
+      { item: items[2], width: side, height: side, x: inset + lead + gutter, y: side + gutter },
+    ], lead + gutter));
+    items = items.slice(3);
+  }
+  const extra = gutter - gap;
+  for (const row of standardBlocks(items, inner + extra, layout, density)) {
+    for (const cell of row.cells) {
+      cell.x += inset;
+      cell.width = Math.max(1, cell.width - extra);
+      cell.height = Math.max(1, cell.height - extra);
+    }
+    if (studio === "tide" && layout === "justified") row.height += filmHeight;
+    rows.push(row);
   }
   return rows;
 }

@@ -3,6 +3,7 @@ import { Tabs } from "expo-router";
 import type { ColorValue } from "react-native";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
+import { studioFor } from "@/theme/palettes";
 import { useTheme } from "@/theme";
 import { GallerySyncBanner } from "@/components/GallerySyncBanner";
 
@@ -25,9 +26,10 @@ import { GallerySyncBanner } from "@/components/GallerySyncBanner";
 export default function TabsLayout() {
   const { t } = useTranslation();
   const theme = useTheme();
+  const studio = studioFor(theme);
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, backgroundColor: theme.background }}>
       <GallerySyncBanner />
       <Tabs
         screenOptions={{
@@ -35,8 +37,11 @@ export default function TabsLayout() {
           tabBarActiveTintColor: theme.brand,
           tabBarInactiveTintColor: theme.muted,
           tabBarStyle: {
-            backgroundColor: theme.background,
+            backgroundColor: studio === "tide" ? "#050e18" : studio ? theme.card : theme.background,
             borderTopColor: theme.border,
+            ...(studio === "wisteria" ? { marginHorizontal: 10, marginBottom: 5, borderRadius: 32,
+              borderWidth: 1, borderColor: theme.border, overflow: "hidden" } : {}),
+            ...(studio === "celadon" ? { borderTopLeftRadius: 20, borderTopRightRadius: 20 } : {}),
           },
           // Five tabs on a 375pt-wide iPhone: shrink the label a touch and never
           // let it wrap, so "Backup"/"Profile" stay fully readable.
@@ -107,12 +112,17 @@ function tabIcon(active: IoniconName, inactive: IoniconName) {
     size: number;
     focused: boolean;
   }) {
+    const theme = useTheme();
+    const studio = studioFor(theme);
+    const icon = <Ionicons name={focused ? active : inactive} size={studio ? 21 : size ?? 24} color={color} />;
+    if (!focused || !studio) return icon;
     return (
-      <Ionicons
-        name={focused ? active : inactive}
-        size={size ?? 24}
-        color={color}
-      />
+      <View style={{ width: 44, height: 28, alignItems: "center", justifyContent: "center",
+        ...(studio === "celadon" ? { backgroundColor: theme.border, borderRadius: 16 } : {}),
+        ...(studio === "apricot" ? { borderBottomWidth: 2, borderColor: theme.brand, transform: [{ rotate: "-6deg" }] } : {}),
+        ...(studio === "tide" ? { borderTopWidth: 2, borderColor: "#ffb668" } : {}),
+        ...(studio === "wisteria" ? { borderRadius: 18, backgroundColor: theme.border } : {}),
+      }}>{icon}</View>
     );
   };
 }

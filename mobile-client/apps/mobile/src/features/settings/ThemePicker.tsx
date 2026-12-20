@@ -2,11 +2,14 @@ import { Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useSettingsStore } from "@/stores/settings";
 import { themes, useTheme } from "@/theme";
+import { StudioArt } from "@/theme/StudioArt";
+import { compositions, useLayoutStore } from "@/features/layout/preference";
 import { customThemes } from "@/theme/palettes";
 
 export function ThemePicker() {
   const { t } = useTranslation();
   const theme = useTheme();
+  const studios = useLayoutStore(s => s.studios);
   const choice = useSettingsStore(s => s.theme);
   const setTheme = useSettingsStore(s => s.setTheme);
   return (
@@ -30,17 +33,22 @@ export function ThemePicker() {
           return (
             <Pressable key={option} testID={"theme-" + option} onPress={() => setTheme(option)}
               accessibilityRole="radio" accessibilityState={{ checked: active }}
-              style={{ flexGrow: 1, flexBasis: "46%", minHeight: 66, gap: 7, borderRadius: 13, padding: 10,
+              style={{ flexGrow: 1, flexBasis: "46%", minHeight: 108, gap: 3, overflow: "hidden", padding: 10,
+                borderRadius: option === "tide" ? 3 : option === "apricot" ? 6 : option === "wisteria" ? 24 : 15,
                 borderWidth: 2, backgroundColor: colors.background, borderColor: active ? colors.brand : colors.border }}>
-              <View style={{ flexDirection: "row", gap: 5, alignItems: "center" }}>
-                <Text style={{ color: colors.text, fontWeight: "700", flex: 1 }}>{t("fusion.palettes." + option)}</Text>
-                {active ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand }} /> : null}
+              <View style={{ alignItems: "flex-end", marginTop: -6 }}>
+                <StudioArt studio={option} width={112} />
               </View>
-              <View style={{ flexDirection: "row", height: 9, gap: 3 }}>
-                {[colors.border, colors.muted, colors.brand, colors.text].map(color => (
-                  <View key={color} style={{ flex: 1, borderRadius: 4, backgroundColor: color }} />
-                ))}
-              </View>
+              {active ? (
+                <View style={{ position: "absolute", top: 8, left: 8, backgroundColor: colors.brand, borderRadius: 12,
+                  width: 21, height: 21, alignItems: "center", justifyContent: "center" }}>
+                  <Text allowFontScaling={false} style={{ color: colors.onBrand, fontWeight: "800" }}>✓</Text>
+                </View>
+              ) : null}
+              <Text style={{ color: colors.text, fontWeight: "700" }}>{t("fusion.palettes." + option)}</Text>
+              <Text style={{ color: colors.muted, fontSize: 12 }}>
+                {t("fusion.views." + (studios[option] ?? compositions[option]).layout)}
+              </Text>
             </Pressable>
           );
         })}

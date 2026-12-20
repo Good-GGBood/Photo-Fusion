@@ -34,7 +34,7 @@ function Preview({ layout, color }: { layout: Layout; color: string }) {
 export function LayoutPicker({ compact = false }: { compact?: boolean }) {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { layout, density } = usePhotoLayout();
+  const { layout, density, studio } = usePhotoLayout();
   const change = useLayoutStore(s => s.change);
   const [open, setOpen] = useState(false);
   const insets = useSafeAreaInsets();
@@ -69,7 +69,7 @@ export function LayoutPicker({ compact = false }: { compact?: boolean }) {
                   return (
                     <Pressable key={option} testID={"layout-" + option} accessibilityRole="radio"
                       accessibilityState={{ checked: selected }}
-                      onPress={() => { change({ layout: option, density }); close(); }}
+                      onPress={() => { change({ layout: option, density }, studio); close(); }}
                       style={{ flex: 1, alignItems: "center", gap: 10, paddingVertical: 13, borderRadius: 14,
                         borderWidth: 1, borderColor: selected ? theme.brand : theme.border,
                         backgroundColor: selected ? theme.brand + "18" : theme.card }}>
@@ -85,7 +85,7 @@ export function LayoutPicker({ compact = false }: { compact?: boolean }) {
               <View style={{ flexDirection: "row", padding: 3, borderRadius: 13, backgroundColor: theme.card }}>
                 {([4, 3, 2] as const).map(size => (
                   <Pressable key={size} testID={"layout-size-" + size} accessibilityRole="radio"
-                    accessibilityState={{ checked: density === size }} onPress={() => change({ layout, density: size })}
+                    accessibilityState={{ checked: density === size }} onPress={() => change({ layout, density: size }, studio)}
                     style={{ flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center",
                       borderRadius: 10, backgroundColor: size === density ? theme.background : "transparent" }}>
                     <Text style={{ color: size === density ? theme.brand : theme.muted, fontWeight: "600" }}>

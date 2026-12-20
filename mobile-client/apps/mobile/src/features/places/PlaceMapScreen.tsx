@@ -162,7 +162,7 @@ export function PlaceMapScreen({ fromPhotos = false }: { fromPhotos?: boolean })
       {showGroups ? (
         <View style={{ flex: 1, display: showMap ? "flex" : "none" }}>
           <WebView key={generation} ref={web} testID="place-map-webview" source={source}
-            applicationNameForUserAgent="PhotoFusionMobile/0.6.36"
+            applicationNameForUserAgent="PhotoFusionMobile/0.6.37"
             originWhitelist={["https://photofusion.local", "about:blank"]}
             onShouldStartLoadWithRequest={request => request.url === "about:blank" || request.url.startsWith("https://photofusion.local/")}
             javaScriptEnabled cacheEnabled domStorageEnabled={false} sharedCookiesEnabled={false}

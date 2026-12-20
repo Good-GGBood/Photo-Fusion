@@ -1,5 +1,9 @@
 export const customThemes = ["celadon","apricot","tide","wisteria"] as const;
-export type Palette = typeof customThemes[number] | "light" | "dark";
+export type Studio = typeof customThemes[number];
+export function studioFor(theme: ThemeColors): Studio | undefined {
+  return customThemes.find(key => theme === themes[key]);
+}
+export type Palette = Studio | "light" | "dark";
 export type ThemePreference = "system" | Palette;
 export type ThemeColors = {
   background: string;

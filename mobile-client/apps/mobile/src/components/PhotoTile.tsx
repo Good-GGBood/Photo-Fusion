@@ -2,6 +2,7 @@ import { Pressable, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { squareThumbnailUrl } from "@librephotos/api-client";
 import { useTranslation } from "react-i18next";
+import type { Studio } from "@/theme/palettes";
 import { useTheme } from "@/theme";
 import { Icon } from "./Icon";
 import { useDb } from "@/db/provider";
@@ -32,6 +33,7 @@ export function PhotoTile({
   item,
   size,
   height = size,
+  studio,
   captionHeight = 0,
   serverAddress,
   headers,
@@ -43,6 +45,7 @@ export function PhotoTile({
   item: GridItem;
   size: number;
   height?: number;
+  studio?: Studio;
   captionHeight?: number;
   serverAddress: string;
   headers: Record<string, string>;
@@ -53,6 +56,8 @@ export function PhotoTile({
 }) {
   const db = useDb();
   const theme = useTheme();
+  const paper = studio === "apricot" && !!captionHeight;
+  const mat = paper ? 6 : studio === "celadon" ? 3 : 0;
   const uri = resolveUri(db, item, serverAddress);
   // SecureStore resolves asynchronously on entry. A remote image must wait for
   // its account header instead of issuing a burst of anonymous requests. Local
@@ -67,18 +72,22 @@ export function PhotoTile({
       onLongPress={() => onLongPress?.(item)}
       delayLongPress={250}
       style={{ width: size, height: height + captionHeight, opacity: selectionActive && !selected ? 0.6 : 1,
-        backgroundColor: captionHeight ? theme.card : undefined, borderRadius: captionHeight ? 13 : 0, overflow: "hidden" }}
+        backgroundColor: mat ? "#ffffff" : captionHeight ? theme.card : undefined,
+        borderRadius: paper ? 3 : studio === "wisteria" ? 22 : studio === "celadon" ? 9 : captionHeight ? 13 : 0,
+        ...(studio === "wisteria" ? { borderTopRightRadius: 7, borderBottomLeftRadius: 7 } : {}),
+        ...(mat ? { elevation: 2, boxShadow: "0 2px 5px #37200a1a" } : {}), overflow: "hidden" }}
     >
       <Image
         testID={`thumb-${item.key}`}
         recyclingKey={item.key}
-        style={{ width: "100%", height, backgroundColor: item.dominantColor ?? "#e5e7eb" }}
+        style={{ width: size - 2 * mat, height: height - 2 * mat, margin: mat,
+          borderRadius: studio === "celadon" ? 6 : 0, backgroundColor: item.dominantColor ?? theme.card }}
         source={uri && (!remote || authorized) ? { uri, headers } : undefined}
         contentFit="cover"
         cachePolicy="disk"
         transition={120}
       />
-      {captionHeight ? <CardCaption item={item} /> : null}
+      {captionHeight ? <CardCaption item={item} paper={paper} /> : null}
       {item.type === "video" ? (
         <View
           testID={`video-badge-${item.key}`}
@@ -130,7 +139,7 @@ export function PhotoTile({
   );
 }
 
-function CardCaption({ item }: { item: GridItem }) {
+function CardCaption({ item, paper }: { item: GridItem; paper: boolean }) {
   const theme = useTheme();
   const { t, i18n } = useTranslation();
   const type = t(item.type === "video" ? "fusion.views.video" :
@@ -144,10 +153,11 @@ function CardCaption({ item }: { item: GridItem }) {
   return (
     <View testID={"card-" + item.key} style={{ flex: 1, justifyContent: "center", gap: 3, paddingHorizontal: 9 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-        <Text numberOfLines={1} ellipsizeMode="middle" style={{ flex: 1, fontSize: 14, fontWeight: "600", color: theme.text }}>{title}</Text>
+        <Text numberOfLines={1} ellipsizeMode="middle" style={{ flex: 1, fontSize: 14, fontWeight: "600", color: paper ? theme.brand : theme.text,
+          fontStyle: paper ? "italic" : "normal", textAlign: paper ? "center" : "left" }}>{title}</Text>
         {item.favorite ? <Icon name="star" size={15} color={theme.brand} /> : null}
       </View>
-      <Text numberOfLines={1} style={{ color: theme.muted, fontSize: 12 }}>
+      <Text numberOfLines={1} style={{ color: theme.muted, fontSize: 12, textAlign: paper ? "center" : "left" }}>
         {location && location !== title ? location + " · " : ""}{time}
       </Text>
     </View>
