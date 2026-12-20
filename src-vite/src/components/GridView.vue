@@ -1,6 +1,6 @@
 <template>
   <div
-    ref="containerRef"
+    ref="containerRef" :data-pf-gallery="isFilmstripView ? undefined : config.settings.grid.style"
     class="w-full h-full"
     :class="{ 
       'pointer-events-none': uiStore.inputStack.length > 0,
@@ -37,7 +37,7 @@
         v-if="isGroupRow(item)"
         class="w-full h-full flex items-center"
       >
-        <div class="w-full h-8 px-1 flex items-center text-base-content/70 select-none bg-base-200/30 rounded-box">
+        <div data-pf-section class="w-full h-8 px-1 flex items-center text-base-content/70 select-none bg-base-200/30 rounded-box">
           <div class="group flex items-center gap-1">
             <div
               class="flex shrink-0 items-center overflow-hidden transition-all duration-100 ease-out"
@@ -79,6 +79,7 @@
           v-if="getFileItem(item) && !getFileItem(item).isPlaceholder"
           :key="getThumbnailKey(item, index)"
           :id="'item-' + getFileIndex(item, index)"
+          :data-frame="String(getFileIndex(item, index) + 1).padStart(2, '0')"
           :file="getFileItem(item)"
           :is-selected="selectMode ? Boolean(getFileItem(item).isSelected) : getFileIndex(item, index) === selectedItemIndex"
           :is-active="getFileIndex(item, index) === selectedItemIndex"

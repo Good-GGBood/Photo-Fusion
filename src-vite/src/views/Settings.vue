@@ -73,23 +73,20 @@
                 <option v-for="(option, index) in themeOptions" :key="index" :value="option.value">{{ option.label }}</option>
               </select>
             </div>
-            <div class="grid grid-cols-4 gap-2 px-1" role="group" :aria-label="$t('settings.general.theme')">
+            <div class="grid grid-cols-2 gap-2 px-1 pf-studio-picker" role="group" :aria-label="$t('settings.general.theme')">
               <button v-for="option in photoThemes" :key="option.id" type="button"
-                class="rounded-box border-2 p-2 text-sm font-medium transition-colors hover:brightness-95 focus-visible:outline-2"
+                class="pf-studio-option border-2 text-sm font-medium focus-visible:outline-2"
                 :data-photo-theme="option.id"
                 :aria-pressed="currentTheme === option.value && config.settings.appearance === option.appearance"
                 :style="{ backgroundColor: option.swatches[0], color: option.swatches[3],
                   borderColor: currentTheme === option.value && config.settings.appearance === option.appearance ? option.swatches[2] : option.swatches[1] }"
                 @click="choosePhotoTheme(option)">
-                <span class="flex items-center justify-between gap-1">
-                  {{ photoThemeName(option, config.settings.language) }}
-                  <span v-if="currentTheme === option.value && config.settings.appearance === option.appearance"
-                    class="size-2 rounded-full" :style="{ backgroundColor: option.swatches[2] }" />
+                <span class="pf-mini" aria-hidden="true"><i v-for="n in 4" :key="n" /></span>
+                <span class="flex flex-col text-left">
+                  <strong>{{ photoThemeName(option, config.settings.language) }}</strong>
+                  <small>{{ gridStyleOptions[option.layout]?.label }}</small>
                 </span>
-                <span aria-hidden="true" class="mt-2 flex gap-1">
-                  <span v-for="swatch in option.swatches.slice(1)" :key="swatch"
-                    class="h-2 flex-1 rounded-full" :style="{ backgroundColor: swatch }" />
-                </span>
+                <span class="pf-studio-check" aria-hidden="true" :style="{ backgroundColor: option.swatches[2], color: option.swatches[0] }">✓</span>
               </button>
             </div>
             <div class="flex items-center justify-between px-1 rounded-box hover:bg-base-100/10 transition-colors duration-200">
@@ -768,6 +765,9 @@ const currentTheme = computed({
   },
   set(value) {
     config.settings.appearance === 0 ? config.settings.lightTheme = value : config.settings.darkTheme = value;
+    // Apply a composition on explicit selection only. Subsequent grid edits stay in control.
+    const studio = photoThemes.find(t => t.appearance === config.settings.appearance && t.value === value);
+    if (studio) config.settings.grid.style = studio.layout;
   }
 });
 

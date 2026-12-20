@@ -1,7 +1,7 @@
 <template>
 
   <!-- Custom Title Bar -->
-  <div 
+  <div :data-pf-title="viewName"
     :class="[
       'w-full flex items-center justify-between select-none cursor-default',
       viewName==='ImageViewer' ? 'h-12' : 'h-10',

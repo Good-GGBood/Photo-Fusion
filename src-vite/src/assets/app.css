@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./photoStudios.css";
 @plugin "daisyui" {
   /* Explicit list: `themes: all` adds prefers-color-scheme dark on :root and can override data-theme after CSS minify. Order matches daisyUI themeOrder. */
   themes: light --default, dark, cupcake, bumblebee, emerald, corporate, synthwave, retro, cyberpunk, valentine, halloween, garden, forest, aqua, lofi, pastel, fantasy, wireframe, black, luxury, dracula, cmyk, autumn, business, acid, lemonade, night, coffee, winter, dim, nord, sunset, caramellatte, abyss, silk;
@@ -32,9 +33,9 @@
   --color-warning-content: #FFFFFF;
   --color-error: #AB3542;
   --color-error-content: #FFFFFF;
-  --radius-selector: 0.5rem;
-  --radius-field: 0.55rem;
-  --radius-box: 0.95rem;
+  --radius-selector: .3rem;
+  --radius-field: .8rem;
+  --radius-box: 1.1rem;
   --size-selector: 0.25rem;
   --size-field: 0.25rem;
   --border: 1px;
@@ -68,9 +69,9 @@
   --color-warning-content: #FFFFFF;
   --color-error: #AB3542;
   --color-error-content: #FFFFFF;
-  --radius-selector: 0.5rem;
-  --radius-field: 0.55rem;
-  --radius-box: 0.95rem;
+  --radius-selector: .2rem;
+  --radius-field: .35rem;
+  --radius-box: .35rem;
   --size-selector: 0.25rem;
   --size-field: 0.25rem;
   --border: 1px;
@@ -104,9 +105,9 @@
   --color-warning-content: #082627;
   --color-error: #FF9DAD;
   --color-error-content: #082627;
-  --radius-selector: 0.5rem;
-  --radius-field: 0.55rem;
-  --radius-box: 0.95rem;
+  --radius-selector: .08rem;
+  --radius-field: .12rem;
+  --radius-box: .15rem;
   --size-selector: 0.25rem;
   --size-field: 0.25rem;
   --border: 1px;
@@ -140,9 +141,9 @@
   --color-warning-content: #2A113D;
   --color-error: #FF9DAD;
   --color-error-content: #2A113D;
-  --radius-selector: 0.5rem;
-  --radius-field: 0.55rem;
-  --radius-box: 0.95rem;
+  --radius-selector: 1rem;
+  --radius-field: 1.5rem;
+  --radius-box: 1.45rem;
   --size-selector: 0.25rem;
   --size-field: 0.25rem;
   --border: 1px;

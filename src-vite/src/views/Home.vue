@@ -1,6 +1,6 @@
 <template>
   
-  <div class="w-screen h-screen flex flex-col overflow-hidden select-none bg-base-300 text-base-content/70">
+  <div data-pf-shell class="w-screen h-screen flex flex-col overflow-hidden select-none bg-base-300 text-base-content/70">
     <transition name="fade">
       <div
         v-if="isSwitchingLibrary"
@@ -19,7 +19,7 @@
       <!-- left pane -->
       <div
         v-if="!uiStore.isFullScreen"
-        ref="leftPanelRootRef"
+        ref="leftPanelRootRef" data-pf-sidebar
         tabindex="-1"
         :class="[
           'relative flex my-1 ml-1 z-10 select-none outline-none',
@@ -37,7 +37,7 @@
 
           <!-- side bar -->
           <div 
-            class="fixed top-14 min-w-16 bottom-10 z-10 flex flex-col items-center space-y-1" 
+            data-pf-rail class="fixed top-14 min-w-16 bottom-10 z-10 flex flex-col items-center space-y-1"
             data-tauri-drag-region
           >
             <div v-for="item in visibleButtons" :key="item.index" @contextmenu="openLibraryMenu(item.index, $event)">
