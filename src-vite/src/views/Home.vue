@@ -122,6 +122,7 @@
               :class="{ 'splitter-dragging': isDraggingCollectionSplitter }"
               @mousedown="startDraggingCollectionSplitter"
             ></div>
+            <div v-if="!config.collectionTray.expanded" data-pf-sidebar-art aria-hidden="true"></div>
             <CollectionTray
               v-if="databaseCorrupted === false && showBottomCollectionTray"
               :class="[
