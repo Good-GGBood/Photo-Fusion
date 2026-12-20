@@ -172,7 +172,7 @@ export function PlaceMapScreen({ fromPhotos = false }: { fromPhotos?: boolean })
             onMessage={event => {
               const msg = parseMapMessage(event.nativeEvent.data);
               if (msg?.type === "select" && groups.some(g => g.key === msg.key)) setSelected(msg.key);
-              else if (msg?.type === "tileerror") setTileError(true);
+              else if (msg?.type === "tileerror" || msg?.type === "tileready") setTileError(msg.type === "tileerror");
               else if (msg?.type === "attribution") void Linking.openURL("https://www.openstreetmap.org/copyright");
             }}
             style={{ flex: 1, backgroundColor: theme.card }}

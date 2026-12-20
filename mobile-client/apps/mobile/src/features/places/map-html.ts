@@ -2,6 +2,8 @@ import type {MapPhoto} from '@librephotos/api-client';
 import type {ThemeColors} from '@/theme';
 import {LEAFLET_JS,LEAFLET_CSS,CLUSTER_JS,CLUSTER_CSS} from './map-assets.generated';
 
+import { overviewLayer } from "./overview";
+
 export type PhotoMapGroup={key:string;latitude:number;longitude:number;title:string;ids:string[]};
 export function mapGroups(photos:readonly MapPhoto[]):PhotoMapGroup[]{
  const groups=new Map<string,PhotoMapGroup>();
@@ -49,8 +51,29 @@ export function mapHtml(groups:readonly PhotoMapGroup[],theme:ThemeColors,photoL
  const map=L.map('map',{attributionControl:false,zoomControl:true});window.fusionMap=map;
  L.control.attribution({prefix:false}).addAttribution('&copy; <a href="#copyright">OpenStreetMap</a> contributors').addTo(map);
  document.addEventListener('click',event=>{if(event.target.closest('a[href="#copyright"]')){event.preventDefault();send({type:'attribution'});}});
- const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,keepBuffer:1,updateWhenIdle:true,crossOrigin:false}).addTo(map);
- let warned=false;tiles.on('tileerror',()=>{if(!warned){warned=true;send({type:'tileerror'});}});
+ ${overviewLayer(theme)}
+ const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{zIndex:1,maxZoom:19,keepBuffer:1,updateWhenIdle:true,crossOrigin:false}).addTo(map);
+ // A hanging connection may emit neither tileload nor tileerror for minutes.
+ let warned=false, loaded=false, timer, interacted=false;
+ map.on('dragstart boxzoomstart',()=>{interacted=true;});
+ document.addEventListener('pointerdown',()=>{interacted=true;},{passive:true});
+ function unavailable(){
+   if(warned)return;
+   warned=true;
+   send({type:'tileerror'});
+   // Give small groups geographic context even without street tiles.
+   if(!loaded&&!interacted&&map.getZoom()>8)map.setZoom(6,{animate:false});
+ }
+ tiles.on('loading',()=>{
+   clearTimeout(timer);
+   timer=setTimeout(unavailable,6000);
+ });
+ tiles.on('tileerror',unavailable);
+ tiles.on('tileload',()=>{
+   loaded=true;
+   clearTimeout(timer);
+   if(warned){warned=false;send({type:'tileready'});}
+ });
  function icon(count,cluster=false){const e=document.createElement('div');e.className='fusion-pin'+(cluster?' fusion-cluster':'');e.textContent=String(count);return L.divIcon({html:e,iconSize:[40,40],iconAnchor:[20,20],className:''});}
  const cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:55,animate:false,iconCreateFunction:c=>icon(c.getAllChildMarkers().reduce((n,m)=>n+m.options.photoCount,0),true)});
  const markers=[];

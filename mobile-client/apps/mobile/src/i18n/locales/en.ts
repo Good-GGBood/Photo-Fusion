@@ -260,7 +260,7 @@ export const en = {
     selected: "Photos at this location",
     count: "Photos with a location: {{count}}",
     empty: "No photos with GPS coordinates yet.",
-    tileError: "Map tiles could not load. Photo locations are still available; refresh to retry.",
+    tileError: "Online map unavailable. You can still browse by location.",
   },
   search: {
     aiMode: "AI semantic",
