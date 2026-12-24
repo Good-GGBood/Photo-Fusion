@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { FlatList, Modal, Pressable, Text, View, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
@@ -69,6 +70,7 @@ export function LocalViewer({
   const [controls, setControls] = useState(true);
   const toggle = useCallback(() => setControls((show) => !show), []);
   const window = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const [{ width, height }, setSize] = useState({ width: window.width, height: window.height });
   const current = items[index];
   return (
@@ -113,8 +115,11 @@ export function LocalViewer({
               right: 0,
               flexDirection: "row",
               alignItems: "center",
-              paddingVertical: 7,
-              paddingHorizontal: 10,
+              // Edge-to-edge Android modals can receive touches under the system bar.
+              paddingTop: insets.top + 7,
+              paddingBottom: 7,
+              paddingLeft: insets.left + 10,
+              paddingRight: insets.right + 10,
               backgroundColor: "#050506a8",
             }}
           >
