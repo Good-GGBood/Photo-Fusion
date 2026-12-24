@@ -6,6 +6,7 @@ use std::{collections::{HashMap, HashSet}, path::{Path, PathBuf}, sync::{Arc, Mu
 use tauri::State;
 mod walker;
 mod roots;
+mod chat;
 use walker::scan;
 
 const MAX_FOLDERS: usize = 100_000;
@@ -23,15 +24,20 @@ pub struct SearchOptions {
     skip_hidden: bool,
     skip_system: bool,
     min_bytes: u64,
+    #[serde(default)]
+    chat: Option<chat::Options>,
+    #[serde(skip)]
+    chat_locations: chat::Locations,
 }
 impl Default for SearchOptions {
-    fn default() -> Self { Self { roots: Vec::new(), include_videos: true, skip_hidden: false, skip_system: true, min_bytes: 0 } }
+    fn default() -> Self { Self { roots: Vec::new(), include_videos: true, skip_hidden: false, skip_system: true, min_bytes: 0, chat: None, chat_locations: Default::default() } }
 }
 
 #[derive(Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FoundFolder {
     path: String, images: u64, raw: u64, videos: u64, bytes: u64,
+    source: Option<chat::Source>,
     samples: Vec<String>, preview_ids: Vec<usize>, coverage: Option<String>,
 }
 
@@ -40,6 +46,7 @@ pub struct FoundFolder {
 pub struct FoundMedia {
     id: usize, path: String, folder: String, name: String, file_type: u8, bytes: u64,
     coverage: Option<String>,
+    source: Option<chat::Source>,
     #[serde(skip_serializing)]
     modified: u128,
 }
@@ -51,6 +58,7 @@ pub struct MediaPage { media: Vec<FoundMedia>, total: usize }
 pub struct SearchProgress {
     job_id: String, phase: String, visited: u64, matched: u64, folder_count: usize,
     skipped: u64, current_path: String, errors: Vec<String>, limited: bool,
+    chat: Option<chat::Options>, chat_counts: chat::Counts,
     filtered: u64, unreadable: u64, elapsed_ms: u64,
     roots: Vec<String>,
 }
@@ -116,11 +124,22 @@ fn prepare_roots(paths: &[String]) -> (Vec<PathBuf>, Vec<String>) {
 
 #[tauri::command]
 pub async fn discovery_start(state: State<'_, DiscoveryState>, library_id: String, options: SearchOptions) -> Result<String, String> {
-    if options.roots.is_empty() || options.roots.len() > 32 { return Err("请选择 1–32 个搜索位置。".into()); }
+    if options.chat.is_some() && !options.roots.is_empty() {
+        return Err("聊天图片和磁盘搜索请选择一种范围。".into());
+    }
+    if options.chat.is_none() && (options.roots.is_empty() || options.roots.len() > 32) { return Err("请选择 1–32 个搜索位置。".into()); }
     let store = state.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
         // A disconnected drive must not abort the remaining selected drives.
-        let (roots, root_errors) = prepare_roots(&options.roots);
+        let mut options = options;
+        let (roots, root_errors) = if let Some(chat) = &options.chat {
+            options.chat_locations = chat::locate(chat)?;
+            let mut roots: Vec<_> = options.chat_locations.keys().cloned().collect();
+            roots.sort();
+            (roots, Vec::new())
+        } else {
+            prepare_roots(&options.roots)
+        };
         if roots.is_empty() { return Err(format!("没有可读取的搜索位置：{}", root_errors.join("；"))); }
         let id = uuid::Uuid::new_v4().to_string();
         let cancel = Arc::new(AtomicBool::new(false));
@@ -130,7 +149,7 @@ pub async fn discovery_start(state: State<'_, DiscoveryState>, library_id: Strin
                 return Err("请先停止当前搜索或等待加入图库完成。".into());
             }
             *guard = Some(SearchJob { library_id: library_id.clone(), progress: SearchProgress {
-                job_id: id.clone(), phase: "searching".into(), ..Default::default()
+                job_id: id.clone(), phase: "searching".into(), chat: options.chat.clone(), ..Default::default()
             }, folders: Vec::new(), media: Vec::new(), cancel: cancel.clone(), importing: false });
             Ok(())
         })?;
@@ -316,7 +335,7 @@ pub(crate) mod tests {
         for file in ["旅行/照片.JPG", "旅行/原片.CR3", "旅行/视频.MP4", "旅行/子文件夹/图片.webp", "旅行-old/空图.png", "node_modules/icon.jpg", ".hidden/secret.jpg", "readme.txt"] {
             std::fs::write(root.join(file), if file.contains("空图") { vec![] } else { vec![0; 100] }).unwrap();
         }
-        let options = SearchOptions { roots: vec![], include_videos: true, skip_hidden: true, skip_system: true, min_bytes: 0 };
+        let options = SearchOptions { roots: vec![], include_videos: true, skip_hidden: true, skip_system: true, min_bytes: 0, chat: None, chat_locations: Default::default() };
         let cancel = AtomicBool::new(false);
         let (progress, folders, media) = scan(&options, std::slice::from_ref(&root), &cancel, |_, _, _| {});
         assert_eq!((progress.matched, folders.len()), (5, 3));
@@ -425,7 +444,7 @@ pub(crate) mod tests {
                 .save(root.join(format!("照片{index}.png"))).unwrap();
         }
         std::fs::write(root.join("损坏.jpg"), b"not a jpeg").unwrap();
-        let options = SearchOptions { roots: vec![], include_videos: true, skip_hidden: true, skip_system: true, min_bytes: 0 };
+        let options = SearchOptions { roots: vec![], include_videos: true, skip_hidden: true, skip_system: true, min_bytes: 0, chat: None, chat_locations: Default::default() };
         let cancel = Arc::new(AtomicBool::new(false));
         // discovery_start canonicalizes roots before invoking the walker (including Windows 8.3 aliases).
         let scan_root = std::fs::canonicalize(&root).unwrap();

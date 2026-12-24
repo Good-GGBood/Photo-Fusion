@@ -6,7 +6,7 @@ use ignore::{WalkBuilder, WalkState};
 use std::{fs::Metadata, sync::mpsc::{self, RecvTimeoutError}, thread};
 
 enum Item {
-    Directory(PathBuf), File(Option<(PathBuf, u8, Metadata)>), Filtered, Error(String),
+    Directory(PathBuf), File(Option<(PathBuf, u8, Metadata, Option<chat::Source>)>), Dat, Filtered, Error(String),
 }
 
 fn excluded_directory(path: &Path) -> bool {
@@ -32,7 +32,7 @@ fn hidden(entry: &ignore::DirEntry, metadata: Option<&Metadata>) -> bool {
 pub(super) fn scan(options: &SearchOptions, roots: &[PathBuf], cancel: &AtomicBool,
     mut publish: impl FnMut(&SearchProgress, &[FoundFolder], &[FoundMedia])) -> (SearchProgress, Vec<FoundFolder>, Vec<FoundMedia>) {
     let started = Instant::now();
-    let mut progress = SearchProgress { phase: "searching".into(), roots: roots.iter().map(|path| display_path(path)).collect(), ..Default::default() };
+    let mut progress = SearchProgress { phase: "searching".into(), chat: options.chat.clone(), roots: roots.iter().map(|path| display_path(path)).collect(), ..Default::default() };
     let mut folders: Vec<FoundFolder> = Vec::new();
     let mut positions: HashMap<PathBuf, usize> = HashMap::new();
     let mut seen = HashSet::new();
@@ -61,12 +61,37 @@ pub(super) fn scan(options: &SearchOptions, roots: &[PathBuf], cancel: &AtomicBo
                     };
                     let Some(kind) = entry.file_type() else { return WalkState::Continue; };
                     if entry.depth() > 0 && (entry.path_is_symlink() || kind.is_symlink()) { return WalkState::Skip; }
-                    let metadata = if kind.is_file() && t_utils::get_file_type(&entry.path().to_string_lossy()).is_some() || options.skip_hidden {
+                    let file_type = kind.is_file().then(|| t_utils::get_file_type(&entry.path().to_string_lossy())).flatten();
+                    let source = if let Some(chat) = &options.chat {
+                        let Some(root) = entry.path().ancestors().nth(entry.depth()) else { return WalkState::Skip; };
+                        let Some(&app) = options.chat_locations.get(root) else { return WalkState::Skip; };
+                        if kind.is_dir() && entry.depth() > 0 && chat::excluded(entry.path(), chat, app) {
+                            let _ = tx.send(Item::Filtered);
+                            return WalkState::Skip;
+                        }
+                        if kind.is_file() && file_type != Some(1) {
+                            let dat = app == chat::Source::Wechat && entry.path().extension().is_some_and(|e| e.eq_ignore_ascii_case("dat"));
+                            let _ = tx.send(if dat { Item::Dat } else { Item::File(None) });
+                            return WalkState::Continue;
+                        }
+                        if kind.is_file() {
+                            let Some(source) = chat::classify(entry.path(), root, app, chat) else {
+                                let _ = tx.send(Item::Filtered);
+                                return WalkState::Continue;
+                            };
+                            Some(source)
+                        } else { None }
+                    } else { None };
+                    let metadata = if file_type.is_some() || options.skip_hidden || options.chat.is_some() {
                         match entry.metadata() {
                             Ok(metadata) => Some(metadata),
                             Err(error) => { let _ = tx.send(Item::Error(error.to_string())); return if kind.is_dir() { WalkState::Skip } else { WalkState::Continue }; }
                         }
                     } else { None };
+                    if options.chat.is_some() && metadata.as_ref().is_some_and(chat::linked) {
+                        let _ = tx.send(Item::Filtered);
+                        return WalkState::Skip;
+                    }
                     if entry.depth() > 0 && ((options.skip_hidden && hidden(&entry, metadata.as_ref())) ||
                         (options.skip_system && kind.is_dir() && excluded_directory(entry.path()))) {
                         let _ = tx.send(Item::Filtered);
@@ -74,9 +99,9 @@ pub(super) fn scan(options: &SearchOptions, roots: &[PathBuf], cancel: &AtomicBo
                     }
                     let item = if kind.is_dir() { Item::Directory(entry.into_path()) }
                     else if kind.is_file() {
-                        let media = t_utils::get_file_type(&entry.path().to_string_lossy())
+                        let media = file_type
                             .filter(|kind| *kind != 2 || options.include_videos)
-                            .and_then(|kind| metadata.filter(|metadata| metadata.len() >= options.min_bytes).map(|metadata| (entry.into_path(), kind as u8, metadata)));
+                            .and_then(|kind| metadata.filter(|metadata| metadata.len() >= options.min_bytes).map(|metadata| (entry.into_path(), kind as u8, metadata, source)));
                         Item::File(media)
                     } else { return WalkState::Continue; };
                     if tx.send(item).is_err() { WalkState::Quit } else { WalkState::Continue }
@@ -86,6 +111,7 @@ pub(super) fn scan(options: &SearchOptions, roots: &[PathBuf], cancel: &AtomicBo
         loop {
             match rx.recv_timeout(Duration::from_millis(100)) {
                 Ok(Item::Directory(path)) => progress.current_path = display_path(&path),
+                Ok(Item::Dat) => { progress.visited += 1; progress.chat_counts.dat += 1; }
                 Ok(Item::Filtered) => { progress.filtered += 1; progress.skipped += 1; }
                 Ok(Item::Error(error)) => {
                     progress.unreadable += 1; progress.skipped += 1;
@@ -93,7 +119,7 @@ pub(super) fn scan(options: &SearchOptions, roots: &[PathBuf], cancel: &AtomicBo
                 }
                 Ok(Item::File(candidate)) => {
                     progress.visited += 1;
-                    if let Some((path, file_type, metadata)) = candidate {
+                    if let Some((path, file_type, metadata, source)) = candidate {
                         let parent = path.parent().unwrap_or(&path).to_path_buf();
                         if media.len() >= MAX_MEDIA || folders.len() >= MAX_FOLDERS && !positions.contains_key(&parent) {
                             progress.limited = true; quit.store(true, Ordering::Relaxed); break;
@@ -101,7 +127,7 @@ pub(super) fn scan(options: &SearchOptions, roots: &[PathBuf], cancel: &AtomicBo
                         if !seen.insert(path_key(&path)) { continue; }
                         let position = *positions.entry(parent.clone()).or_insert_with(|| {
                             let position = folders.len();
-                            folders.push(FoundFolder { path: display_path(&parent), ..Default::default() }); position
+                            folders.push(FoundFolder { source, path: display_path(&parent), ..Default::default() }); position
                         });
                         let folder = &mut folders[position];
                         match file_type { 1 => folder.images += 1, 2 => folder.videos += 1, _ => folder.raw += 1 }
@@ -109,7 +135,8 @@ pub(super) fn scan(options: &SearchOptions, roots: &[PathBuf], cancel: &AtomicBo
                         let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
                         let id = media.len() + 1;
                         if folder.samples.len() < 3 { folder.samples.push(name.clone()); folder.preview_ids.push(id); }
-                        media.push(FoundMedia { id, path: display_path(&path), folder: folder.path.clone(), name, file_type,
+                        if let Some(app) = source { progress.chat_counts.record(app); }
+                        media.push(FoundMedia { source, id, path: display_path(&path), folder: folder.path.clone(), name, file_type,
                             bytes: metadata.len(), coverage: None, modified: modified_time(&metadata) });
                         touched.insert(position);
                         progress.matched += 1;

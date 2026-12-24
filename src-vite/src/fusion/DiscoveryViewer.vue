@@ -2,9 +2,9 @@
   <section ref="viewer" class="discovery-viewer" role="dialog" aria-modal="true" aria-label="照片查看器" tabindex="-1" @keydown.stop="keyDown">
     <header><div class="viewer-title"><strong>{{ item.name }}</strong><small :title="item.path">{{ item.path }}</small></div><span class="viewer-count">{{ position + 1 }} / {{ total }}</span><button @click="$emit('close')">关闭查看器 · Esc</button></header>
     <div class="viewer-stage">
-      <button class="step previous" :disabled="busy || position === 0" aria-label="上一张" @click="$emit('step', -1)">‹</button>
+      <button class="step previous" :disabled="busy || position === 0" aria-label="上一张" @click="step(-1)">‹</button>
       <Image ref="image" :key="src" :file-path="src" :source-url="src" :thumbnail-src="thumb" :is-zoom-fit="true" :suppress-auto-navigator="true" @message-from-image-viewer="navigate" />
-      <button class="step next" :disabled="busy || position + 1 >= total" aria-label="下一张" @click="$emit('step', 1)">›</button>
+      <button class="step next" :disabled="busy || position + 1 >= total" aria-label="下一张" @click="step(1)">›</button>
     </div>
     <footer><div class="viewer-tools"><button aria-label="缩小" @click="image?.zoomOut()">−</button><button @click="image?.toggleZoomFit()">适应窗口 / 100%</button><button aria-label="放大" @click="image?.zoomIn()">＋</button><button @click="image?.rotateView(90)">旋转预览 ↻</button></div><small>{{ item.fileType === 2 ? '视频封面；加入图库后可播放。' : '滚轮切换 · Ctrl + 滚轮缩放 · 放大后拖动 · 双击切换缩放' }}<br />大图预览最长边 4096 像素；RAW 使用内嵌预览。旋转仅影响本次查看。</small></footer>
   </section>
@@ -16,11 +16,16 @@ defineProps({ item: Object, src: String, thumb: String, position: Number, total:
 const emit = defineEmits(['close', 'step']);
 const viewer = ref(null), image = ref(null);
 let previousFocus;
-function navigate(event) { if (event.message === 'prev') emit('step', -1); else if (event.message === 'next') emit('step', 1); }
+function step(delta) {
+  // Busy and end-of-list buttons become disabled. Keep Escape and arrows inside the viewer.
+  if (document.activeElement?.matches('.discovery-viewer .step')) viewer.value?.focus({ preventScroll: true });
+  emit('step', delta);
+}
+function navigate(event) { if (event.message === 'prev') step(-1); else if (event.message === 'next') step(1); }
 function keyDown(event) {
   if (event.key === 'Escape') { event.preventDefault(); emit('close'); }
-  if (event.key === 'ArrowLeft') { event.preventDefault(); emit('step', -1); }
-  if (event.key === 'ArrowRight') { event.preventDefault(); emit('step', 1); }
+  if (event.key === 'ArrowLeft') { event.preventDefault(); step(-1); }
+  if (event.key === 'ArrowRight') { event.preventDefault(); step(1); }
   if (event.key === '+' || event.key === '=') { event.preventDefault(); image.value?.zoomIn(); }
   if (event.key === '-') { event.preventDefault(); image.value?.zoomOut(); }
   if (event.key === 'Tab') {

@@ -58,7 +58,8 @@
 
             <div class="flex-1"></div>
 
-            <button class="text-xs text-primary cursor-pointer rounded-lg px-2 py-2 hover:bg-base-100" title="搜索磁盘中的照片文件夹" :disabled="databaseCorrupted !== false" @click="openDiscovery">搜索磁盘</button>
+            <button class="text-xs text-primary cursor-pointer rounded-lg px-2 py-2 hover:bg-base-100" title="搜索磁盘中的照片文件夹" :disabled="databaseCorrupted !== false" @click="openDiscovery()">搜索磁盘</button>
+            <button class="text-xs text-primary cursor-pointer rounded-lg px-2 py-2 hover:bg-base-100" title="自动搜索微信和 QQ 图片" :disabled="databaseCorrupted !== false" @click="openDiscovery(true)">聊天图片</button>
             <button class="text-xs text-primary cursor-pointer rounded-lg px-2 py-2 hover:bg-base-100" title="iPhone 与安卓 USB 原片导入" :disabled="databaseCorrupted !== false" @click="openUsb">手机导入</button>
             <button class="text-xs text-primary cursor-pointer rounded-lg px-2 py-2 hover:bg-base-100" title="时间线、人脸、搜索、地图、相册与手机" :disabled="databaseCorrupted !== false" @click="openFusion('cloud')">智能图库</button>
             <button class="mb-2 text-xs text-primary cursor-pointer rounded-lg px-2 py-2 hover:bg-base-100" title="整理中心：标签、字段、事件相册与手机连接" :disabled="databaseCorrupted !== false" @click="openFusion">整理中心</button>
@@ -170,7 +171,7 @@
     </div>
 
     <!-- Manage Libraries Dialog -->
-    <DiskDiscovery v-if="discoveryLibrary" :library-id="discoveryLibrary" @close="closeDiscovery" @imported="onDiscoveryImported" />
+    <DiskDiscovery v-if="discoveryLibrary" :open-chat="discoveryChat" :library-id="discoveryLibrary" @close="closeDiscovery" @imported="onDiscoveryImported" />
     <UsbImport v-if="usbLibrary" :library-id="usbLibrary" @close="closeUsb" @network="openFusion('connect')" />
     <div v-if="usbNotice && !usbLibrary" class="fixed bottom-5 right-5 z-[1050] max-w-md rounded-box bg-base-100 border border-primary/30 p-4 text-sm shadow-lg" role="status"><span>{{ usbNotice }}</span><button class="ml-3 text-primary cursor-pointer" @click="openUsb">查看导入</button><button class="ml-3 cursor-pointer" aria-label="关闭导入提示" @click="usbNotice=''">×</button></div>
     <div v-if="fusionAdapter" ref="fusionDialog" tabindex="-1" class="fixed inset-x-0 bottom-0 z-[1000]" :class="showDesktopTitleBar ? 'top-10' : 'top-0'" role="dialog" aria-modal="true" aria-label="整理中心" @keydown.escape.stop="closeFusion" @keydown.tab="trapFusionFocus">
@@ -292,6 +293,7 @@ const fusionAdapter = shallowRef<ReturnType<typeof createFusionAdapter> | null>(
 const fusionDialog = ref<HTMLElement | null>(null);
 const fusionSelection = ref<number[]>([]);
 const discoveryLibrary = ref('');
+const discoveryChat = ref(false);
 const usbLibrary = ref('');
 const usbNotice = ref('');
 const fusionInitialTab = ref('organize');
@@ -309,9 +311,10 @@ function closeUsb() {
   usbLibrary.value=''; uiStore.removeInputHandler('MessageBox');
   void contentRef.value?.focusContent?.();
 }
-function openDiscovery() {
+function openDiscovery(chat = false) {
   if (!libConfig._libraryId || discoveryLibrary.value || databaseCorrupted.value !== false) return;
   closeFusion(); closeUsb();
+  discoveryChat.value = chat;
   discoveryLibrary.value = libConfig._libraryId;
   uiStore.pushInputHandler('MessageBox');
 }
@@ -612,7 +615,7 @@ onMounted(async () => {
     await nextTick();
     (panelRef.value as any)?.clickNewAlbum?.();
   });
-  unlistenDiscoveryRequested = await listen('disk-discovery-requested', openDiscovery);
+  unlistenDiscoveryRequested = await listen('disk-discovery-requested', event => openDiscovery(event.payload === 'chat'));
   unlistenUsbImported = await listen('usb-imported', (event: any) => { void onDiscoveryImported(event.payload); });
   unlistenCloudImported = await listen('cloud-library-imported', (event: any) => { void onDiscoveryImported(event.payload); });
   mobileImportTimer = setInterval(() => { void pollMobileInbox(); }, 3000);

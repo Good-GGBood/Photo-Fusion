@@ -21,6 +21,7 @@
       </div>
 
       <button class="mb-6 btn btn-primary rounded-box" @click="tauriEmit('disk-discovery-requested')"><IconSearch class="w-5 h-5" />搜索磁盘里的照片</button>
+      <button class="mb-6 ml-2 btn btn-outline rounded-box" @click="tauriEmit('disk-discovery-requested', 'chat')">搜索微信 / QQ 图片</button>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-left">
         <div class="rounded-box border border-base-content/5 bg-base-100/60 p-4">
           <IconFolders class="w-5 h-5 mb-3" />
