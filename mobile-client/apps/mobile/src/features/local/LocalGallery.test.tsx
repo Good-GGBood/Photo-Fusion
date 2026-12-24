@@ -90,6 +90,10 @@ test("search fetches the next page, ignores duplicates and restores all results 
   await ui.findByTestId("tile-device-two");
   expect(ui.queryByTestId("tile-device-one")).toBeNull();
   expect(api.getAssets).toHaveBeenLastCalledWith(expect.objectContaining({ after: "one" }));
+  fireEvent.press(ui.getByTestId("tile-device-two"));
+  expect(ui.getByTestId("local-filename").props.children).toBe("two.jpg");
+  fireEvent.press(ui.getByTestId("local-close"));
+  expect(ui.getByTestId("local-query").props.value).toBe("TWO");
   fireEvent.press(ui.getByTestId("local-clear"));
   expect(ui.getAllByTestId("tile-device-one")).toHaveLength(1);
 });

@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   BackHandler,
   FlatList,
+  Keyboard,
   Linking,
   Pressable,
   ScrollView,
@@ -407,7 +408,11 @@ function DeviceBrowser({
             onRefresh={gallery.refresh}
             refreshing={gallery.busy && !items.length}
             onEndReached={gallery.next}
-            onPressItem={(item) => setSelected(item.key)}
+            keyboardShouldPersistTaps="handled"
+            onPressItem={(item) => {
+              if (openSearch) Keyboard.dismiss();
+              setSelected(item.key);
+            }}
             ListEmptyComponent={empty}
           />
           {start >= 0 ? (

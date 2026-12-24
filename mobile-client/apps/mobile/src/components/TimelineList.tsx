@@ -48,6 +48,7 @@ export function TimelineList({
   ListHeaderComponent,
   ListEmptyComponent,
   testID = "timeline-list",
+  keyboardShouldPersistTaps,
 }: {
   items: GridItem[];
   grouped?: boolean;
@@ -55,6 +56,7 @@ export function TimelineList({
   serverAddress: string;
   accessToken: string | null;
   onPressItem?: (item: GridItem) => void;
+  keyboardShouldPersistTaps?: "handled" | "never";
   onLongPressItem?: (item: GridItem) => void;
   /** Select/deselect a whole day section (from its header). */
   onToggleDay?: (items: GridItem[]) => void;
@@ -89,6 +91,7 @@ export function TimelineList({
     <FlashList
       key={(studio ?? "") + layout + density}
       testID={testID}
+      keyboardShouldPersistTaps={keyboardShouldPersistTaps}
       data={rows}
       keyExtractor={(r) => r.key}
       getItemType={(r) => r.kind}
