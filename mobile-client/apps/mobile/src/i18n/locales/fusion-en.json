@@ -12,7 +12,7 @@
     "linked": "You are signed in. Your existing sync settings still apply.",
     "allow": "Allow photo access",
     "settings": "Manage photo access",
-    "denied": "Photo access is off. You can allow it in Settings or connect to a computer.",
+    "denied": "Photo access is off. Choose which photos and videos to allow in Settings.",
     "limited": "Showing only the photos and videos you allowed",
     "empty": "No photos or videos here yet",
     "noAlbums": "No albums available",

@@ -367,6 +367,7 @@ function DeviceBrowser({
                 ) : null}
                 <View style={{ flex: 1 }}>
                   <Text
+                    accessibilityRole="header"
                     numberOfLines={1}
                     style={{ color: theme.text, fontWeight: "600", fontSize: 16 }}
                   >
@@ -444,26 +445,24 @@ export function LocalGallery() {
   const cta = t(connected ? "fusion.local.return" : "fusion.local.connect");
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
-      <View
-        style={{
-          paddingHorizontal: 16,
-          paddingTop: 6,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 6,
-        }}
-      >
+      {page !== "photos" ? (
         <Text
           testID="local-title"
           accessibilityRole="header"
           numberOfLines={1}
           adjustsFontSizeToFit
-          style={{ flex: 1, color: theme.text, fontWeight: "700", fontSize: 25 }}
+          style={{
+            paddingHorizontal: 16,
+            marginTop: 6,
+            paddingVertical: 7,
+            color: theme.text,
+            fontWeight: "700",
+            fontSize: 25,
+          }}
         >
-          {t(page === "photos" ? "fusion.local.title" : "fusion.local." + page)}
+          {t("fusion.local." + page)}
         </Text>
-        <Action id="local-connect" onPress={connect} label={cta} />
-      </View>
+      ) : null}
       {page === "more" ? (
         <ScrollView contentContainerStyle={{ gap: 16, padding: 16 }}>
           <View style={{ gap: 12, borderRadius: 18, padding: 18, backgroundColor: theme.card }}>

@@ -61,11 +61,37 @@ test("launch without permission never prompts or scans until a user action", asy
   const ui = mount();
   const button = await ui.findByTestId("local-allow");
   expect(button).toHaveStyle({ minHeight: 44 });
+  expect(ui.queryByTestId("local-title")).toBeNull();
   expect(api.getAssets).not.toHaveBeenCalled();
   expect(api.requestPermissions).not.toHaveBeenCalled();
-  fireEvent.press(ui.getByTestId("local-connect"));
+  expect(ui.queryByTestId("local-connect")).toBeNull();
+  expect(ui.queryByTestId("local-account")).toBeNull();
+  fireEvent.press(ui.getByTestId("local-tab-more"));
+  fireEvent.press(ui.getByTestId("local-account"));
   expect(mockRouter().push).toHaveBeenCalledWith("/login");
   expect(useAuthStore.getState().userId).toBeNull();
+});
+test("Photos starts with the library controls and only Profile offers Connect", async () => {
+  const ui = mount();
+  await ui.findByTestId("local-grid");
+  expect(ui.queryByTestId("local-title")).toBeNull();
+  expect(ui.getByTestId("local-total")).toBeTruthy();
+  expect(ui.getByTestId("photo-layout")).toBeTruthy();
+  expect(ui.getByTestId("local-search")).toBeTruthy();
+  expect(ui.queryByTestId("local-connect")).toBeNull();
+  expect(ui.queryByTestId("local-account")).toBeNull();
+  fireEvent.press(ui.getByTestId("local-tab-albums"));
+  await ui.findByTestId("local-folders");
+  expect(ui.getByTestId("local-title")).toBeTruthy();
+  expect(ui.queryByTestId("local-connect")).toBeNull();
+  expect(ui.queryByTestId("local-account")).toBeNull();
+  fireEvent.press(ui.getByTestId("local-tab-more"));
+  expect(ui.queryByTestId("local-connect")).toBeNull();
+  expect(ui.getAllByTestId("local-account")).toHaveLength(1);
+  fireEvent.press(ui.getByTestId("local-tab-photos"));
+  await ui.findByTestId("local-grid");
+  expect(ui.queryByTestId("local-title")).toBeNull();
+  expect(ui.queryByTestId("local-account")).toBeNull();
 });
 test("granting selected photos renders the device timeline with no database or upload badges", async () => {
   api.getPermissions
@@ -105,7 +131,10 @@ test("album scope and account shortcut never change the active session", async (
   fireEvent.press(await ui.findByTestId("local-album-a"));
   await ui.findByTestId("tile-device-one");
   expect(api.getAssets).toHaveBeenLastCalledWith(expect.objectContaining({ albumId: "a", first: 120 }));
-  fireEvent.press(ui.getByTestId("local-connect"));
+  expect(ui.queryByTestId("local-connect")).toBeNull();
+  expect(ui.queryByTestId("local-account")).toBeNull();
+  fireEvent.press(ui.getByTestId("local-tab-more"));
+  fireEvent.press(ui.getByTestId("local-account"));
   expect(mockRouter().back).toHaveBeenCalled();
   expect(useAuthStore.getState().userId).toBe(7);
 });
