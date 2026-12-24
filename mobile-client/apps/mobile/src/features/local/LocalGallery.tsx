@@ -51,15 +51,15 @@ function Action({
       testID={id}
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => ({
-        opacity: pressed ? 0.7 : 1,
+      android_ripple={{ color: primary ? "#ffffff30" : "#88888822" }}
+      style={{
         minHeight: 44,
         alignItems: "center",
         justifyContent: "center",
         paddingHorizontal: primary ? 18 : 8,
         borderRadius: 14,
         backgroundColor: primary ? theme.brand : "transparent",
-      })}
+      }}
     >
       <Text style={{ fontWeight: "600", color: primary ? theme.onBrand : theme.brand }}>{label}</Text>
     </Pressable>

@@ -59,7 +59,8 @@ afterEach(() => expect(network).not.toHaveBeenCalled());
 test("launch without permission never prompts or scans until a user action", async () => {
   api.getPermissions.mockResolvedValue(blocked);
   const ui = mount();
-  await ui.findByTestId("local-allow");
+  const button = await ui.findByTestId("local-allow");
+  expect(button).toHaveStyle({ minHeight: 44 });
   expect(api.getAssets).not.toHaveBeenCalled();
   expect(api.requestPermissions).not.toHaveBeenCalled();
   fireEvent.press(ui.getByTestId("local-connect"));
