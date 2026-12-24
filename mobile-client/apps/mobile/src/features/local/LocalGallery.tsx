@@ -1,0 +1,527 @@
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import {
+  ActivityIndicator,
+  BackHandler,
+  FlatList,
+  Linking,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useFocusEffect, useRouter } from "expo-router";
+import { Image } from "expo-image";
+import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { TimelineList } from "@/components/TimelineList";
+import { ThemePicker } from "@/features/settings/ThemePicker";
+import { LayoutPicker } from "@/features/layout/LayoutPicker";
+import { useAuthStore } from "@/stores/auth";
+import { useTheme } from "@/theme";
+import { StudioArt } from "@/theme/StudioArt";
+import { studioFor } from "@/theme/palettes";
+import type { MediaAlbum } from "@/sync/device/types";
+import { albumCover, matchLocal, readable, requestAccess, useDeviceGallery } from "./useDeviceGallery";
+import { LocalViewer } from "./LocalViewer";
+
+type Page = "photos" | "albums" | "more";
+const tabs = [
+  ["photos", "images-outline"],
+  ["albums", "albums-outline"],
+  ["more", "person-circle-outline"],
+] as const;
+
+function Action({
+  label,
+  onPress,
+  id,
+  primary = false,
+}: {
+  label: string;
+  onPress: () => void;
+  id: string;
+  primary?: boolean;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      testID={id}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => ({
+        opacity: pressed ? 0.7 : 1,
+        minHeight: 44,
+        alignItems: "center",
+        justifyContent: "center",
+        paddingHorizontal: primary ? 18 : 8,
+        borderRadius: 14,
+        backgroundColor: primary ? theme.brand : "transparent",
+      })}
+    >
+      <Text style={{ fontWeight: "600", color: primary ? theme.onBrand : theme.brand }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function AlbumCard({ album, select }: { album: MediaAlbum; select: () => void }) {
+  const theme = useTheme();
+  const { t } = useTranslation();
+  const [uri, setUri] = useState<string | null>();
+  useEffect(() => {
+    let live = true;
+    void albumCover(album.id)
+      .then((value) => {
+        if (live) setUri(value);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [album.id]);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={album.title}
+      testID={"local-album-" + album.id}
+      onPress={select}
+      style={{ width: "50%", paddingHorizontal: 8, paddingBottom: 22 }}
+    >
+      <View
+        style={{
+          aspectRatio: 1.35,
+          backgroundColor: theme.card,
+          borderRadius: 16,
+          overflow: "hidden",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        {uri ? (
+          <Image
+            source={{ uri }}
+            cachePolicy="memory"
+            style={{ width: "100%", height: "100%" }}
+            contentFit="cover"
+          />
+        ) : (
+          <Ionicons name="images-outline" size={36} color={theme.muted} />
+        )}
+      </View>
+      <Text
+        numberOfLines={1}
+        style={{ color: theme.text, fontWeight: "600", fontSize: 16, marginTop: 8 }}
+      >
+        {album.title}
+      </Text>
+      <Text style={{ color: theme.muted, fontSize: 13 }}>
+        {t("fusion.local.count", { total: album.assetCount })}
+      </Text>
+    </Pressable>
+  );
+}
+
+function DeviceBrowser({
+  folders,
+  album,
+  select,
+  connected,
+}: {
+  folders: boolean;
+  album?: MediaAlbum;
+  select: (album?: MediaAlbum) => void;
+  connected: boolean;
+}) {
+  const theme = useTheme();
+  const { t } = useTranslation();
+  const [query, setQuery] = useState("");
+  const [openSearch, setOpenSearch] = useState(false);
+  const needle = useDeferredValue(query.trim());
+  const [selected, setSelected] = useState<string>();
+  const [asking, setAsking] = useState(false);
+  const [error, setError] = useState(false);
+  const closeSearch = useCallback(() => {
+    setQuery("");
+    setOpenSearch(false);
+  }, []);
+  const reset = useCallback(() => {
+    setSelected(undefined);
+    closeSearch();
+  }, [closeSearch]);
+  const gallery = useDeviceGallery(album?.id, folders, !!needle, reset);
+  const items = useMemo(() => matchLocal(gallery.items, needle), [gallery.items, needle]);
+  const start = selected ? items.findIndex((item) => item.key === selected) : -1;
+  const granted = readable(gallery.access);
+  const searchPending = !!needle && (gallery.busy || gallery.more);
+  useFocusEffect(
+    useCallback(() => {
+      const back = BackHandler.addEventListener("hardwareBackPress", () => {
+        if (openSearch) {
+          closeSearch();
+          return true;
+        }
+        if (album) {
+          select();
+          return true;
+        }
+        return false;
+      });
+      return () => back.remove();
+    }, [openSearch, album, select, closeSearch]),
+  );
+
+  async function allow(settings: boolean) {
+    if (asking) return;
+    setAsking(true);
+    setError(false);
+    try {
+      if (settings) await Linking.openSettings();
+      else {
+        await requestAccess();
+        gallery.refresh();
+      }
+    } catch {
+      setError(true);
+    } finally {
+      setAsking(false);
+    }
+  }
+  const settings = gallery.access?.canAskAgain === false;
+  const failure = (
+    <View style={{ alignItems: "center", padding: 16 }}>
+      <Text accessibilityRole="alert" style={{ color: theme.text }}>
+        {t("fusion.local.failed")}
+      </Text>
+      <Action id="local-retry" label={t("fusion.local.retry")} onPress={gallery.refresh} />
+    </View>
+  );
+
+  if (!granted) {
+    if (gallery.busy) return <ActivityIndicator style={{ flex: 1 }} color={theme.brand} />;
+    if (gallery.failed) return failure;
+    return (
+      <ScrollView
+        contentContainerStyle={{
+          flexGrow: 1,
+          justifyContent: "center",
+          alignItems: "center",
+          padding: 26,
+          gap: 16,
+        }}
+      >
+        <View
+          style={{
+            paddingHorizontal: 22,
+            paddingVertical: 8,
+            borderRadius: 24,
+            backgroundColor: theme.card,
+          }}
+        >
+          <StudioArt studio={studioFor(theme) ?? "celadon"} width={160} />
+        </View>
+        <Text style={{ fontSize: 25, fontWeight: "700", color: theme.text }}>
+          {t("fusion.local.welcome")}
+        </Text>
+        <Text
+          style={{
+            textAlign: "center",
+            lineHeight: 23,
+            fontSize: 16,
+            color: theme.muted,
+            maxWidth: 340,
+          }}
+        >
+          {t(settings ? "fusion.local.denied" : "fusion.local.intro")}
+        </Text>
+        {asking ? (
+          <ActivityIndicator color={theme.brand} />
+        ) : (
+          <Action
+            primary
+            id="local-allow"
+            label={t(settings ? "fusion.local.settings" : "fusion.local.allow")}
+            onPress={() => void allow(settings)}
+          />
+        )}
+        {error ? (
+          <Text accessibilityRole="alert" style={{ color: theme.text }}>
+            {t("fusion.local.failed")}
+          </Text>
+        ) : null}
+        <Text style={{ fontSize: 13, lineHeight: 20, textAlign: "center", color: theme.muted }}>
+          {t(connected ? "fusion.local.linked" : "fusion.local.private")}
+        </Text>
+      </ScrollView>
+    );
+  }
+  const empty = (
+    <View style={{ alignItems: "center", padding: 24, gap: 9 }}>
+      {gallery.busy || searchPending ? (
+        <ActivityIndicator color={theme.brand} />
+      ) : gallery.failed ? null : (
+        <>
+          <Ionicons name={needle ? "search-outline" : "images-outline"} size={44} color={theme.muted} />
+          <Text testID="local-empty" style={{ color: theme.text, fontWeight: "600", fontSize: 17 }}>
+            {t(
+              needle
+                ? "fusion.local.noResult"
+                : folders
+                  ? "fusion.local.noAlbums"
+                  : "fusion.local.empty",
+            )}
+          </Text>
+          {!needle ? (
+            <Text style={{ color: theme.muted, textAlign: "center" }}>
+              {t("fusion.local.emptyHelp")}
+            </Text>
+          ) : null}
+          <Action id="local-reload" label={t("fusion.local.refresh")} onPress={gallery.refresh} />
+        </>
+      )}
+    </View>
+  );
+  return (
+    <View style={{ flex: 1 }}>
+      {gallery.access?.accessPrivileges === "limited" ? (
+        <View
+          style={{
+            paddingHorizontal: 16,
+            flexDirection: "row",
+            alignItems: "center",
+            backgroundColor: theme.card,
+          }}
+        >
+          <Text testID="local-limited" style={{ flex: 1, color: theme.muted }}>
+            {t("fusion.local.limited")}
+          </Text>
+          <Action
+            id="local-limited-settings"
+            label={t("fusion.local.settings")}
+            onPress={() => void allow(true)}
+          />
+        </View>
+      ) : null}
+      {gallery.failed ? failure : null}
+      {folders ? (
+        <FlatList
+          data={gallery.albums}
+          keyExtractor={(a) => a.id}
+          numColumns={2}
+          testID="local-folders"
+          initialNumToRender={6}
+          windowSize={3}
+          contentContainerStyle={{ paddingHorizontal: 8, paddingTop: 12 }}
+          refreshing={gallery.busy}
+          onRefresh={gallery.refresh}
+          ListEmptyComponent={empty}
+          renderItem={({ item }) => <AlbumCard album={item} select={() => select(item)} />}
+        />
+      ) : (
+        <>
+          <View
+            style={{
+              paddingHorizontal: 16,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 8,
+              minHeight: 46,
+            }}
+          >
+            {openSearch ? (
+              <>
+                <TextInput
+                  autoFocus
+                  value={query}
+                  onChangeText={setQuery}
+                  placeholder={t("fusion.local.placeholder")}
+                  placeholderTextColor={theme.muted}
+                  testID="local-query"
+                  autoCorrect={false}
+                  returnKeyType="search"
+                  style={{
+                    flex: 1,
+                    borderRadius: 12,
+                    color: theme.text,
+                    backgroundColor: theme.card,
+                    paddingHorizontal: 14,
+                    minHeight: 44,
+                  }}
+                />
+                <Action id="local-clear" label={t("fusion.local.close")} onPress={closeSearch} />
+              </>
+            ) : (
+              <>
+                {album ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => select()}
+                    accessibilityLabel={t("fusion.local.back")}
+                    testID="local-back"
+                    style={{ minHeight: 44, minWidth: 38, justifyContent: "center" }}
+                  >
+                    <Ionicons name="arrow-back" size={23} color={theme.brand} />
+                  </Pressable>
+                ) : null}
+                <View style={{ flex: 1 }}>
+                  <Text
+                    numberOfLines={1}
+                    style={{ color: theme.text, fontWeight: "600", fontSize: 16 }}
+                  >
+                    {album?.title ?? t("fusion.local.all")}
+                  </Text>
+                  <Text testID="local-total" style={{ color: theme.muted, fontSize: 12 }}>
+                    {t("fusion.local.count", { total: gallery.total })}
+                  </Text>
+                </View>
+                <LayoutPicker />
+                <Pressable
+                  testID="local-search"
+                  accessibilityRole="button"
+                  accessibilityLabel={t("fusion.local.find")}
+                  onPress={() => setOpenSearch(true)}
+                  style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+                >
+                  <Ionicons name="search-outline" size={22} color={theme.brand} />
+                </Pressable>
+              </>
+            )}
+          </View>
+          {openSearch ? (
+            <Text
+              style={{ color: theme.muted, paddingHorizontal: 16, paddingTop: 6 }}
+              testID="local-matches"
+            >
+              {searchPending
+                ? t("fusion.local.progress")
+                : t("fusion.local.count", { total: needle ? items.length : gallery.total })}
+            </Text>
+          ) : null}
+          <TimelineList
+            deviceOnly
+            serverAddress=""
+            accessToken={null}
+            items={items}
+            testID="local-grid"
+            onRefresh={gallery.refresh}
+            refreshing={gallery.busy && !items.length}
+            onEndReached={gallery.next}
+            onPressItem={(item) => setSelected(item.key)}
+            ListEmptyComponent={empty}
+          />
+          {start >= 0 ? (
+            <LocalViewer
+              items={items}
+              start={start}
+              dismiss={() => setSelected(undefined)}
+              loadMore={gallery.next}
+            />
+          ) : null}
+        </>
+      )}
+    </View>
+  );
+}
+
+export function LocalGallery() {
+  const router = useRouter();
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const connected = useAuthStore((s) => s.status === "authenticated" && s.userId !== null);
+  const [page, setPage] = useState<Page>("photos");
+  const [album, select] = useState<MediaAlbum>();
+  const connect = () => {
+    if (!connected) router.push("/login");
+    else if (router.canGoBack()) router.back();
+    else router.replace("/photos");
+  };
+  const cta = t(connected ? "fusion.local.return" : "fusion.local.connect");
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
+      <View
+        style={{
+          paddingHorizontal: 16,
+          paddingTop: 6,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 6,
+        }}
+      >
+        <Text
+          testID="local-title"
+          accessibilityRole="header"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={{ flex: 1, color: theme.text, fontWeight: "700", fontSize: 25 }}
+        >
+          {t(page === "photos" ? "fusion.local.title" : "fusion.local." + page)}
+        </Text>
+        <Action id="local-connect" onPress={connect} label={cta} />
+      </View>
+      {page === "more" ? (
+        <ScrollView contentContainerStyle={{ gap: 16, padding: 16 }}>
+          <View style={{ gap: 12, borderRadius: 18, padding: 18, backgroundColor: theme.card }}>
+            <Text style={{ color: theme.text, fontSize: 18, fontWeight: "700" }}>Photo Fusion</Text>
+            <Text style={{ color: theme.muted, lineHeight: 22 }}>
+              {t(connected ? "fusion.local.linked" : "fusion.local.private")}
+            </Text>
+            {!connected ? (
+              <Text style={{ color: theme.muted, lineHeight: 22 }}>{t("fusion.local.loginHelp")}</Text>
+            ) : null}
+            <Action primary id="local-account" onPress={connect} label={cta} />
+          </View>
+          <Text style={{ color: theme.text, fontWeight: "700", fontSize: 17 }}>
+            {t("fusion.local.theme")}
+          </Text>
+          <ThemePicker />
+          <LanguageSwitcher />
+          <Action
+            label={t("fusion.local.settings")}
+            id="local-permissions"
+            onPress={() => void Linking.openSettings().catch(() => undefined)}
+          />
+          <Action
+            label={t("fusion.loginHelp")}
+            id="local-help"
+            onPress={() => router.push("/welcome")}
+          />
+        </ScrollView>
+      ) : (
+        <DeviceBrowser
+          key={page + "-" + (album?.id ?? "")}
+          folders={page === "albums" && !album}
+          album={album}
+          select={select}
+          connected={connected}
+        />
+      )}
+      <View style={{ flexDirection: "row", borderTopWidth: 1, borderColor: theme.border }}>
+        {tabs.map(([id, icon]) => (
+          <Pressable
+            key={id}
+            testID={"local-tab-" + id}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: page === id }}
+            onPress={() => {
+              select(undefined);
+              setPage(id);
+            }}
+            style={{ flex: 1, alignItems: "center", justifyContent: "center", minHeight: 60, gap: 3 }}
+          >
+            <Ionicons name={icon} size={23} color={page === id ? theme.brand : theme.muted} />
+            <Text
+              style={{
+                fontSize: 12,
+                color: page === id ? theme.brand : theme.muted,
+                fontWeight: page === id ? "600" : "400",
+              }}
+            >
+              {t("fusion.local." + id)}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    </SafeAreaView>
+  );
+}

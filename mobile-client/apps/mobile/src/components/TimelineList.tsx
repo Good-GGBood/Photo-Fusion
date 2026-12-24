@@ -23,7 +23,7 @@ function groupDays(items: GridItem[], width: number, layout: Layout, density: De
     let end = start + 1;
     while (end < items.length && (items[end].day ?? "") === day) end++;
     const group = items.slice(start, end);
-    rows.push({ kind: "header", day, key: "h-" + day, items: group });
+    rows.push({ kind: "header", day, key: "h-" + day + "-" + items[start].key, items: group });
     rows.push(...photoBlocks(group, width, layout, density, studio));
     start = end;
   }
@@ -33,6 +33,7 @@ function groupDays(items: GridItem[], width: number, layout: Layout, density: De
 /** Both gallery variants use bounded FlashList rows, with optional full-width day headings. */
 export function TimelineList({
   grouped = true,
+  deviceOnly = false,
   items,
   serverAddress,
   accessToken,
@@ -50,6 +51,7 @@ export function TimelineList({
 }: {
   items: GridItem[];
   grouped?: boolean;
+  deviceOnly?: boolean;
   serverAddress: string;
   accessToken: string | null;
   onPressItem?: (item: GridItem) => void;
@@ -111,10 +113,10 @@ export function TimelineList({
           >
             {studio ? (
               <StudioDay studio={studio} day={row.day} count={row.items.length}
-                label={formatDayHeading(row.day, { locale: i18n.language, labels: dayLabels })} />
+                label={row.day ? formatDayHeading(row.day, { locale: i18n.language, labels: dayLabels }) : t("fusion.local.unknown")} />
             ) : (
               <Text style={{ color: theme.text, fontWeight: "600", fontSize: 15 }}>
-                {formatDayHeading(row.day, { locale: i18n.language, labels: dayLabels })}
+                {row.day ? formatDayHeading(row.day, { locale: i18n.language, labels: dayLabels }) : t("fusion.local.unknown")}
               </Text>
             )}
             {selectionActive ? (
@@ -129,6 +131,7 @@ export function TimelineList({
               <View key={item.key} style={{ position: "absolute", left: x, top: y }}>
                 {film ? <FilmEdge width={cellWidth} /> : null}
                 <PhotoTile
+                  deviceOnly={deviceOnly}
                   studio={studio}
                   item={item}
                   size={cellWidth}

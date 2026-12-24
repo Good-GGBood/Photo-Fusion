@@ -1,0 +1,152 @@
+import { act, fireEvent, waitFor } from "@testing-library/react-native";
+import { useAuthStore } from "@/stores/auth";
+import { makeMockClient, mockRouter, renderWithProviders } from "@/test/test-utils";
+import type { MediaAsset, MediaPage, MediaProvider } from "@/sync/device/types";
+import { createExpoMediaProvider } from "@/sync/device/expo-media-provider";
+import { LocalGallery } from "./LocalGallery";
+import { matchLocal, reader, toItem } from "./useDeviceGallery";
+
+// Jest has no native gesture installer. Only replace the modal root.
+jest.mock("react-native-gesture-handler", () => ({
+  ...jest.requireActual<typeof import("react-native-gesture-handler")>("react-native-gesture-handler"),
+  GestureHandlerRootView: jest.requireActual<typeof import("react-native")>("react-native").View,
+}));
+jest.mock("@/sync/device/expo-media-provider", () => {
+  const provider = {
+    getAssets: jest.fn(),
+    getAlbums: jest.fn(),
+    getPermissions: jest.fn(),
+    requestPermissions: jest.fn(),
+    addChangeListener: jest.fn(() => ({ remove: jest.fn() })),
+  };
+  return { createExpoMediaProvider: () => provider };
+});
+const api = jest.mocked(createExpoMediaProvider());
+const file = (id: string): MediaAsset => ({
+  id,
+  uri: "content://media/" + id,
+  filename: id + ".jpg",
+  width: 100,
+  height: 50,
+  type: "image",
+  duration: 0,
+  creationTime: new Date(2026, 6, 8).getTime(),
+  modificationTime: 0,
+});
+const page = (...ids: string[]): MediaPage => ({
+  assets: ids.map(file),
+  hasNextPage: false,
+  totalCount: ids.length,
+  endCursor: "",
+});
+const blocked = { granted: false, accessPrivileges: "none", canAskAgain: true } as const;
+const allowed = { granted: true, accessPrivileges: "all", canAskAgain: true } as const;
+const network = jest.fn(async () => {
+  throw new Error("device view must not request a server");
+});
+function mount() {
+  return renderWithProviders(<LocalGallery />, makeMockClient(network));
+}
+beforeEach(() => {
+  jest.clearAllMocks();
+  useAuthStore.setState({ status: "unauthenticated", userId: null });
+  api.getPermissions.mockReset().mockResolvedValue(allowed);
+  api.getAssets.mockReset().mockResolvedValue(page("one", "two"));
+  api.getAlbums.mockResolvedValue([{ id: "a", assetCount: 2, title: "Camera" }]);
+});
+afterEach(() => expect(network).not.toHaveBeenCalled());
+
+test("launch without permission never prompts or scans until a user action", async () => {
+  api.getPermissions.mockResolvedValue(blocked);
+  const ui = mount();
+  await ui.findByTestId("local-allow");
+  expect(api.getAssets).not.toHaveBeenCalled();
+  expect(api.requestPermissions).not.toHaveBeenCalled();
+  fireEvent.press(ui.getByTestId("local-connect"));
+  expect(mockRouter().push).toHaveBeenCalledWith("/login");
+  expect(useAuthStore.getState().userId).toBeNull();
+});
+test("granting selected photos renders the device timeline with no database or upload badges", async () => {
+  api.getPermissions
+    .mockResolvedValueOnce(blocked)
+    .mockResolvedValue({ ...allowed, accessPrivileges: "limited" });
+  api.requestPermissions.mockResolvedValue(allowed);
+  const ui = mount();
+  fireEvent.press(await ui.findByTestId("local-allow"));
+  await ui.findByTestId("local-limited");
+  expect(ui.getByTestId("tile-device-one")).toBeTruthy();
+  expect(ui.queryByTestId("local-badge-device-one")).toBeNull();
+  fireEvent.press(ui.getByTestId("tile-device-one"));
+  expect(ui.getByTestId("local-filename").props.children).toBe("one.jpg");
+  fireEvent.press(ui.getByTestId("local-close"));
+  expect(ui.queryByTestId("local-viewer")).toBeNull();
+});
+test("search fetches the next page, ignores duplicates and restores all results on clear", async () => {
+  api.getAssets.mockResolvedValueOnce({ ...page("one"), hasNextPage: true, endCursor: "one" });
+  const ui = mount();
+  fireEvent.press(await ui.findByTestId("local-search"));
+  fireEvent.changeText(ui.getByTestId("local-query"), "TWO");
+  await ui.findByTestId("tile-device-two");
+  expect(ui.queryByTestId("tile-device-one")).toBeNull();
+  expect(api.getAssets).toHaveBeenLastCalledWith(expect.objectContaining({ after: "one" }));
+  fireEvent.press(ui.getByTestId("local-clear"));
+  expect(ui.getAllByTestId("tile-device-one")).toHaveLength(1);
+});
+test("album scope and account shortcut never change the active session", async () => {
+  useAuthStore.setState({ status: "authenticated", userId: 7 });
+  const ui = mount();
+  await ui.findByTestId("local-grid");
+  fireEvent.press(ui.getByTestId("local-tab-albums"));
+  fireEvent.press(await ui.findByTestId("local-album-a"));
+  await ui.findByTestId("tile-device-one");
+  expect(api.getAssets).toHaveBeenLastCalledWith(expect.objectContaining({ albumId: "a", first: 120 }));
+  fireEvent.press(ui.getByTestId("local-connect"));
+  expect(mockRouter().back).toHaveBeenCalled();
+  expect(useAuthStore.getState().userId).toBe(7);
+});
+test("empty library, error recovery, and returning after permission revocation", async () => {
+  api.getAssets.mockRejectedValueOnce(new Error("read")).mockResolvedValueOnce(page());
+  const ui = mount();
+  fireEvent.press(await ui.findByTestId("local-retry"));
+  fireEvent.press(await ui.findByTestId("local-reload"));
+  await ui.findByTestId("tile-device-one");
+  api.getPermissions.mockResolvedValue({ ...blocked, canAskAgain: false });
+  await act(async () => {
+    api.addChangeListener.mock.calls.at(-1)?.[0]();
+  });
+  await waitFor(() => expect(ui.getByTestId("local-allow")).toBeTruthy());
+  expect(ui.queryByTestId("tile-device-one")).toBeNull();
+});
+test("stale results are discarded and a looping cursor terminates", async () => {
+  let finish: (value: MediaPage) => void = () => {};
+  const source: MediaProvider = {
+    ...api,
+    getAssets: () =>
+      new Promise((done) => {
+        finish = done;
+      }),
+  };
+  const emit = jest.fn();
+  const old = reader(source, undefined, false, emit);
+  const waiting = old.start();
+  await Promise.resolve();
+  old.stop();
+  emit.mockClear();
+  finish(page("old"));
+  await waiting;
+  expect(emit).not.toHaveBeenCalled();
+  api.getAssets.mockResolvedValue({ ...page("one"), hasNextPage: true, endCursor: "same" });
+  const live = reader(api, undefined, false, emit);
+  await live.start();
+  live.next();
+  live.next();
+  await Promise.resolve();
+  expect(api.getAssets).toHaveBeenCalledTimes(2);
+  expect(emit).toHaveBeenLastCalledWith(expect.objectContaining({ failed: true, more: false }));
+});
+test("only system URIs are displayed and local calendar dates are searchable", () => {
+  expect(toItem({ ...file("bad"), uri: "https://example.invalid/private" })).toBeNull();
+  const item = toItem(file("ok"));
+  if (!item) throw Error("missing");
+  expect(matchLocal([item], "2026/07/08")).toEqual([item]);
+});

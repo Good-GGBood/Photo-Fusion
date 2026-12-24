@@ -2,6 +2,14 @@
 
 These features are available in the Photo Fusion Android 0.6.37 QA build and the Windows 0.66.5 preview.
 
+## Use the phone without an account
+
+Starting in Photo Fusion Android QA 0.6.38, opening the app while signed out takes you to **On this phone**. Choose **Allow photo access** to browse the photos and videos your system lets Photo Fusion see. You can limit or revoke access in system settings. This view uses the phone's media library. It does not open a computer mirror, upload files, discover computers or start a backup while signed out. Cloud-only media may be unavailable offline.
+
+Switch between **Photos** and **Albums**. Search the current collection by filename or date (for example, 2026-11). Tap to open an item, swipe between items, and pinch or double tap a photo to zoom. The layout control and **Profile** let you change the view and theme without signing in.
+
+Choose **Connect** to sign in when you need computer albums, synced edits, maps or backups. Return to **On this phone** to cancel the login. Existing sessions still open the computer gallery. **Profile → On this phone** also opens the device view while signed in. This shortcut keeps your account and its sync settings active. Log out from the computer gallery's **Profile** for local-only use.
+
 ## Browse photos
 
 In **Photos**, tap the layout icon beside the title. Choose **Tiles** for a compact square grid or **Cards** for file names and capture information. **Justified** fits photos into rows using their proportions. **Masonry** combines tall and wide photos in columns. Use **Thumbnail size** to change density. The app remembers these choices and applies them to albums and filtered grids too.

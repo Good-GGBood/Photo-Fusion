@@ -37,7 +37,9 @@ export function ZoomableImage({
   testID,
   onError,
   onLoad,
+  memoryOnly = false,
 }: {
+  memoryOnly?: boolean;
   active: boolean;
   source: ImageSource;
   /**
@@ -153,7 +155,7 @@ export function ZoomableImage({
             placeholder={placeholder}
             placeholderContentFit="contain"
             contentFit="contain"
-            cachePolicy="disk"
+            cachePolicy={memoryOnly ? "memory" : "disk"}
             transition={0}
           />
           {overlay ? (

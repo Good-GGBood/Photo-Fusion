@@ -160,7 +160,15 @@ export function LoginScreen({ onSuccess }: { onSuccess?: () => void }) {
           alignSelf: "center",
         }}
       >
-        <LanguageSwitcher />
+        <View style={{flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap"}}>
+          <Pressable accessibilityRole="button" testID="login-local" disabled={busy}
+            onPress={() => router.dismissTo("/local")}
+            style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 4 }}>
+            <Ionicons name="chevron-back" color={theme.brand} size={18} />
+            <Text style={link}>{t("fusion.local.title")}</Text>
+          </Pressable>
+          <LanguageSwitcher />
+        </View>
         <View
           style={{
             flexGrow: 1,

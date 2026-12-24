@@ -24,24 +24,7 @@ export type GridItem = {
   favorite?: boolean;
 };
 
-/**
- * One photo thumbnail. Resolves local-first: a camera-roll asset renders from
- * its `ph://`/`content://` uri, a prefetched remote thumb from its cached file
- * (thumb_cache), otherwise the network media endpoint (expo-image disk-caches).
- */
-export function PhotoTile({
-  item,
-  size,
-  height = size,
-  studio,
-  captionHeight = 0,
-  serverAddress,
-  headers,
-  onPress,
-  onLongPress,
-  selectionActive = false,
-  selected = false,
-}: {
+type TileProps = {
   item: GridItem;
   size: number;
   height?: number;
@@ -53,12 +36,42 @@ export function PhotoTile({
   onLongPress?: (item: GridItem) => void;
   selectionActive?: boolean;
   selected?: boolean;
-}) {
+};
+
+/**
+ * One photo thumbnail. Resolves local-first: a camera-roll asset renders from
+ * its `ph://`/`content://` uri, a prefetched remote thumb from its cached file
+ * (thumb_cache), otherwise the network media endpoint (expo-image disk-caches).
+ */
+export function PhotoTile(props: TileProps & { deviceOnly?: boolean }) {
+  if (props.deviceOnly) {
+    return <TileFace {...props} deviceOnly headers={{}} uri={props.item.localUri} />;
+  }
+  return <AccountTile {...props} />;
+}
+
+function AccountTile(props: TileProps) {
   const db = useDb();
+  return <TileFace {...props} deviceOnly={false} uri={resolveUri(db, props.item, props.serverAddress)} />;
+}
+
+function TileFace({
+  item,
+  size,
+  height = size,
+  studio,
+  captionHeight = 0,
+  uri,
+  deviceOnly,
+  headers,
+  onPress,
+  onLongPress,
+  selectionActive = false,
+  selected = false,
+}: TileProps & { uri: string | null; deviceOnly: boolean }) {
   const theme = useTheme();
   const paper = studio === "apricot" && !!captionHeight;
   const mat = paper ? 6 : studio === "celadon" ? 3 : 0;
-  const uri = resolveUri(db, item, serverAddress);
   // SecureStore resolves asynchronously on entry. A remote image must wait for
   // its account header instead of issuing a burst of anonymous requests. Local
   // originals and cached files remain immediately usable while offline.
@@ -84,7 +97,7 @@ export function PhotoTile({
           borderRadius: studio === "celadon" ? 6 : 0, backgroundColor: item.dominantColor ?? theme.card }}
         source={uri && (!remote || authorized) ? { uri, headers } : undefined}
         contentFit="cover"
-        cachePolicy="disk"
+        cachePolicy={deviceOnly ? "memory" : "disk"}
         transition={120}
       />
       {captionHeight ? <CardCaption item={item} paper={paper} /> : null}
@@ -97,7 +110,7 @@ export function PhotoTile({
       {/* Local-only asset (no remote counterpart yet): pending-upload badge.
           Flips off once the uploaded/exists-matched server row arrives on the
           next delta sync and the merged-timeline join absorbs this row. */}
-      {item.photoId === null ? (
+      {!deviceOnly && item.photoId === null ? (
         <View
           testID={`local-badge-${item.key}`}
           style={{

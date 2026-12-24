@@ -57,8 +57,15 @@ function RootNavigator() {
 
   useEffect(() => {
     void hydrateTheme();
-    void bootstrap();
-  }, [bootstrap, hydrateTheme]);
+    // Provider identity changes on logout too. Do not reload the previous
+    // session while its tokens are being removed.
+    if (status === "unknown") {
+      void bootstrap().catch(() => {
+        const auth = useAuthStore.getState();
+        if (auth.status === "unknown") auth.onLoggedOut();
+      });
+    }
+  }, [bootstrap, hydrateTheme, status]);
 
   if (status === "unknown") {
     return (
@@ -89,6 +96,7 @@ function RootNavigator() {
       {isAuthed ? <CaptureTimeCacheInvalidation /> : null}
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="index" />
+        <Stack.Screen name="local" />
         <Stack.Screen name="welcome" />
         <Stack.Screen name="licenses" />
         <Stack.Screen name="fusion-transfer" />
@@ -107,6 +115,6 @@ function RootNavigator() {
       {isAuthed ? <NotificationRouter /> : null}
     </>
   );
-  // Pairing and first-use help work before a server account/mirror exists.
+  // The system gallery, pairing and first-use help work before a server account/mirror exists.
   return isAuthed ? <DatabaseGate>{screens}</DatabaseGate> : screens;
 }

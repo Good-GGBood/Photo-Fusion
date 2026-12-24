@@ -69,6 +69,12 @@ export function ProfileScreen() {
 
         <StatsCard />
         <Row
+          testID="profile-local"
+          label={t("fusion.local.title")}
+          onPress={() => router.push("/local")}
+          theme={theme}
+        />
+        <Row
           testID="profile-fusion-transfer"
           label={t("fusion.transferProfileLink")}
           onPress={() => router.push("/fusion-transfer")}
