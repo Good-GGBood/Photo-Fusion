@@ -2,15 +2,19 @@
 
 ## Sign in with your phone account
 
-Photo Fusion Mobile 0.6.34 QA on Android works with the Windows 0.66.3 LAN update. Enable **Phone connection** on the computer, keep the desktop service open, and use the account created on the computer. Connect your phone to the same trusted network as your computer. The computer can be on Ethernet or Wi-Fi. A Windows hotspot also works.
+Photo Fusion Mobile 0.6.40 QA on Android works with the Windows 0.67.0 HTTPS update. Enable **Phone connection** on the computer, keep the desktop service open, and use the account created on the computer. Connect your phone to the same trusted network as your computer. The computer can be on Ethernet or Wi-Fi. A Windows hotspot also works.
 
 Open the mobile app. If it finds one computer, check the displayed address, enter your username and password and tap **Sign in**. If several respond, tap the correct computer first. Your computer shows its address in the connection settings. A successful login remembers your choice after you sign out.
 
 The phone first checks the previous computer when signing in. If the address has changed, it looks for the same computer again. You may need to sign in again after a network change. A different computer requires a selection. Discovery never forwards your existing session or tries your password on multiple computers.
 
-Use **Change** to choose another computer or **Enter address** to enter the full address shown on the computer. The manual screen also offers **Find computers on this network**. Use it for older servers, a custom port, or networks that block local discovery. On the default Windows hotspot the app can also check `http://192.168.137.1:8000` without a LAN update.
+Use **Change** to choose another computer or **Enter address** to enter the full address shown on the computer. The manual screen also offers **Find computers on this network**. Use this when the network blocks local discovery. On a default Windows hotspot the address is often `https://192.168.137.1:8000`.
 
-Windows advertises a pseudonymous service name on the selected adapter using DNS-SD (`_photofusion._tcp`). Android checks the public setup response without credentials. This helps select a computer but does not authenticate it. Use HTTP only on your own trusted network. Guest networks with client isolation may block direct connections as well as discovery.
+## Check the computer identity
+
+Update both devices together. Sessions saved with HTTP require a fresh sign-in. Compare **all five groups** on the phone with the code in **Phone connection** on the computer before confirming the first connection. Cancel if they differ. The phone remembers the full public key fingerprint. If a different key appears at the same address, check that you selected the right computer. A new computer can use another available local address with a fresh comparison.
+
+Discovery uses DNS-SD (`_photofusion._tcp`) and a public service probe. Discovery information is visible on the local network. Gallery traffic and original transfers use HTTPS. The computer can read incoming files. Do not bypass browser certificate warnings or install a system-wide certificate.
 
 **Connection help and more** opens the setup guide and other options. Sending originals with a delivery code remains separate from signing in.
 

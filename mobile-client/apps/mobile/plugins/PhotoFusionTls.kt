@@ -57,11 +57,23 @@ object PhotoFusionTransport {
             OkHttpClientProvider.createClientBuilder()
                 .sslSocketFactory(sockets(trust),trust)
                 .followSslRedirects(false)
+                .eventListener(object : okhttp3.EventListener() {
+                    override fun callFailed(call: okhttp3.Call, ioe: IOException) {
+                        if (desktop(call.request().url)) {
+                            android.util.Log.w("PhotoFusionTLS", "Request failed: " +
+                                ioe.javaClass.simpleName + "/" + (ioe.cause?.javaClass?.simpleName ?: "-"))
+                        }
+                    }
+                })
                 .addNetworkInterceptor { chain ->
                     val req = chain.request()
                     val url = req.url
                     if (!url.isHttps) throw IOException("Encrypted transport required")
-                    val leaf = chain.connection()?.handshake()?.peerCertificates?.firstOrNull() as? X509Certificate
+                    // OkHttp's optional chain cleaner only knows platform CAs. Read
+                    // the actual TLS peer from this connection, including on reuse.
+                    val socket = chain.connection()?.socket() as? SSLSocket
+                        ?: throw SSLPeerUnverifiedException("Missing TLS socket")
+                    val leaf = socket.session.peerCertificates.firstOrNull() as? X509Certificate
                         ?: throw SSLPeerUnverifiedException("Missing server identity")
                     val pin = fingerprint(leaf)
                     if (desktop(url)) {

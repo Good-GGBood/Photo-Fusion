@@ -1,5 +1,7 @@
 > Windows 0.66.9 新增 [私密相册](docs/fusion/PRIVATE-VAULT.md)。通过左侧入口创建独立的加密相册。加密复制会保留原图，锁定后再备份。
 
+Windows 0.67.0 与 Android 0.6.40 QA 请一起更新。首次登录请核对两端显示的五组电脑识别码。详见[手机加密传输](docs/fusion/ENCRYPTED-TRANSFER.md)。
+
 > 当前版本 0.9.0：电脑主图库与手机连接，见 [README-DESKTOP.md](README-DESKTOP.md) 和 [DESKTOP-HOST.md](docs/fusion/DESKTOP-HOST.md)。下文为早期开发记录。
 
 # Photo Fusion 桌面整合工程
