@@ -100,7 +100,7 @@ export function TransferScreen() {
       if (Platform.OS !== "android" && Platform.OS !== "ios") throw new Error(t("fusion.nativeRequired"));
       const secret = token.trim();
       const permission = await authorizeComputer(base);
-      if (permission !== "ok") throw new Error(i18n.t(("fusion." + permission) as "fusion.tlsChanged" | "fusion.tlsCancelled" | "fusion.tlsUnavailable"));
+      if (permission !== "ok") throw new Error(i18n.t(`fusion.${permission}`));
       if (cancelled.current) return;
       await SecureStore.setItemAsync(key, JSON.stringify({ server: base, token: secret, deviceId: identity.current }));
       if (current.current && (current.current.base !== base || current.current.token !== secret)) current.current = null;
@@ -154,7 +154,7 @@ export function TransferScreen() {
     try {
       const base = receiverAddress(server);
       const permission = await authorizeComputer(base);
-      if (permission !== "ok") throw new Error(i18n.t(("fusion." + permission) as "fusion.tlsChanged" | "fusion.tlsCancelled" | "fusion.tlsUnavailable"));
+      if (permission !== "ok") throw new Error(i18n.t(`fusion.${permission}`));
       const version = await probeReceiver(base);
       setMessage(t("fusion.connected", { version }));
     } catch (e) {

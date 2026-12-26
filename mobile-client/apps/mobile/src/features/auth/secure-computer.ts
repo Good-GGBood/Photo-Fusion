@@ -12,11 +12,16 @@ type Transport = {
   inspect(origin: string): Promise<unknown>;
   approve(origin: string, pin: string): Promise<boolean>;
 };
+declare module "react-native" {
+  interface NativeModulesStatic {
+    PhotoFusionTls?: Transport;
+  }
+}
 function transport(): Transport | undefined {
-  const native: unknown = NativeModules.PhotoFusionTls;
+  const native = NativeModules.PhotoFusionTls;
   if (!isRecord(native) || typeof native.inspect !== "function" ||
       typeof native.approve !== "function") return undefined;
-  return native as Transport;
+  return native;
 }
 
 export function privateAddress(ip: string) {
