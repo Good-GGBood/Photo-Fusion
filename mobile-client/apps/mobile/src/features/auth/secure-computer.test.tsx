@@ -62,3 +62,12 @@ it("refuses cleartext, unavailable native checks, and malformed fingerprints", a
   expect(await authorizeComputer(host)).toBe("tlsUnavailable");
   expect(approve).not.toHaveBeenCalled();
 });
+
+it("never treats the scanned identity as first-use approval", async () => {
+  const dialog = jest.spyOn(Alert, "alert").mockImplementation((_title, _body, buttons) => {
+    buttons?.[0].onPress?.();
+  });
+  expect(await authorizeComputer(host, undefined, undefined, pin.slice(0, 20).toUpperCase())).toBe("tlsCancelled");
+  expect(dialog).toHaveBeenCalledTimes(1);
+  expect(approve).not.toHaveBeenCalled();
+});

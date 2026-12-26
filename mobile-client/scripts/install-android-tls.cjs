@@ -33,7 +33,15 @@ replace("node_modules/expo-video/android/src/main/java/expo/modules/video/utils/
   "val client = OkHttpClient.Builder().build()", "val client = "+rn+".createClient()");
 const src=path.join(mobile,"android/app/src/main");
 const java=path.join(src,"java/local/photofusion/mobile");
-for(const name of ["PhotoFusionLan.kt","PhotoFusionTls.kt","PhotoFusionSend.kt", "MotionMedia.kt"])
+for(const name of ["PhotoFusionLan.kt","PhotoFusionTls.kt","PhotoFusionSend.kt", "MotionMedia.kt", "PhotoFusionQr.kt"])
   fs.copyFileSync(path.join(mobile,"plugins",name),path.join(java,name));
 replace(path.join(java,"MainApplication.kt"),"super.onCreate()", "super.onCreate()\n    PhotoFusionTransport.install(this)");
 replace(path.join(src,"AndroidManifest.xml"),'android:usesCleartextTraffic="true"', 'android:usesCleartextTraffic="false"');
+
+const qr = require(path.join(mobile, "plugins/android-qr.cjs"));
+for (const [file, apply] of [[path.join(src, "AndroidManifest.xml"), qr.manifest],
+  [path.join(mobile, "android/app/build.gradle"), qr.gradle]]) {
+  const previous = fs.readFileSync(file, "utf8");
+  const next = apply(previous);
+  if (previous !== next) fs.writeFileSync(file, next);
+}

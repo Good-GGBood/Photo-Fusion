@@ -335,4 +335,63 @@ describe("local network computer selection", () => {
     expect(ui.getByTestId("login-server")).toBeTruthy();
     expect(request).not.toHaveBeenCalled();
   });
+  describe("phone connection QR", () => {
+    const scan = jest.fn();
+    const origin = "https://192.168.10.32:8000";
+    const payload = "PF1|" + origin + "|" + "A".repeat(20);
+    beforeEach(() => {
+      browse.mockResolvedValue([]);
+      scan.mockReset().mockResolvedValue(payload);
+      Object.defineProperty(NativeModules, "PhotoFusionQr", { configurable: true, value: { scan } });
+    });
+    afterEach(() => { delete NativeModules.PhotoFusionQr; });
+    it.each(["login-scan", "login-scan-image"])("chooses a destination without submitting via %s", async id => {
+      const ui = form();
+      await ui.findByTestId("login-retry");
+      ui.fill();
+      fireEvent.press(ui.getByTestId(id));
+      await waitFor(() => expect(ui.getByTestId("login-destination").props.children).toContain(origin));
+      expect(scan).toHaveBeenCalledWith(id === "login-scan-image", expect.any(String));
+      expect(ui.getByTestId("login-password").props.value).toBe("");
+      expect(request).not.toHaveBeenCalled();
+      expect(await serverStorage.get()).toBeNull();
+      ui.fill();
+      ui.submit();
+      await waitFor(() => expect(useAuthStore.getState().userId).toBe(17));
+      expect(request.mock.calls.map(([url]) => url)).toEqual([
+        origin + "/api/firsttimesetup/", origin + "/api/auth/token/obtain/",
+      ]);
+    });
+    it("rejects an outdated code before sending credentials", async () => {
+      scan.mockResolvedValue(payload.replace("AAAA", "ABCD"));
+      const ui = form();
+      fireEvent.press(ui.getByTestId("login-scan"));
+      await waitFor(() => expect(ui.getByTestId("login-destination").props.children).toContain(origin));
+      ui.fill();
+      ui.submit();
+      await ui.findByTestId("login-error");
+      expect(request.mock.calls.every(([, init]) => init?.body === undefined)).toBe(true);
+    });
+    it("allows manual entry after a bad image, without using a previous destination", async () => {
+      scan.mockResolvedValue("https://example.com");
+      const ui = form();
+      fireEvent.press(ui.getByTestId("login-scan-image"));
+      await ui.findByTestId("login-error");
+      ui.fill();
+      expect(ui.getByTestId("login-submit")).toBeDisabled();
+      expect(request).not.toHaveBeenCalled();
+      fireEvent.press(ui.getByTestId("login-change"));
+      expect(ui.getByTestId("login-server")).toBeTruthy();
+    });
+    it("returns to the original form on scanner cancellation", async () => {
+      scan.mockResolvedValue(null);
+      const ui = form();
+      await ui.findByTestId("login-retry");
+      fireEvent.press(ui.getByTestId("login-change"));
+      fireEvent.press(ui.getByTestId("login-scan"));
+      await waitFor(() => expect(ui.getByTestId("login-scan")).not.toBeDisabled());
+      expect(ui.getByTestId("login-server")).toBeTruthy();
+      expect(ui.queryByTestId("login-error")).toBeNull();
+    });
+  });
 });

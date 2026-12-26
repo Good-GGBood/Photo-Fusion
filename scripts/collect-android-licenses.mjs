@@ -34,6 +34,13 @@ if(fs.existsSync(path.join(mapVendor,'SOURCES.json'))){
     notices.push({name,version:info[key].version,license:info[key].license,source:info[key].source,text:fs.readFileSync(path.join(mapVendor,file),'utf8')});
   }
 }
+const apache = fs.readFileSync(path.join(root, 'src-tauri/vendor/drag/LICENSE_APACHE-2.0'), 'utf8');
+for (const [name, version, source] of [
+  ['ZXing core', '3.5.3', 'https://github.com/zxing/zxing'],
+  ['ZXing Android Embedded', '4.3.0', 'https://github.com/journeyapps/zxing-android-embedded'],
+]) {
+  notices.push({name, version, source, license: 'Apache-2.0', text: 'ZXing authors and JourneyApps\n' + apache});
+}
 notices.sort((a, b) => a.name.localeCompare(b.name));
 const target = path.join(mobileRoot, 'apps/mobile/src/features/fusion/licenses.generated.json');
 fs.writeFileSync(target, JSON.stringify(notices));

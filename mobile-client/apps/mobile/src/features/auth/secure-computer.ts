@@ -63,12 +63,14 @@ function compare(origin: string, pin: string): Promise<boolean> {
 }
 
 export type Approval = "ok" | "tlsChanged" | "tlsCancelled" | "tlsUnavailable";
-export async function authorizeComputer(origin: string, expected?: string, signal?: AbortSignal): Promise<Approval> {
+export async function authorizeComputer(origin: string, expected?: string, signal?: AbortSignal, qrCode?: string): Promise<Approval> {
   if (!origin.startsWith("https://")) return "tlsUnavailable";
-  if (Platform.OS !== "android" || !localTls(origin)) return "ok";
+  if (Platform.OS !== "android" || !localTls(origin)) return qrCode === undefined ? "ok" : "tlsUnavailable";
   try {
     const identity = await inspectComputer(origin);
     if (!identity || signal?.aborted) return "tlsUnavailable";
+    // An untrusted image supplies a destination, never approval to send credentials.
+    if (qrCode !== undefined && identity.pin.slice(0, 20).toUpperCase() !== qrCode) return "tlsChanged";
     if (identity.changed || (expected && expected !== identity.pin)) return "tlsChanged";
     if (!identity.known && !(await compare(origin,identity.pin))) return "tlsCancelled";
     if (signal?.aborted) return "tlsCancelled";

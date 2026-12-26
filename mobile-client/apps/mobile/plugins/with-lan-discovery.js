@@ -1,9 +1,22 @@
 // Keep the native NSD bridge in prebuild so a clean Expo build matches QA.
-const { withMainApplication } = require("@expo/config-plugins");
+const qr = require("./android-qr.cjs");
+const { withAndroidManifest, withAppBuildGradle, withMainApplication } = require("@expo/config-plugins");
 const fs = require("node:fs");
 const path = require("node:path");
 
 module.exports = function withLanDiscovery(config) {
+  config = withAppBuildGradle(config, result => {
+    result.modResults.contents = qr.gradle(result.modResults.contents);
+    return result;
+  });
+  config = withAndroidManifest(config, result => {
+    const root = result.modResults.manifest;
+    root.$["xmlns:tools"] = "http://schemas.android.com/tools";
+    const activities = root.application[0].activity;
+    if (!activities.some(item => item.$["android:name"] === qr.attrs["android:name"]))
+      activities.push({ $: qr.attrs });
+    return result;
+  });
   return withMainApplication(config, (result) => {
     const app = result.modResults;
     const marker = "PackageList(this).packages.apply {";
@@ -19,7 +32,7 @@ module.exports = function withLanDiscovery(config) {
       if (!app.contents.includes("super.onCreate()")) throw new Error("Missing application initialization");
       app.contents = app.contents.replace("super.onCreate()", "super.onCreate()\n    PhotoFusionTransport.install(this)");
     }
-    for (const file of ["PhotoFusionLan.kt", "PhotoFusionTls.kt", "PhotoFusionSend.kt", "MotionMedia.kt"]) {
+    for (const file of ["PhotoFusionLan.kt", "PhotoFusionTls.kt", "PhotoFusionSend.kt", "MotionMedia.kt", "PhotoFusionQr.kt"]) {
       fs.copyFileSync(
         path.join(result.modRequest.projectRoot, "plugins", file),
         path.join(path.dirname(app.path), file),

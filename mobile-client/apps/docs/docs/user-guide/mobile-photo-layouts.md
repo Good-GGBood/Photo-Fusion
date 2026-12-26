@@ -10,6 +10,14 @@ Switch between **Photos** and **Albums**. Search the current collection by filen
 
 In Photo Fusion Android QA 0.6.39, the **Photos** tab starts with **All photos**, the item count, layout and search controls. Choose **Profile → Connect** to sign in when you need computer albums, synced edits, maps or backups. Return to **On this phone** to cancel the login. Existing sessions still open the computer gallery. **Profile → On this phone** also opens the device view while signed in. This shortcut keeps your account and its sync settings active. Choose **Profile → Back to library** to return. Log out from the computer gallery's **Profile** for local-only use.
 
+## Scan the computer QR code
+
+Photo Fusion Windows 0.67.1 and Android QA 0.6.46 support QR connections. In **Settings → Phone connection**, enable phone access and select a LAN or hotspot address. The computer displays a QR code when a usable address and its verification code are available. Keep both devices on the same network.
+
+On Android, open **Profile → Connect → Scan QR code**. Point the camera at your own computer. For a screenshot, choose **From image** and select the picture in the Android file picker. Camera access is requested only for live scanning. The app reads the code locally. It contains the computer address and public verification code, without a password or login token.
+
+Check the selected computer, enter your account and password, then tap **Sign in**. On first use, compare all five groups on the phone with the code on your computer. Cancel if they differ. Scanning a different code clears the password. If the computer address changes, scan its current code again. Automatic discovery and manual entry are still available. File delivery uses its own separate setup.
+
 ## Send photos, videos and Motion Photos
 
 In Photo Fusion Android QA 0.6.45, touch and hold an item in **Photos** or an album. Tap more pictures or videos in the order you want and choose **Send**. You can also tap the paper plane in the viewer. Select an app on the Android share sheet and confirm the recipient in that app. WeChat and QQ appear when the installed version accepts the selection. If a target does not accept mixed media, send photos and videos separately.

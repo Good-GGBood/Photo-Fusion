@@ -1,9 +1,11 @@
+import { scanConnection, type ConnectionQr } from "./connection-qr";
 import { authorizeComputer } from "./secure-computer";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "expo-router";
 import {
   ActivityIndicator,
   AppState,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -26,7 +28,7 @@ import {
   type Choices,
 } from "./desktop-login";
 
-type Mode = "saved" | "auto" | "manual";
+type Mode = "saved" | "auto" | "manual" | "qr";
 
 export function LoginScreen({ onSuccess }: { onSuccess?: () => void }) {
   const router = useRouter();
@@ -41,6 +43,7 @@ export function LoginScreen({ onSuccess }: { onSuccess?: () => void }) {
     saved && !localComputer(saved) ? "saved" : "auto",
   );
   const [server, setServer] = useState(saved ?? "");
+  const [scanned, setScanned] = useState<ConnectionQr | null>(null);
   const [choices, setChoices] = useState<Choices>();
   const [preferSaved, setPreferSaved] = useState(true);
   const [attempt, setAttempt] = useState(0);
@@ -81,13 +84,38 @@ export function LoginScreen({ onSuccess }: { onSuccess?: () => void }) {
 
   const selected = mode === "auto" ? choices?.selected : undefined;
   const origin =
-    mode === "manual"
+    mode === "qr" ? scanned?.origin : mode === "manual"
       ? server.trim()
       : mode === "saved"
         ? saved
         : selected?.origin;
   const searching = mode === "auto" && choices === undefined;
   const canSubmit = !!origin && !!username.trim() && !!password && !busy;
+
+  async function scan(fromImage: boolean) {
+    if (submitting.current) return;
+    const controller = new AbortController();
+    submitting.current = controller;
+    setBusy(true);
+    setError(null);
+    try {
+      const target = await scanConnection(fromImage, t("fusion.qrPrompt"));
+      if (!target || controller.signal.aborted) return;
+      setPassword("");
+      setScanned(target);
+      setMode("qr");
+    } catch (reason) {
+      if (controller.signal.aborted) return;
+      const code = reason && typeof reason === "object" && "code" in reason ? reason.code : "";
+      setError(code === "permission" ? "fusion.qrPermission" :
+        code === "invalid" ? "fusion.qrInvalid" : "fusion.qrUnavailable");
+      setScanned(null);
+      setMode("qr");
+    } finally {
+      if (submitting.current === controller) submitting.current = null;
+      if (!controller.signal.aborted) setBusy(false);
+    }
+  }
 
   async function handleSubmit() {
     if (!origin || !canSubmit || submitting.current) return;
@@ -110,7 +138,8 @@ export function LoginScreen({ onSuccess }: { onSuccess?: () => void }) {
         }
         return;
       }
-      const approval = await authorizeComputer(address.url, selected?.pin, controller.signal);
+      const approval = await authorizeComputer(address.url, selected?.pin,
+        controller.signal, mode === "qr" ? scanned?.code : undefined);
       if (controller.signal.aborted) return;
       if (approval !== "ok") {
         setError("fusion." + approval);
@@ -195,6 +224,24 @@ export function LoginScreen({ onSuccess }: { onSuccess?: () => void }) {
           </View>
           <Text style={note}>{t("fusion.loginHint")}</Text>
 
+          {Platform.OS === "android" ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+              <Pressable accessibilityRole="button" testID="login-scan" disabled={busy}
+                onPress={() => void scan(false)}
+                style={{ flexDirection: "row", alignItems: "center", justifyContent: "center",
+                  minHeight: 46, paddingHorizontal: 16, gap: 8, borderRadius: 14, backgroundColor: theme.card,
+                  borderWidth: 1, borderColor: theme.border }}>
+                <Ionicons name="qr-code-outline" size={21} color={theme.brand} />
+                <Text style={{ color: theme.brand, fontWeight: "600", fontSize: 16 }}>{t("fusion.qrScan")}</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" testID="login-scan-image" disabled={busy}
+                onPress={() => void scan(true)}
+                style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <Ionicons name="image-outline" size={18} color={theme.brand} />
+                <Text style={link}>{t("fusion.qrImage")}</Text>
+              </Pressable>
+            </View>
+          ) : null}
           {mode === "manual" ? (
             <View style={{ gap: 6 }}>
               <Text style={note}>{t("login.serverUrl")}</Text>
@@ -250,7 +297,7 @@ export function LoginScreen({ onSuccess }: { onSuccess?: () => void }) {
                 <Text style={note} testID="login-destination">
                   {origin
                     ? t(
-                        mode === "saved" || selected?.source === "saved"
+                        mode === "qr" ? "fusion.qrSelected" : mode === "saved" || selected?.source === "saved"
                           ? "fusion.loginSaved"
                           : selected?.source === "lan"
                             ? "fusion.loginLan"
@@ -260,7 +307,7 @@ export function LoginScreen({ onSuccess }: { onSuccess?: () => void }) {
                     : t(
                         searching
                           ? "fusion.loginSearching"
-                          : choices?.options.length
+                          : mode === "qr" ? "fusion.qrRetry" : choices?.options.length
                             ? "fusion.loginChoose"
                             : "fusion.loginNotFound",
                       )}
