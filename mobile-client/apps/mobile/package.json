@@ -87,7 +87,9 @@
     "autolinking": {
       "android": {
         "buildFromSource": [
-          "expo-background-task"
+          "expo-background-task",
+          "expo-file-system",
+          "expo-video"
         ]
       }
     }

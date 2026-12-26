@@ -11,6 +11,12 @@ function replace(file, from, to) {
   if (original.split(from).length !== 2) throw Error("Unexpected Expo networking source: " + file);
   fs.writeFileSync(full,original.replace(from,to));
 }
+// Expo otherwise links the stock AARs and skips all SDK source edits.
+const built = JSON.parse(fs.readFileSync(path.join(mobile, "package.json"), "utf8"))
+  .expo.autolinking.android.buildFromSource;
+for (const pkg of ["expo-file-system", "expo-video"]) {
+  if (!built.includes(pkg)) throw Error("TLS needs a native source build of " + pkg);
+}
 const rn = "com.facebook.react.modules.network.OkHttpClientProvider";
 const base = "node_modules/expo-file-system/android/src/main/java/expo/modules/filesystem/";
 replace(base+"legacy/FileSystemLegacyModule.kt", "val builder = OkHttpClient.Builder()", "val builder = "+rn+".createClient().newBuilder()");
