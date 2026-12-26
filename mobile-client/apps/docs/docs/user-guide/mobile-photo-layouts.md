@@ -10,15 +10,17 @@ Switch between **Photos** and **Albums**. Search the current collection by filen
 
 In Photo Fusion Android QA 0.6.39, the **Photos** tab starts with **All photos**, the item count, layout and search controls. Choose **Profile → Connect** to sign in when you need computer albums, synced edits, maps or backups. Return to **On this phone** to cancel the login. Existing sessions still open the computer gallery. **Profile → On this phone** also opens the device view while signed in. This shortcut keeps your account and its sync settings active. Choose **Profile → Back to library** to return. Log out from the computer gallery's **Profile** for local-only use.
 
-## Send photos to another Android app
+## Send photos, videos and Motion Photos
 
-In Photo Fusion Android QA 0.6.44, touch and hold a picture, tap any others you want and choose **Send**. You can also tap the paper plane while viewing one picture. Pick an app from the Android share sheet, then choose the recipient and confirm in that app. WeChat and QQ appear if the installed version accepts the selection. The receiving app may limit how many pictures it accepts or compress them.
+In Photo Fusion Android QA 0.6.45, touch and hold an item in **Photos** or an album. Tap more pictures or videos in the order you want and choose **Send**. You can also tap the paper plane in the viewer. Select an app on the Android share sheet and confirm the recipient in that app. WeChat and QQ appear when the installed version accepts the selection. If a target does not accept mixed media, send photos and videos separately.
 
-Device photos work without signing in. Computer photos require the account's sharing permission and a connection for originals that are only on the computer. **Send** hands off copies of the original images, including any embedded location data. The separate link sharing action remains available for authorized accounts.
+When a Motion Photo is detected, **Send with motion** starts unchecked every time. Tap **Continue** to send the still image without the motion clip or its audio. Separately selected videos keep their sound. Check the option before continuing to include motion and any recorded sound. A receiving app may show just the still image or compress the file.
 
-Send up to 100 supported still images totaling at most 512 MiB per batch, subject to free space. Videos are excluded. If any photo cannot be prepared, the whole batch stops before the chooser opens. You can cancel during preparation or dismiss the chooser. Temporary files are private to the app and scheduled for cleanup after an hour, with overdue files removed on the next launch.
+The app recognizes embedded JPEG motion clips and HEIC or AVIF motion video boxes. It preserves supported embedded Motion Photos when motion is enabled. For a computer photo explicitly paired with a clip, it combines a JPEG and MP4 as one Android Motion Photo. Other compatible pairs are handed off as separate files. Independently listed device photos and videos are not paired by filename. Select both files to send both.
 
-The Android implementation uses the [system share sheet](https://developer.android.com/training/sharing/send) with single or multiple read-only URIs from the file provider bundled with Expo SDK 57 (expo-file-system 57.0.7).
+Device media works without signing in. Computer originals require a connection and sharing permission. **Send** shares file copies that may include embedded location data. Private link sharing remains separate. Select up to 100 items with at most 512 MiB of input media, subject to free space. The receiving app may impose lower limits. If preparation fails, the chooser stays closed. You can cancel during preparation or dismiss the chooser. The app schedules private temporary files for cleanup after one hour and removes overdue files the next time it runs.
+
+This build uses the [Android share sheet](https://developer.android.com/training/sharing/send), the [Motion Photo 1.0 format](https://developer.android.com/media/platform/motion-photo-format) and the file provider bundled with Expo SDK 57 (expo-file-system 57.0.7).
 
 ## Browse photos
 

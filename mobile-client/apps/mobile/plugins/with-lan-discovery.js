@@ -19,7 +19,7 @@ module.exports = function withLanDiscovery(config) {
       if (!app.contents.includes("super.onCreate()")) throw new Error("Missing application initialization");
       app.contents = app.contents.replace("super.onCreate()", "super.onCreate()\n    PhotoFusionTransport.install(this)");
     }
-    for (const file of ["PhotoFusionLan.kt", "PhotoFusionTls.kt", "PhotoFusionSend.kt"]) {
+    for (const file of ["PhotoFusionLan.kt", "PhotoFusionTls.kt", "PhotoFusionSend.kt", "MotionMedia.kt"]) {
       fs.copyFileSync(
         path.join(result.modRequest.projectRoot, "plugins", file),
         path.join(path.dirname(app.path), file),

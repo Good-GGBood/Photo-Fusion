@@ -33,7 +33,7 @@ replace("node_modules/expo-video/android/src/main/java/expo/modules/video/utils/
   "val client = OkHttpClient.Builder().build()", "val client = "+rn+".createClient()");
 const src=path.join(mobile,"android/app/src/main");
 const java=path.join(src,"java/local/photofusion/mobile");
-for(const name of ["PhotoFusionLan.kt","PhotoFusionTls.kt","PhotoFusionSend.kt"])
+for(const name of ["PhotoFusionLan.kt","PhotoFusionTls.kt","PhotoFusionSend.kt", "MotionMedia.kt"])
   fs.copyFileSync(path.join(mobile,"plugins",name),path.join(java,name));
 replace(path.join(java,"MainApplication.kt"),"super.onCreate()", "super.onCreate()\n    PhotoFusionTransport.install(this)");
 replace(path.join(src,"AndroidManifest.xml"),'android:usesCleartextTraffic="true"', 'android:usesCleartextTraffic="false"');
