@@ -18,7 +18,7 @@ import { useDb } from "@/db/provider";
 import { useAuthStore } from "@/stores/auth";
 import { runSync } from "@/sync/run";
 import { studioFor } from "@/theme/palettes";
-import { actions, StudioArt, titles } from "@/theme/StudioArt";
+import { StudioArt, titles } from "@/theme/StudioArt";
 import { useTheme } from "@/theme";
 import { photoRoute } from "@/features/viewer/route";
 
@@ -33,8 +33,6 @@ export function TimelineScreen() {
   const studio = studioFor(theme);
   const { width, height, fontScale } = useWindowDimensions();
   const compact = !!studio && (height < 420 || width / fontScale < 350);
-  const darkroom = studio === "tide";
-  const action = { padding: 10, borderRadius: 10, backgroundColor: theme.card, ...(studio ? actions[studio] : {}) };
   const router = useRouter();
   const db = useDb();
   const token = useAccessToken();
@@ -77,7 +75,7 @@ export function TimelineScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={["top"]}>
       <View testID={studio ? "masthead-" + studio : undefined}
-        style={{ paddingHorizontal: 16, paddingVertical: compact ? 4 : 8, gap: studio ? 4 : 0,
+        style={{ paddingHorizontal: 16, paddingVertical: compact ? 4 : 8,
           borderBottomWidth: studio ? 1 : 0, borderColor: theme.border,
           borderStyle: studio === "apricot" ? "dashed" : "solid" }}>
         <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: studio ? 8 : 16 }}>
@@ -98,21 +96,6 @@ export function TimelineScreen() {
             </Pressable>
           ) : null}
         </View>
-        <View style={{ flexDirection: "row", gap: darkroom ? 2 : 8, marginTop: studio ? 0 : 4, flexWrap: "wrap" }}>
-          <Pressable accessibilityRole="button" onPress={() => router.push("/photos/recent")} style={action}>
-            <Text style={{ color: theme.brand }}>{t("fusion.allPhotos")}</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => router.push("/photos/notimestamp")} style={action}>
-            <Text style={{ color: theme.brand }}>{t("fusion.undated")}</Text>
-          </Pressable>
-          {items.length > 0 && !selection.active ? (
-            <Pressable testID="timeline-filmstrip" accessibilityRole="button" onPress={() => openPhoto(items[0])}
-              style={{ flexDirection: "row", alignItems: "center", gap: 4, ...action }}>
-              <Icon name="strip" size={16} color={theme.brand} />
-              <Text style={{ color: theme.brand }}>{t("fusion.views.strip")}</Text>
-            </Pressable>
-          ) : null}
-        </View>
       </View>
 
       {items.length === 0 ? (
@@ -121,7 +104,7 @@ export function TimelineScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.brand} />}
         >
           <Text testID="timeline-empty" style={{ color: theme.muted }}>
-            {t(filtered ? "fusion.browse.empty" : "fusion.emptyTimeline")}
+            {t(filtered ? "fusion.browse.empty" : browse.field === "added" ? "fusion.emptyLibrary" : "fusion.emptyTimeline")}
           </Text>
           {filtered ? (
             <Pressable accessibilityRole="button" testID="clear-filter"

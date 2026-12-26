@@ -30,7 +30,10 @@ it("switches layout and size without changing photo identity, selection or navig
   const ui = renderWithDb(<TimelineScreen />, db.db);
   fireEvent.press(ui.getByTestId("timeline-map"));
   expect(mockRouter().push).toHaveBeenCalledWith("/photos/map");
-  fireEvent.press(ui.getByTestId("timeline-filmstrip"));
+  expect(ui.queryByTestId("timeline-filmstrip")).toBeNull();
+  expect(ui.queryByText("All photos")).toBeNull();
+  expect(ui.queryByText("Without capture date")).toBeNull();
+  fireEvent.press(ui.getByTestId("tile-a"));
   expect(mockRouter().push).toHaveBeenCalledWith(expect.objectContaining({ pathname: "/photo/[id]" }));
   for (const layout of layouts) {
     fireEvent.press(ui.getByTestId("photo-layout"));
@@ -137,6 +140,11 @@ it("gives the same library four compositions and restores personal adjustments i
   for (const theme of customThemes) {
     await act(async () => { useSettingsStore.setState({ theme }); });
     expect(ui.getByTestId("masthead-" + theme)).toBeTruthy();
+    expect(ui.queryByTestId("timeline-filmstrip")).toBeNull();
+    expect(ui.queryByText("All photos")).toBeNull();
+    expect(ui.queryByText("Without capture date")).toBeNull();
+    expect(ui.getByTestId("photo-layout")).toBeTruthy();
+    expect(ui.getByTestId("timeline-map")).toBeTruthy();
     expect(ui.getAllByTestId("day-" + theme).length).toBeGreaterThan(0);
     expect(ui.getAllByTestId(/^tile-frame-/)).toHaveLength(6);
     expect(ui.queryAllByTestId(/^card-frame-/)).toHaveLength(theme === "apricot" ? 6 : 0);

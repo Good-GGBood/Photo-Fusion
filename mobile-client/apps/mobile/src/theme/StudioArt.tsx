@@ -1,4 +1,4 @@
-import { Platform, Text, View, type TextStyle, type ViewStyle } from "react-native";
+import { Platform, Text, View, type TextStyle } from "react-native";
 import { SvgXml } from "react-native-svg";
 import { useTheme } from "@/theme";
 import type { Studio } from "./palettes";
@@ -26,13 +26,6 @@ export const titles: Record<Studio, TextStyle> = {
   apricot: { fontFamily: serif, fontSize: 27, fontStyle: "italic", letterSpacing: .8 },
   tide: { fontFamily: mono, fontSize: 22, fontWeight: "800", letterSpacing: 1.5 },
   wisteria: { fontSize: 28, letterSpacing: .5, fontWeight: "800" },
-};
-
-export const actions: Record<Studio, ViewStyle> = {
-  celadon: { borderRadius: 24, paddingHorizontal: 13 },
-  apricot: { borderRadius: 4, borderWidth: 1, borderColor: "#d8b596", borderStyle: "dashed" },
-  tide: { borderRadius: 2, borderLeftWidth: 2, borderLeftColor: "#579d9e" },
-  wisteria: { borderRadius: 24, borderWidth: 1, borderColor: "#5d497d", paddingHorizontal: 13 },
 };
 
 export function StudioDay({ studio, day, label, count }: {
