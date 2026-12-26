@@ -84,6 +84,8 @@ $appSpec = Get-Content -LiteralPath 'app.json' -Raw | ConvertFrom-Json
 $label = [string]$appSpec.expo.name
 if ($IsolatedQa) { $label += ' QA' }
 $escapedLabel = [System.Security.SecurityElement]::Escape($label)
+node "$repoRoot/mobile-client/scripts/install-android-tls.cjs" $sourceRoot
+if ($LASTEXITCODE -ne 0) { throw 'Secure Android networking integration failed' }
 $stringsFile = Join-Path (Get-Location) 'android/app/src/main/res/values/strings.xml'
 $strings = [System.IO.File]::ReadAllText($stringsFile)
 $labelPattern = '<string name="app_name">[^<]*</string>'

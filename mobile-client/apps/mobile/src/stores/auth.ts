@@ -34,7 +34,7 @@ export const useAuthStore = create<AuthState>(set => ({
     // a fresh access token on the first request if the current one is expired.
     // Tokens without a server to spend them on are useless, so treat a missing
     // URL as signed out and send the user back to the login screen.
-    if (refresh && serverUrl) {
+    if (refresh && serverUrl?.startsWith("https://")) {
       set({ status: "authenticated", userId: userIdFromAccessToken(access) });
     } else {
       set({ status: "unauthenticated", userId: null });

@@ -8,7 +8,7 @@ pub async fn cloud_catalog(app:tauri::AppHandle,state:tauri::State<'_,CloudState
     super::host::ensure(&app,&state).await?;
     let session=api::read_session(&app,&state)?;
     let payload=payload.unwrap_or(Value::Null);
-    if action=="sharing-link" {return Ok(serde_json::json!({"url":format!("{}{}",api::origin()?,super::sharing_contract::link_path(&payload)?)}));}
+    if action=="sharing-link" {return Ok(serde_json::json!({"url":format!("{}{}",crate::t_mobile::origin(&crate::t_mobile::config()?,8000),super::sharing_contract::link_path(&payload)?)}));}
     let (method,path,body)=catalog_contract::request(&action,&payload,session.user_id)?;
     let value=api::authenticated(&app,&state,method.parse().map_err(|_|"请求方法无效")?,&path,body.as_ref()).await?;
     if matches!(action.as_str(),"preferences"|"search-settings"|"search-similarity") {

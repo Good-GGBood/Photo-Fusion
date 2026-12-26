@@ -12,7 +12,12 @@
         <div class="section-head"><h2>手机连接</h2><span class="badge" :class="ready?'badge-success':'badge-ghost'">{{ ready?'服务就绪':'准备中' }}</span></div>
         <label class="check"><input class="toggle toggle-primary" type="checkbox" :checked="status.enabled" :disabled="busy || demo || !ready" @change="toggle($event.target.checked)" />允许手机连接这台电脑</label>
         <p>手机服务器地址：<strong class="server-address">{{ status.url || '服务准备后显示' }}</strong></p>
-        <p>手机与电脑需网络互通；电脑及图库服务运行时可以查看、上传和备份。</p>
+        <div v-if="status.tlsCode" class="rounded-xl bg-base-200 p-3 my-2">
+          <strong class="text-primary">HTTPS 加密传输 · 电脑识别码</strong>
+          <div class="font-mono text-lg font-bold tracking-wider select-text my-1">{{ status.tlsCode }}</div>
+          <small>首次登录或投递前，请核对手机显示的五组字符。全部相同再确认，识别码不一致请取消。</small>
+        </div>
+        <p>请使用安卓 0.6.40 或更新版。旧版 HTTP 连接已停用，升级后需重新登录一次。</p>
         <p v-if="network.error" class="notice error" role="alert">{{ network.error }}</p>
         <p v-else-if="network.resolvedHost==='127.0.0.1'" class="notice">当前仅本机可用。127.0.0.1 无法供手机连接；请在下方选择电脑的局域网或热点 IPv4。</p>
         <p v-if="network.addressChange" class="notice" role="status">连接地址已从 {{ network.addressChange.from }} 变为 {{ network.addressChange.to }}。请在手机确认更新电脑地址；已有账号和备份记录保留。</p>
@@ -52,7 +57,7 @@
           <small>保存权限或密码后，手机需要重新登录。密码仅用于服务端验证，不会保存在界面配置中。</small>
         </form>
       </section>
-      <section class="fusion-panel"><h2>手机如何使用</h2><ol><li>开启手机连接，创建账号并勾选图库。</li><li>在安卓 App 填写上方电脑地址及该账号的用户名、密码。</li><li>登录后查看电脑图库，选择手机相册进行上传或自动备份。</li></ol><p>桌面和手机通过同一个 Photo Fusion 管理库读取照片、收藏、标签与相册。原片上传完成后会进入所选图库，无需先等待 AI 分析。</p></section>
+      <section class="fusion-panel"><h2>手机如何使用</h2><ol><li>开启手机连接，创建账号并勾选图库。</li><li>手机连接同一网络，在 App 中选择电脑，首次核对识别码后用账号和密码登录。</li><li>登录后查看电脑图库，选择手机相册进行上传或自动备份。</li></ol><p>桌面和手机通过同一个 Photo Fusion 管理库读取照片、收藏、标签与相册。原片上传完成后会进入所选图库，无需先等待 AI 分析。</p></section>
     </div>
     <div v-if="gallery" class="cloud-native-window" :style="{top:titleHeight+'px'}"><NativeCloudGallery @close="$emit('close')" @settings="gallery=false" /></div>
   </div>
@@ -82,7 +87,7 @@ async function saveAccount(){await run(async()=>{if(password.value!==confirmatio
 async function chooseFolder(){await run(async()=>{const value=await open({directory:true,multiple:false});if(typeof value==='string')target.value=value;});}
 async function saveService(){await run(async()=>{ready.value=false;for(const service of ['librephotos','receiver'])await invoke('mobile_service',{service,run:false});await invoke('mobile_configure',{libraryId:currentLibraryId.value,host:host.value.trim(),hostMode:hostMode.value,target:target.value.trim(),autoStart:autoStart.value});if(autoStart.value)await invoke('mobile_service',{service:'receiver',run:true});await refresh();message.value='连接设置已保存，图库服务已重新启动。';});}
 onMounted(()=>run(async()=>{await refresh();allowed.value=[currentLibraryId.value];if(props.openGallery)gallery.value=true;}));
-let networkTimer=setInterval(async()=>{if(busy.value||props.demo)return;try{await detectNetwork();if(alive&&status.value.url)status.value.url='http://'+network.value.host+':8000';}catch{}},10000);
+let networkTimer=setInterval(async()=>{if(busy.value||props.demo)return;try{await detectNetwork();if(alive&&status.value.url)status.value.url='https://'+network.value.host+':8000';}catch{}},10000);
 onUnmounted(()=>{clearInterval(networkTimer);alive=false;password.value='';confirmation.value='';});
 </script>
 <style scoped>

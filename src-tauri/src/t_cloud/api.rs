@@ -7,7 +7,7 @@ use super::{CloudState, Session};
 use super::identity::claims;
 
 pub(crate) fn origin() -> Result<String, String> {
-    Ok(crate::t_mobile::origin(&crate::t_mobile::config()?, 8000))
+    Ok("http://127.0.0.1:18000".to_owned())
 }
 
 fn response_error(status: u16, body: &Value) -> String {
@@ -23,7 +23,7 @@ fn response_error(status: u16, body: &Value) -> String {
 }
 
 pub(crate) async fn http(base: &str, method: Method, path: &str, body: Option<&Value>, access: &str) -> Result<Value, (u16, String)> {
-    let client = Client::builder().redirect(reqwest::redirect::Policy::none())
+    let client = Client::builder().no_proxy().redirect(reqwest::redirect::Policy::none())
         .timeout(std::time::Duration::from_secs(25)).build().map_err(|_| (0,"无法初始化相册连接".into()))?;
     let mut request = client.request(method, format!("{base}/api/{path}"));
     if origin().ok().as_deref()==Some(base) {

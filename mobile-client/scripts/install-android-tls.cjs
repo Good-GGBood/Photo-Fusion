@@ -1,0 +1,27 @@
+// Idempotent integration for Expo SDK 57. Fail the build when upstream changes
+// an expected networking call site rather than shipping a partially pinned app.
+const fs = require("node:fs");
+const path = require("node:path");
+const root = path.resolve(process.argv[2]);
+const mobile = path.join(root, "apps/mobile");
+function replace(file, from, to) {
+  const full = path.resolve(root,file);
+  const original = fs.readFileSync(full, "utf8");
+  if (original.includes(to)) return;
+  if (original.split(from).length !== 2) throw Error("Unexpected Expo networking source: " + file);
+  fs.writeFileSync(full,original.replace(from,to));
+}
+const rn = "com.facebook.react.modules.network.OkHttpClientProvider";
+const base = "node_modules/expo-file-system/android/src/main/java/expo/modules/filesystem/";
+replace(base+"legacy/FileSystemLegacyModule.kt", "val builder = OkHttpClient.Builder()", "val builder = "+rn+".createClient().newBuilder()");
+replace(base+"FileSystemDownload.kt","private val sharedHttpClient = OkHttpClient()", "private val sharedHttpClient = "+rn+".createClient()");
+for (const file of ["FileSystemDownloadTask.kt","FileSystemUploadTask.kt"])
+  replace(base+file,"OkHttpClientProvider.createClientBuilder()", "OkHttpClientProvider.createClient().newBuilder()");
+replace("node_modules/expo-video/android/src/main/java/expo/modules/video/utils/DataSourceUtils.kt",
+  "val client = OkHttpClient.Builder().build()", "val client = "+rn+".createClient()");
+const src=path.join(mobile,"android/app/src/main");
+const java=path.join(src,"java/local/photofusion/mobile");
+for(const name of ["PhotoFusionLan.kt","PhotoFusionTls.kt"])
+  fs.copyFileSync(path.join(mobile,"plugins",name),path.join(java,name));
+replace(path.join(java,"MainApplication.kt"),"super.onCreate()", "super.onCreate()\n    PhotoFusionTransport.install(this)");
+replace(path.join(src,"AndroidManifest.xml"),'android:usesCleartextTraffic="true"', 'android:usesCleartextTraffic="false"');

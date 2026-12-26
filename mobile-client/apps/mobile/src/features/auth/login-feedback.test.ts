@@ -18,7 +18,7 @@ it.each([
   "http://192.168.137.1:8000/",
   "http：//192.168.137.1：8000/api/",
 ])("accepts a hotspot address without modifying credentials: %s", (raw) => {
-  expect(loginAddress(raw)).toEqual({ url: "http://192.168.137.1:8000" });
+  expect(loginAddress(raw)).toEqual({ url: "https://192.168.137.1:8000" });
 });
 it.each([
   "http://user:secret@192.168.137.1:8000",

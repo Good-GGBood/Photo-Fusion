@@ -1,5 +1,6 @@
 //! Native LibrePhotos companion and selected-resource receiver. No Docker dependency.
 mod runtime;
+mod tls;
 
 use crate::t_usb::process_group::ProcessGroup;
 use serde_json::{Value, json};
@@ -13,6 +14,7 @@ use std::{
 use tauri::{Manager, State};
 
 struct Owned {
+    tunnel: tls::Listener,
     child: Child,
     group: Arc<ProcessGroup>,
     host: String,
@@ -70,7 +72,7 @@ fn resource(app: &tauri::AppHandle, path: &str) -> Result<PathBuf, String> {
 fn librephotos_exe(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     runtime::bundled(&resource(app, "librephotos")?)
 }
-fn spawn(mut command: Command, log: &str, host: &str) -> Result<Owned, String> {
+fn spawn(mut command: Command, log: &str, host: &str, tunnel: tls::Listener) -> Result<Owned, String> {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -89,6 +91,7 @@ fn spawn(mut command: Command, log: &str, host: &str) -> Result<Owned, String> {
     let mut child = command.spawn().map_err(|e| e.to_string())?;
     match ProcessGroup::new(&child) {
         Ok(group) => Ok(Owned {
+            tunnel,
             child,
             host: host.into(),
             group: Arc::new(group),
@@ -102,9 +105,20 @@ fn spawn(mut command: Command, log: &str, host: &str) -> Result<Owned, String> {
 }
 pub(crate) fn origin(c: &Value, port: u16) -> String {
     format!(
-        "http://{}:{port}",
+        "https://{}:{port}",
         c["host"].as_str().unwrap_or("127.0.0.1")
     )
+}
+pub(crate) fn transport_code(app:&tauri::AppHandle)->Option<String>{
+    let state=app.state::<MobileState>();
+    let mut pair=state.processes.lock().ok()?;
+    let service=pair.1.as_mut()?;
+    service.child.try_wait().ok()?.is_none().then(||service.tunnel.code.clone())
+}
+fn phone_listener(app:&tauri::AppHandle,c:&Value,port:u16,backend:u16)->Result<tls::Listener,String>{
+    std::net::TcpListener::bind((Ipv4Addr::LOCALHOST,backend)).map_err(|_|format!("本机内部端口 {backend} 已被占用，请退出重复运行的程序。"))?;
+    let host=c["host"].as_str().ok_or("连接地址无效")?.parse().map_err(|_| "连接地址无效")?;
+    tls::start(&resource(app,"mobile/python/python.exe")?,&directory()?,host,port,backend)
 }
 fn display_path(path: &Path) -> String {
     let value = path.to_string_lossy();
@@ -188,7 +202,7 @@ pub fn mobile_status(app: tauri::AppHandle) -> Result<Value, String> {
     jobs.sort_by_key(|j| std::cmp::Reverse(j["createdAt"].as_i64().unwrap_or(0)));
     jobs.truncate(20);
     Ok(
-        json!({"host":c["host"],"target":c["target"],"libraryId":c["libraryId"],"autoStart":c["autoStart"],"receiverUrl":origin(&c,8765),"librephotosUrl":origin(&c,8000),"receiverRunning":receiver_running,"librephotosRunning":librephotos_running,"librephotosInstalled":librephotos_exe(&app).is_ok(),"jobs":jobs}),
+        json!({"host":c["host"],"target":c["target"],"libraryId":c["libraryId"],"autoStart":c["autoStart"],"receiverUrl":origin(&c,8765),"librephotosUrl":origin(&c,8000),"tlsCode":processes.0.as_ref().or(processes.1.as_ref()).map(|p|p.tunnel.code.clone()),"receiverRunning":receiver_running,"librephotosRunning":librephotos_running,"librephotosInstalled":librephotos_exe(&app).is_ok(),"jobs":jobs}),
     )
 }
 #[tauri::command]
@@ -247,7 +261,7 @@ pub fn mobile_pairing(app: tauri::AppHandle) -> Result<Value, String> {
     if !directory()?.join("receiver.json").is_file() {
         return Err("请先保存投递目录与绑定图库".into());
     }
-    Ok(json!({"url":origin(&c,8765),"token":c["token"]}))
+    Ok(json!({"url":origin(&c,8765),"tlsCode":mobile_status(app)?["tlsCode"],"token":c["token"]}))
 }
 
 fn start_receiver(app: &tauri::AppHandle, state: &MobileState) -> Result<(), String> {
@@ -264,15 +278,22 @@ fn start_receiver(app: &tauri::AppHandle, state: &MobileState) -> Result<(), Str
     if c["libraryId"].is_null() {
         return Err("请先保存投递配置并绑定当前图库".into());
     }
+    lock.0.take();
     check_bind(&c, 8765)?;
+    let mut local=c.clone();
+    local["host"]=json!("127.0.0.1");
+    local["port"]=json!(18765);
+    let private=directory()?.join("receiver-loopback.json");
+    write(&private,&local)?;
+    let tunnel=phone_listener(app,&c,8765,18765)?;
     let mut command = Command::new(resource(app, "mobile/python/python.exe")?);
     command
         .arg("-B")
         .arg(resource(app, "mobile/photo_fusion_receiver.py")?)
         .arg("--config")
-        .arg(directory()?.join("receiver.json"))
+        .arg(private)
         .env("PYTHONIOENCODING", "utf-8");
-    lock.0 = Some(spawn(command, "receiver", c["host"].as_str().ok_or("连接地址无效")?)?);
+    lock.0 = Some(spawn(command, "receiver", c["host"].as_str().ok_or("连接地址无效")?,tunnel)?);
     Ok(())
 }
 pub(crate) fn start_librephotos(app: &tauri::AppHandle, state: &MobileState) -> Result<(), String> {
@@ -291,7 +312,9 @@ pub(crate) fn start_librephotos(app: &tauri::AppHandle, state: &MobileState) -> 
         return Ok(());
     }
     let c = config()?;
+    lock.1.take();
     check_bind(&c, 8000)?;
+    let tunnel=phone_listener(app,&c,8000,18000)?;
     let mut command = Command::new(&executable);
     command
         .current_dir(executable.parent().ok_or("运行目录不可用")?)
@@ -302,9 +325,9 @@ pub(crate) fn start_librephotos(app: &tauri::AppHandle, state: &MobileState) -> 
         .args([
             "run",
             "--host",
-            c["host"].as_str().unwrap_or("127.0.0.1"),
+            "127.0.0.1",
             "--port",
-            "8000",
+            "18000",
             "--no-browser",
             "--no-tray",
         ])
@@ -312,7 +335,7 @@ pub(crate) fn start_librephotos(app: &tauri::AppHandle, state: &MobileState) -> 
         .env("ALLOW_UPLOAD", "true");
     command.env("DJANGO_SETTINGS_MODULE", "fusion_settings");
     if crate::t_cloud::host::path()?.is_file() { command.env("PHOTO_FUSION_HOST_CONFIG",crate::t_cloud::host::path()?); }
-    lock.1 = Some(spawn(command, "librephotos", c["host"].as_str().ok_or("连接地址无效")?)?);
+    lock.1 = Some(spawn(command, "librephotos", c["host"].as_str().ok_or("连接地址无效")?,tunnel)?);
     Ok(())
 }
 #[tauri::command]

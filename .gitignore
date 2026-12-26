@@ -31,6 +31,8 @@ __pycache__/
 # User vaults, their database sidecars and VeraCrypt containers
 *.[pP][fF][vV][aA][uU][lL][tT]*
 *.[hH][cC]
+*.dpapi
+receiver-loopback.json
 
 # Local build output and private material
 **/__pycache__/

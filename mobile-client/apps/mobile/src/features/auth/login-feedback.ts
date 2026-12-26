@@ -20,9 +20,9 @@ export function loginErrorKey(error: unknown): string {
 
 export function loginAddress(raw: string): { url: string } | { error: string } {
   let value = raw.trim().replace(/：/g, ":");
-  // A bare private IPv4 is the desktop LAN service, which uses HTTP by default.
+  // Upgrade old saved addresses before any request. Never try plaintext first.
   if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(value))
-    value = `http://${value}`;
+    value = `https://${value}`;
   try {
     const parsed = new URL(normalizeServerUrl(value));
     if (
@@ -42,6 +42,8 @@ export function loginAddress(raw: string): { url: string } | { error: string } {
       parsed.hostname.toLowerCase().endsWith(".localhost")
     )
       return { error: "fusion.loginLoopback" };
+    parsed.protocol = "https:";
+    if (!parsed.port && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(parsed.hostname)) parsed.port="8000";
     return { url: parsed.origin };
   } catch {
     return { error: "fusion.loginAddressInvalid" };

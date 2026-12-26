@@ -1,3 +1,4 @@
+import { authorizeComputer } from "./secure-computer";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "expo-router";
 import {
@@ -107,6 +108,12 @@ export function LoginScreen({ onSuccess }: { onSuccess?: () => void }) {
           setChoices({ options: [] });
           setError("fusion.loginChanged");
         }
+        return;
+      }
+      const approval = await authorizeComputer(address.url, selected?.pin, controller.signal);
+      if (controller.signal.aborted) return;
+      if (approval !== "ok") {
+        setError("fusion." + approval);
         return;
       }
       const data = await loginToDesktop(

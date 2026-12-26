@@ -8,9 +8,9 @@ RUNTIMES={'src-tauri/resources/models','src-tauri/resources/ffmpeg','src-tauri/r
 def allowed(path):
     name=path.name.lower()
     if ".pfvault" in name or name.endswith(".hc"):return False
-    if name in {'.git','secret.key','receiver.json','credentials.json','token.json','host-private.json','desktop-host.sqlite3'}:return False
+    if name in {'.git','receiver-loopback.json','secret.key','receiver.json','credentials.json','token.json','host-private.json','desktop-host.sqlite3'}:return False
     if name.startswith('.env') and name not in {'.env.example','.env.sample','.env.template'}:return False
-    return path.suffix.lower() not in {'.log','.pyc','.keystore','.jks','.p12','.pfx','.pem','.key','.apk','.ipa','.aab','.zip','.exe','.dll','.pdb','.lib','.obj','.pyd'}
+    return path.suffix.lower() not in {'.log','.dpapi','.pyc','.keystore','.jks','.p12','.pfx','.pem','.key','.apk','.ipa','.aab','.zip','.exe','.dll','.pdb','.lib','.obj','.pyd'}
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--name',help='An explicit ZIP filename, for a matching mobile-source release')

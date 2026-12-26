@@ -13,6 +13,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { z } from "zod";
 import { useTheme } from "@/theme";
+import { authorizeComputer } from "../auth/secure-computer";
 import { probeReceiver, receiverAddress } from "./connection";
 import { requestReceiverJson } from "./receiver-request";
 
@@ -98,6 +99,9 @@ export function TransferScreen() {
       if (!/^[0-9a-f]{64}$/.test(token.trim())) throw new Error(t("fusion.codeInvalid"));
       if (Platform.OS !== "android" && Platform.OS !== "ios") throw new Error(t("fusion.nativeRequired"));
       const secret = token.trim();
+      const permission = await authorizeComputer(base);
+      if (permission !== "ok") throw new Error(i18n.t(("fusion." + permission) as "fusion.tlsChanged" | "fusion.tlsCancelled" | "fusion.tlsUnavailable"));
+      if (cancelled.current) return;
       await SecureStore.setItemAsync(key, JSON.stringify({ server: base, token: secret, deviceId: identity.current }));
       if (current.current && (current.current.base !== base || current.current.token !== secret)) current.current = null;
       let status: RemoteJob;
@@ -148,7 +152,10 @@ export function TransferScreen() {
   async function checkConnection() {
     setBusy(true); setError(""); setMessage(t("fusion.connecting"));
     try {
-      const version = await probeReceiver(server);
+      const base = receiverAddress(server);
+      const permission = await authorizeComputer(base);
+      if (permission !== "ok") throw new Error(i18n.t(("fusion." + permission) as "fusion.tlsChanged" | "fusion.tlsCancelled" | "fusion.tlsUnavailable"));
+      const version = await probeReceiver(base);
       setMessage(t("fusion.connected", { version }));
     } catch (e) {
       setMessage("");

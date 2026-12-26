@@ -8,6 +8,7 @@ export function receiverAddress(server: string): string {
   if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.search || url.hash || url.pathname !== "/") {
     throw new Error(i18n.t("fusion.addressInvalid"));
   }
+  url.protocol = "https:";
   return url.origin;
 }
 

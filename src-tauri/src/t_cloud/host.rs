@@ -273,7 +273,8 @@ pub async fn cloud_host_status(
     result["target"] = mobile["target"].clone();
     result["autoStart"] = mobile["autoStart"].clone();
     result["network"] = crate::t_mobile::mobile_network_status()?;
-    result["url"] = json!(api::origin()?);
+    result["url"] = json!(crate::t_mobile::origin(&mobile,8000));
+    result["tlsCode"] = json!(crate::t_mobile::transport_code(&app));
     Ok(result)
 }
 

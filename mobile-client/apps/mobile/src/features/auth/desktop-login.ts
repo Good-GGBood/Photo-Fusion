@@ -1,3 +1,4 @@
+import { inspectComputer, privateAddress } from "./secure-computer";
 import { NativeModules, Platform } from "react-native";
 import { isRecord } from "@/lib/guards";
 import { serverStorage } from "@/lib/tokenStorage";
@@ -10,37 +11,26 @@ import {
 } from "@librephotos/api-client";
 import { networkFetch, networkRequests } from "@/sync/network-requests";
 
-const hotspot = "http://192.168.137.1:8000";
+const hotspot = "https://192.168.137.1:8000";
 
 export type Computer = {
   origin: string;
   id?: string;
+  pin?: string;
+  changed?: boolean;
   source: "saved" | "lan" | "hotspot";
 };
 
 const validId = /^[0-9a-f]{16}$/;
-function privateAddress(ip: string) {
-  const parts = ip.split(".");
-  if (
-    parts.length !== 4 ||
-    parts.some((n) => !/^(0|[1-9][0-9]{0,2})$/.test(n) || Number(n) > 255)
-  )
-    return false;
-  const [a, b] = parts.map(Number);
-  return (
-    a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)
-  );
-}
-
 export function localComputer(saved: string | null) {
-  const host = saved?.match(/^http:\/\/([\d.]+):8000$/)?.[1];
+  const host = saved?.match(/^https:\/\/([\d.]+):8000$/)?.[1];
   return !!host && privateAddress(host);
 }
 
 async function hotspotOrigin() {
   if (Platform.OS === "web") return null;
   if (Platform.OS === "android" && isDevice === false)
-    return "http://10.0.2.2:8000";
+    return "https://10.0.2.2:8000";
   const ip = await getIpAddressAsync();
   return /^192\.168\.137\.\d{1,3}$/.test(ip) && ip !== "192.168.137.1"
     ? hotspot
@@ -56,6 +46,13 @@ async function check(
   try {
     return await networkRequests.run(
       async (scope) => {
+        const identity = await inspectComputer(computer.origin);
+        if (identity) {
+          if (!scope.isActive() || (computer.id && computer.id !== identity.id) ||
+              (computer.pin && computer.pin !== identity.pin)) return null;
+          const id = identity.id && validId.test(identity.id) ? identity.id : undefined;
+          return { ...computer, id, pin:identity.pin, changed:identity.changed };
+        }
         const endpoint = computer.origin + "/api/firsttimesetup/";
         const response = await globalThis.fetch(endpoint, {
           signal: scope.signal,
@@ -89,7 +86,7 @@ async function check(
           return null;
         return id && validId.test(id) ? { ...computer, id } : computer;
       },
-      { signal, timeoutMs: 3000 },
+      { signal, timeoutMs: 6000 },
     );
   } catch {
     return null;
@@ -120,7 +117,7 @@ export async function browseLan(signal: AbortSignal): Promise<Computer[]> {
         !validId.test(id)
       )
         continue;
-      const origin = "http://" + address + ":8000";
+      const origin = "https://" + address + ":8000";
       candidates.set(origin, { origin, id, source: "lan" });
     }
     const results = await Promise.all(
@@ -182,6 +179,7 @@ export async function loginToDesktop(
   password: string,
   signal: AbortSignal,
 ) {
+  if (!origin.startsWith("https://")) throw new Error("Encrypted transport required");
   const guest = createApiClient({
     baseUrl: origin,
     tokens: {

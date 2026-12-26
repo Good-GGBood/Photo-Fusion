@@ -4361,7 +4361,7 @@ dependencies = [
 
 [[package]]
 name = "photo-fusion"
-version = "0.66.9"
+version = "0.67.0"
 dependencies = [
  "arboard",
  "base64 0.22.1",
@@ -4419,6 +4419,7 @@ dependencies = [
  "tauri-plugin-window-state",
  "tokenizers",
  "tokio",
+ "tokio-rustls",
  "trash",
  "uuid",
  "walkdir",

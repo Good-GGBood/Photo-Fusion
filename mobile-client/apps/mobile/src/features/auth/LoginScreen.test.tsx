@@ -15,7 +15,7 @@ import { LoginScreen } from "./LoginScreen";
 jest.mock("expo-device", () => ({ isDevice: true }));
 jest.mock("expo-network", () => ({ getIpAddressAsync: jest.fn() }));
 
-const hotspot = "http://192.168.137.1:8000";
+const hotspot = "https://192.168.137.1:8000";
 const probe = hotspot + "/api/firsttimesetup/";
 const host = () =>
   jsonResponse({ photoFusionHost: true, isFirstTimeSetup: false });
@@ -199,8 +199,8 @@ it.each(["different service", "redirect", "offline"])(
 describe("local network computer selection", () => {
   const first = { address: "192.168.5.5", id: "0123456789abcdef" };
   const next = { address: "192.168.5.9", id: "0123456789abcd11" };
-  const firstUrl = "http://" + first.address + ":8000";
-  const nextUrl = "http://" + next.address + ":8000";
+  const firstUrl = "https://" + first.address + ":8000";
+  const nextUrl = "https://" + next.address + ":8000";
   const browse = jest.fn();
   const os = Platform.OS;
   const lanHost = (tag: string) => {
@@ -212,6 +212,16 @@ describe("local network computer selection", () => {
     Object.defineProperty(Platform, "OS", {
       configurable: true,
       value: "android",
+    });
+    Object.defineProperty(NativeModules, "PhotoFusionTls", {
+      configurable: true,
+      value: {
+        inspect: async (origin: string) => {
+          const response = await request(origin + "/api/firsttimesetup/", {credentials:"omit",redirect:"error"});
+          return {id:response.headers.get("X-Photo-Fusion-Id"), pin:"a".repeat(64),known:true,changed:false};
+        },
+        approve: async () => true,
+      },
     });
     Object.defineProperty(NativeModules, "PhotoFusionLan", {
       configurable: true,
@@ -227,6 +237,7 @@ describe("local network computer selection", () => {
   afterEach(() => {
     Object.defineProperty(Platform, "OS", { configurable: true, value: os });
     delete NativeModules.PhotoFusionLan;
+    delete NativeModules.PhotoFusionTls;
   });
   it("auto-selects only a validated private LAN host, rechecks before sending and remembers its ID", async () => {
     browse.mockResolvedValue([
@@ -248,6 +259,7 @@ describe("local network computer selection", () => {
     ui.submit();
     await waitFor(() => expect(useAuthStore.getState().userId).toBe(17));
     expect(request.mock.calls.map(([url]) => url)).toEqual([
+      firstUrl + "/api/firsttimesetup/",
       firstUrl + "/api/firsttimesetup/",
       firstUrl + "/api/firsttimesetup/",
       firstUrl + "/api/auth/token/obtain/",
