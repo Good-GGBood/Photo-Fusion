@@ -1,5 +1,9 @@
 # 来源、复用边界与许可
 
+## 0.66.9 Windows 私密相册
+
+[私密相册](docs/fusion/PRIVATE-VAULT.md) 使用项目已锁定的 [ring 0.17.14](https://docs.rs/ring/0.17.14/ring/aead/struct.LessSafeKey.html) 提供 AES-256-GCM、系统随机源和 [PBKDF2](https://docs.rs/ring/0.17.14/ring/pbkdf2/index.html)，使用 [zeroize 1.8.2](https://docs.rs/zeroize/1.8.2/zeroize/) 清理部分敏感缓冲区。两者的许可与版权记录见 THIRD_PARTY_NOTICES.txt。密码派生参数参考 [OWASP 密码存储指南](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)。复用 rusqlite、image 与 BLAKE3。参考 [VeraCrypt](https://veracrypt.io/en/Command%20Line%20Usage%20for%20Windows.html) 的独立容器和锁定操作理念，PFV1 存储、会话及界面由本项目实现，未引入 VeraCrypt 代码、驱动或命令行调用。
+
 ## 0.53.0 三星 HEIC 动态照片
 
 复用已包含的 [libheif 1.21.2](https://github.com/strukturag/libheif/tree/62f1b8c76ed4d8305071fdacbe74ef9717bacac5) 主图 XMP 与文件读取器 API，以及 `quick-xml`、`nom-exif`、`same-file` 的既有依赖。参考 [sm_motion_photo](https://github.com/g0ddest/sm_motion_photo) 的 HEIC 支持及固定提交 `e5f9d6b96d9f93e7dfd42dd06e4bd11077c84b59` 的测试样本；识别、边界检查和读取器适配由本项目实现，公开相机样本仅用于本机测试且不随包分发。许可证见 `THIRD_PARTY_NOTICES.txt` 与随包许可文件。

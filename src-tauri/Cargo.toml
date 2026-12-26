@@ -1,7 +1,7 @@
 [package]
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 name = "photo-fusion"
-version = "0.66.8"
+version = "0.66.9"
 description = "Local-first desktop photo manager with flexible organization and optional mobile access."
 homepage = "https://julyx10.github.io/lap"
 repository = "https://github.com/julyx10/lap"
@@ -26,6 +26,8 @@ strip = true
 opt-level = 3
 
 [dependencies]
+ring = "0.17.14"
+zeroize = "1.8.2"
 drag = { path = "vendor/drag" }
 tauri = { version = "2", features = [
     "unstable",

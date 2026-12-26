@@ -28,6 +28,10 @@ mobile-client/apps/mobile/ios/
 __pycache__/
 *.py[cod]
 
+# User vaults, their database sidecars and VeraCrypt containers
+*.[pP][fF][vV][aA][uU][lL][tT]*
+*.[hH][cC]
+
 # Local build output and private material
 **/__pycache__/
 *.pyc

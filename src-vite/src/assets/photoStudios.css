@@ -1,3 +1,10 @@
+/* Keep the vault and settings reachable on short windows in every theme. */
+@media (max-height: 47rem) {
+  [data-pf-rail] { overflow-y:auto; scrollbar-width:thin; bottom:.5rem; }
+  [data-pf-rail] > :not(.flex-1) { flex-shrink:0; }
+  [data-pf-rail] .btn { width:2.25rem; height:2.25rem; min-height:2.25rem; padding:0; }
+  [data-pf-rail] > button { padding-block:.25rem; }
+}
 /* Keep each composition inside its measured cells. Do not resize the virtual grid or filmstrip. */
 .pf-studio-picker { grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr)); }
 .pf-studio-option {
@@ -50,12 +57,7 @@
   [data-pf-rail] [data-current] { color:var(--color-primary-content); background-color:var(--color-primary); }
   /* TButton applies text-primary directly to its selected icon and label. */
   [data-pf-rail] [data-current] > .text-primary { color:inherit; }
-  @media (max-height: 43rem) {
-    [data-pf-rail] { overflow-y:auto; scrollbar-width:thin; bottom:.5rem; }
-    [data-pf-rail] > :not(.flex-1) { flex-shrink:0; }
-    [data-pf-rail] .btn { width:2.25rem; height:2.25rem; min-height:2.25rem; padding:0; }
-    [data-pf-rail] > button { padding-block:.25rem; }
-  }
+
   [data-pf-toolbar] { background:var(--color-base-100); color:var(--color-base-content); }
   [data-pf-toolbar] > :first-child { font-family:var(--display); font-weight:600; }
   [data-pf-section] { color:var(--color-primary); font-family:var(--display); font-weight:600; }

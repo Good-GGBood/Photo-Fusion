@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 
 
 VITE = Path(__file__).resolve().parents[1] / "src-vite"
-SIZES = [(800, 600), (1024, 680), (1280, 720), (1728, 1122)]
+SIZES = [(800, 600), (1024, 680), (1280, 720), (1280, 754), (1728, 1122)]
 
 
 def luminance(color):
@@ -44,7 +44,7 @@ def mount(page):
           config:{main:{sidebarIndex:2},collectionTray:{expanded:false}},
           visibleButtons:Array.from({length:7}, (_,i) => ({index:i+1,icon,text:'item'})),
           databaseCorrupted:false, IconSettings:icon, showDebugBadge:false, libraryMenuItems:[],
-          clickSettings:noop,openDiscovery:noop,openFusion:noop,openUsb:noop
+          clickSettings:noop,openVault:noop,openDiscovery:noop,openFusion:noop,openUsb:noop
         })
       })
       app.config.globalProperties.$t = key => key
@@ -70,6 +70,7 @@ def verify(page, theme, width, height):
       const settings = rail.lastElementChild.querySelector('.btn').getBoundingClientRect()
       const art = $('[data-pf-sidebar-art]').getBoundingClientRect()
       return {
+        vaultVisible:rail.querySelector('[data-pf-vault]').getBoundingClientRect().height >= 20,
         fg:getComputedStyle(icon).color, bg:getComputedStyle(selected).backgroundColor,
         iconWidth:icon.getBoundingClientRect().width, settingsHeight:settings.height,
         settingsBottom:settings.bottom, railBottom:rail.getBoundingClientRect().bottom,
@@ -80,6 +81,7 @@ def verify(page, theme, width, height):
     low, high = sorted(luminance(result[key]) for key in ("fg", "bg"))
     contrast = (high + 0.05) / (low + 0.05)
     context = (theme, width, height, result)
+    assert result["vaultVisible"], context
     assert contrast >= 3 and result["iconWidth"] >= 16, context
     assert result["settingsHeight"] >= 30 and result["overflow"] <= 1, context
     assert result["settingsBottom"] <= min(height, result["railBottom"] + 1), context

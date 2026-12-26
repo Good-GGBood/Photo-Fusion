@@ -58,6 +58,7 @@
 
             <div class="flex-1"></div>
 
+            <button data-pf-vault type="button" class="text-xs text-primary cursor-pointer rounded-lg px-2 py-2 hover:bg-base-100" title="打开独立加密的私密相册" @click="openVault">私密相册</button>
             <button class="text-xs text-primary cursor-pointer rounded-lg px-2 py-2 hover:bg-base-100" title="搜索磁盘中的照片文件夹" :disabled="databaseCorrupted !== false" @click="openDiscovery()">搜索磁盘</button>
             <button class="text-xs text-primary cursor-pointer rounded-lg px-2 py-2 hover:bg-base-100" title="自动搜索微信和 QQ 图片" :disabled="databaseCorrupted !== false" @click="openDiscovery(true)">聊天图片</button>
             <button class="text-xs text-primary cursor-pointer rounded-lg px-2 py-2 hover:bg-base-100" title="iPhone 与安卓 USB 原片导入" :disabled="databaseCorrupted !== false" @click="openUsb">手机导入</button>
@@ -171,6 +172,7 @@
     </div>
 
     <!-- Manage Libraries Dialog -->
+    <PrivateVault v-if="vaultOpen" @close="closeVault" />
     <DiskDiscovery v-if="discoveryLibrary" :open-chat="discoveryChat" :library-id="discoveryLibrary" @close="closeDiscovery" @imported="onDiscoveryImported" />
     <UsbImport v-if="usbLibrary" :library-id="usbLibrary" @close="closeUsb" @network="openFusion('connect')" />
     <div v-if="usbNotice && !usbLibrary" class="fixed bottom-5 right-5 z-[1050] max-w-md rounded-box bg-base-100 border border-primary/30 p-4 text-sm shadow-lg" role="status"><span>{{ usbNotice }}</span><button class="ml-3 text-primary cursor-pointer" @click="openUsb">查看导入</button><button class="ml-3 cursor-pointer" aria-label="关闭导入提示" @click="usbNotice=''">×</button></div>
@@ -193,6 +195,7 @@ const desktopTitle = `Photo Fusion ${desktopPackage.version}`;
 import { defineAsyncComponent, ref, shallowRef, computed, onBeforeUnmount, onMounted, watch, nextTick } from 'vue';
 import { createFusionAdapter } from '@/fusion/adapter';
 const FusionWorkspace = defineAsyncComponent(() => import('@/fusion/FusionWorkspace.vue'));
+const PrivateVault = defineAsyncComponent(() => import('@/fusion/PrivateVault.vue'));
 const DiskDiscovery = defineAsyncComponent(() => import('@/fusion/DiskDiscovery.vue'));
 const UsbImport = defineAsyncComponent(() => import('@/fusion/UsbImport.vue'));
 const NativeCloudGallery = defineAsyncComponent(() => import('@/fusion/cloud/NativeCloudGallery.vue'));
@@ -292,6 +295,18 @@ usePageViewPreferences(config, libConfig, usePageViewStore());
 const fusionAdapter = shallowRef<ReturnType<typeof createFusionAdapter> | null>(null);
 const fusionDialog = ref<HTMLElement | null>(null);
 const fusionSelection = ref<number[]>([]);
+const vaultOpen = ref(false);
+function openVault() {
+  if (vaultOpen.value) return;
+  closeFusion(); closeUsb(); closeDiscovery();
+  vaultOpen.value = true;
+  uiStore.pushInputHandler('MessageBox');
+}
+function closeVault() {
+  vaultOpen.value = false;
+  uiStore.removeInputHandler('MessageBox');
+  void contentRef.value?.focusContent?.();
+}
 const discoveryLibrary = ref('');
 const discoveryChat = ref(false);
 const usbLibrary = ref('');
@@ -669,6 +684,7 @@ onBeforeUnmount(() => {
 });
 
 function handleHomeKeyDown(event: KeyboardEvent) {
+  if (vaultOpen.value) return;
   const target = event.target as HTMLElement | null;
   if (target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.isContentEditable) {
     return;

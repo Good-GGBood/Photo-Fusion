@@ -138,6 +138,7 @@ onUnmounted(async () => {
 });
 
 const handleKeyDown = (event) => {
+  if (event.target?.closest?.('[data-pf-private]')) return;
   if (handleMainWindowScaleShortcut(event)) {
     return;
   }

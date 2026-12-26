@@ -67,6 +67,7 @@ mod t_mobile;
 mod t_network;
 mod t_cloud;
 mod t_video;
+mod t_vault;
 
 /// The main function is the entry point for the Tauri application.
 #[tokio::main]
@@ -127,9 +128,11 @@ async fn main() {
         .manage(t_usb::UsbState::default())
         .manage(t_mobile::MobileState::default())
         .manage(t_cloud::CloudState::default())
+        .manage(t_vault::VaultState::default())
         .manage(t_similar::SimilarState::default())
         .setup(|_app| {
             t_startup::mark(&_app.handle(), "setup-started");
+            t_vault::start(_app.handle());
             t_video::init_ffmpeg_path(&_app.handle());
             t_config::set_app_identifier(&_app.config().identifier);
             if let Some(window) = _app.get_webview_window("main") {
@@ -191,6 +194,7 @@ async fn main() {
                 return;
             }
 
+            t_vault::on_event(window, event);
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 // Prevent the default close so we can decide what to do per platform.
                 api.prevent_close();
@@ -226,6 +230,9 @@ async fn main() {
             t_menu::handle_menu_event(app, event);
         })
         .invoke_handler(tauri::generate_handler![
+            t_vault::vault_command,
+            t_vault::vault_preview,
+            t_vault::vault_lock,
             t_usb::usb_request,
             t_usb::usb_start,
             t_usb::usb_cancel,

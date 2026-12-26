@@ -7,6 +7,7 @@ SKIP_DIRS={'.git','node_modules','work','target','dist','dist-fusion','.vscode',
 RUNTIMES={'src-tauri/resources/models','src-tauri/resources/ffmpeg','src-tauri/resources/librephotos','src-tauri/resources/mobile/python'}
 def allowed(path):
     name=path.name.lower()
+    if ".pfvault" in name or name.endswith(".hc"):return False
     if name in {'.git','secret.key','receiver.json','credentials.json','token.json','host-private.json','desktop-host.sqlite3'}:return False
     if name.startswith('.env') and name not in {'.env.example','.env.sample','.env.template'}:return False
     return path.suffix.lower() not in {'.log','.pyc','.keystore','.jks','.p12','.pfx','.pem','.key','.apk','.ipa','.aab','.zip','.exe','.dll','.pdb','.lib','.obj','.pyd'}
