@@ -18,7 +18,7 @@ In Photo Fusion Android QA 0.6.41, tap the layout icon beside **Photos**. Choose
 
 The computer library uses the date the item was added to that library. Android uses the time the system indexed the item. Older local mirror entries fall back to their creation date until the next scan supplies the added date. A computer photo without a capture date can appear under **Sort by date added** and in the undated list.
 
-Open **View** to change the layout. Choose **Tiles** for a compact square grid or **Cards** for file names and capture information. **Justified** fits photos into rows using their proportions. **Masonry** combines tall and wide photos in columns. Use **Thumbnail size** to change density. The app remembers these choices and applies them to albums and filtered grids too.
+In Android QA 0.6.42, the sorting, **View** and **Filter** menus open as compact panels. They expand for larger system text sizes and allow scrolling on short screens. Open **View** to change the layout. Choose **Tiles** for a compact square grid or **Cards** for file names and capture information. **Justified** fits photos into rows using their proportions. **Masonry** combines tall and wide photos in columns. Use **Thumbnail size** to change density. The app remembers these choices and applies them to albums and filtered grids too.
 
 File names are supplied by Photo Fusion during sync. Photos saved before the upgrade may show the location or media type until their metadata next syncs. Photos without a capture date remain under the undated filter. Tap **Filmstrip** to open the first photo with the viewer's thumbnail strip. Tap the image to show hidden controls.
 

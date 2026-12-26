@@ -1,3 +1,4 @@
+import { Dimensions } from "react-native";
 import { isRecord } from "@/lib/guards";
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import { useSettingsStore } from "@/stores/settings";
@@ -182,7 +183,7 @@ it("sorts all pages, routes to the matching viewer and clears empty results", as
   const press = (key: string) => fireEvent.press(ui.getByTestId(key));
   expect(ui.queryByTestId("tile-item0")).toBeNull();
   press("photo-layout");
-  expect(ui.getByTestId("sort-added")).toHaveStyle({ flexDirection: "row", minHeight: 49 });
+  expect(ui.getByTestId("sort-added")).toHaveStyle({ flexDirection: "row", minHeight: 42 });
   press("sort-added");
   expect(ui.getByTestId("sort-added").props.accessibilityState).toEqual({ checked: true });
   expect(ui.getByTestId("tile-item0")).toBeTruthy();
@@ -202,4 +203,25 @@ it("sorts all pages, routes to the matching viewer and clears empty results", as
   expect(ui.queryByTestId("filter-active")).toBeNull();
   expect(ui.getByTestId("tile-item127")).toBeTruthy();
   await act(async () => { await Promise.resolve(); });
+});
+
+it.each([
+  { width: 360, fontScale: 1, main: 208, filter: 174, view: 270 },
+  { width: 320, fontScale: 1.5, main: 296, filter: 261, view: 296 },
+  { width: 900, fontScale: 2, main: 416, filter: 348, view: 540 },
+])("fits the menu at $width dp with font scale $fontScale", ({ width, fontScale, main, filter, view }) => {
+  const dimensions = jest.spyOn(Dimensions, "get").mockReturnValue({ width, height: 640, scale: 2, fontScale });
+  try {
+    const ui = renderWithDb(<TimelineScreen />, db.db);
+    const press = (key: string) => fireEvent.press(ui.getByTestId(key));
+    press("photo-layout");
+    expect(ui.getByTestId("gallery-popover")).toHaveStyle({ width: main });
+    press("browse-filter");
+    expect(ui.getByTestId("gallery-popover")).toHaveStyle({ width: filter });
+    press("browse-back");
+    press("browse-view");
+    expect(ui.getByTestId("gallery-popover")).toHaveStyle({ width: view });
+  } finally {
+    dimensions.mockRestore();
+  }
 });
