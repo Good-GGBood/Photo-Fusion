@@ -4,6 +4,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
 import { Icon } from "@/components/Icon";
+import { browseKey, initialBrowse } from "@/features/layout/browse";
+import { useBrowse } from "@/features/layout/useBrowse";
 import { LayoutPicker } from "@/features/layout/LayoutPicker";
 import { TimelineList } from "@/components/TimelineList";
 import type { GridItem } from "@/components/PhotoTile";
@@ -38,7 +40,9 @@ export function TimelineScreen() {
   const token = useAccessToken();
   const base = serverAddress();
   const userId = useAuthStore((s) => s.userId);
-  const { items, loadMore } = useMirrorTimeline();
+  const { browse, change } = useBrowse("timeline");
+  const { items, loadMore } = useMirrorTimeline(browse);
+  const filtered = browse.filter !== "all";
   const selection = useGridSelection();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -63,9 +67,11 @@ export function TimelineScreen() {
       // press so the viewer looked unimplemented. The viewer resolves a remote
       // id, an image hash, or a local asset id — and the tile it already has
       // rides along so the viewer can paint before it queries anything.
-      router.push(photoRoute(item));
+      const route = photoRoute(item);
+      if (browseKey(browse) !== browseKey(initialBrowse)) route.params.browse = browseKey(browse);
+      router.push(route);
     },
-    [router, selection]
+    [router, selection, browse]
   );
 
   return (
@@ -80,7 +86,10 @@ export function TimelineScreen() {
             {t("timeline.title")}
           </Text>
           {studio && !compact ? <StudioArt studio={studio} width={Math.min(154, width * .29)} /> : null}
-          <LayoutPicker compact={!!studio} />
+          <LayoutPicker compact={!!studio} browse={browse} onChange={next => {
+            if (next.filter !== browse.filter) selection.clear();
+            change(next);
+          }} />
           {!selection.active ? (
             <Pressable testID="timeline-map" accessibilityLabel={t("fusion.views.map")} accessibilityRole="button" onPress={() => router.push("/photos/map")}
               style={{ flexDirection: "row", alignItems: "center", gap: 5, minHeight: 44 }}>
@@ -112,12 +121,20 @@ export function TimelineScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.brand} />}
         >
           <Text testID="timeline-empty" style={{ color: theme.muted }}>
-            {t("fusion.emptyTimeline")}
+            {t(filtered ? "fusion.browse.empty" : "fusion.emptyTimeline")}
           </Text>
+          {filtered ? (
+            <Pressable accessibilityRole="button" testID="clear-filter"
+              onPress={() => change({ ...browse, filter: "all" })}
+              style={{ minHeight: 44, justifyContent: "center" }}>
+              <Text style={{ color: theme.brand }}>{t("fusion.browse.reset")}</Text>
+            </Pressable>
+          ) : null}
         </ScrollView>
       ) : (
         <View style={{ flex: 1 }}>
           <TimelineList
+            key={browseKey(browse)}
             items={items}
             serverAddress={base}
             accessToken={token}
@@ -129,7 +146,7 @@ export function TimelineScreen() {
             onEndReached={loadMore}
             onRefresh={onRefresh}
             refreshing={refreshing}
-            ListHeaderComponent={selection.active ? undefined : <MemoriesCard />}
+            ListHeaderComponent={selection.active || filtered ? undefined : <MemoriesCard />}
           />
         </View>
       )}

@@ -30,6 +30,8 @@
  * `explainMergedTimelinePage` and the assertions in `__tests__/explain.test.ts`.
  */
 import { sql, type SQL } from "drizzle-orm";
+import type { Browse, MediaFilter } from "@/features/layout/browse";
+import { bucketDayFromMs } from "../time";
 import type { AppDatabase, MergedTimelineRow, TimelineBucket } from "../types";
 
 export type TimelineCursor = { timestamp: number; sortId: string };
@@ -43,6 +45,7 @@ export type TimelinePage = { rows: MergedTimelineRow[]; nextCursor: TimelineCurs
 export type TimelineDirection = "older" | "newer";
 
 export type TimelinePageOptions = {
+  browse?: Browse;
   limit: number;
   cursor?: TimelineCursor | null;
   direction?: TimelineDirection;
@@ -52,6 +55,23 @@ export type TimelinePageOptions = {
 
 /** The visible-timeline predicate, shared by every timeline read. */
 const VISIBLE = sql`hidden = 0 AND in_trashcan = 0 AND removed = 0 AND timestamp IS NOT NULL`;
+
+// Keep both UNION arms in index order. Never filter a loaded slice in JS.
+function clocks(browse?: Browse) {
+  return browse?.field === "added"
+    ? { remote: "rp.added_on", local: "coalesce(la.added_at, la.created_at)" }
+    : { remote: "rp.timestamp", local: "la.created_at" };
+}
+
+function mediaWhere(filter: MediaFilter | undefined, local = false): SQL {
+  const type = local ? sql`la.type` : sql`rp.type`;
+  switch (filter) {
+    case "image": return sql`${type} IS NOT 'video'`;
+    case "video": return sql`${type} = 'video'`;
+    case "favorite": return local ? sql`0` : sql`rp.is_favorite = 1`;
+    default: return sql`1`;
+  }
+}
 
 /** True once any backup-selected, not-yet-uploaded local asset exists (Phase 3). */
 export function hasLocalTimelineAssets(db: AppDatabase): boolean {
@@ -95,15 +115,18 @@ function order(direction: TimelineDirection): SQL {
 export function remoteTimelinePage(db: AppDatabase, opts: TimelinePageOptions): TimelinePage {
   const { limit, cursor = null, direction = "older", inclusive = false } = opts;
   const dir = order(direction);
+  const { remote } = clocks(opts.browse);
   const rows = db.all(
     sql`SELECT id AS remote_id, NULL AS local_id, timestamp, type, aspect_ratio, is_favorite,
-               bucket_day, image_hash, NULL AS local_uri, dominant_color, file_name, search_location, id AS sort_id
-        FROM remote_photo
-        WHERE ${VISIBLE} AND ${keyset("timestamp", "id", cursor, direction, inclusive)}
-        ORDER BY timestamp ${dir}, id ${dir}
+               bucket_day, image_hash, NULL AS local_uri, dominant_color, file_name, search_location,
+               id AS sort_id, ${sql.raw(remote)} AS sort_time
+        FROM remote_photo rp
+        WHERE ${remoteWhere(opts.browse)} AND ${mediaWhere(opts.browse?.filter)}
+          AND ${keyset(remote, "rp.id", cursor, direction, inclusive)}
+        ORDER BY ${sql.raw(remote)} ${dir}, rp.id ${dir}
         LIMIT ${limit}`
-  ) as (MergedTimelineRow & { sort_id: string })[];
-  return page(rows, limit, direction);
+  ) as SortedRow[];
+  return page(rows, limit, direction, opts.browse);
 }
 
 export function remoteTimelineBuckets(db: AppDatabase): TimelineBucket[] {
@@ -128,23 +151,25 @@ export function remoteTimelineBuckets(db: AppDatabase): TimelineBucket[] {
  * `idx_local_asset_hash` the same way, so they agree on which copy they describe
  * without paying for an ORDER BY per row.
  */
-const REMOTE_ARM = `
+const remoteArm = (clock: string) => `
   SELECT rp.id AS remote_id,
          (SELECT la.id FROM local_asset la WHERE la.hash = rp.image_hash LIMIT 1) AS local_id,
          rp.timestamp AS timestamp, rp.type AS type, rp.aspect_ratio AS aspect_ratio,
          rp.is_favorite AS is_favorite, rp.bucket_day AS bucket_day, rp.image_hash AS image_hash,
          (SELECT la.uri FROM local_asset la WHERE la.hash = rp.image_hash LIMIT 1) AS local_uri,
-         rp.dominant_color AS dominant_color, rp.file_name, rp.search_location, rp.id AS sort_id
+         rp.dominant_color AS dominant_color, rp.file_name, rp.search_location, rp.id AS sort_id, ${clock} AS sort_time
   FROM remote_photo rp`;
 
-const REMOTE_ARM_WHERE = `rp.hidden = 0 AND rp.in_trashcan = 0 AND rp.removed = 0 AND rp.timestamp IS NOT NULL`;
+const remoteWhere = (browse?: Browse) => browse?.field === "added"
+  ? sql`rp.hidden = 0 AND rp.in_trashcan = 0 AND rp.removed = 0`
+  : VISIBLE;
 
-const LOCAL_ARM = `
+const localArm = (clock: string) => `
   SELECT NULL AS remote_id, la.id AS local_id, la.created_at AS timestamp, la.type AS type,
          CAST(la.width AS REAL) / la.height AS aspect_ratio, 0 AS is_favorite,
          strftime('%Y-%m-%d', la.created_at / 1000, 'unixepoch', 'localtime') AS bucket_day,
          la.hash AS image_hash, la.uri AS local_uri, NULL AS dominant_color,
-         la.name AS file_name, NULL AS search_location, la.id AS sort_id
+         la.name AS file_name, NULL AS search_location, la.id AS sort_id, ${clock} AS sort_time
   FROM local_asset la`;
 
 /**
@@ -168,12 +193,12 @@ const LOCAL_ARM = `
  * camera-roll photo for as long as the file is still on the phone. It is on the
  * device; the app must not pretend otherwise.
  */
-const LOCAL_ARM_WHERE = `
+const localWhere = (added = false) => `
   (la.hash IS NULL
    OR NOT EXISTS (SELECT 1 FROM remote_photo rp
                   WHERE rp.image_hash = la.hash AND rp.hidden = 0 AND rp.in_trashcan = 0 AND rp.removed = 0
-                    AND (rp.timestamp IS NOT NULL OR EXISTS (
-                      SELECT 1 FROM app_meta m WHERE m.key = 'fusion_capture_time:' || rp.id))))
+                    ${added ? "" : `AND (rp.timestamp IS NOT NULL OR EXISTS (
+                      SELECT 1 FROM app_meta m WHERE m.key = 'fusion_capture_time:' || rp.id))`}))
   AND EXISTS (SELECT 1 FROM local_album_asset laa
               JOIN local_album l ON l.id = laa.album_id
               WHERE laa.asset_id = la.id AND l.backup_selection = 1)
@@ -183,44 +208,46 @@ const LOCAL_ARM_WHERE = `
 
 /** Unbounded merged view — aggregates only. */
 export const MERGED_SELECT = `
-  ${REMOTE_ARM}
-  WHERE ${REMOTE_ARM_WHERE}
+  ${remoteArm("rp.timestamp")}
+  WHERE rp.hidden = 0 AND rp.in_trashcan = 0 AND rp.removed = 0 AND rp.timestamp IS NOT NULL
   UNION ALL
-  ${LOCAL_ARM}
-  WHERE ${LOCAL_ARM_WHERE}
+  ${localArm("la.created_at")}
+  WHERE ${localWhere()}
 `;
 
 /** The arm-limited merged page, as SQL (shared by the reader and EXPLAIN). */
 function mergedPageSql(opts: TimelinePageOptions): SQL {
   const { limit, cursor = null, direction = "older", inclusive = false } = opts;
   const dir = order(direction);
+  const { remote, local } = clocks(opts.browse);
   return sql`
     SELECT remote_id, local_id, timestamp, type, aspect_ratio, is_favorite,
-           bucket_day, image_hash, local_uri, dominant_color, file_name, search_location, sort_id
+           bucket_day, image_hash, local_uri, dominant_color, file_name, search_location, sort_id, sort_time
     FROM (
       SELECT * FROM (
-        ${sql.raw(REMOTE_ARM)}
-        WHERE ${sql.raw(REMOTE_ARM_WHERE)}
-          AND ${keyset("rp.timestamp", "rp.id", cursor, direction, inclusive)}
-        ORDER BY rp.timestamp ${dir}, rp.id ${dir}
+        ${sql.raw(remoteArm(remote))}
+        WHERE ${remoteWhere(opts.browse)} AND ${mediaWhere(opts.browse?.filter)}
+          AND ${keyset(remote, "rp.id", cursor, direction, inclusive)}
+        ORDER BY ${sql.raw(remote)} ${dir}, rp.id ${dir}
         LIMIT ${limit}
       )
       UNION ALL
       SELECT * FROM (
-        ${sql.raw(LOCAL_ARM)}
-        WHERE ${sql.raw(LOCAL_ARM_WHERE)}
-          AND ${keyset("la.created_at", "la.id", cursor, direction, inclusive)}
-        ORDER BY la.created_at ${dir}, la.id ${dir}
+        ${sql.raw(localArm(local))}
+        WHERE ${sql.raw(localWhere(opts.browse?.field === "added"))}
+          AND ${mediaWhere(opts.browse?.filter, true)}
+          AND ${keyset(local, "la.id", cursor, direction, inclusive)}
+        ORDER BY ${sql.raw(local)} ${dir}, la.id ${dir}
         LIMIT ${limit}
       )
     )
-    ORDER BY timestamp ${dir}, sort_id ${dir}
+    ORDER BY sort_time ${dir}, sort_id ${dir}
     LIMIT ${limit}`;
 }
 
 export function mergedTimelinePage(db: AppDatabase, opts: TimelinePageOptions): TimelinePage {
-  const rows = db.all(mergedPageSql(opts)) as (MergedTimelineRow & { sort_id: string })[];
-  return page(rows, opts.limit, opts.direction ?? "older");
+  const rows = db.all(mergedPageSql(opts)) as SortedRow[];
+  return page(rows, opts.limit, opts.direction ?? "older", opts.browse);
 }
 
 export function mergedTimelineBuckets(db: AppDatabase): TimelineBucket[] {
@@ -234,7 +261,13 @@ export function mergedTimelineBuckets(db: AppDatabase): TimelineBucket[] {
 
 /** One keyset page of the timeline. Fast remote path unless local assets exist. */
 export function timelinePage(db: AppDatabase, opts: TimelinePageOptions): TimelinePage {
-  return hasLocalTimelineAssets(db) ? mergedTimelinePage(db, opts) : remoteTimelinePage(db, opts);
+  const read = hasLocalTimelineAssets(db) ? mergedTimelinePage : remoteTimelinePage;
+  if (!opts.browse?.ascending) return read(db, opts);
+  // "older" means forward in the viewer. Reverse both the index walk and the
+  // presentation, leaving the continuation cursor on the physical page edge.
+  const result = read(db, { ...opts, direction: opts.direction === "newer" ? "older" : "newer" });
+  result.rows.reverse();
+  return result;
 }
 
 /** Section headers / scrubber buckets over the timeline. */
@@ -262,21 +295,23 @@ export function timelineRowKey(r: MergedTimelineRow): string {
  * timeline by its *remote* row (the local arm excludes it), so a local id
  * resolves through the hash first and only then falls back to the local arm.
  */
-export function timelineCursorFor(db: AppDatabase, id: string): TimelineCursor | null {
+export function timelineCursorFor(db: AppDatabase, id: string, browse?: Browse): TimelineCursor | null {
+  const clock = clocks(browse);
   const remote = db.get(
-    sql`SELECT rp.timestamp AS timestamp, rp.id AS sort_id
+    sql`SELECT ${sql.raw(clock.remote)} AS timestamp, rp.id AS sort_id
         FROM remote_photo rp
         WHERE (rp.id = ${id} OR rp.image_hash = ${id}
                OR rp.image_hash = (SELECT la.hash FROM local_asset la WHERE la.id = ${id}))
-          AND rp.hidden = 0 AND rp.in_trashcan = 0 AND rp.removed = 0 AND rp.timestamp IS NOT NULL
+          AND ${remoteWhere(browse)} AND ${mediaWhere(browse?.filter)}
         LIMIT 1`
   ) as { timestamp: number; sort_id: string } | undefined;
   if (remote) return { timestamp: remote.timestamp, sortId: remote.sort_id };
 
   const local = db.get(
-    sql`SELECT la.created_at AS timestamp, la.id AS sort_id
+    sql`SELECT ${sql.raw(clock.local)} AS timestamp, la.id AS sort_id
         FROM local_asset la
-        WHERE (la.id = ${id} OR la.hash = ${id}) AND la.created_at IS NOT NULL
+        WHERE (la.id = ${id} OR la.hash = ${id}) AND ${sql.raw(clock.local)} IS NOT NULL
+          AND ${mediaWhere(browse?.filter, true)}
         ORDER BY la.id LIMIT 1`
   ) as { timestamp: number; sort_id: string } | undefined;
   return local ? { timestamp: local.timestamp, sortId: local.sort_id } : null;
@@ -318,23 +353,25 @@ export function explainMergedTimelineUnbounded(db: AppDatabase): { detail: strin
 
 /* ---- internals -------------------------------------------------------- */
 
+type SortedRow = MergedTimelineRow & { sort_id: string; sort_time: number | null };
+
 function page(
-  rows: (MergedTimelineRow & { sort_id: string })[],
+  rows: SortedRow[],
   limit: number,
-  direction: TimelineDirection
+  direction: TimelineDirection,
+  browse?: Browse
 ): TimelinePage {
   // A "newer" page is read ascending so the index can stop early; the timeline
   // is always handed back newest-first.
   const ordered = direction === "newer" ? [...rows].reverse() : rows;
   const edge = direction === "newer" ? ordered[0] : ordered[ordered.length - 1];
   const nextCursor =
-    rows.length === limit && edge && edge.timestamp != null
-      ? { timestamp: edge.timestamp, sortId: edge.sort_id }
+    rows.length === limit && edge && edge.sort_time != null
+      ? { timestamp: edge.sort_time, sortId: edge.sort_id }
       : null;
-  return { rows: ordered.map(stripSortId), nextCursor };
-}
-
-function stripSortId(r: MergedTimelineRow & { sort_id: string }): MergedTimelineRow {
-  const { sort_id: _sortId, ...rest } = r;
-  return rest;
+  const items = ordered.map(({ sort_id: _sortId, sort_time, ...row }) => {
+    if (browse?.field === "added") row.bucket_day = sort_time == null ? "" : bucketDayFromMs(sort_time);
+    return row;
+  });
+  return { rows: items, nextCursor };
 }

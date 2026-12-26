@@ -33,6 +33,7 @@ it("switches layout and size without changing photo identity, selection or navig
   expect(mockRouter().push).toHaveBeenCalledWith(expect.objectContaining({ pathname: "/photo/[id]" }));
   for (const layout of layouts) {
     fireEvent.press(ui.getByTestId("photo-layout"));
+    fireEvent.press(ui.getByTestId("browse-view"));
     fireEvent.press(ui.getByTestId("layout-size-4"));
     fireEvent.press(ui.getByTestId("layout-" + layout));
     expect(ui.getByTestId("tile-a")).toBeTruthy();
@@ -41,6 +42,7 @@ it("switches layout and size without changing photo identity, selection or navig
   }
   fireEvent(ui.getByTestId("tile-a"), "longPress");
   fireEvent.press(ui.getByTestId("photo-layout"));
+  fireEvent.press(ui.getByTestId("browse-view"));
   fireEvent.press(ui.getByTestId("layout-cards"));
   expect(ui.getByTestId("select-mark-a")).toBeTruthy();
   expect(ui.queryByTestId("timeline-map")).toBeNull();
@@ -140,6 +142,7 @@ it("gives the same library four compositions and restores personal adjustments i
     if (theme === "tide") expect(ui.getByText("▸ 01")).toBeTruthy();
   }
   fireEvent.press(ui.getByTestId("photo-layout"));
+  fireEvent.press(ui.getByTestId("browse-view"));
   fireEvent.press(ui.getByTestId("layout-cards"));
   expect(useLayoutStore.getState().studios.wisteria?.layout).toBe("cards");
   expect(useLayoutStore.getState().preference.layout).toBe("tiles");
@@ -169,4 +172,34 @@ it.each(customThemes)("keeps %s frames ordered, in bounds and disjoint with ever
           a.y + a.height <= b.y || b.y + b.height <= a.y))).toBe(true);
     }
   }
+});
+
+it("sorts all pages, routes to the matching viewer and clears empty results", async () => {
+  seedRemotePhotos(db.db, Array.from({ length: 128 }, (_, i) => remotePhoto({
+    id: "item" + i, timestamp: 100000 + i, addedOn: 200000 - i, isFavorite: i === 0,
+  })));
+  const ui = renderWithDb(<TimelineScreen />, db.db);
+  const press = (key: string) => fireEvent.press(ui.getByTestId(key));
+  expect(ui.queryByTestId("tile-item0")).toBeNull();
+  press("photo-layout");
+  expect(ui.getByTestId("sort-added")).toHaveStyle({ flexDirection: "row", minHeight: 49 });
+  press("sort-added");
+  expect(ui.getByTestId("sort-added").props.accessibilityState).toEqual({ checked: true });
+  expect(ui.getByTestId("tile-item0")).toBeTruthy();
+  press("sort-asc");
+  expect(ui.queryByTestId("tile-item0")).toBeNull();
+  press("browse-filter");
+  press("filter-favorite");
+  expect(ui.getByTestId("filter-active")).toBeTruthy();
+  press("tile-item0");
+  const route: unknown = mockRouter().push.mock.calls.at(-1)?.[0];
+  if (!isRecord(route) || !isRecord(route.params)) throw new Error("Missing timeline sort");
+  expect(route.params.browse).toBe("added.asc.favorite");
+  press("photo-layout");
+  press("browse-filter");
+  press("filter-video");
+  press("clear-filter");
+  expect(ui.queryByTestId("filter-active")).toBeNull();
+  expect(ui.getByTestId("tile-item127")).toBeTruthy();
+  await act(async () => { await Promise.resolve(); });
 });

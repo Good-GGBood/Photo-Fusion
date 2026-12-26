@@ -46,6 +46,23 @@
     "tide": "深海暗房",
     "wisteria": "紫藤星幕"
   },
+  "browse": {
+    "menu": "排序、视图与筛选",
+    "taken": "按拍摄时间排序",
+    "added": "按添加时间排序",
+    "asc": "升序",
+    "desc": "降序",
+    "view": "视图",
+    "filter": "筛选",
+    "all": "全部",
+    "image": "仅照片",
+    "video": "仅视频",
+    "favorite": "仅收藏",
+    "original": "相册原有顺序",
+    "reset": "清除筛选",
+    "empty": "没有符合筛选条件的内容",
+    "back": "返回"
+  },
   "views": {
     "tiles": "平铺",
     "cards": "卡片",

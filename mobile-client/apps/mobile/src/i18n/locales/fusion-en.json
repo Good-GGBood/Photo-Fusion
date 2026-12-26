@@ -46,6 +46,23 @@
     "tide": "Tide Film",
     "wisteria": "Wisteria Sky"
   },
+  "browse": {
+    "menu": "Sort, view and filter",
+    "taken": "Sort by date taken",
+    "added": "Sort by date added",
+    "asc": "Ascending",
+    "desc": "Descending",
+    "view": "View",
+    "filter": "Filter",
+    "all": "All items",
+    "image": "Photos",
+    "video": "Videos",
+    "favorite": "Favorites",
+    "original": "Album order",
+    "reset": "Clear filter",
+    "empty": "No items match this filter",
+    "back": "Back"
+  },
   "views": {
     "tiles": "Tiles",
     "cards": "Cards",

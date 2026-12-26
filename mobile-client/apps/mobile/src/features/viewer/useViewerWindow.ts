@@ -30,6 +30,7 @@ import {
   type TimelineCursor,
 } from "@/db/queries/timeline";
 import type { MergedTimelineRow } from "@/db/types";
+import { parseBrowse } from "@/features/layout/browse";
 import { viewerContext } from "./context";
 
 /** Slides loaded either side of the tapped photo. */
@@ -89,6 +90,7 @@ export function useViewerWindow({
   seed,
   currentIndex,
   context,
+  browseKey,
 }: {
   id: string;
   /** What the tapping screen already knew — painted before any query runs. */
@@ -96,8 +98,10 @@ export function useViewerWindow({
   /** Index of the slide the user is on, so the window knows where to grow. */
   currentIndex: number;
   context?: string;
+  browseKey?: string;
 }): ViewerWindow {
   const db = useDb();
+  const [browse] = useState(() => parseBrowse(browseKey));
 
   // First frame: the seed if the caller gave us one, otherwise one indexed
   // row lookup. Either way this is O(1) and never touches the timeline.
@@ -138,7 +142,7 @@ export function useViewerWindow({
         else setState((s) => ({ ...s, atStart: true, atEnd: true }));
         return;
       }
-      const anchor = id ? timelineCursorFor(db, id) : null;
+      const anchor = id ? timelineCursorFor(db, id, browse) : null;
       if (!anchor) {
         // Not in the timeline at all: a hidden photo, a trashed one, a deep link
         // to something outside the visible set. One slide is the whole context.
@@ -146,12 +150,14 @@ export function useViewerWindow({
         return;
       }
       const older = timelinePage(db, {
+        browse,
         limit: HALF + 1,
         cursor: anchor,
         direction: "older",
         inclusive: true,
       });
       const newer = timelinePage(db, {
+        browse,
         limit: HALF,
         cursor: anchor,
         direction: "newer",
@@ -176,7 +182,7 @@ export function useViewerWindow({
       });
     });
     return () => cancelAnimationFrame(frame);
-  }, [db, id, context]);
+  }, [db, id, context, browse]);
 
   /* ---- extension ------------------------------------------------------ */
 
@@ -196,6 +202,7 @@ export function useViewerWindow({
       if (nearEnd && !atEnd && tail && !spent.current.has(key("older", tail))) {
         spent.current.add(key("older", tail));
         const page = timelinePage(db, {
+          browse,
           limit: EXTEND,
           cursor: tail,
           direction: "older",
@@ -221,6 +228,7 @@ export function useViewerWindow({
       ) {
         spent.current.add(key("newer", head));
         const page = timelinePage(db, {
+          browse,
           limit: EXTEND,
           cursor: head,
           direction: "newer",
@@ -241,7 +249,7 @@ export function useViewerWindow({
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [db, state, currentIndex]);
+  }, [db, state, currentIndex, browse]);
 
   const restored = useCallback(() => {
     setState((s) =>

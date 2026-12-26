@@ -28,6 +28,8 @@ function mapAsset(a: MediaLibrary.Asset): MediaAsset {
     width: a.width,
     height: a.height,
     creationTime: a.creationTime,
+    addedTime: "addedTime" in a && typeof a.addedTime === "number" && a.addedTime > 0
+      ? a.addedTime : undefined,
     modificationTime: a.modificationTime,
     duration: a.duration,
   };
@@ -67,13 +69,21 @@ export function createExpoMediaProvider(): MediaProvider {
       );
     },
     async getAssets(query: MediaQuery): Promise<MediaPage> {
+      const ascending = query.ascending ?? false;
+      // The native extension publishes its actual supported keys at runtime.
+      const added = Object.values(MediaLibrary.SortBy).find(key => String(key) === "addedTime");
+      const sortBy: MediaLibrary.SortByValue[] = [
+        [query.byAddedTime && added ? added : MediaLibrary.SortBy.creationTime, ascending],
+      ];
+      if (added) sortBy.push([MediaLibrary.SortBy.default, ascending]);
+      const { photo, video } = MediaLibrary.MediaType;
       const page = await MediaLibrary.getAssetsAsync({
         first: query.first,
         after: query.after,
         album: query.albumId,
         createdAfter: query.createdAfter,
-        mediaType: [MediaLibrary.MediaType.photo, MediaLibrary.MediaType.video],
-        sortBy: [[MediaLibrary.SortBy.creationTime, query.ascending ?? false]],
+        mediaType: query.mediaType ? [query.mediaType === "video" ? video : photo] : [photo, video],
+        sortBy,
       });
       return {
         assets: page.assets.map(mapAsset),

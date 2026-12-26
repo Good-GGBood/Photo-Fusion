@@ -41,11 +41,12 @@ export function upsertLocalAssets(db: AppDatabase, assets: MediaAsset[]): void {
     for (const a of assets) {
       tx.run(
         sql`INSERT INTO local_asset
-              (id, name, type, created_at, modified_at, width, height, duration_ms, uri, hash, hashed_at, hash_state)
-            VALUES (${a.id}, ${a.filename}, ${typeToDb(a.type)}, ${a.creationTime}, ${a.modificationTime},
+              (id, name, type, created_at, added_at, modified_at, width, height, duration_ms, uri, hash, hashed_at, hash_state)
+            VALUES (${a.id}, ${a.filename}, ${typeToDb(a.type)}, ${a.creationTime}, ${a.addedTime ?? null}, ${a.modificationTime},
               ${a.width}, ${a.height}, ${Math.round(a.duration * 1000)}, ${a.uri}, NULL, NULL, NULL)
             ON CONFLICT(id) DO UPDATE SET
               name = excluded.name, type = excluded.type, created_at = excluded.created_at,
+              added_at = coalesce(excluded.added_at, local_asset.added_at),
               width = excluded.width, height = excluded.height, duration_ms = excluded.duration_ms,
               uri = excluded.uri,
               -- Invalidate the hash iff the file changed (modified_at moved).

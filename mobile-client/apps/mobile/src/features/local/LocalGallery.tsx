@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { TimelineList } from "@/components/TimelineList";
 import { ThemePicker } from "@/features/settings/ThemePicker";
+import { useBrowse } from "@/features/layout/useBrowse";
 import { LayoutPicker } from "@/features/layout/LayoutPicker";
 import { useAuthStore } from "@/stores/auth";
 import { useTheme } from "@/theme";
@@ -151,7 +152,12 @@ function DeviceBrowser({
     setSelected(undefined);
     closeSearch();
   }, [closeSearch]);
-  const gallery = useDeviceGallery(album?.id, folders, !!needle, reset);
+  const { browse, change } = useBrowse("device");
+  // Keep the picker mounted while its new cursor rechecks permission.
+  // useDeviceGallery still clears every tile and stops the previous reader.
+  const [changingOrder, setChangingOrder] = useState(false);
+  const filtered = !folders && browse.filter !== "all";
+  const gallery = useDeviceGallery(album?.id, folders, !!needle, reset, browse);
   const items = useMemo(() => matchLocal(gallery.items, needle), [gallery.items, needle]);
   const start = selected ? items.findIndex((item) => item.key === selected) : -1;
   const granted = readable(gallery.access);
@@ -199,7 +205,7 @@ function DeviceBrowser({
     </View>
   );
 
-  if (!granted) {
+  if (!granted && !(changingOrder && gallery.busy)) {
     if (gallery.busy) return <ActivityIndicator style={{ flex: 1 }} color={theme.brand} />;
     if (gallery.failed) return failure;
     return (
@@ -270,15 +276,17 @@ function DeviceBrowser({
                 ? "fusion.local.noResult"
                 : folders
                   ? "fusion.local.noAlbums"
-                  : "fusion.local.empty",
+                  : filtered ? "fusion.browse.empty" : "fusion.local.empty",
             )}
           </Text>
-          {!needle ? (
+          {!needle && !filtered ? (
             <Text style={{ color: theme.muted, textAlign: "center" }}>
               {t("fusion.local.emptyHelp")}
             </Text>
           ) : null}
-          <Action id="local-reload" label={t("fusion.local.refresh")} onPress={gallery.refresh} />
+          {filtered && !needle ? (
+            <Action id="local-clear-filter" label={t("fusion.browse.reset")} onPress={() => change({ ...browse, filter: "all" })} />
+          ) : <Action id="local-reload" label={t("fusion.local.refresh")} onPress={gallery.refresh} />}
         </>
       )}
     </View>
@@ -377,7 +385,10 @@ function DeviceBrowser({
                     {t("fusion.local.count", { total: gallery.total })}
                   </Text>
                 </View>
-                <LayoutPicker />
+                <LayoutPicker browse={browse} onChange={next => {
+                  setChangingOrder(true);
+                  change(next);
+                }} deviceOnly />
                 <Pressable
                   testID="local-search"
                   accessibilityRole="button"

@@ -3,6 +3,8 @@ import { useCallback } from "react";
 import { Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
+import { browseKey, browseRows } from "@/features/layout/browse";
+import { useBrowse } from "@/features/layout/useBrowse";
 import { LayoutPicker } from "@/features/layout/LayoutPicker";
 import { MirrorGrid, type GridItem } from "@/components/MirrorGrid";
 import { useReactiveQuery } from "@/db/provider";
@@ -53,7 +55,8 @@ export function FilterScreen({ filter, title }: { filter: PhotoFilter; title: st
   const router = useRouter();
   const token = useAccessToken();
   const base = serverAddress();
-  const items = useReactiveQuery((db) => filterPhotos(db, filter).map(tileRowToItem), [filter]);
+  const { browse, change } = useBrowse(undefined, filter === "recent" || filter === "notimestamp" ? "added" : "taken");
+  const items = useReactiveQuery((db) => browseRows(filterPhotos(db, filter), browse).map(tileRowToItem), [filter, browse]);
   const selection = useGridSelection(directionsFor(filter));
 
   const openPhoto = useCallback(
@@ -78,10 +81,13 @@ export function FilterScreen({ filter, title }: { filter: PhotoFilter; title: st
         <Text testID="filter-title" style={{ flex: 1, fontSize: 24, fontWeight: "700", color: theme.text }}>
           {title}
         </Text>
-        <LayoutPicker />
+        <LayoutPicker browse={browse} undated={filter === "notimestamp"} onChange={next => {
+          if (next.filter !== browse.filter) selection.clear();
+          change(next);
+        }} />
       </View>
       <View style={{ flex: 1 }}>
-        <MirrorGrid
+        <MirrorGrid key={browseKey(browse)}
           items={items}
           serverAddress={base}
           accessToken={token}
@@ -91,7 +97,7 @@ export function FilterScreen({ filter, title }: { filter: PhotoFilter; title: st
           isSelected={selection.isSelected}
           ListEmptyComponent={
             <View testID="filter-empty" style={{ padding: 32, alignItems: "center" }}>
-              <Text style={{ color: theme.muted }}>{t("common.empty")}</Text>
+              <Text style={{ color: theme.muted }}>{t(browse.filter === "all" ? "common.empty" : "fusion.browse.empty")}</Text>
             </View>
           }
         />

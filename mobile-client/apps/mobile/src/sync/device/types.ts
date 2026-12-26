@@ -44,6 +44,8 @@ export type MediaAsset = {
   height: number;
   /** ms epoch. */
   creationTime: number;
+  /** Android MediaStore DATE_ADDED in ms when available. */
+  addedTime?: number;
   /** ms epoch. */
   modificationTime: number;
   /** seconds (0 for images). */
@@ -60,6 +62,9 @@ export type MediaQuery = {
   createdAfter?: number;
   /** Ascending by creation time when true (fast path); newest-first otherwise. */
   ascending?: boolean;
+  /** Device gallery only. Backup scans retain their creation-time watermark. */
+  byAddedTime?: boolean;
+  mediaType?: LocalMediaType;
 };
 
 export type MediaPage = {

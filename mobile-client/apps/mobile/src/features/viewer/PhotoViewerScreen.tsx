@@ -98,6 +98,7 @@ export function PhotoViewerScreen() {
   const params = useLocalSearchParams<{
     id: string;
     vc?: string;
+    browse?: string;
     editTime?: string;
     timeReviewId?: string;
     editTags?: string;
@@ -187,6 +188,7 @@ export function PhotoViewerScreen() {
     id: id ?? "",
     seed,
     currentIndex,
+    browseKey: typeof params.browse === "string" ? params.browse : undefined,
     context: typeof params.vc === "string" ? params.vc : undefined,
   });
 

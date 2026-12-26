@@ -4,6 +4,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { sql } from "drizzle-orm";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
+import { browseKey, browseRows } from "@/features/layout/browse";
+import { useBrowse } from "@/features/layout/useBrowse";
 import { LayoutPicker } from "@/features/layout/LayoutPicker";
 import { MirrorGrid, type GridItem } from "@/components/MirrorGrid";
 import { TextPromptModal } from "@/components/TextPromptModal";
@@ -58,9 +60,11 @@ export function AlbumDetailScreen({
   const canEdit = editable && permissions.edit,
     canShare = userAlbumId !== undefined && permissions.share;
 
+  const { browse, change } = useBrowse();
+  const [original, setOriginal] = useState(true);
   const items = useReactiveQuery(
-    (db) => query(db).map(tileRowToItem),
-    [album?.id, album?.kind],
+    (db) => browseRows(query(db), browse, original).map(tileRowToItem),
+    [album?.id, album?.kind, browse, original],
   );
   // Live album title (so a rename reflects immediately).
   const liveTitle = useReactiveQuery(
@@ -143,7 +147,11 @@ export function AlbumDetailScreen({
         >
           {liveTitle}
         </Text>
-        <LayoutPicker compact />
+        <LayoutPicker compact browse={browse} original={original} onChange={(next, keepOrder) => {
+          if (next.filter !== browse.filter) selection.clear();
+          setOriginal(!!keepOrder);
+          change(next);
+        }} />
         {canShare ? (
           <Pressable
             testID="album-share-button"
@@ -180,7 +188,7 @@ export function AlbumDetailScreen({
         </Text>
       ) : null}
       <View style={{ flex: 1 }}>
-        <MirrorGrid
+        <MirrorGrid key={browseKey(browse) + String(original)}
           items={items}
           serverAddress={base}
           accessToken={token}
@@ -194,7 +202,7 @@ export function AlbumDetailScreen({
               style={{ padding: 32, alignItems: "center" }}
             >
               <Text style={{ color: theme.muted }}>
-                {t("albumDetail.empty")}
+                {t(browse.filter === "all" ? "albumDetail.empty" : "fusion.browse.empty")}
               </Text>
             </View>
           }

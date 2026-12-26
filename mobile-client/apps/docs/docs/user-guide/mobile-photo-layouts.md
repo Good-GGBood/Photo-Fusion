@@ -12,7 +12,13 @@ In Photo Fusion Android QA 0.6.39, the **Photos** tab starts with **All photos**
 
 ## Browse photos
 
-In **Photos**, tap the layout icon beside the title. Choose **Tiles** for a compact square grid or **Cards** for file names and capture information. **Justified** fits photos into rows using their proportions. **Masonry** combines tall and wide photos in columns. Use **Thumbnail size** to change density. The app remembers these choices and applies them to albums and filtered grids too.
+In Photo Fusion Android QA 0.6.41, tap the layout icon beside **Photos**. Choose **Sort by date taken** or **Sort by date added**, then **Ascending** (oldest first) or **Descending** (newest first). Tap outside to close. The timeline and device library remember their sort choices separately. Day headings and swipes in the viewer follow the selected order. In an album, **Album order** restores the original sequence.
+
+**Filter** shows only photos, videos or, for a connected library, favorites. Choose **All items** to clear the filter. A dot on the layout icon indicates an active filter. Reopening the app clears filters. These choices only change the display.
+
+The computer library uses the date the item was added to that library. Android uses the time the system indexed the item. Older local mirror entries fall back to their creation date until the next scan supplies the added date. A computer photo without a capture date can appear under **Sort by date added** and in the undated list.
+
+Open **View** to change the layout. Choose **Tiles** for a compact square grid or **Cards** for file names and capture information. **Justified** fits photos into rows using their proportions. **Masonry** combines tall and wide photos in columns. Use **Thumbnail size** to change density. The app remembers these choices and applies them to albums and filtered grids too.
 
 File names are supplied by Photo Fusion during sync. Photos saved before the upgrade may show the location or media type until their metadata next syncs. Photos without a capture date remain under the undated filter. Tap **Filmstrip** to open the first photo with the viewer's thumbnail strip. Tap the image to show hidden controls.
 

@@ -19,7 +19,7 @@ import {createViewerContext,clearViewerContexts} from './context';
 const DAY = 86_400_000;
 const N = 200;
 
-function renderWindow(db: TestDb["db"], args: { id: string; seed?: ViewerSlide | null; context?:string; deferInitialFrame?: boolean }) {
+function renderWindow(db: TestDb["db"], args: { id: string; seed?: ViewerSlide | null; context?:string; browseKey?: string; deferInitialFrame?: boolean }) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <DbProvider db={db} subscribe={() => () => {}}>
       {children}
@@ -27,7 +27,7 @@ function renderWindow(db: TestDb["db"], args: { id: string; seed?: ViewerSlide |
   );
   const view = renderHook(
     ({ currentIndex }: { currentIndex: number }) =>
-      useViewerWindow({ id: args.id, seed: args.seed ?? null, currentIndex,context:args.context }),
+      useViewerWindow({ id: args.id, seed: args.seed ?? null, currentIndex,context:args.context, browseKey: args.browseKey }),
     { wrapper, initialProps: { currentIndex: 0 } }
   );
   const frame = () => act(() => jest.advanceTimersByTime(20));
@@ -122,6 +122,19 @@ describe("useViewerWindow", () => {
     expect(result.current.restoreIndex).toBe(20);
     expect(result.current.atStart).toBe(false);
     expect(result.current.atEnd).toBe(false);
+  });
+
+  it("extends an ascending filtered viewer in the same order as the grid", () => {
+    seedRemotePhotos(t.db, Array.from({ length: 90 }, (_, i) =>
+      remotePhoto({ id: "v" + i, type: "video", timestamp: (100 - i) * DAY, addedOn: (i + 1) * DAY })
+    ));
+    const { result, rerender, settle } = renderWindow(t.db, { id: "v40", browseKey: "added.asc.video" });
+    expect(result.current.slides.map(s => s.key)).toEqual(Array.from({ length: 41 }, (_, i) => "v" + (20 + i)));
+    settle();
+    rerender({ currentIndex: 40 });
+    expect(result.current.slides.at(-1)?.key).toBe("v80");
+    rerender({ currentIndex: 0 });
+    expect(result.current.slides[0].key).toBe("v0");
   });
 
   it("extends into the past as a swipe approaches the end of the window", () => {

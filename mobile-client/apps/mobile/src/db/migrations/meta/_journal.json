@@ -71,6 +71,13 @@
       "when": 1797753600000,
       "tag": "0009_photo_card_name",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798303003500,
+      "tag": "0010_gallery_dates",
+      "breakpoints": true
     }
   ]
 }

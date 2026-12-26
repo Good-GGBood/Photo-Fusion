@@ -59,4 +59,7 @@ export const MIGRATION_STATEMENTS: string[] = [
   "ALTER TABLE `user_album` ADD `locked` integer DEFAULT true NOT NULL;",
   "ALTER TABLE `local_album_asset` ADD `scan_generation` text;",
   "ALTER TABLE `remote_photo` ADD `file_name` text;",
+  "ALTER TABLE `local_asset` ADD `added_at` integer;",
+  "CREATE INDEX `idx_local_asset_added` ON `local_asset` (coalesce(`added_at`, `created_at`), `id`);",
+  "CREATE INDEX `idx_remote_photo_added` ON `remote_photo` (`added_on`, `id`) WHERE hidden = 0 AND in_trashcan = 0 AND removed = 0;",
 ];

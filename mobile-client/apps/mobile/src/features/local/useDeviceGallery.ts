@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { initialBrowse, type Browse } from "@/features/layout/browse";
 import { AppState } from "react-native";
 import { useFocusEffect } from "expo-router";
 import type { GridItem } from "@/components/PhotoTile";
@@ -6,10 +7,11 @@ import { createExpoMediaProvider } from "@/sync/device/expo-media-provider";
 import type { MediaAlbum, MediaPermission, MediaAsset, MediaProvider } from "@/sync/device/types";
 
 export type DeviceItem = GridItem & { localUri: string; day: string; fileName: string };
-export function toItem(asset: MediaAsset): DeviceItem | null {
+export function toItem(asset: MediaAsset, added = false): DeviceItem | null {
   // Only handles returned by the OS library. Never treat a server path as local media.
   if (!/^(?:file|content|ph|assets-library):\/\//i.test(asset.uri)) return null;
-  const date = new Date(asset.creationTime || asset.modificationTime);
+  const taken = asset.creationTime || asset.modificationTime;
+  const date = new Date((added && asset.addedTime) || taken);
   const pad = (n: number) => String(n).padStart(2, "0");
   const valid = Number.isFinite(date.getTime()) && date.getTime() > 0;
   return {
@@ -22,7 +24,7 @@ export function toItem(asset: MediaAsset): DeviceItem | null {
     fileName: asset.filename ?? "",
     aspectRatio: asset.height > 0 ? asset.width / asset.height : null,
     day: valid ? [date.getFullYear(), pad(date.getMonth() + 1), pad(date.getDate())].join("-") : "",
-    timestamp: valid ? date.getTime() : null,
+    timestamp: Number.isFinite(taken) && taken > 0 ? taken : null,
   };
 }
 
@@ -66,6 +68,7 @@ export function reader(
   albumId: string | undefined,
   folders: boolean,
   publish: (state: Snapshot) => void,
+  browse: Browse = initialBrowse,
 ) {
   let current = empty;
   let stopped = false;
@@ -81,11 +84,16 @@ export function reader(
     if (stopped || !readable(current.access)) return;
     update({ busy: true });
     try {
-      const next = await provider.getAssets({ albumId, first: 120, after: cursor });
+      const next = await provider.getAssets({
+        albumId, first: 120, after: cursor,
+        ...(browse.ascending ? { ascending: true } : {}),
+        ...(browse.field === "added" ? { byAddedTime: true } : {}),
+        ...(browse.filter === "image" || browse.filter === "video" ? { mediaType: browse.filter } : {}),
+      });
       if (stopped) return;
       const fresh: DeviceItem[] = [];
       for (const asset of next.assets) {
-        const item = toItem(asset);
+        const item = toItem(asset, browse.field === "added");
         if (item && !seen.has(item.key)) {
           seen.add(item.key);
           fresh.push(item);
@@ -138,6 +146,7 @@ export function useDeviceGallery(
   folders: boolean,
   searching: boolean,
   onReset: () => void,
+  browse = initialBrowse,
 ) {
   const [snapshot, setSnapshot] = useState(empty);
   const restart = useRef<(() => void) | null>(null);
@@ -172,7 +181,7 @@ export function useDeviceGallery(
               changes = { remove() {} };
             }
           }
-        });
+        }, browse);
         active.current = session;
         void session.start();
       };
@@ -187,7 +196,7 @@ export function useDeviceGallery(
         app.remove();
         clear();
       };
-    }, [albumId, folders, onReset, refresh]),
+    }, [albumId, folders, onReset, refresh, browse]),
   );
 
   // Search past the visible page without starting a whole-library scan on launch.

@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { browseKey, initialBrowse } from "@/features/layout/browse";
 import { sql } from "drizzle-orm";
 import { useReactiveQuery } from "@/db/provider";
 import { timelinePage, timelineRowKey } from "@/db/queries/timeline";
@@ -37,20 +38,22 @@ export function rowToItem(r: MergedTimelineRow): TimelineItem {
  */
 const TIMELINE_TABLES = ["remote_photo", "local_asset", "local_album", "local_album_asset"] as const;
 
-export function useMirrorTimeline() {
-  const [limit, setLimit] = useState(PAGE);
+export function useMirrorTimeline(browse = initialBrowse) {
+  const key = browseKey(browse);
+  const [page, setPage] = useState({ key, limit: PAGE });
+  const limit = key === page.key ? page.limit : PAGE;
   const includeLocal = useReactiveQuery(
     (db) => !!db.get(sql`SELECT 1 FROM local_album WHERE backup_selection = 1 LIMIT 1`),
     [],
     ["local_album"],
   );
   const items = useReactiveQuery(
-    (db) => timelinePage(db, { limit }).rows.map(rowToItem),
-    [limit, includeLocal],
+    (db) => timelinePage(db, { limit, browse }).rows.map(rowToItem),
+    [limit, includeLocal, key],
     includeLocal ? TIMELINE_TABLES : ["remote_photo"]
   );
   const loadMore = useCallback(() => {
-    if (items.length >= limit) setLimit((n) => n + PAGE);
-  }, [items.length, limit]);
+    if (items.length >= limit) setPage({ key, limit: limit + PAGE });
+  }, [items.length, limit, key]);
   return { items, loadMore };
 }

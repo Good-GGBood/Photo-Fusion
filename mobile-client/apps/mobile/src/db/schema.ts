@@ -85,6 +85,8 @@ export const remotePhoto = sqliteTable(
       .on(t.timestamp)
       .where(sql`in_trashcan = 1 AND removed = 0`),
     // Covers the hot "visible timeline" predicate for the merged view + buckets.
+    index("idx_remote_photo_added").on(t.addedOn, t.id)
+      .where(sql`hidden = 0 AND in_trashcan = 0 AND removed = 0`),
     index("idx_remote_photo_visible")
       .on(t.timestamp, t.id)
       .where(
@@ -214,6 +216,7 @@ export const localAsset = sqliteTable(
     name: text("name"),
     type: text("type"), // 'image' | 'video'
     createdAt: integer("created_at"),
+    addedAt: integer("added_at"),
     modifiedAt: integer("modified_at"),
     width: integer("width"),
     height: integer("height"),
@@ -238,6 +241,7 @@ export const localAsset = sqliteTable(
     // a temp B-tree over the whole camera roll — thousands of rows, on the JS
     // thread, before the viewer can paint.
     index("idx_local_asset_timeline").on(t.createdAt, t.id),
+    index("idx_local_asset_added").on(sql`coalesce(${t.addedAt}, ${t.createdAt})`, t.id),
   ],
 );
 

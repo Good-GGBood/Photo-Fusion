@@ -184,3 +184,19 @@ test("only system URIs are displayed and local calendar dates are searchable", (
   if (!item) throw Error("missing");
   expect(matchLocal([item], "2026/07/08")).toEqual([item]);
 });
+
+test("the offline gallery switches the native paging order and type without requesting an account", async () => {
+  const ui = mount();
+  const menu = await ui.findByTestId("photo-layout");
+  fireEvent.press(menu);
+  fireEvent.press(ui.getByTestId("sort-added"));
+  fireEvent.press(ui.getByTestId("sort-asc"));
+  fireEvent.press(ui.getByTestId("browse-filter"));
+  expect(ui.queryByTestId("filter-favorite")).toBeNull();
+  fireEvent.press(ui.getByTestId("filter-video"));
+  await waitFor(() => expect(api.getAssets).toHaveBeenCalledWith(expect.objectContaining({
+    ascending: true, byAddedTime: true, mediaType: "video", after: undefined,
+  })));
+  const asset = { ...file("test"), addedTime: new Date(2026, 10, 1).getTime() };
+  expect(toItem(asset, true)).toMatchObject({ day: "2026-11-01", timestamp: asset.creationTime });
+});
