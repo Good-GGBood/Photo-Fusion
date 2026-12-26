@@ -158,6 +158,7 @@ const video = { ...local, type: "video", localUri: "content://media/18" };
 
 it("offers sending from a video viewer and streams the actual video", async () => {
   const ui = renderWithDb(<SendPhotos items={[video]} iconOnly />, db.db);
+  expect(ui.queryByTestId("send-live")).toBeNull();
   fireEvent.press(ui.getByTestId("send-photos"));
   await waitFor(() => expect(native.show).toHaveBeenCalled());
   expect(native.prepare).toHaveBeenCalledWith(expect.any(String), [video.localUri], [true], null, null);
@@ -173,51 +174,55 @@ it("keeps mixed media in tap order and does not fetch video details", async () =
   expect(mockDetail).not.toHaveBeenCalled();
 });
 
-it.each([false, true])("asks about an embedded motion photo, default off, include=%s", async include => {
+it.each([false, true])("sends mixed media directly using the inline motion checkbox, include=%s", async include => {
   native.prepare.mockResolvedValue([1]);
   const ui = mount([video, local], false);
-  fireEvent.press(ui.getByTestId("send-photos"));
-  const box = await ui.findByTestId("send-live");
+  const box = ui.getByTestId("send-live");
   expect(box).not.toBeChecked();
-  expect(native.show).not.toHaveBeenCalled();
   if (include) fireEvent.press(box);
-  fireEvent.press(ui.getByTestId("confirm-send"));
-  await waitFor(() => expect(native.show).toHaveBeenCalled());
+  expect(native.prepare).not.toHaveBeenCalled();
+  fireEvent.press(ui.getByTestId("send-photos"));
+  await waitFor(() => expect(native.show).toHaveBeenCalledTimes(1));
+  expect(ui.queryByTestId("confirm-send")).toBeNull();
+  expect(ui.getByTestId("send-live")).not.toBeChecked();
   expect(native.finish).toHaveBeenCalledWith(expect.any(String), include, ["", ""], null, null);
   expect(mockProfile).not.toHaveBeenCalled();
 });
 
-it("allows cancelling the live choice and resets it for the next send", async () => {
-  native.prepare.mockResolvedValue([0]);
-  const ui = mount([local]);
+it("resets the inline motion option on cancellation and sends the next still in one tap", async () => {
+  let resume!: (indexes: number[]) => void;
+  native.prepare.mockReturnValueOnce(new Promise<number[]>(resolve => { resume = resolve; }));
+  const ui = renderWithDb(<SendPhotos items={[local]} iconOnly />, db.db);
+  fireEvent.press(ui.getByTestId("send-live"));
+  expect(ui.getByTestId("send-live")).toBeChecked();
   fireEvent.press(ui.getByTestId("send-photos"));
-  fireEvent.press(await ui.findByTestId("send-live"));
   fireEvent.press(ui.getByTestId("cancel-send"));
+  await act(async () => resume([0]));
   expect(native.cancel).toHaveBeenCalled();
   expect(native.finish).not.toHaveBeenCalled();
+  expect(ui.getByTestId("send-live")).not.toBeChecked();
+  native.prepare.mockResolvedValueOnce([0]);
   fireEvent.press(ui.getByTestId("send-photos"));
-  expect(await ui.findByTestId("send-live")).not.toBeChecked();
-  fireEvent.press(ui.getByTestId("cancel-send"));
-  expect(native.show).not.toHaveBeenCalled();
+  await waitFor(() => expect(native.show).toHaveBeenCalledTimes(1));
+  expect(native.finish).toHaveBeenCalledWith(expect.any(String), false, [""], null, null);
 });
 
-it.each([false, true])("binds the companion to its own computer photo and requires opt-in %s", async include => {
+it.each([false, true])("only looks up a computer companion on explicit opt-in %s", async include => {
   mockDetail.mockResolvedValueOnce({ image_hash: remote.imageHash, video: false,
     embedded_media: [{ id: "actual_clip", type: "video" }] });
   const ui = mount([video, remote]);
+  if (include) fireEvent.press(ui.getByTestId("send-live"));
   fireEvent.press(ui.getByTestId("send-photos"));
-  const box = await ui.findByTestId("send-live");
-  expect(native.finish).not.toHaveBeenCalled();
-  if (include) fireEvent.press(box);
-  fireEvent.press(ui.getByTestId("confirm-send"));
   await waitFor(() => expect(native.show).toHaveBeenCalled());
+  expect(mockDetail).toHaveBeenCalledTimes(include ? 1 : 0);
   expect(native.finish).toHaveBeenCalledWith(expect.any(String), include,
-    ["", host + "/media/embedded_media/actual_clip"], host, include ? "Bearer fixture" : null);
+    ["", include ? host + "/media/embedded_media/actual_clip" : ""], host, include ? "Bearer fixture" : null);
 });
 
 it.each([["pf_wrong","clip"], ["pf_2_3","../other"]])("refuses unrelated or invalid motion clips %s %s", async (hash, id) => {
   mockDetail.mockResolvedValueOnce({ image_hash: hash, video: false, embedded_media: [{ id, type: "video" }] });
   const ui = mount([remote]);
+  fireEvent.press(ui.getByTestId("send-live"));
   fireEvent.press(ui.getByTestId("send-photos"));
   await waitFor(() => expect(native.cancel).toHaveBeenCalled());
   expect(native.show).not.toHaveBeenCalled();

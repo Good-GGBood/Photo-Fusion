@@ -12,12 +12,9 @@
     "limit": "Send up to 100 items at a time.",
     "busy": "Another selection is being prepared. Try again shortly.",
     "unavailable": "Unable to open the share sheet. Check that an app accepts these files.",
-    "liveTitle": "Motion photos selected ({{total}})",
     "live": "Send with motion",
-    "stillHint": "Send still photos without motion or audio. Videos selected separately will still be sent.",
-    "liveHint": "Keep the motion and any recorded sound. Some apps only display the still image.",
-    "pairHint": "Keep motion and any recorded sound. Incompatible pairs will be sent as separate photos and videos.",
-    "next": "Continue"
+    "liveHint": "Include the clip and its sound for motion photos. Other images and videos stay unchanged.",
+    "motion": "Motion"
   },
   "tlsTitle": "Verify your computer",
   "tlsCompare": "Compare all five groups with the code in Phone connection on the computer.\n\n{{code}}\n\n{{origin}}\n\nContinue only if they match. Credentials have not been sent.",

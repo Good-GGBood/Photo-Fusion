@@ -14,7 +14,7 @@ In Photo Fusion Android QA 0.6.39, the **Photos** tab starts with **All photos**
 
 In Photo Fusion Android QA 0.6.45, touch and hold an item in **Photos** or an album. Tap more pictures or videos in the order you want and choose **Send**. You can also tap the paper plane in the viewer. Select an app on the Android share sheet and confirm the recipient in that app. WeChat and QQ appear when the installed version accepts the selection. If a target does not accept mixed media, send photos and videos separately.
 
-When a Motion Photo is detected, **Send with motion** starts unchecked every time. Tap **Continue** to send the still image without the motion clip or its audio. Separately selected videos keep their sound. Check the option before continuing to include motion and any recorded sound. A receiving app may show just the still image or compress the file.
+For selections containing images, the **Motion** checkbox sits next to the send button. It starts unchecked and resets after sending or changing the selection. Tap **Send** directly to share a Motion Photo as a still without the clip or its audio. Separately selected videos keep their sound. Check **Motion** before sending to include motion and any recorded sound. A receiving app may show just the still image or compress the file.
 
 The app recognizes embedded JPEG motion clips and HEIC or AVIF motion video boxes. It preserves supported embedded Motion Photos when motion is enabled. For a computer photo explicitly paired with a clip, it combines a JPEG and MP4 as one Android Motion Photo. Other compatible pairs are handed off as separate files. Independently listed device photos and videos are not paired by filename. Select both files to send both.
 

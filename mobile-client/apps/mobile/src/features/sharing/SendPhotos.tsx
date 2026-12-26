@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator, Alert, AppState, Modal, NativeModules, Platform, Pressable, Text, View,
+  ActivityIndicator, Alert, AppState, NativeModules, Platform, Pressable, Text, View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
@@ -56,25 +56,18 @@ function SendButton({ items, allowRemote, iconOnly }: Props) {
   const theme = useTheme();
   const [busy, setBusy] = useState(false);
   const active = useRef<string | null>(null);
-  const [prompt, setPrompt] = useState<{ count: number; paired: boolean } | null>(null);
   const [includeLive, setIncludeLive] = useState(false);
-  const choice = useRef<((live: boolean) => void) | null>(null);
   const bridge = NativeModules.PhotoFusionSend;
   useEffect(() => () => {
     const id = active.current;
     active.current = null;
-    choice.current?.(false);
-    choice.current = null;
     if (id) bridge?.cancel(id);
   }, [bridge]);
 
   function cancel() {
     const id = active.current;
     active.current = null;
-    choice.current?.(false);
-    choice.current = null;
     if (id) bridge?.cancel(id);
-    setPrompt(null);
     setBusy(false);
   }
 
@@ -82,6 +75,7 @@ function SendButton({ items, allowRemote, iconOnly }: Props) {
     if (active.current) return;
     const id = String(++sequence);
     active.current = id;
+    const include = includeLive;
     setIncludeLive(false);
     setBusy(true);
     try {
@@ -108,7 +102,7 @@ function SendButton({ items, allowRemote, iconOnly }: Props) {
       const clips = items.map(() => "");
       // The desktop sync list labels some paired Live Photos as plain images.
       // Only trust a companion explicitly linked by the selected photo's detail.
-      if (account && origin) {
+      if (include && account && origin) {
         const client = fusionFileClient(account);
         const pending = items.map((item, index) => ({ item, index })).filter(({ item, index }) =>
           !item.localUri && item.type !== "video" && !embedded.has(index));
@@ -128,16 +122,6 @@ function SendButton({ items, allowRemote, iconOnly }: Props) {
             }
           }));
         }
-      }
-      if (active.current !== id) return;
-      if (!sameAccount()) throw { code: "denied" };
-      const count = embedded.size + clips.filter(Boolean).length;
-      let include = false;
-      if (count > 0) {
-        include = await new Promise<boolean>(resolve => {
-          choice.current = resolve;
-          setPrompt({ count, paired: clips.some(Boolean) });
-        });
       }
       if (active.current !== id) return;
       if (!sameAccount()) throw { code: "denied" };
@@ -164,70 +148,48 @@ function SendButton({ items, allowRemote, iconOnly }: Props) {
     }
   }
 
+  const tint = iconOnly ? "white" : theme.brand;
+  if (busy) {
+    return (
+      <Pressable testID="cancel-send" accessibilityRole="button"
+        accessibilityLabel={t("selection.cancel")}
+        accessibilityHint={t("fusion.sendPhotos.preparing", { total: items.length })}
+        onPress={cancel} style={{ flexDirection: "row", gap: 6, minHeight: 44, minWidth: 54,
+          alignItems: "center", justifyContent: "center", paddingHorizontal: 6 }}>
+        <ActivityIndicator color={tint} size="small" />
+        <Ionicons name="close" size={21} color={tint} />
+      </Pressable>
+    );
+  }
+
+  // Offer a per-send choice without pre-reading every file while the user selects
+  // or swipes. The native bridge applies it only to images with a motion clip.
   return (
-    <>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+      {items.some(item => item.type !== "video") ? (
+        <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: includeLive }}
+          accessibilityLabel={t("fusion.sendPhotos.live")} accessibilityHint={t("fusion.sendPhotos.liveHint")}
+          testID="send-live" onPress={() => setIncludeLive(value => !value)}
+          style={{ flexDirection: "row", gap: 5, minHeight: 44, minWidth: 44,
+            paddingHorizontal: 5, alignItems: "center", justifyContent: "center" }}>
+          <Ionicons name={includeLive ? "checkmark-circle" : "ellipse-outline"} size={20}
+            color={includeLive || iconOnly ? tint : theme.muted} />
+          <Text style={{ color: includeLive || iconOnly ? tint : theme.text, fontSize: 14,
+            fontWeight: includeLive ? "600" : "400" }}>
+            {t("fusion.sendPhotos.motion")}
+          </Text>
+        </Pressable>
+      ) : null}
       <Pressable
         accessibilityRole="button" accessibilityLabel={t("fusion.sendPhotos.title")}
-        accessibilityState={{ disabled: busy }} disabled={busy}
         testID="send-photos" onPress={() => void send()}
         style={{ flexDirection: "row", gap: 5, minWidth: 44, minHeight: 44, borderRadius: 16,
-          paddingHorizontal: iconOnly ? 0 : 15, alignItems: "center", justifyContent: "center",
+          paddingHorizontal: iconOnly ? 0 : 14, alignItems: "center", justifyContent: "center",
           backgroundColor: iconOnly ? "transparent" : theme.brand }}
       >
         <Ionicons name="paper-plane-outline" size={iconOnly ? 22 : 18} color={iconOnly ? "white" : theme.onBrand} />
         {!iconOnly ? <Text style={{ color: theme.onBrand, fontWeight: "600" }}>{t("fusion.sendPhotos.button")}</Text> : null}
       </Pressable>
-      {busy ? (
-        <Modal transparent visible onRequestClose={cancel}>
-          <View style={{ flex: 1, backgroundColor: "#0006", alignItems: "center", justifyContent: "center" }}>
-            {prompt ? (
-              <View testID="live-send-panel" style={{ width: "90%", maxWidth: 360, padding: 18,
-                borderRadius: 22, backgroundColor: theme.card, gap: 10 }}>
-                <Text style={{ fontSize: 18, color: theme.text, fontWeight: "700" }}>
-                  {t("fusion.sendPhotos.liveTitle", { total: prompt.count })}
-                </Text>
-                <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: includeLive }}
-                  testID="send-live" onPress={() => setIncludeLive(!includeLive)}
-                  style={{ flexDirection: "row", alignItems: "center", minHeight: 48, gap: 10 }}>
-                  <Ionicons name={includeLive ? "checkbox" : "square-outline"} size={25}
-                    color={includeLive ? theme.brand : theme.muted} />
-                  <Text style={{ flex: 1, fontWeight: "600", fontSize: 16, color: theme.text }}>
-                    {t("fusion.sendPhotos.live")}
-                  </Text>
-                </Pressable>
-                <Text style={{ color: theme.muted, fontSize: 14, lineHeight: 21 }}>
-                  {t(!includeLive ? "fusion.sendPhotos.stillHint" : prompt.paired
-                    ? "fusion.sendPhotos.pairHint" : "fusion.sendPhotos.liveHint")}
-                </Text>
-                <View style={{ flexDirection: "row", gap: 10, justifyContent: "flex-end", marginTop: 4 }}>
-                  <Pressable testID="cancel-send" accessibilityRole="button" onPress={cancel}
-                    style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 12 }}>
-                    <Text style={{ color: theme.brand, fontWeight: "600" }}>{t("selection.cancel")}</Text>
-                  </Pressable>
-                  <Pressable testID="confirm-send" accessibilityRole="button"
-                    style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 20, borderRadius: 14,
-                      backgroundColor: theme.brand }} onPress={() => {
-                      choice.current?.(includeLive);
-                      choice.current = null;
-                      setPrompt(null);
-                    }}>
-                    <Text style={{ color: theme.onBrand, fontWeight: "600" }}>{t("fusion.sendPhotos.next")}</Text>
-                  </Pressable>
-                </View>
-              </View>
-            ) : (
-              <View style={{ padding: 20, borderRadius: 20, alignItems: "center", gap: 12, backgroundColor: theme.card }}>
-                <ActivityIndicator color={theme.brand} />
-                <Text style={{ color: theme.text }}>{t("fusion.sendPhotos.preparing", { total: items.length })}</Text>
-                <Pressable testID="cancel-send" accessibilityRole="button" onPress={cancel}
-                  style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 18 }}>
-                  <Text style={{ color: theme.brand, fontWeight: "600" }}>{t("selection.cancel")}</Text>
-                </Pressable>
-              </View>
-            )}
-          </View>
-        </Modal>
-      ) : null}
-    </>
+    </View>
   );
 }
