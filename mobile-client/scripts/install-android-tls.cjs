@@ -20,6 +20,9 @@ for (const pkg of ["expo-file-system", "expo-video"]) {
 // Use the Commons IO version already present in the Android toolchain.
 replace("node_modules/expo-file-system/android/build.gradle",
   "api 'commons-io:commons-io:1.4'", "api 'commons-io:commons-io:2.16.1'");
+// Align Media3's isolated runtime configuration with the app's ExifInterface.
+replace("node_modules/expo-video/android/build.gradle",
+  'dependencies {', 'dependencies {\n  implementation "androidx.exifinterface:exifinterface:1.4.1"');
 const rn = "com.facebook.react.modules.network.OkHttpClientProvider";
 const base = "node_modules/expo-file-system/android/src/main/java/expo/modules/filesystem/";
 replace(base+"legacy/FileSystemLegacyModule.kt", "val builder = OkHttpClient.Builder()", "val builder = "+rn+".createClient().newBuilder()");
