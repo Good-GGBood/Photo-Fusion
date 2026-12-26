@@ -47,10 +47,36 @@ impl VaultState {
         self.0.epoch.load(SeqCst) == epoch
     }
 }
+// The WebView can lose keyboard focus to a child control or a native dialog
+// while the app itself is still in the foreground. Never activate a background
+// window to restore focus. Check its top-level HWND before revealing anything.
+#[cfg(windows)]
+fn foreground(hwnd: *mut std::ffi::c_void) -> bool {
+    // SAFETY: this Win32 call has no arguments. Only compare the opaque handle.
+    !hwnd.is_null()
+        && unsafe { windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow() }.0 == hwnd
+}
+fn main_active(win: &WebviewWindow) -> bool {
+    #[cfg(windows)]
+    {
+        win.hwnd().is_ok_and(|h| foreground(h.0)) && !win.is_minimized().unwrap_or(true)
+    }
+    #[cfg(not(windows))]
+    {
+        win.is_focused().unwrap_or(false)
+    }
+}
 pub fn on_event(window: &tauri::Window, event: &tauri::WindowEvent) {
     let s = window.state::<VaultState>();
     match event {
-        tauri::WindowEvent::Focused(false) if !s.0.picking.load(SeqCst) => {}
+        tauri::WindowEvent::Focused(false) if !s.0.picking.load(SeqCst) => {
+            #[cfg(windows)]
+            if window.hwnd().is_ok_and(|h| foreground(h.0))
+                && !window.is_minimized().unwrap_or(true)
+            {
+                return;
+            }
+        }
         tauri::WindowEvent::CloseRequested { .. } | tauri::WindowEvent::Destroyed => {}
         _ => return,
     }
@@ -63,10 +89,21 @@ pub fn start(app: &tauri::AppHandle) {
     tauri::async_runtime::spawn(async move {
         loop {
             tokio::time::sleep(Duration::from_secs(2)).await;
+            let needs_check = state.0.session.try_lock().is_ok_and(|slot| slot.is_some());
+            if !needs_check || state.0.picking.load(SeqCst) {
+                continue;
+            }
+            let epoch = state.0.epoch.load(SeqCst);
+            let active = app
+                .get_webview_window("main")
+                .is_some_and(|win| main_active(&win));
             if let Ok(mut slot) = state.0.session.try_lock() {
+                if !state.current(epoch) || state.0.picking.load(SeqCst) {
+                    continue;
+                }
                 if slot
                     .as_ref()
-                    .is_some_and(|s| s.expired() || !state.current(s.epoch))
+                    .is_some_and(|s| !active || s.expired() || !state.current(s.epoch))
                 {
                     *slot = None;
                     let _ = app.emit_to("main", "vault-locked", ());
@@ -179,6 +216,7 @@ fn run(win: &WebviewWindow, state: &VaultState, epoch: u64, r: &Request) -> Resu
         }
         let v = &mut s.vault;
         match r.op.as_str() {
+            "foreground" => Ok(json!(main_active(win))),
             "list" => {
                 let q = r.query.trim().to_lowercase();
                 let matches: Vec<_> = v

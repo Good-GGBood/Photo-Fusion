@@ -482,13 +482,6 @@ async function pick(op) {
     if (g !== generation) return;
     const result = await cmd(op, { id });
     if (g !== generation) return;
-    // A native dialog may resolve just before WebView2 regains focus.
-    if (!document.hasFocus()) await new Promise((resolve) => setTimeout(resolve, 250));
-    if (g !== generation) return;
-    if (!document.hasFocus()) {
-      lock();
-      return;
-    }
     if (!result) return;
     if (op === 'export') {
       view.value = -1;
@@ -517,9 +510,21 @@ async function pick(op) {
       failed(e);
     }
   } finally {
+    // Keep images unmounted until the native main window is foreground again.
+    // WebView2 itself can remain unfocused after a native picker closes.
     if (g === generation) {
-      if (!document.hasFocus()) lock();
-      else covered.value = busy.value = false;
+      let active = await cmd('foreground').catch(() => false);
+      if (!active && g === generation && !document.hidden) {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        if (g === generation) active = await cmd('foreground').catch(() => false);
+      }
+      if (g !== generation) return;
+      if (document.hidden || active !== true) lock();
+      else {
+        covered.value = busy.value = false;
+        await nextTick();
+        if (g === generation) (returnBtn.value ?? panel.value?.querySelector('[data-vault-import]'))?.focus();
+      }
     }
   }
 }

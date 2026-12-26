@@ -91,6 +91,7 @@ try {
           return { token: 'fixture-session' };
         }
         if (args.request.token !== 'fixture-session') throw 'locked';
+        if (op === 'foreground') return !state.away;
         if (op === 'import') {
           photos = Array.from({ length: 25 }, (_, i) => ({
             name: 'private-example-' + i + '.jpg',
@@ -156,6 +157,10 @@ try {
   await waitText('两次输入的新密码不一致');
   await pass.last().fill('fixture-only-secret');
   await btn('创建并打开').click();
+  // WebView2 keyboard focus may remain on a native child of the same app.
+  await page.evaluate(() => {
+    document.hasFocus = () => false;
+  });
   await page.locator('[data-vault-import]').click();
   await waitText('已加密 25 张');
   await page.locator('.tile img').nth(23).waitFor();
@@ -201,6 +206,15 @@ try {
   await page.locator('.stage img').waitFor();
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
   await locked();
+  await unlock();
+  await page.evaluate(() => {
+    testVault.away = true;
+  });
+  await page.locator('[data-vault-import]').click();
+  await locked();
+  await page.evaluate(() => {
+    testVault.away = false;
+  });
   await page.setViewportSize({ width: 440, height: 580 });
   await layout();
   await unlock();
