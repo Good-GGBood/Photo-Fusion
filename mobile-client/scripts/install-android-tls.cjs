@@ -17,6 +17,9 @@ const built = JSON.parse(fs.readFileSync(path.join(mobile, "package.json"), "utf
 for (const pkg of ["expo-file-system", "expo-video"]) {
   if (!built.includes(pkg)) throw Error("TLS needs a native source build of " + pkg);
 }
+// Use the Commons IO version already present in the Android toolchain.
+replace("node_modules/expo-file-system/android/build.gradle",
+  "api 'commons-io:commons-io:1.4'", "api 'commons-io:commons-io:2.16.1'");
 const rn = "com.facebook.react.modules.network.OkHttpClientProvider";
 const base = "node_modules/expo-file-system/android/src/main/java/expo/modules/filesystem/";
 replace(base+"legacy/FileSystemLegacyModule.kt", "val builder = OkHttpClient.Builder()", "val builder = "+rn+".createClient().newBuilder()");
