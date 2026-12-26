@@ -1,9 +1,10 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useReducer, useState } from "react";
 import {
   ActivityIndicator,
   BackHandler,
   FlatList,
   Keyboard,
+  Platform,
   Linking,
   Pressable,
   ScrollView,
@@ -27,6 +28,8 @@ import { StudioArt } from "@/theme/StudioArt";
 import { studioFor } from "@/theme/palettes";
 import type { MediaAlbum } from "@/sync/device/types";
 import { albumCover, matchLocal, readable, requestAccess, useDeviceGallery } from "./useDeviceGallery";
+import { SendPhotos } from "@/features/sharing/SendPhotos";
+import { emptySelection, isSelected, selectedItems, selectionReducer } from "@/features/selection/reducer";
 import { LocalViewer } from "./LocalViewer";
 
 type Page = "photos" | "albums" | "more";
@@ -141,6 +144,8 @@ function DeviceBrowser({
   const [query, setQuery] = useState("");
   const [openSearch, setOpenSearch] = useState(false);
   const needle = useDeferredValue(query.trim());
+  const [selection, dispatch] = useReducer(selectionReducer, emptySelection);
+  const clearSelection = useCallback(() => dispatch({ type: "clear" }), []);
   const [selected, setSelected] = useState<string>();
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState(false);
@@ -150,8 +155,9 @@ function DeviceBrowser({
   }, []);
   const reset = useCallback(() => {
     setSelected(undefined);
+    clearSelection();
     closeSearch();
-  }, [closeSearch]);
+  }, [closeSearch, clearSelection]);
   const { browse, change } = useBrowse("device");
   // Keep the picker mounted while its new cursor rechecks permission.
   // useDeviceGallery still clears every tile and stops the previous reader.
@@ -165,6 +171,10 @@ function DeviceBrowser({
   useFocusEffect(
     useCallback(() => {
       const back = BackHandler.addEventListener("hardwareBackPress", () => {
+        if (selection.active) {
+          clearSelection();
+          return true;
+        }
         if (openSearch) {
           closeSearch();
           return true;
@@ -176,7 +186,7 @@ function DeviceBrowser({
         return false;
       });
       return () => back.remove();
-    }, [openSearch, album, select, closeSearch]),
+    }, [selection.active, clearSelection, openSearch, album, select, closeSearch]),
   );
 
   async function allow(settings: boolean) {
@@ -338,7 +348,16 @@ function DeviceBrowser({
               minHeight: 46,
             }}
           >
-            {openSearch ? (
+            {selection.active ? (
+              <>
+                <Action id="local-selection-cancel" onPress={clearSelection} label={t("selection.cancel")} />
+                <Text testID="local-selection-count" numberOfLines={1}
+                  style={{ color: theme.text, fontWeight: "600", flex: 1, textAlign: "center" }}>
+                  {t("selection.selectedCount", { count: selectedItems(selection).length })}
+                </Text>
+                <SendPhotos items={selectedItems(selection)} />
+              </>
+            ) : openSearch ? (
               <>
                 <TextInput
                   autoFocus
@@ -421,9 +440,17 @@ function DeviceBrowser({
             refreshing={gallery.busy && !items.length}
             onEndReached={gallery.next}
             keyboardShouldPersistTaps="handled"
+            selectionActive={selection.active}
+            isSelected={key => isSelected(selection, key)}
+            onToggleDay={group => dispatch({ type: "toggleGroup", items: group })}
+            onLongPressItem={Platform.OS !== "android" ? undefined : item => {
+              Keyboard.dismiss();
+              dispatch({ type: selection.active ? "toggle" : "enter", item });
+            }}
             onPressItem={(item) => {
               if (openSearch) Keyboard.dismiss();
-              setSelected(item.key);
+              if (selection.active) dispatch({ type: "toggle", item });
+              else setSelected(item.key);
             }}
             ListEmptyComponent={empty}
           />

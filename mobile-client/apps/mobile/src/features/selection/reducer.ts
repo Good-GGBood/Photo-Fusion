@@ -9,6 +9,8 @@ export type SelectableItem = {
   key: string;
   photoId: string | null;
   imageHash: string | null;
+  localUri?: string | null;
+  type?: string | null;
 };
 
 export type SelectionState = {

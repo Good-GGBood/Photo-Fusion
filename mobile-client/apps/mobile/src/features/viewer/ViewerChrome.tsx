@@ -64,6 +64,7 @@ export function ViewerTopBar({
   onClose,
   onToggleInfo,
   infoOpen,
+  send,
   testID = "viewer-top-bar",
 }: {
   title: string;
@@ -72,6 +73,7 @@ export function ViewerTopBar({
   onClose: () => void;
   onToggleInfo: () => void;
   infoOpen: boolean;
+  send?: React.ReactNode;
   testID?: string;
 }) {
   const { t } = useTranslation();
@@ -103,6 +105,7 @@ export function ViewerTopBar({
           </Text>
         ) : null}
       </View>
+      {send}
       <ChromeButton
         testID="viewer-info"
         icon="info"

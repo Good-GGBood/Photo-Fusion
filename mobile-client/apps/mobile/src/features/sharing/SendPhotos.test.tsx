@@ -1,0 +1,149 @@
+import { Alert, NativeModules, Platform } from "react-native";
+import { act, fireEvent, waitFor } from "@testing-library/react-native";
+import { createTestDb, type TestDb } from "@/db/test-db";
+import { remotePhoto, seedRemotePhotos } from "@/db/__tests__/fixtures";
+import { renderWithDb } from "@/test/test-utils";
+import { grantTestAccount } from "@/test/grants";
+import { useAuthStore } from "@/stores/auth";
+import { useSettingsStore } from "@/stores/settings";
+import { TimelineScreen } from "@/features/timeline/TimelineScreen";
+import { tokenStorage } from "@/lib/tokenStorage";
+import { SendPhotos } from "./SendPhotos";
+
+const mockProfile = jest.fn<
+  Promise<{ id: number; fusion_permissions: { share: boolean } }>,
+  [unknown, number]
+>();
+jest.mock("@librephotos/api-client", () => {
+  const api = jest.requireActual<typeof import("@librephotos/api-client")>("@librephotos/api-client");
+  return {
+    ...api,
+    endpoints: {
+      ...api.endpoints,
+      fetchUserSelfDetails: (client: unknown, id: number) => mockProfile(client, id),
+    },
+  };
+});
+
+const os = Platform.OS;
+const native = { prepare: jest.fn(), show: jest.fn(), cancel: jest.fn() };
+const local = { localUri: "content://media/17", photoId: null, imageHash: null, type: "image" };
+const remote = { photoId: "r", imageHash: "pf_2_3", type: "image" };
+const host = "https://test.local";
+let db: TestDb;
+
+function mount(items: React.ComponentProps<typeof SendPhotos>["items"], allow = true) {
+  return renderWithDb(<SendPhotos items={items} allowRemote={allow} />, db.db);
+}
+
+beforeEach(() => {
+  Object.defineProperty(Platform, "OS", { configurable: true, value: "android" });
+  Object.defineProperty(NativeModules, "PhotoFusionSend", { configurable: true, value: native });
+  native.prepare.mockReset().mockResolvedValue(undefined);
+  native.show.mockReset().mockResolvedValue(undefined);
+  native.cancel.mockReset();
+  mockProfile.mockReset().mockImplementation(async (_client: unknown, id: number) =>
+    ({ id, fusion_permissions: { share: true } }));
+  jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+  jest.spyOn(tokenStorage, "getAccessToken").mockResolvedValue("fixture");
+  useSettingsStore.setState({ serverUrl: host });
+  useAuthStore.setState({ userId: 42, status: "authenticated" });
+  db = createTestDb();
+});
+afterEach(() => {
+  jest.restoreAllMocks();
+  Object.defineProperty(Platform, "OS", { configurable: true, value: os });
+  delete NativeModules.PhotoFusionSend;
+  db.close();
+});
+
+it("sends only the checked originals, in tap order, separately from link sharing", async () => {
+  grantTestAccount(db.db);
+  seedRemotePhotos(db.db, ["a","b","c"].map(id => remotePhoto({ id })));
+  const ui = renderWithDb(<TimelineScreen />, db.db);
+  fireEvent(ui.getByTestId("tile-b"), "longPress");
+  fireEvent.press(ui.getByTestId("tile-a"));
+  expect(ui.getByTestId("action-share-link")).toBeTruthy();
+  fireEvent.press(ui.getByTestId("send-photos"));
+  await waitFor(() => expect(native.show).toHaveBeenCalledTimes(1));
+  expect(native.prepare).toHaveBeenCalledWith(expect.any(String),
+    [host + "/media/photos/hash-b", host + "/media/photos/hash-a"], host, "Bearer fixture");
+  expect(native.show).toHaveBeenCalledWith(expect.any(String), "Send to another app");
+});
+
+it("needs account permission for every selection containing computer items", () => {
+  const ui = mount([local, remote], false);
+  expect(ui.queryByTestId("send-photos")).toBeNull();
+  expect(native.prepare).not.toHaveBeenCalled();
+});
+
+it("uses the device copy without credentials or a server", async () => {
+  useAuthStore.setState({ userId: null, status: "unauthenticated" });
+  const ui = mount([local], false);
+  fireEvent.press(ui.getByTestId("send-photos"));
+  await waitFor(() => expect(native.show).toHaveBeenCalledTimes(1));
+  expect(native.prepare).toHaveBeenCalledWith(expect.any(String), [local.localUri], null, null);
+  expect(tokenStorage.getAccessToken).not.toHaveBeenCalled();
+  expect(mockProfile).not.toHaveBeenCalled();
+});
+
+it("does not fall back to a partial batch or a thumbnail on an error", async () => {
+  native.prepare.mockRejectedValueOnce({ code: "network" });
+  const ui = mount([local, remote]);
+  fireEvent.press(ui.getByTestId("send-photos"));
+  await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
+  expect(native.cancel).toHaveBeenCalled();
+  expect(native.show).not.toHaveBeenCalled();
+});
+
+it("cancels pending copies and ignores late completion after cancellation", async () => {
+  let finish = () => {};
+  native.prepare.mockReturnValueOnce(new Promise<void>(resolve => { finish = resolve; }));
+  const ui = mount([local]);
+  fireEvent.press(ui.getByTestId("send-photos"));
+  fireEvent.press(ui.getByTestId("cancel-send"));
+  await act(async () => finish());
+  expect(native.cancel).toHaveBeenCalledTimes(1);
+  expect(native.show).not.toHaveBeenCalled();
+});
+
+it("does not hand off files when the account changed during preparation", async () => {
+  native.prepare.mockImplementationOnce(async () => { useAuthStore.setState({ userId: 88 }); });
+  const ui = mount([remote]);
+  fireEvent.press(ui.getByTestId("send-photos"));
+  await waitFor(() => expect(native.cancel).toHaveBeenCalled());
+  expect(native.show).not.toHaveBeenCalled();
+});
+
+it.each([
+  [local, { ...local, type: "video" }],
+  [{ ...local, localUri: "https://not-local.invalid/file" }],
+  [{ ...remote, imageHash: "../other" }],
+  Array.from({ length: 101 }, () => local),
+].map(items => ({ items })))("rejects unsupported input before copying %#", ({ items }) => {
+  const ui = mount(items);
+  fireEvent.press(ui.getByTestId("send-photos"));
+  expect(Alert.alert).toHaveBeenCalled();
+  expect(native.prepare).not.toHaveBeenCalled();
+});
+
+it("checks for a renewed session before requesting the original", async () => {
+  mockProfile.mockImplementationOnce(async () => {
+    jest.mocked(tokenStorage.getAccessToken).mockResolvedValue("refreshed");
+    return { id: 42, fusion_permissions: { share: true } };
+  });
+  const ui = mount([remote]);
+  fireEvent.press(ui.getByTestId("send-photos"));
+  await waitFor(() => expect(native.show).toHaveBeenCalled());
+  expect(native.prepare).toHaveBeenCalledWith(expect.any(String),
+    [host + "/media/photos/pf_2_3"], host, "Bearer refreshed");
+});
+
+it("honors revoked computer permission even when the cached grant allowed sharing", async () => {
+  mockProfile.mockResolvedValueOnce({ id: 42, fusion_permissions: { share: false } });
+  const ui = mount([remote]);
+  fireEvent.press(ui.getByTestId("send-photos"));
+  await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
+  expect(native.prepare).not.toHaveBeenCalled();
+  expect(native.show).not.toHaveBeenCalled();
+});

@@ -15,7 +15,7 @@ import java.util.ArrayDeque
 
 class PhotoFusionLanPackage : ReactPackage {
     override fun createNativeModules(context: ReactApplicationContext): List<NativeModule> =
-        listOf(PhotoFusionLan(context), PhotoFusionTls(context))
+        listOf(PhotoFusionLan(context), PhotoFusionTls(context), PhotoFusionSend(context))
     override fun createViewManagers(context: ReactApplicationContext): List<ViewManager<*, *>> =
         emptyList()
 }

@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
+import { SendPhotos } from "@/features/sharing/SendPhotos";
 import { ZoomableImage } from "@/features/viewer/ZoomableImage";
 import { VideoSlide } from "@/features/viewer/VideoSlide";
 import type { DeviceItem } from "./useDeviceGallery";
@@ -145,6 +146,7 @@ export function LocalViewer({
                 {current.day || t("fusion.local.unknown")}
               </Text>
             </View>
+            <SendPhotos items={[current]} iconOnly />
             <Text testID="local-position" style={{ color: "white", fontVariant: ["tabular-nums"] }}>
               {index + 1} / {items.length}
             </Text>

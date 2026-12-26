@@ -19,14 +19,12 @@ module.exports = function withLanDiscovery(config) {
       if (!app.contents.includes("super.onCreate()")) throw new Error("Missing application initialization");
       app.contents = app.contents.replace("super.onCreate()", "super.onCreate()\n    PhotoFusionTransport.install(this)");
     }
-    fs.copyFileSync(
-      path.join(result.modRequest.projectRoot, "plugins", "PhotoFusionTls.kt"),
-      path.join(path.dirname(app.path), "PhotoFusionTls.kt"),
-    );
-    fs.copyFileSync(
-      path.join(result.modRequest.projectRoot, "plugins", "PhotoFusionLan.kt"),
-      path.join(path.dirname(app.path), "PhotoFusionLan.kt"),
-    );
+    for (const file of ["PhotoFusionLan.kt", "PhotoFusionTls.kt", "PhotoFusionSend.kt"]) {
+      fs.copyFileSync(
+        path.join(result.modRequest.projectRoot, "plugins", file),
+        path.join(path.dirname(app.path), file),
+      );
+    }
     return result;
   });
 };

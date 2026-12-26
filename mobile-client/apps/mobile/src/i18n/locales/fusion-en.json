@@ -1,4 +1,18 @@
 {
+  "sendPhotos": {
+    "button": "Send",
+    "title": "Send to another app",
+    "preparing": "Preparing photos ({{total}})…",
+    "failed": "Couldn’t send photos",
+    "format": "Select supported images only. Sending videos is not supported yet.",
+    "missing": "Check photo permissions and make sure the originals are still on this phone.",
+    "network": "Couldn’t get all originals. Check the connection to your computer and try again.",
+    "denied": "Check your sign-in status and the sharing permission on your computer.",
+    "space": "Not enough free space or the selection exceeds 512 MB. Select fewer photos.",
+    "limit": "Send up to 100 photos at a time.",
+    "busy": "Another selection is being prepared. Try again shortly.",
+    "unavailable": "Unable to open the share sheet. Check that an app that accepts images is installed."
+  },
   "tlsTitle": "Verify your computer",
   "tlsCompare": "Compare all five groups with the code in Phone connection on the computer.\n\n{{code}}\n\n{{origin}}\n\nContinue only if they match. Credentials have not been sent.",
   "tlsCancel": "Cancel",
@@ -497,7 +511,7 @@
   "albumReadOnly": "This album is read-only. Its name and membership are managed on the computer.",
   "operationNotAllowed": "This account cannot perform this action. Manage its permissions on the computer.",
   "photoReadOnly": "This account cannot edit photo information. Permissions are managed on the computer.",
-  "localSelectionReadOnly": "Photos not yet backed up to the computer can be viewed here.",
+  "localSelectionReadOnly": "Back up phone photos to add them to a computer album.",
   "backupAccess": {
     "allowed": "This account may upload to the photo library allowed by your computer.",
     "denied": "Backup is paused because this account cannot upload. Album choices and queued originals are kept. Allow uploads in Photo Fusion on your computer: Settings → Mobile connection.",

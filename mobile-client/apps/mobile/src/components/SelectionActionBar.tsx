@@ -18,6 +18,7 @@ export type SelectionActionBarProps = {
   permissions: FusionAccountPermissions;
   readOnlyMessage?: string;
   count: number;
+  send?: React.ReactNode;
   isOnline: boolean;
   onFavorite: () => void;
   onHide: () => void;
@@ -49,7 +50,7 @@ export function SelectionActionBar(props: SelectionActionBarProps) {
         borderTopWidth: 1,
         paddingHorizontal: 12,
         paddingTop: 10,
-        paddingBottom: 24,
+        paddingBottom: 12,
         gap: 8,
       }}
     >
@@ -62,11 +63,14 @@ export function SelectionActionBar(props: SelectionActionBarProps) {
       >
         <Text
           testID="selection-count"
-          style={{ color: theme.text, fontWeight: "700" }}
+          style={{ flex: 1, color: theme.text, fontWeight: "700" }}
         >
           {t("selection.selectedCount", { count: props.count })}
         </Text>
+        {props.send}
         <Pressable
+          accessibilityRole="button"
+          style={{ paddingHorizontal: 10, minHeight: 44, justifyContent: "center" }}
           testID="selection-cancel"
           onPress={props.onCancel}
           hitSlop={8}

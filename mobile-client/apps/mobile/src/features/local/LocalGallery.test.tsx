@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import { useAuthStore } from "@/stores/auth";
 import { makeMockClient, mockRouter, renderWithProviders } from "@/test/test-utils";
@@ -199,4 +200,25 @@ test("the offline gallery switches the native paging order and type without requ
   })));
   const asset = { ...file("test"), addedTime: new Date(2026, 10, 1).getTime() };
   expect(toItem(asset, true)).toMatchObject({ day: "2026-11-01", timestamp: asset.creationTime });
+});
+
+test("Android supports multi-selection and viewer sending without an account", async () => {
+  const os = Platform.OS;
+  Object.defineProperty(Platform, "OS", { configurable: true, value: "android" });
+  try {
+    const ui = mount();
+    const first = await ui.findByTestId("tile-device-one");
+    fireEvent(first, "longPress");
+    fireEvent.press(ui.getByTestId("tile-device-two"));
+    expect(ui.getByTestId("local-selection-count")).toHaveTextContent("2 selected");
+    expect(ui.getByTestId("send-photos")).toBeTruthy();
+    expect(ui.queryByTestId("local-viewer")).toBeNull();
+    fireEvent.press(ui.getByTestId("local-selection-cancel"));
+    expect(ui.queryByTestId("send-photos")).toBeNull();
+    fireEvent.press(ui.getByTestId("tile-device-two"));
+    expect(ui.getByTestId("local-filename")).toHaveTextContent("two.jpg");
+    expect(ui.getByTestId("send-photos")).toBeTruthy();
+  } finally {
+    Object.defineProperty(Platform, "OS", { configurable: true, value: os });
+  }
 });

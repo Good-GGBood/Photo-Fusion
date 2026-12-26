@@ -10,6 +10,16 @@ Switch between **Photos** and **Albums**. Search the current collection by filen
 
 In Photo Fusion Android QA 0.6.39, the **Photos** tab starts with **All photos**, the item count, layout and search controls. Choose **Profile → Connect** to sign in when you need computer albums, synced edits, maps or backups. Return to **On this phone** to cancel the login. Existing sessions still open the computer gallery. **Profile → On this phone** also opens the device view while signed in. This shortcut keeps your account and its sync settings active. Choose **Profile → Back to library** to return. Log out from the computer gallery's **Profile** for local-only use.
 
+## Send photos to another Android app
+
+In Photo Fusion Android QA 0.6.44, touch and hold a picture, tap any others you want and choose **Send**. You can also tap the paper plane while viewing one picture. Pick an app from the Android share sheet, then choose the recipient and confirm in that app. WeChat and QQ appear if the installed version accepts the selection. The receiving app may limit how many pictures it accepts or compress them.
+
+Device photos work without signing in. Computer photos require the account's sharing permission and a connection for originals that are only on the computer. **Send** hands off copies of the original images, including any embedded location data. The separate link sharing action remains available for authorized accounts.
+
+Send up to 100 supported still images totaling at most 512 MiB per batch, subject to free space. Videos are excluded. If any photo cannot be prepared, the whole batch stops before the chooser opens. You can cancel during preparation or dismiss the chooser. Temporary files are private to the app and scheduled for cleanup after an hour, with overdue files removed on the next launch.
+
+The Android implementation uses the [system share sheet](https://developer.android.com/training/sharing/send) with single or multiple read-only URIs from the file provider bundled with Expo SDK 57 (expo-file-system 57.0.7).
+
 ## Browse photos
 
 In Photo Fusion Android QA 0.6.41, tap the layout icon beside **Photos**. Choose **Sort by date taken** or **Sort by date added**, then **Ascending** (oldest first) or **Descending** (newest first). Tap outside to close. The timeline and device library remember their sort choices separately. Day headings and swipes in the viewer follow the selected order. In an album, **Album order** restores the original sequence.

@@ -3,6 +3,7 @@ import { useMutations } from "@/mutations/useMutations";
 import { useOnlineStatus } from "@/hooks/use-online-status";
 import { SelectionActionBar } from "@/components/SelectionActionBar";
 import { AlbumPickerSheet } from "@/components/AlbumPickerSheet";
+import { SendPhotos } from "@/features/sharing/SendPhotos";
 import { ShareSheet } from "@/features/sharing/ShareSheet";
 import { useAccountPermissions } from "@/features/albums/useAccountPermissions";
 import { NO_ACCOUNT_PERMISSIONS } from "@/features/albums/accountPermissions";
@@ -147,6 +148,7 @@ export function useGridSelection(
     <>
       <SelectionActionBar
         count={count}
+        send={<SendPhotos items={selectedItems(state)} allowRemote={permissions.share} />}
         permissions={hasRemote ? permissions : NO_ACCOUNT_PERMISSIONS}
         readOnlyMessage={
           !hasRemote
@@ -185,7 +187,7 @@ export function useGridSelection(
     active: state.active,
     count,
     isSelected: (key: string) => isSelectedSel(state, key),
-    enter,
+    enter: state.active ? toggle : enter,
     toggle,
     toggleGroup,
     clear,

@@ -56,6 +56,7 @@ import { useViewerWindow } from "./useViewerWindow";
 import { seedSlideFromParams } from "./route";
 import { PhotoInfoSheet } from "./PhotoInfoSheet";
 import { ViewerActionBar } from "./ViewerActionBar";
+import { SendPhotos } from "@/features/sharing/SendPhotos";
 import { ThumbnailStrip, ViewerTopBar } from "./ViewerChrome";
 import { ZoomableImage } from "./ZoomableImage";
 import { VideoSlide } from "./VideoSlide";
@@ -582,6 +583,12 @@ export function PhotoViewerScreen() {
           subtitle={summary?.search_location ?? null}
           topInset={insets.top}
           infoOpen={sheetOpen}
+          send={current && !sheetOpen && viewerFocused ? (
+            <SendPhotos iconOnly allowRemote={permissions.share} items={[{
+              photoId: current.remote_id, imageHash: current.image_hash,
+              localUri: current.local_uri, type: current.type,
+            }]} />
+          ) : null}
           onClose={() => goBackOr(router, "/(tabs)/photos")}
           onToggleInfo={() => setDetent(sheetOpen ? "hidden" : "peek")}
         />
