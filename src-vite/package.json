@@ -13,7 +13,7 @@
     "test:startup": "node --experimental-vm-modules --test tests/startup.test.mjs",
     "test:views": "node --experimental-vm-modules --test tests/pageViews.test.mjs",
     "preview": "vite preview",
-    "test:cloud": "node --test tests/cloudCatalog.test.mjs tests/jobHistory.test.mjs"
+    "test:cloud": "node --test tests/cloudCatalog.test.mjs tests/jobHistory.test.mjs tests/phoneQr.test.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.2.2",
@@ -30,6 +30,7 @@
     "leaflet": "^1.9.4",
     "pinia": "^3.0.4",
     "pinia-plugin-persistedstate": "^4.7.1",
+    "toqr": "0.1.1",
     "video.js": "^8.23.7",
     "vue": "^3.5.31",
     "vue-draggable-plus": "^0.6.1",

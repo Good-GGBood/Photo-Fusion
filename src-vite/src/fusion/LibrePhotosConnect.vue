@@ -17,7 +17,19 @@
           <div class="font-mono text-lg font-bold tracking-wider select-text my-1">{{ status.tlsCode }}</div>
           <small>首次登录或投递前，请核对手机显示的五组字符。全部相同再确认，识别码不一致请取消。</small>
         </div>
-        <p>请使用安卓 0.6.40 或更新版。旧版 HTTP 连接已停用，升级后需重新登录一次。</p>
+        <div v-if="connectionQr" class="phone-qr" data-testid="phone-connection-qr">
+          <svg role="img" aria-label="手机连接二维码" :viewBox="'0 0 ' + connectionQr.size + ' ' + connectionQr.size"
+            :width="connectionQr.size * 4" :height="connectionQr.size * 4" shape-rendering="crispEdges">
+            <rect width="100%" height="100%" fill="#fff" />
+            <path :d="connectionQr.path" fill="#000" />
+          </svg>
+          <div>
+            <strong>扫码连接电脑</strong>
+            <p>手机连接同一网络，在「我的 → 连接电脑」点「扫码连接」，对准二维码。</p>
+            <small>安卓 0.6.46 起支持。扫码免填地址，仍需账号和密码。</small>
+          </div>
+        </div>
+        <p v-else-if="!status.enabled">开启手机连接并选择局域网地址后，这里会显示连接二维码。</p>
         <p v-if="network.error" class="notice error" role="alert">{{ network.error }}</p>
         <p v-else-if="network.resolvedHost==='127.0.0.1'" class="notice">当前仅本机可用。127.0.0.1 无法供手机连接；请在下方选择电脑的局域网或热点 IPv4。</p>
         <p v-if="network.addressChange" class="notice" role="status">连接地址已从 {{ network.addressChange.from }} 变为 {{ network.addressChange.to }}。请在手机确认更新电脑地址；已有账号和备份记录保留。</p>
@@ -57,13 +69,14 @@
           <small>保存权限或密码后，手机需要重新登录。密码仅用于服务端验证，不会保存在界面配置中。</small>
         </form>
       </section>
-      <section class="fusion-panel"><h2>手机如何使用</h2><ol><li>开启手机连接，创建账号并勾选图库。</li><li>手机连接同一网络，在 App 中选择电脑，首次核对识别码后用账号和密码登录。</li><li>登录后查看电脑图库，选择手机相册进行上传或自动备份。</li></ol><p>桌面和手机通过同一个 Photo Fusion 管理库读取照片、收藏、标签与相册。原片上传完成后会进入所选图库，无需先等待 AI 分析。</p></section>
+      <section class="fusion-panel"><h2>手机如何使用</h2><ol><li>开启手机连接，创建账号并勾选图库。</li><li>手机连接同一网络，在 App 中选择电脑或扫码连接，首次核对识别码后用账号和密码登录。</li><li>登录后查看电脑图库，选择手机相册进行上传或自动备份。</li></ol><p>桌面和手机通过同一个 Photo Fusion 管理库读取照片、收藏、标签与相册。原片上传完成后会进入所选图库，无需先等待 AI 分析。</p></section>
     </div>
     <div v-if="gallery" class="cloud-native-window" :style="{top:titleHeight+'px'}"><NativeCloudGallery @close="$emit('close')" @settings="gallery=false" /></div>
   </div>
 </template>
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { phoneQr } from './phoneQr.js';
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 import NativeCloudGallery from './cloud/NativeCloudGallery.vue';
@@ -76,6 +89,10 @@ const permissions=ref({upload:true,edit:true,delete:false,share:false});
 const host=ref('127.0.0.1'),hostMode=ref('manual'),network=ref({}),target=ref(''),autoStart=ref(true);
 const currentLibraryId=computed(()=>props.libraryId||status.value.currentLibrary);
 const currentName=computed(()=>status.value.libraries?.find(x=>x.id===currentLibraryId.value)?.name||'当前图库');
+const connectionQr = computed(() => {
+  if (!ready.value || props.demo || network.value.error || network.value.resolvedHost === '127.0.0.1') return null;
+  return phoneQr(status.value);
+});
 let alive=true;
 async function run(operation){if(busy.value||props.demo)return;busy.value=true;error.value='';message.value='';try{await operation();}catch(e){if(alive)error.value=String(e?.message||e);}finally{if(alive)busy.value=false;}}
 async function detectNetwork(){const value=await invoke('mobile_network_status');if(alive)network.value=value;}
@@ -91,5 +108,10 @@ let networkTimer=setInterval(async()=>{if(busy.value||props.demo)return;try{awai
 onUnmounted(()=>{clearInterval(networkTimer);alive=false;password.value='';confirmation.value='';});
 </script>
 <style scoped>
+.phone-qr{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin:16px 0}
+.phone-qr svg{flex:none;max-width:100%;height:auto;outline:1px solid var(--fusion-line);border-radius:8px}
+.phone-qr div{flex:1 1 148px;min-width:0}
+.phone-qr p{line-height:1.65;margin:6px 0}
+.phone-qr small{color:var(--fusion-muted)}
 .cloud-banner{display:flex;gap:20px;justify-content:space-between;align-items:center;margin-bottom:16px}.cloud-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.cloud-roots{border:1px solid var(--fusion-line);padding:12px;border-radius:12px;max-height:220px;overflow:auto;margin:12px 0}.cloud-details{border-top:1px solid var(--fusion-line);margin-top:20px;padding-top:16px}.cloud-details summary{cursor:pointer;color:var(--color-primary)}.cloud-native-window{position:fixed;inset:0;z-index:1100;background:var(--color-base-300)}.cloud-hub form>small,.cloud-details>small{display:block;margin-top:8px}.address-choices{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.server-address{user-select:text;overflow-wrap:anywhere}ol{list-style:decimal;padding-left:22px}li{margin:8px 0}@media(max-width:950px){.cloud-layout{grid-template-columns:1fr}.cloud-banner{align-items:flex-start;flex-direction:column}}
 </style>
