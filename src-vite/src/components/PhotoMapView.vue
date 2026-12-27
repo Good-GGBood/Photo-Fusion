@@ -29,6 +29,7 @@ import 'leaflet/dist/leaflet.css'
 
 import { config } from '@/common/config'
 import { invoke } from '@tauri-apps/api/core'
+import { mapCamera } from '@/common/mapCamera'
 import { mountAtlas } from '@/common/photoAtlas'
 import { atlasVendor } from '@/common/atlas-vendor.generated'
 import {
@@ -73,6 +74,7 @@ const activeMaxZoom = ref(19)
 let map = null
 let markerLayer = null
 let resizeObserver = null
+const camera = mapCamera()
 let pointRequestToken = 0
 let detailRequestToken = 0
 let detailTimer = null
@@ -81,6 +83,7 @@ let clusterOpenRequestId = 0
 let visibleFiles = []
 let sourceFiles = null
 let needsRefresh = false
+let pointsPending = false
 let photoMarkers = new Map()
 const retiringMarkers = new Map()
 const fadeFrames = new Set()
@@ -100,6 +103,7 @@ onMounted(async () => {
     if (data.error) { console.error('Photo clustering failed:', data.error); return }
     applyPhotoClusters(data.clusters)
   }
+  map.on('zoomstart dragstart', camera.moved)
   map.on('moveend', onMapChanged)
   resizeObserver = new ResizeObserver(() => map?.invalidateSize())
   resizeObserver.observe(mapEl.value)
@@ -109,7 +113,7 @@ onMounted(async () => {
       transfer: async blob => invoke('atlas_save', new Uint8Array(await blob.arrayBuffer())) })
   window.addEventListener('keydown', handleMapKeyDown, true)
   if (props.active && isQueryMap.value) {
-    await loadPoints(true)
+    await loadPoints()
   }
   else if (props.active) updateFromCoords()
   else loading.value = false
@@ -143,7 +147,7 @@ watch(() => [props.queryParams, props.querySource, props.collectionId, props.fil
     return
   }
   needsRefresh = false
-  if (isQueryMap.value) void loadPoints(true)
+  if (isQueryMap.value) void loadPoints()
   else updateFromCoords()
 }, { deep: true })
 watch(() => [props.lat, props.lon], () => {
@@ -153,6 +157,7 @@ watch(() => props.active, (active) => {
   if (!active) {
     clusterOpenRequestId++
     clusterRequestId++
+    if (pointsPending) needsRefresh = true
     pointRequestToken++
     detailRequestToken++
     if (detailTimer) clearTimeout(detailTimer)
@@ -161,19 +166,19 @@ watch(() => props.active, (active) => {
   void nextTick(async () => {
     if (!map || !props.active) return
     map.invalidateSize()
+    if (!isQueryMap.value) { updateFromCoords(); return }
     if (props.restoreView || needsRefresh) {
       needsRefresh = false
-      await loadPoints(true)
+      await loadPoints()
       return
     }
-    if (!isQueryMap.value) { updateFromCoords(); return }
     zoom.value = map.getZoom()
     renderMarkers()
     scheduleDetailFetch()
   })
 })
 
-async function loadPoints(fitToResults) {
+async function loadPoints() {
   if (!map) return
   clusterOpenRequestId++
   clusterRequestId++
@@ -182,15 +187,18 @@ async function loadPoints(fitToResults) {
   detailBounds = null
   visibleFiles = []
   const token = ++pointRequestToken
-  const restoreView = fitToResults ? props.restoreView : null
-  loading.value = true
+  pointsPending = true
+  const decideView = camera.request(props)
+  loading.value = points.value.length === 0
   try {
     const result = await getMapPoints()
     if (token !== pointRequestToken || !props.active) return
     points.value = result || []
     visibleFiles = []
-    if (fitToResults) {
-      if (restoreView) {
+    const action = decideView(points.value.length)
+    const restoreView = props.restoreView
+    if (action !== 'keep') {
+      if (action === 'restore' && restoreView) {
         map.setView([restoreView.lat, restoreView.lon], restoreView.zoom, { animate: false })
         emit('restored')
       } else if (points.value.length > 0) {
@@ -204,7 +212,10 @@ async function loadPoints(fitToResults) {
     renderMarkers()
     scheduleDetailFetch()
   } finally {
-    if (token === pointRequestToken) loading.value = false
+    if (token === pointRequestToken) {
+      pointsPending = false
+      loading.value = false
+    }
   }
 }
 

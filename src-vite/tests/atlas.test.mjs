@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
+import { mapCamera } from '../src/common/mapCamera.js'
 import { atlasFrame, atlasTiles, atlasWheel } from '../src/common/atlasZoom.js'
 import { atlasVendor } from '../src/common/atlas-vendor.generated.js'
 import { atlasPackTools } from '../src/common/atlasPack.js'
@@ -121,4 +122,29 @@ test('fallback excludes adjacent streets and stops after invalidation',async()=>
   const stale=await atlasTiles(f,async()=>{reads++;active=false;return {}},()=>active)
   assert.equal(reads,1)
   assert.deepEqual(stale.tiles,[])
+})
+
+test('album refresh and ordering never undo the user camera',()=>{
+  const camera=mapCamera()
+  const props={querySource:'query',queryParams:{tagId:4,sortOrder:1,randomSeed:10}}
+  assert.equal(camera.request(props)(10),'fit')
+  camera.moved()
+  props.queryParams={randomSeed:9999,sortOrder:2,tagId:4}
+  assert.equal(camera.request(props)(14),'keep')
+  props.queryParams.tagId=5
+  assert.equal(camera.request(props)(20),'fit')
+  const stale=camera.request({...props,collectionId:10})
+  camera.moved()
+  assert.equal(stale(30),'keep')
+  assert.equal(camera.request({...props,restoreView:{zoom:12}})(20),'restore')
+})
+test('first pins become visible while reordered search matches keep the current zoom',()=>{
+  const camera=mapCamera()
+  const props={querySource:'search',fileIds:[3,20]}
+  assert.equal(camera.request(props)(0),'fit')
+  assert.equal(camera.request(props)(2),'fit')
+  props.fileIds.reverse()
+  assert.equal(camera.request(props)(2),'keep')
+  props.fileIds.push(40)
+  assert.equal(camera.request(props)(3),'fit')
 })
