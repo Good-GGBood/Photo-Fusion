@@ -9,7 +9,7 @@ export function mountAtlas(L,map,vector,read,options={}) {
   const box=L.DomUtil.create('div')
   const status=L.DomUtil.create('button','pf-offline',box)
   status.type='button'
-  status.style.cssText='display:block;background:#fffffff5;color:#14594e;box-shadow:0 1px 6px #203d412e;border-radius:10px;border:0;padding:8px 11px;text-align:left;font:600 12px/1.45 system-ui,sans-serif;max-width:198px;cursor:pointer;margin:0'
+  status.style.cssText='display:block;background:#fffffff5;color:#14594e;box-shadow:0 1px 6px #203d412e;border-radius:10px;border:0;padding:8px 10px;text-align:left;font:600 12px/1.45 system-ui,sans-serif;max-width:198px;cursor:pointer;margin:0'
   status.textContent=text('离线地图','Offline maps')
   control.onAdd=()=>box
   L.DomEvent.disableClickPropagation(box)
@@ -78,7 +78,20 @@ export function mountAtlas(L,map,vector,read,options={}) {
       next.style.cssText='position:absolute;pointer-events:none;transform-origin:0 0;width:'+w+'px;height:'+h+'px'
       const ctx=next.getContext('2d')
       ctx.scale(next.width/w,next.height/h)
-      paintOsm(ctx,tiles,zoom,w,h)
+      const x=origin.x-nextFrame.x,y=origin.y-nextFrame.y
+      // DOM rectangles are in CSS pixels, as are label coordinates.
+      const rect=container.getBoundingClientRect()
+      const exclude=[]
+      for(const node of container.querySelectorAll('.leaflet-marker-icon,.leaflet-control')){
+        const r=node.getBoundingClientRect()
+        if(!r.width||!r.height||r.right<rect.left||r.bottom<rect.top||r.left>rect.right||r.top>rect.bottom)continue
+        exclude.push({x:x+r.left-rect.left,y:y+r.top-rect.top,w:r.width,h:r.height,
+          pin:node.classList.contains('leaflet-marker-icon')})
+      }
+      // Host buttons live outside the Leaflet container.
+      if(options.transfer&&options.pick)exclude.push({x:x+width-100,y,w:100,h:50})
+      else exclude.push({x,y,w:116,h:48})
+      paintOsm(ctx,tiles,zoom,w,h,{x,y,w:width,h:height,exclude})
       const prev=canvas
       frame=nextFrame
       canvas=next
@@ -129,6 +142,10 @@ export function mountAtlas(L,map,vector,read,options={}) {
     map.scrollWheelZoom.disable()
     L.DomEvent.on(container,'wheel',onWheel)
   }
+  function markersChanged(event){
+    if(!closed&&event.layer instanceof L.Marker&&map.getZoom()!=null&&!request)schedule()
+  }
+  map.on('layeradd layerremove',markersChanged)
   map.on('movestart zoomstart',cancel)
   map.on('zoom viewreset',align)
   map.on('move',onMove)
@@ -137,6 +154,7 @@ export function mountAtlas(L,map,vector,read,options={}) {
   map.once('unload',()=>{
     closed=true;cancel()
     L.DomEvent.off(container,'wheel',onWheel)
+    map.off('layeradd layerremove',markersChanged)
     map.off('movestart zoomstart',cancel)
     map.off('zoom viewreset',align)
     map.off('move',onMove)

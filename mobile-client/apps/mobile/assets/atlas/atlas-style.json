@@ -12,7 +12,18 @@
       "id": "background",
       "type": "background",
       "paint": {
-        "background-color": "#f2efe9"
+        "background-color": {
+          "stops": [
+            [
+              9,
+              "#eff3ee"
+            ],
+            [
+              11,
+              "#f7f5f0"
+            ]
+          ]
+        }
       }
     },
     {
@@ -20,7 +31,7 @@
       "source": "local",
       "type": "fill",
       "paint": {
-        "fill-color": "#aad3df"
+        "fill-color": "#a7d5e2"
       },
       "source-layer": "ocean"
     },
@@ -39,25 +50,25 @@
             "forest",
             "wood"
           ],
-          "#add19e",
+          "#d1e3d3",
           [
             "garden",
             "park"
           ],
-          "#c8facc",
+          "#bfe2ca",
           [
             "grass",
             "village_green",
             "grassland",
             "meadow"
           ],
-          "#cdebb0",
+          "#d7ead3",
           "farmland",
-          "#eef0d5",
+          "#eff1e6",
           "orchard",
-          "#aedfa3",
+          "#d4e5cf",
           "industrial",
-          "#ebdbe8",
+          "#eae9eb",
           [
             "pitch",
             "sports_centre",
@@ -73,12 +84,12 @@
           "hospital",
           "#ffe4e4",
           "commercial",
-          "#f1dedd",
+          "#f3eae2",
           "retail",
-          "#ffdad6",
+          "#f4e9e2",
           "cemetery",
           "#c4e0ba",
-          "#e0dfdf"
+          "#f1f0ed"
         ]
       },
       "source-layer": "land"
@@ -88,7 +99,7 @@
       "source": "local",
       "type": "fill",
       "paint": {
-        "fill-color": "#aad3df"
+        "fill-color": "#a7d5e2"
       },
       "source-layer": "water"
     },
@@ -97,7 +108,7 @@
       "source": "local",
       "type": "line",
       "paint": {
-        "line-color": "#aad3df",
+        "line-color": "#a7d5e2",
         "line-width": {
           "stops": [
             [
@@ -126,10 +137,11 @@
       "source": "local",
       "type": "fill",
       "paint": {
-        "fill-color": "#d9d0c9",
-        "fill-outline-color": "#c2b7ac"
+        "fill-color": "#e8e3dc",
+        "fill-outline-color": "#d9d2c8"
       },
-      "source-layer": "buildings"
+      "source-layer": "buildings",
+      "minzoom": 13
     },
     {
       "id": "trails",
@@ -179,7 +191,8 @@
       "layout": {
         "line-join": "round",
         "line-cap": "round"
-      }
+      },
+      "minzoom": 13
     },
     {
       "id": "rail",
@@ -221,7 +234,8 @@
       "layout": {
         "line-join": "round",
         "line-cap": "round"
-      }
+      },
+      "minzoom": 10
     },
     {
       "id": "minor-edge",
@@ -267,7 +281,8 @@
       "layout": {
         "line-join": "round",
         "line-cap": "round"
-      }
+      },
+      "minzoom": 12
     },
     {
       "id": "minor",
@@ -313,14 +328,188 @@
       "layout": {
         "line-join": "round",
         "line-cap": "round"
-      }
+      },
+      "minzoom": 12
+    },
+    {
+      "id": "region-tertiary",
+      "source": "local",
+      "type": "line",
+      "paint": {
+        "line-color": "#dcdcd2",
+        "line-width": {
+          "stops": [
+            [
+              8,
+              0.7
+            ],
+            [
+              11,
+              1.15
+            ]
+          ]
+        }
+      },
+      "source-layer": "roads",
+      "filter": [
+        "in",
+        "kind",
+        "tertiary",
+        "tertiary_link"
+      ],
+      "layout": {
+        "line-join": "round",
+        "line-cap": "round"
+      },
+      "minzoom": 11,
+      "maxzoom": 12
+    },
+    {
+      "id": "region-secondary",
+      "source": "local",
+      "type": "line",
+      "paint": {
+        "line-color": "#dcdcd2",
+        "line-width": {
+          "stops": [
+            [
+              8,
+              0.7
+            ],
+            [
+              11,
+              1.15
+            ]
+          ]
+        }
+      },
+      "source-layer": "roads",
+      "filter": [
+        "in",
+        "kind",
+        "secondary",
+        "secondary_link"
+      ],
+      "layout": {
+        "line-join": "round",
+        "line-cap": "round"
+      },
+      "minzoom": 10,
+      "maxzoom": 12
+    },
+    {
+      "id": "region-primary",
+      "source": "local",
+      "type": "line",
+      "paint": {
+        "line-color": "#dcdcd2",
+        "line-width": {
+          "stops": [
+            [
+              8,
+              0.7
+            ],
+            [
+              11,
+              1.15
+            ]
+          ]
+        }
+      },
+      "source-layer": "roads",
+      "filter": [
+        "in",
+        "kind",
+        "primary",
+        "primary_link"
+      ],
+      "layout": {
+        "line-join": "round",
+        "line-cap": "round"
+      },
+      "minzoom": 8,
+      "maxzoom": 12
+    },
+    {
+      "id": "region-trunk",
+      "source": "local",
+      "type": "line",
+      "paint": {
+        "line-color": "#e7d9bf",
+        "line-width": {
+          "stops": [
+            [
+              5,
+              0.85
+            ],
+            [
+              8,
+              1.05
+            ],
+            [
+              11,
+              1.8
+            ]
+          ]
+        }
+      },
+      "source-layer": "roads",
+      "filter": [
+        "in",
+        "kind",
+        "trunk",
+        "trunk_link"
+      ],
+      "layout": {
+        "line-join": "round",
+        "line-cap": "round"
+      },
+      "minzoom": 6,
+      "maxzoom": 12
+    },
+    {
+      "id": "region-motorway",
+      "source": "local",
+      "type": "line",
+      "paint": {
+        "line-color": "#e6ceac",
+        "line-width": {
+          "stops": [
+            [
+              5,
+              0.85
+            ],
+            [
+              8,
+              1.05
+            ],
+            [
+              11,
+              1.8
+            ]
+          ]
+        }
+      },
+      "source-layer": "roads",
+      "filter": [
+        "in",
+        "kind",
+        "motorway",
+        "motorway_link"
+      ],
+      "layout": {
+        "line-join": "round",
+        "line-cap": "round"
+      },
+      "minzoom": 5,
+      "maxzoom": 12
     },
     {
       "id": "major_road-edge",
       "source": "local",
       "type": "line",
       "paint": {
-        "line-color": "#b6a99c",
+        "line-color": "#d9c8ae",
         "line-width": {
           "stops": [
             [
@@ -364,7 +553,8 @@
       "layout": {
         "line-join": "round",
         "line-cap": "round"
-      }
+      },
+      "minzoom": 12
     },
     {
       "id": "major_road",
@@ -381,17 +571,17 @@
             "motorway",
             "motorway_link"
           ],
-          "#e892a2",
+          "#f3cd92",
           [
             "trunk",
             "trunk_link"
           ],
-          "#f9b29c",
+          "#ffe8b7",
           [
             "primary",
             "primary_link"
           ],
-          "#fcd6a4",
+          "#fff4d5",
           [
             "secondary",
             "secondary_link"
@@ -442,7 +632,8 @@
       "layout": {
         "line-join": "round",
         "line-cap": "round"
-      }
+      },
+      "minzoom": 12
     },
     {
       "id": "label-places",
@@ -450,8 +641,8 @@
       "type": "circle",
       "paint": {
         "circle-color": "#395c68",
-        "circle-radius": 1.2,
-        "circle-opacity": 0.55
+        "circle-radius": 0.55,
+        "circle-opacity": 0.08
       },
       "source-layer": "places"
     },
@@ -461,10 +652,11 @@
       "type": "circle",
       "paint": {
         "circle-color": "#395c68",
-        "circle-radius": 1.2,
-        "circle-opacity": 0.55
+        "circle-radius": 0.55,
+        "circle-opacity": 0.08
       },
-      "source-layer": "pois"
+      "source-layer": "pois",
+      "minzoom": 13
     },
     {
       "id": "label-water",
@@ -472,10 +664,11 @@
       "type": "circle",
       "paint": {
         "circle-color": "#395c68",
-        "circle-radius": 1.2,
-        "circle-opacity": 0.55
+        "circle-radius": 0.55,
+        "circle-opacity": 0.08
       },
-      "source-layer": "lakes"
+      "source-layer": "lakes",
+      "minzoom": 10
     }
   ]
 }

@@ -610,7 +610,7 @@ class PhotoFusionMapActivity : Activity() {
                                 contentDescription = tr("${total} 张照片", "${total} photos")
                                 background = GradientDrawable().apply {
                                     shape = GradientDrawable.OVAL
-                                    setColor(Color.rgb(15,102,87))
+                                    setColor(Color.rgb(17,107,101))
                                     setStroke(dp(3), Color.WHITE)
                                 }
                                 elevation = dp(3).toFloat()
@@ -665,6 +665,7 @@ class PhotoFusionMapActivity : Activity() {
 // visible tile features, so the label layer also works with no glyph endpoint.
 private class MapLabels(activity: Activity) : View(activity) {
     private data class Caption(val name: String, val x: Float, val y: Float, val size: Float, val color: Int)
+    private val countyName = Regex("(县|区|旗|镇|乡|街道)$")
     private val captions = mutableListOf<Caption>()
     private val font = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
@@ -683,14 +684,34 @@ private class MapLabels(activity: Activity) : View(activity) {
         reserved.add(RectF(width - 64*scale, height - 116*scale, width.toFloat(), height.toFloat()))
         captions.clear()
         val seen = mutableSetOf<String>()
+        val zoom = map.cameraPosition.zoom
+        val area = width / scale * (height / scale)
+        val limit = (area / when {
+            zoom < 7 -> 15000f
+            zoom < 10 -> 10800f
+            zoom < 13 -> 6800f
+            else -> 5000f
+        }).toInt().coerceIn(4, 48)
         val named = Expression.any(Expression.has("name:zh"), Expression.has("name"))
         fun layer(id: String, color: Int, size: Float) {
             val features = if (underlay) map.queryRenderedFeatures(bounds, named, id, "overview-$id")
                 else map.queryRenderedFeatures(bounds, named, id)
             for (feature in features) {
-                if (captions.size >= 48) break
+                if (captions.size >= limit) break
                 val name = (feature.getStringProperty("name:zh") ?: feature.getStringProperty("name"))?.trim() ?: continue
                 if (name.isBlank() || name.length > 22 || seen.contains(name)) continue
+                if (id == "label-places") {
+                    val kind = feature.getStringProperty("kind")
+                    val visible = when (kind) {
+                        "country" -> zoom < 5
+                        "state" -> zoom >= 3 && zoom < 6
+                        "city" -> zoom >= 5 && (zoom >= 8 || !countyName.containsMatchIn(name))
+                        "town" -> zoom >= 10
+                        "village", "neighbourhood" -> zoom >= 14
+                        else -> zoom >= 11
+                    }
+                    if (!visible) continue
+                }
                 val geometry = feature.geometry()
                 val points = when (geometry) {
                     is Point -> listOf(geometry)
@@ -703,7 +724,7 @@ private class MapLabels(activity: Activity) : View(activity) {
                 val b = points[points.size / 2]
                 val pt = projection.toScreenLocation(LatLng((a.latitude()+b.latitude())/2, (a.longitude()+b.longitude())/2))
                 font.textSize = size * scale
-                val dx = font.measureText(name) / 2 + 6 * scale
+                val dx = font.measureText(name) / 2 + (if (zoom < 10) 10 else 6) * scale
                 val dy = font.textSize * 0.84f
                 val box = RectF(pt.x-dx, pt.y-dy, pt.x+dx, pt.y+dy)
                 if (!bounds.contains(box) || reserved.any { RectF.intersects(it, box) }) continue
@@ -712,9 +733,8 @@ private class MapLabels(activity: Activity) : View(activity) {
                 captions.add(Caption(name, pt.x, pt.y-(font.ascent()+font.descent())/2, font.textSize, color))
             }
         }
-        val zoom = map.cameraPosition.zoom
-        if (zoom >= 8) layer("label-water", Color.rgb(24,85,121), 15f)
-        layer("label-places", Color.rgb(64,79,88), 14f)
+        if (zoom >= 10) layer("label-water", Color.rgb(24,85,121), 15f)
+        layer("label-places", Color.rgb(53,78,93), 13f)
         if (zoom >= 12) layer("major_road", Color.rgb(107,94,89), 12f)
         if (zoom >= 13) layer("label-pois", Color.rgb(23,91,72), 12f)
         if (zoom >= 13) layer("minor", Color.rgb(117,104,98), 11f)

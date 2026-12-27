@@ -475,8 +475,14 @@ function fitBounds() {
   fitMapToPoints()
 }
 function fitMapToPoints() {
+  const size = Number(config.settings.mapMarkerSize || 64)
+  const { x: width, y: height } = map.getSize()
+  const side = Math.min(Math.ceil(size / 2) + 18, Math.floor(width * .25))
   map.fitBounds(L.latLngBounds(points.value.map(point => [point.lat, point.lon])), {
-    padding: [20, 20],
+    // A thumbnail is anchored at its tip. Leave space above it and below for controls.
+    paddingTopLeft: [side, Math.min(size + 26, Math.floor(height * .42))],
+    paddingBottomRight: [side, Math.min(52, Math.floor(height * .22))],
+    animate: false,
     maxZoom: points.value.length === 1 ? Math.min(MAP_SINGLE_POINT_FIT_ZOOM, activeMaxZoom.value) : activeMaxZoom.value,
   })
 }

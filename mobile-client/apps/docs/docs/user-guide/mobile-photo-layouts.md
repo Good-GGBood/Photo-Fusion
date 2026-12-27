@@ -73,6 +73,8 @@ You can also make smaller packs from your computer's local map. Open **Offline m
 
 On Android, **Native map** opens a local MapLibre view of the current area. Open an imported area with **View** before switching to the native view.
 
+The numbers on the map count photos. Zoom in to reveal county names, smaller roads and local landmarks. If a photo marker covers several city centres, the album map gives priority to the nearest name. Tap a marker to see the photos at that location.
+
 Pinch the album map or tap **+** and **−** repeatedly to change the scale. **Overview only** means the local map has less detail at this location. Your photo pins remain in place. To see more roads, install the China map or import a street pack for the area.
 
-In the Android **Native map**, tap **Reset** to return to the view you opened. Going back to the album keeps the map centre and rounds the zoom to the nearest level.
+In the Android **Full screen** view, tap **Reset** to return to the view you opened. Going back to the album keeps the map centre and rounds the zoom to the nearest level.

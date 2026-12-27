@@ -2,6 +2,7 @@ import { useMemo, useRef, type RefObject } from "react";
 import { Linking, View, Text, Pressable, Alert } from "react-native";
 import { useTranslation } from "react-i18next";
 import WebView from "react-native-webview";
+import { isDevice } from "expo-device";
 import { useTheme } from "@/theme";
 import { nativeMaps } from "./nativeMaps";
 import { mapHtml, type PhotoMapGroup } from "./map-html";
@@ -26,9 +27,12 @@ export function AtlasView({ groups, web, onSelect, onError, onTileError, preview
     baseUrl: "https://photofusion.local/",
   }), [groups, theme, t, zh, preview]);
   return <View style={{ flex: 1 }}><WebView ref={ref} testID="place-map-webview" source={source}
-    applicationNameForUserAgent="PhotoFusionMobile/0.6.52"
+    applicationNameForUserAgent="PhotoFusionMobile/0.6.53"
     originWhitelist={["https://photofusion.local", "about:blank"]}
     onShouldStartLoadWithRequest={request => request.url === "about:blank" || request.url.startsWith("https://photofusion.local/")}
+    // The emulator's graphics bridge can stall the Android UI thread while
+    // compositing successive canvas frames after returning from MapLibre.
+    androidLayerType={isDevice === false ? "software" : undefined}
     setBuiltInZoomControls={false} setDisplayZoomControls={false}
     javaScriptEnabled cacheEnabled domStorageEnabled={!!nativeMaps} sharedCookiesEnabled={false}
     thirdPartyCookiesEnabled={false} allowFileAccess={false} allowFileAccessFromFileURLs={false}
@@ -100,8 +104,8 @@ export function AtlasView({ groups, web, onSelect, onError, onTileError, preview
     {nativeMaps && <Pressable testID="offline-native" accessibilityRole="button"
       onPress={() => ref.current?.injectJavaScript("window.renderOfflineMap?.();true;")}
       style={{ position: "absolute", top: 10, right: 10, backgroundColor: "#ffffffef",
-        paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12, elevation: 2 }}>
-      <Text style={{ fontWeight: "600", color: "#14594e" }}>{zh ? "原生地图" : "Native map"}</Text>
+        paddingHorizontal: 11, paddingVertical: 9, borderRadius: 10, elevation: 2 }}>
+      <Text style={{ fontWeight: "600", fontSize: 13, color: "#14594e" }}>{zh ? "全屏地图" : "Full screen"}</Text>
     </Pressable>}
   </View>;
 }

@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
+import { paintOsm, placeAtZoom, roadAtZoom } from '../src/common/osmCanvas.js'
 import { mapCamera } from '../src/common/mapCamera.js'
 import { atlasFrame, atlasTiles, atlasWheel } from '../src/common/atlasZoom.js'
 import { atlasVendor } from '../src/common/atlas-vendor.generated.js'
@@ -147,4 +148,45 @@ test('first pins become visible while reordered search matches keep the current 
   assert.equal(camera.request(props)(2),'keep')
   props.fileIds.push(40)
   assert.equal(camera.request(props)(3),'fit')
+})
+
+test('regional maps delay local roads and county seats until there is room',()=>{
+  assert.ok(placeAtZoom('贵阳市','city',6)>placeAtZoom('乐业县','city',6))
+  assert.equal(placeAtZoom('南丹县','city',8),0)
+  assert.ok(placeAtZoom('南丹县','city',9)>0)
+  assert.equal(placeAtZoom('西湖街道','city',6),0)
+  for(const [kind,z] of Object.entries({motorway:6,trunk:7,primary:9,secondary:11,tertiary:12,residential:13})){
+    assert.equal(roadAtZoom(kind,z-1),false)
+    assert.equal(roadAtZoom(kind,z),true)
+  }
+  const style=JSON.parse(fs.readFileSync(new URL('atlas/atlas-style.json',assets),'utf8'))
+  for(const layer of style.layers.filter(l=>l.id.startsWith('region-'))){
+    const kind=layer.id.slice(7)
+    assert.equal(roadAtZoom(kind,layer.minzoom),false)
+    assert.equal(roadAtZoom(kind,layer.minzoom+1),true)
+    assert.equal(layer.maxzoom,12)
+  }
+})
+
+test('small maps keep text out of the frame edges, pins and UI in padded canvas coordinates',()=>{
+  const drawn=[]
+  let point
+  const ctx=new Proxy({
+    measureText:name=>({width:name.length*13}),
+    translate:(x,y)=>{point=[x,y]},
+    fillText:name=>drawn.push({name,point}),
+  },{get:(target,k)=>target[k]??(()=>{})})
+  const features=[
+    ['乐业县',240,170],['清镇市',257,119],['贵阳市',270,120],['百色市',160,160],
+    ['百色市',310,280],['河池市',490,150],['钦州市',410,316],['兴义市',122,103],
+  ]
+  const places={extent:512,length:features.length,feature(i){
+    const [name,x,y]=features[i]
+    return {type:1,properties:{kind:'city',name},loadGeometry:()=>[[{x,y}]]}
+  }}
+  const exclude=[{x:250,y:100,w:40,h:40,pin:true},{x:100,y:80,w:50,h:80}]
+  paintOsm(ctx,[{x:0,y:0,layers:{places},size:512}],6,616,400,{x:100,y:80,w:390,h:240,exclude})
+  assert.deepEqual(drawn.map(l=>l.name).sort(),['百色市','贵阳市'].sort())
+  const [cx]=drawn.find(l=>l.name==='贵阳市').point
+  assert.ok(cx>310||cx<230)
 })

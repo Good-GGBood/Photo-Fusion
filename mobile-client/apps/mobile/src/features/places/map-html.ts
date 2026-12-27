@@ -42,8 +42,10 @@ export function mapHtml(groups:readonly PhotoMapGroup[],theme:ThemeColors,photoL
  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src ${useAtlas?'':'https://tile.openstreetmap.org '}data: blob:; connect-src 'none'; font-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'" />
  <style>${LEAFLET_CSS}\n${CLUSTER_CSS}\nhtml,body,#map{width:100%;height:100%;padding:0;margin:0;background:${theme.background};font-family:system-ui,sans-serif}
  .leaflet-container{background:${theme.card}}.leaflet-bar a,.leaflet-control-attribution{background:${theme.card}!important;color:${theme.text}!important}
- .fusion-pin{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:${theme.brand};color:${theme.onBrand};border:3px solid white;font-size:15px;font-weight:700;box-shadow:0 2px 7px #0006}
- .fusion-cluster{border-color:${theme.brand};background:${theme.card};color:${theme.text}}
+ .leaflet-touch .leaflet-bar{border:0;border-radius:10px;box-shadow:0 2px 8px #18383b24;overflow:hidden}
+ .leaflet-touch .leaflet-bar a{font:500 21px/32px system-ui;width:32px;height:32px;border-color:#85939136}
+ .fusion-pin{box-sizing:border-box;display:flex;align-items:center;justify-content:center;position:absolute;left:50%;transform:translateX(-50%);top:2px;width:36px;height:36px;padding:0 4px;border-radius:20px;background:#116b65;color:white;border:2px solid white;font:700 13px/1 system-ui,sans-serif;box-shadow:0 2px 6px #18383b4d}
+ .fusion-cluster{box-shadow:0 0 0 4px #116b6529,0 2px 6px #18383b4d}
  .leaflet-control-attribution a{color:${theme.brand}}
  </style></head><body><div id="map" aria-label="Photo map"></div><script>${LEAFLET_JS}\n${CLUSTER_JS}\n
  const groups=${data},photoLabel=${label};
@@ -54,12 +56,30 @@ export function mapHtml(groups:readonly PhotoMapGroup[],theme:ThemeColors,photoL
  if(!${useAtlas}) map.attributionControl.addAttribution('&copy; <a href="#copyright">OpenStreetMap</a> contributors');
  document.addEventListener('click',event=>{if(event.target.closest('a[href="#copyright"]')){event.preventDefault();send({type:'attribution'});}});
  ${useAtlas?offline(zh,preview):online(theme)}
- function icon(count,cluster=false){const e=document.createElement('div');e.className='fusion-pin'+(cluster?' fusion-cluster':'');e.textContent=String(count);return L.divIcon({html:e,iconSize:[40,40],iconAnchor:[20,20],className:''});}
+ function icon(count,cluster=false){const e=document.createElement('div');e.className='fusion-pin'+(cluster?' fusion-cluster':'');e.textContent=count>999?'999+':String(count);if(count>999)e.style.fontSize='11px';return L.divIcon({html:e,iconSize:[40,40],iconAnchor:[20,20],className:''});}
  const cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:55,animate:false,iconCreateFunction:c=>icon(c.getAllChildMarkers().reduce((n,m)=>n+m.options.photoCount,0),true)});
  const markers=[];
  for(const group of groups){const marker=L.marker([group.latitude,group.longitude],{icon:icon(group.count),photoCount:group.count,title:(group.title?group.title+' · ':'')+group.count+' '+photoLabel});marker.on('click',()=>send({type:'select',key:group.key}));cluster.addLayer(marker);markers.push(marker);}
  map.addLayer(cluster);
- if(markers.length===1)map.setView(markers[0].getLatLng(),13);else if(markers.length)map.fitBounds(L.latLngBounds(markers.map(m=>m.getLatLng())),{padding:[35,35],maxZoom:14});else if(${useAtlas})map.setView([30.254,120.153],14);else map.setView([25,105],4);
+ let autoFrame=markers.length>1;
+ function fitGroups(){
+   const size=map.getSize();
+   if(!size.x||!size.y)return;
+   const padX=Math.min(54,Math.floor(size.x*.2));
+   const padY=Math.min(68,Math.floor(size.y*.25),Math.max(34,Math.floor(size.y*.14)));
+   map.fitBounds(L.latLngBounds(markers.map(m=>m.getLatLng())),{padding:[padX,padY],maxZoom:14,animate:false});
+ }
+ if(markers.length===1)map.setView(markers[0].getLatLng(),13);else if(autoFrame)fitGroups();else if(${useAtlas})map.setView([30.254,120.153],14);else map.setView([25,105],4);
+ let fitting=false;
+ map.on('dragstart boxzoomstart zoomstart',()=>{if(!fitting)autoFrame=false;});
+ if(typeof ResizeObserver!=='undefined'){
+   const observer=new ResizeObserver(()=>{
+     map.invalidateSize({animate:false});
+     if(autoFrame){fitting=true;try{fitGroups();}finally{fitting=false;}}
+   });
+   observer.observe(map.getContainer());
+   map.once('unload',()=>observer.disconnect());
+ }
  send({type:'ready'});
  </script></body></html>`;
 }
@@ -160,6 +180,7 @@ function offline(zh:boolean, preview:boolean) {
    return callNative({type:save?'save':'render',token,size,lat,lon:lng,zoom:map.getZoom()});
  }
  window.restorePhotoCamera=([lat,lon,zoom])=>{
+   autoFrame=false;
    const nearest=lon+360*Math.round((map.getCenter().lng-lon)/360);
    map.setView([lat,nearest],Math.round(zoom),{animate:false});
  };
