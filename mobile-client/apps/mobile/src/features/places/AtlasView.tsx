@@ -25,7 +25,7 @@ export function AtlasView({ groups, web, onSelect, onError, onTileError, preview
     baseUrl: "https://photofusion.local/",
   }), [groups, theme, t, zh, preview]);
   return <WebView ref={ref} testID="place-map-webview" source={source}
-    applicationNameForUserAgent="PhotoFusionMobile/0.6.47"
+    applicationNameForUserAgent="PhotoFusionMobile/0.6.48"
     originWhitelist={["https://photofusion.local", "about:blank"]}
     onShouldStartLoadWithRequest={request => request.url === "about:blank" || request.url.startsWith("https://photofusion.local/")}
     javaScriptEnabled cacheEnabled domStorageEnabled={!!nativeMaps} sharedCookiesEnabled={false}

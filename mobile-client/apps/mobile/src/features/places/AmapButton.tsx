@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Linking, Modal, NativeModules, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { useTheme } from "@/theme";
+import { AmapOnline } from "./AmapOnline";
 import type { PhotoMapGroup } from "./map-html";
 
 type Identity = { supported: boolean; name: string; sha1: string };
@@ -28,6 +29,7 @@ export function AmapButton({ groups, onSelect }: {
   const zh = i18n.language?.startsWith("zh") ?? true;
   const tr = (cn: string, en: string) => zh ? cn : en;
   const [identity, setIdentity] = useState<Identity>();
+  const [online, showOnline] = useState(false);
   const [visible, show] = useState(false);
   const [key, setKey] = useState("");
   const [error, setError] = useState(false);
@@ -50,11 +52,13 @@ export function AmapButton({ groups, onSelect }: {
     if (busy) return;
     setError(false);
     setBusy(true);
+    showOnline(false);
     try {
       const info = await nativeMaps?.identity();
       setIdentity(info);
       const saved = info?.supported ? await SecureStore.getItemAsync(stored) : null;
       if (!edit && saved && validMapKey(saved)) await open(saved);
+      else if (!edit) showOnline(true);
       else { setKey(saved ?? ""); show(true); }
     } catch { setError(true); show(true); }
     finally { setBusy(false); }
@@ -77,6 +81,8 @@ export function AmapButton({ groups, onSelect }: {
       style={{ paddingHorizontal: 12, minHeight: 42, justifyContent: "center", borderRadius: 14, backgroundColor: theme.card }}>
       <Text style={link}>{tr("高德", "AMap")}</Text>
     </Pressable>
+    {online && <AmapOnline groups={groups} close={() => showOnline(false)} select={onSelect}
+      configure={identity?.supported ? () => void configure(true) : undefined} />}
     <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
       <View style={{ flex: 1, backgroundColor: "#0008", justifyContent: "center", alignItems: "center", padding: 20 }}>
         <View style={{ width: "100%", maxWidth: 410, maxHeight: "88%", backgroundColor: theme.card, borderRadius: 22 }}>
@@ -105,6 +111,9 @@ export function AmapButton({ groups, onSelect }: {
                   <Text style={{ color: theme.onBrand, fontWeight: "700", textAlign: "center" }}>{tr("同意并打开地图", "Agree and open")}</Text>
                 </Pressable>
               </>}
+            <Pressable accessibilityRole="button" testID="amap-use-web" onPress={() => { close(); showOnline(true); }}>
+              <Text style={link}>{tr("在相册内查看高德在线地图", "View AMap online in the gallery")}</Text>
+            </Pressable>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
               <Pressable testID="amap-close" onPress={close} style={{ paddingVertical: 12 }}><Text style={link}>{tr("返回", "Back")}</Text></Pressable>
               {identity?.supported && <Pressable onPress={() => void forget()}><Text style={link}>{tr("清除密钥", "Remove key")}</Text></Pressable>}
