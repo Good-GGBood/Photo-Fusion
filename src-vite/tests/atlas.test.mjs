@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
+import { atlasPaintQueue, atlasPainter } from '../src/common/atlasPaint.js'
 import { paintOsm, placeAtZoom, roadAtZoom } from '../src/common/osmCanvas.js'
 import { mapCamera } from '../src/common/mapCamera.js'
 import { atlasFrame, atlasTiles, atlasWheel } from '../src/common/atlasZoom.js'
@@ -189,4 +190,76 @@ test('small maps keep text out of the frame edges, pins and UI in padded canvas 
   assert.deepEqual(drawn.map(l=>l.name).sort(),['百色市','贵阳市'].sort())
   const [cx]=drawn.find(l=>l.name==='贵阳市').point
   assert.ok(cx>310||cx<230)
+})
+
+test('painting keeps only the latest pending view and releases stale bitmaps',async()=>{
+  const sent=[]
+  let closed=0,stopped=0,epoch=0
+  const bitmap={close:()=>closed++}
+  const worker={postMessage:id=>sent.push(id),terminate:()=>stopped++}
+  const queue=atlasPaintQueue(()=>worker)
+  const draw=id=>{epoch=id;return queue.render(id,()=>epoch===id)}
+  const a=draw(1),b=draw(2),c=draw(3)
+  assert.equal(await b,null)
+  worker.onmessage({data:bitmap})
+  assert.equal(await a,null)
+  assert.deepEqual(sent,[1,3])
+  assert.equal(closed,1)
+  worker.onmessage({data:bitmap})
+  assert.equal(await c,bitmap)
+  const d=draw(4),e=draw(5)
+  queue.close()
+  assert.deepEqual(await Promise.all([d,e]),[null,null])
+  assert.equal(stopped,1)
+  worker.onmessage({data:bitmap})
+  assert.equal(closed,2)
+})
+
+test('the local renderer works when Web Workers are blocked or fail',async()=>{
+  const unavailable=atlasPaintQueue(()=>{throw Error('denied')})
+  assert.equal(await unavailable.render({},()=>true),null)
+  unavailable.close()
+  const w={postMessage(){},terminate(){}}
+  const tasks=atlasPaintQueue(()=>w)
+  const first=tasks.render({},()=>true)
+  const second=tasks.render({},()=>true)
+  w.onerror()
+  assert.deepEqual(await Promise.all([first,second]),[null,null])
+  assert.equal(await tasks.render({},()=>true),null)
+  tasks.close()
+})
+
+test('decoded tile cache distinguishes new data at the same coordinates',()=>{
+  const received=[]
+  const paint=atlasPainter({decode:bytes=>{received.push([...bytes]);return {}}})
+  const canvas={width:10,height:10,getContext:()=>new Proxy({},{get:()=>()=>{}})}
+  const render=(id,data)=>paint(canvas,{tiles:[{layers:{id,data},x:0,y:0,size:10}],zoom:8,w:10,h:10})
+  render(0,'AAEC')
+  render(0,'AAEC')
+  render(1,new Uint8Array([4,5,6]).buffer)
+  assert.deepEqual(received,[[0,1,2],[4,5,6]])
+  assert.throws(()=>render(2,new ArrayBuffer(2097153)))
+})
+
+test('partial tiles drop distant geometry but retain crossing lines and wide caps',()=>{
+  const strokes=[]
+  let y
+  const ctx=new Proxy({
+    moveTo:(_x,lineY)=>{y=lineY},
+    stroke:()=>strokes.push(y),
+  },{get:(target,k)=>target[k]??(()=>{})})
+  const paths=[
+    [[0,10],[40,10]],   // entire path left of the canvas
+    [[0,20],[500,20]],  // both ends outside, line crosses the viewport
+    [[64,30],[99,30]],  // centreline outside, cap can still touch
+    [[401,40],[480,40]],
+    [[0,50],[20,50]],
+  ]
+  const roads={extent:512,length:paths.length,feature(i){
+    const point=([x,y])=>({x,y})
+    return {type:2,properties:{kind:'motorway'},loadGeometry:()=>i===4
+      ?[paths[i].map(point),[{x:120,y:55},{x:200,y:55}]]:[paths[i].map(point)]}
+  }}
+  paintOsm(ctx,[{x:-100,y:0,layers:{roads},size:512}],19,256,100)
+  assert.deepEqual([...new Set(strokes)],[20,30,55])
 })

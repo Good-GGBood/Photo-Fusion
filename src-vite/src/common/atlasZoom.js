@@ -1,7 +1,7 @@
 // Leaflet uses a 256 px world at zoom 0, the OSM vector archive uses 512.
 export function atlasFrame(width,height,zoom,left,top,dpr) {
-  const padX=Math.min(240,Math.ceil(width*.3))
-  const padY=Math.min(240,Math.ceil(height*.3))
+  const padX=Math.min(200,Math.ceil(width*.16))
+  const padY=Math.min(170,Math.ceil(height*.18))
   const w=width+2*padX,h=height+2*padY
   const ratio=Math.min(dpr||1,2,4096/Math.max(w,h),Math.sqrt(6000000/(w*h)))
   const level=Math.max(0,Math.min(14,Math.floor(zoom)-1))

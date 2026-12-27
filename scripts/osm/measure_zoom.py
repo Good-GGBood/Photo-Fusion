@@ -1,0 +1,154 @@
+"""Replay a fixed wheel trace on the bundled album map with a read-only local MBTiles bridge."""
+
+import argparse
+import base64
+import json
+from pathlib import Path
+import sqlite3
+import subprocess
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[2]
+ORIGIN = "https://photofusion.local/"
+RENDER_HTML = """
+const ts = require("typescript"), fs = require("node:fs");
+require.extensions[".ts"] = (mod, path) => {
+  const opts = {module:ts.ModuleKind.CommonJS, target:ts.ScriptTarget.ES2022};
+  const {outputText} = ts.transpileModule(fs.readFileSync(path,"utf8"), {compilerOptions:opts});
+  mod._compile(outputText, path);
+};
+const {mapHtml} = require("./src/features/places/map-html.ts");
+const pin = {key:"lake",title:"西湖",latitude:30.254,longitude:120.153,ids:["fixture"]};
+const colors = {background:"#fff",card:"#fff",text:"#234",brand:"#0568bd",onBrand:"#fff"};
+process.stdout.write(mapHtml([pin],colors,"照片",true,true));
+"""
+INIT = """
+window.reads = 0;
+window.ReactNativeWebView = {async postMessage(json) {
+  const msg = JSON.parse(json);
+  if (msg.type !== 'atlas') return;
+  reads++;
+  const data = await window.readTile(msg.z, msg.x, msg.y);
+  window.photoMapResult(msg.id, data);
+}};
+window.transfers = 0;
+const draw = CanvasRenderingContext2D.prototype.drawImage;
+CanvasRenderingContext2D.prototype.drawImage = function(...args) {
+  if (args[0] instanceof ImageBitmap && this.canvas.classList.contains('pf-osm')) transfers++;
+  return draw.apply(this,args);
+};
+const get = HTMLCanvasElement.prototype.getContext;
+HTMLCanvasElement.prototype.getContext = function(...args) {
+  if (args[0] === 'bitmaprenderer') transfers++;
+  return get.apply(this,args);
+};
+"""
+TRACE = """
+async () => {
+  const frames = [], tasks = [], paints = [];
+  const wait = ms => new Promise(resolve=>setTimeout(resolve,ms));
+  const map = window.fusionMap;
+  const observer = new PerformanceObserver(l => tasks.push(...l.getEntries()));
+  observer.observe({entryTypes:['longtask']});
+  const changes = new MutationObserver(batch => {
+    if (batch.some(m => [...m.addedNodes].some(n => n.matches?.('canvas.pf-osm'))))
+      paints.push(performance.now());
+  });
+  changes.observe(map.getPane("tilePane"),{childList:true});
+  let raf, lastInput;
+  function frame(t) { frames.push(t); raf=requestAnimationFrame(frame); }
+  raf=requestAnimationFrame(frame);
+  reads=0;
+  const start = performance.now();
+  for (const dz of [1,1,1,1,-1,-1,-1,-1,1,1,1,1,-1,-1,1,-1]) {
+    lastInput = performance.now();
+    map.getContainer().dispatchEvent(new WheelEvent('wheel', {
+      clientX:460, clientY:292, deltaY:-120*dz, bubbles:true, cancelable:true
+    }));
+    await wait(72);
+  }
+  await wait(1700);
+  cancelAnimationFrame(raf);
+  tasks.push(...observer.takeRecords());
+  observer.disconnect();
+  changes.disconnect();
+  const canvases = document.querySelectorAll('canvas.pf-osm');
+  const rect = canvases[0]?.getBoundingClientRect();
+  if (map.getZoom() !== 15 || canvases.length !== 1 || !rect ||
+      rect.left > 0 || rect.top > 0 || rect.right < 920 || rect.bottom < 584 ||
+      !frames.length || !document.querySelector('.pf-offline').textContent.includes('街道'))
+    throw Error('Missing final street view');
+  // Keep pixel readback outside the trace. A successful handoff alone does
+  // not guarantee visible map content. Also inspect screenshots on Android.
+  const sample = document.createElement('canvas');
+  sample.width = sample.height = 64;
+  const ctx = sample.getContext('2d');
+  ctx.drawImage(canvases[0], 0, 0, 64, 64);
+  const pixels = ctx.getImageData(0, 0, 64, 64).data;
+  if (new Set(new Uint32Array(pixels.buffer)).size < 8)
+    throw Error('Blank map surface');
+  return {
+    inputSpanMs:Math.round(lastInput-start), reads, redraws:paints.length,
+    maxRafGapMs:Math.round(Math.max(...frames.slice(1).map((t,i)=>t-frames[i]))),
+    longTasks:tasks.length, workerFramesSoFar:transfers,
+    finalSwapMs:paints.at(-1)>=lastInput ? Math.round(paints.at(-1)-lastInput) : null
+  };
+}
+"""
+
+
+def run(db, channel, fallback):
+    def tile(z, x, y):
+        row = db.execute(
+            "SELECT tile_data FROM tiles WHERE zoom_level=? AND tile_column=? AND tile_row=?",
+            (z, x, (1 << z) - y - 1),
+        ).fetchone()
+        return base64.b64encode(row[0]).decode("ascii") if row else ""
+
+    html = subprocess.check_output(
+        ["node", "-e", RENDER_HTML], cwd=ROOT / "mobile-client/apps/mobile"
+    )
+    errors = []
+
+    def local_only(route):
+        if route.request.url == ORIGIN:
+            route.fulfill(content_type="text/html; charset=utf-8", body=html)
+        else:
+            errors.append("Unexpected network request")
+            route.abort()
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch(channel=channel, headless=True)
+        page = browser.new_page(viewport={"width": 920, "height": 584}, has_touch=True,
+                                service_workers="block")
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.context.route("**/*", local_only)
+        page.expose_function("readTile", tile)
+        page.add_init_script(INIT)
+        if fallback:
+            page.add_init_script("Object.defineProperty(window,'OffscreenCanvas',{value:undefined})")
+        page.goto(ORIGIN)
+        page.wait_for_selector("canvas.pf-osm")
+        for city, point in (("Hangzhou", [30.254, 120.153]), ("Shanghai", [31.226, 121.476])):
+            for mode in ("first", "repeat"):
+                page.evaluate("c=>{fusionMap.setView(c,13,{animate:false})}", point)
+                page.wait_for_timeout(2300 if mode == "first" else 600)
+                result = page.evaluate(TRACE)
+                print(json.dumps(dict(city=city, mode=mode, **result)), flush=True)
+                if errors:
+                    raise RuntimeError(errors)
+        browser.close()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive", type=Path, help="Full Photo Fusion China MBTiles file")
+    parser.add_argument("--channel", default="msedge", help="Playwright Chromium channel")
+    parser.add_argument("--fallback", action="store_true", help="Disable OffscreenCanvas")
+    args = parser.parse_args()
+    database = sqlite3.connect(args.archive.resolve(strict=True).as_uri() + "?mode=ro", uri=True)
+    try:
+        run(database, args.channel, args.fallback)
+    finally:
+        database.close()

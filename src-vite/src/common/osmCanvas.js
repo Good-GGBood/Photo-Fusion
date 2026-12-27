@@ -64,6 +64,11 @@ export function paintOsm(ctx, tiles, zoom, W, H, viewport={x:0,y:0,w:W,h:H,exclu
       if((id==='pois'||id==='buildings')&&zoom<14)continue
       if(id==='lakes'&&zoom<11)continue
       const s=size/layer.extent
+      // Edge tiles and overscaled streets can be mostly outside the backing
+      // canvas. Cull only if every part is beyond the same edge. Allow for
+      // round caps and the widest bridge casing at the maximum zoom.
+      const partial=x<0||y<0||x+size>W||y+size>H
+      const minX=(-20-x)/s,maxX=(W+20-x)/s,minY=(-20-y)/s,maxY=(H+20-y)/s
       for(let i=0;i<layer.length;i++){
         const f=layer.feature(i)
         const name=String(f.properties.name||'').trim().slice(0,36)
@@ -71,6 +76,17 @@ export function paintOsm(ctx, tiles, zoom, W, H, viewport={x:0,y:0,w:W,h:H,exclu
         if(id==='roads'&&!roadAtZoom(kind,zoom))continue
         if(id==='places'&&!placeAtZoom(name,kind,zoom))continue
         const geo=f.loadGeometry()
+        if(partial&&f.type!==1){
+          let outside=15
+          for(const path of geo){
+            for(const p of path){
+              outside&=(p.x<minX?1:p.x>maxX?2:0)|(p.y<minY?4:p.y>maxY?8:0)
+              if(!outside)break
+            }
+            if(!outside)break
+          }
+          if(outside)continue
+        }
         if(f.type===1){
           if(!name||!geo.length||!geo[0].length)continue
           const a=geo[0][0]
@@ -128,8 +144,12 @@ export function paintOsm(ctx, tiles, zoom, W, H, viewport={x:0,y:0,w:W,h:H,exclu
         for(let j=1;j<path.length;j++)ctx.lineTo(x+path[j].x*s,y+path[j].y*s)
       }
     }
-    function stroke(color,width,dash=[]){
-      ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([])
+    function stroke(color,width,dash){
+      ctx.strokeStyle=color
+      ctx.lineWidth=width
+      if(dash)ctx.setLineDash(dash)
+      ctx.stroke()
+      if(dash)ctx.setLineDash([])
     }
     lines.sort((a,b)=>a.key-b.key)
     for(const {geo,s,rank,kind,tunnel,bridge} of lines){
@@ -145,7 +165,7 @@ export function paintOsm(ctx, tiles, zoom, W, H, viewport={x:0,y:0,w:W,h:H,exclu
       }
       if(tunnel){stroke('#80919a99',Math.max(1,width*.4),[4,4]);continue}
       if(edge)stroke(bridge?'#a59989':edge,width+factor*1.3)
-      stroke(fill,width,rank<5?[2,3]:[])
+      stroke(fill,width,rank<5?[2,3]:null)
       if(kind==='rail')stroke('white',width*.55,[7,7])
     }
     ctx.restore()

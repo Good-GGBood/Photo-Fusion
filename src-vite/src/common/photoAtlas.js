@@ -1,7 +1,8 @@
 // Shared between desktop and Android. Reads never fetch internet tiles.
 import { atlasManager } from './atlasManager.js'
 import { atlasFrame, atlasTiles, atlasWheel } from './atlasZoom.js'
-import { paintOsm } from './osmCanvas.js'
+import { atlasPaintQueue, atlasPainter } from './atlasPaint.js'
+import { atlasWorker, useBitmapRenderer } from './atlasWorker.js'
 
 export function mountAtlas(L,map,vector,read,options={}) {
   const text=(cn,en)=>options.zh===false?en:cn
@@ -18,12 +19,34 @@ export function mountAtlas(L,map,vector,read,options={}) {
   const attribution='© <a href="'+(options.transfer && options.pick?'#copyright':'https://www.openstreetmap.org/copyright')+'">OpenStreetMap</a> contributors'
   map.attributionControl?.addAttribution(attribution)
   const cache=new Map()
+  const queue=atlasPaintQueue(atlasWorker)
+  const paintLocal=atlasPainter(vector)
+  const recent=new Map()
+  let tileId=0,revision=0,activeKey='',settle=0
+  function invalidate(){
+    revision++
+    cache.clear()
+    recent.clear()
+    activeKey=''
+  }
   const local={
     edition:'20261227',
-    invalidate:()=>cache.clear(),
-    async getZxy(z,x,y) {
+    invalidate,
+    async getZxy(z,x,y,painting=false) {
       const response=await read(z,x,y)
-      const bytes=typeof response==='string'?Uint8Array.from(atob(response),v=>v.charCodeAt(0)):new Uint8Array(response)
+      if(typeof response==='string'){
+        if(response.length>2796204)throw Error('Invalid tile length')
+        if(!response)return null
+        // The worker decodes map requests. The offline pack writer still
+        // requires binary payloads for byte accounting and export.
+        if(painting)return {data:response}
+        const raw=atob(response)
+        if(raw.length>2097152)throw Error('Invalid tile length')
+        const bytes=new Uint8Array(raw.length)
+        for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+        return {data:bytes.buffer}
+      }
+      const bytes=new Uint8Array(response)
       if(bytes.length>2097152)throw Error('Invalid tile length')
       return bytes.length?{data:bytes.buffer}:null
     }
@@ -42,8 +65,8 @@ export function mountAtlas(L,map,vector,read,options={}) {
       return hit
     }
     const task=(async()=>{
-      const result=await manager.tile(z,x,y,reader)||await local.getZxy(z,x,y)
-      return result ? vector.decode(new Uint8Array(result.data)) : null
+      const result=await manager.tile(z,x,y,reader)||await local.getZxy(z,x,y,true)
+      return result ? {id:++tileId,data:result.data} : null
     })()
     cache.set(k,task)
     task.catch(()=>{if(cache.get(k)===task)cache.delete(k)})
@@ -59,7 +82,29 @@ export function mountAtlas(L,map,vector,read,options={}) {
     const pos=L.point(frame.x,frame.y).multiplyBy(scale).subtract(map.getPixelOrigin())
     L.DomUtil.setTransform(canvas,pos,scale)
   }
-  async function draw(ticket) {
+  // Keep a few recently visited views for reversals. Limit by pixels as
+  // well as count: large desktop windows can cost several MiB per canvas.
+  function show(key,view){
+    const {nextFrame,next,centerLevel}=view
+    const prev=canvas
+    frame=nextFrame
+    canvas=next
+    activeKey=key
+    align()
+    map.getPane('tilePane').appendChild(next)
+    prev?.remove()
+    recent.delete(key)
+    recent.set(key,view)
+    let pixels=0,count=0
+    for(const [id,{next:c}] of [...recent].reverse()){
+      pixels+=c.width*c.height
+      if(pixels>6500000||++count>5)recent.delete(id)
+    }
+    if(!manager.busy())status.textContent=centerLevel<0?text('离线地图 · 暂无覆盖','Offline maps · No coverage'):
+      centerLevel<frame.level&&centerLevel<12?text('仅概览 · 管理离线地图','Overview only · Maps'):
+      centerLevel>=12?text('● 离线地图 · 街道','● Offline maps · Streets'):text('离线地图 · 管理区域','Offline maps · Manage')
+  }
+  async function draw(ticket,quiet=false) {
     const current=()=>ticket===epoch&&!closed
     if(!current())return
     try {
@@ -70,14 +115,7 @@ export function mountAtlas(L,map,vector,read,options={}) {
       const origin=map.getPixelBounds().min
       const zoom=map.getZoom()
       const nextFrame=atlasFrame(width,height,zoom,origin.x,origin.y,window.devicePixelRatio)
-      const {tiles,centerLevel}=await atlasTiles(nextFrame,lookup,current)
-      if(!current()||zoom!==map.getZoom())return
-      const {w,h,ratio,level}=nextFrame
-      const next=L.DomUtil.create('canvas','pf-osm')
-      next.width=Math.round(w*ratio);next.height=Math.round(h*ratio)
-      next.style.cssText='position:absolute;pointer-events:none;transform-origin:0 0;width:'+w+'px;height:'+h+'px'
-      const ctx=next.getContext('2d')
-      ctx.scale(next.width/w,next.height/h)
+      const {w,h,ratio}=nextFrame
       const x=origin.x-nextFrame.x,y=origin.y-nextFrame.y
       // DOM rectangles are in CSS pixels, as are label coordinates.
       const rect=container.getBoundingClientRect()
@@ -91,16 +129,36 @@ export function mountAtlas(L,map,vector,read,options={}) {
       // Host buttons live outside the Leaflet container.
       if(options.transfer&&options.pick)exclude.push({x:x+width-100,y,w:100,h:50})
       else exclude.push({x,y,w:116,h:48})
-      paintOsm(ctx,tiles,zoom,w,h,{x,y,w:width,h:height,exclude})
-      const prev=canvas
-      frame=nextFrame
-      canvas=next
-      align()
-      map.getPane('tilePane').appendChild(next)
-      prev?.remove()
-      if(!manager.busy())status.textContent=centerLevel<0?text('离线地图 · 暂无覆盖','Offline maps · No coverage'):
-        centerLevel<level&&centerLevel<12?text('仅概览 · 管理离线地图','Overview only · Maps'):
-        centerLevel>=12?text('● 离线地图 · 街道','● Offline maps · Streets'):text('离线地图 · 管理区域','Offline maps · Manage')
+      const key=JSON.stringify([revision,zoom,width,height,origin.x,origin.y,ratio,exclude])
+      if(activeKey===key)return
+      const hit=recent.get(key)
+      if(hit)return show(key,hit)
+      if(!quiet&&frame&&zoom!==frame.zoom){
+        // A pinch already has a final moveend. Coalesce wheel/button bursts
+        // and avoid starting the expensive levels we are passing through.
+        settle=setTimeout(()=>{void draw(ticket,true)},zoom<frame.zoom?22:78)
+        return
+      }
+      const {tiles,centerLevel}=await atlasTiles(nextFrame,lookup,current)
+      if(!current()||zoom!==map.getZoom())return
+      const data={tiles,zoom,w,h,px:Math.round(w*ratio),py:Math.round(h*ratio),viewport:{x,y,w:width,h:height,exclude}}
+      const bitmap=await queue.render(data,current)
+      if(!current()||zoom!==map.getZoom()){
+        bitmap?.close()
+        return
+      }
+      const next=L.DomUtil.create('canvas','pf-osm')
+      next.width=data.px;next.height=data.py
+      next.style.cssText='position:absolute;pointer-events:none;transform-origin:0 0;width:'+w+'px;height:'+h+'px;will-change:transform'
+      if(bitmap){
+        const target=useBitmapRenderer&&next.getContext('bitmaprenderer')
+        if(target)target.transferFromImageBitmap(bitmap)
+        else{
+          next.getContext('2d').drawImage(bitmap,0,0)
+          bitmap.close()
+        }
+      }else paintLocal(next,data)
+      show(key,{nextFrame,next,centerLevel})
     }catch{
       if(current()){
         status.textContent=text('地图未能加载 · 重试','Map unavailable · Retry')
@@ -110,6 +168,7 @@ export function mountAtlas(L,map,vector,read,options={}) {
   }
   function cancel(){
     epoch++
+    clearTimeout(settle)
     cancelAnimationFrame(request)
     request=0
   }
@@ -159,7 +218,8 @@ export function mountAtlas(L,map,vector,read,options={}) {
     map.off('zoom viewreset',align)
     map.off('move',onMove)
     map.off('moveend resize',schedule)
-    cache.clear()
+    queue.close()
+    invalidate()
     canvas?.remove()
   })
 }

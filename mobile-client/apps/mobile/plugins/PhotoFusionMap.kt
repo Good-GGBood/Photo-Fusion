@@ -585,20 +585,31 @@ class PhotoFusionMapActivity : Activity() {
                             marker.translationY = pt.y - dp(21)
                         }
                     }
+                    var visibleGroups: List<List<Int>> = emptyList()
+                    val margin = dp(20)
+                    val spacing = dp(46)
                     fun draw() {
                         if (isFinishing || view == null) return
                         val cells = mutableMapOf<Pair<Int,Int>, MutableList<Int>>()
                         val projection = map.projection
                         data.pins.forEachIndexed { i,pin ->
                             val p = projection.toScreenLocation(pin.coords)
-                            if (p.x >= -dp(20) && p.x <= surface.width + dp(20) &&
-                                p.y >= -dp(20) && p.y <= surface.height + dp(20)) {
-                                cells.getOrPut((p.x.toInt()/dp(46)) to (p.y.toInt()/dp(46))) { mutableListOf() }.add(i)
+                            if (p.x >= -margin && p.x <= surface.width + margin &&
+                                p.y >= -margin && p.y <= surface.height + margin) {
+                                cells.getOrPut((p.x.toInt()/spacing) to (p.y.toInt()/spacing)) { mutableListOf() }.add(i)
                             }
                         }
+                        val groups = cells.values.toList()
+                        // A camera change need not recreate every Android view.
+                        // The immutable pin list fixes each group's title and click target.
+                        if (visibleGroups == groups) {
+                            positionMarkers()
+                            return
+                        }
+                        visibleGroups = groups
                         overlay.removeAllViews()
                         markers.clear()
-                        for (ids in cells.values) {
+                        for (ids in groups) {
                             val total = ids.sumOf { data.pins[it].count }
                             val point = data.pins[ids.first()].coords
                             val marker = TextView(this@PhotoFusionMapActivity).apply {
@@ -628,8 +639,11 @@ class PhotoFusionMapActivity : Activity() {
                         }
                         positionMarkers()
                     }
+                    val regroup = Runnable {
+                        if (!frame.pinching) draw()
+                    }
                     val refreshNames = Runnable {
-                        if (view != null && !isFinishing && surface.width > 0) {
+                        if (!frame.pinching && view != null && !isFinishing && surface.width > 0) {
                             labels.refresh(map, markers.map { it.second }, overviewVisible == true && fallbackIds.isNotEmpty())
                         }
                     }
@@ -640,12 +654,19 @@ class PhotoFusionMapActivity : Activity() {
                     }
                     surface.addOnDidBecomeIdleListener { updateNames() }
                     map.addOnCameraMoveStartedListener {
+                        overlay.removeCallbacks(regroup)
                         labels.removeCallbacks(refreshNames)
                         labels.visibility = View.INVISIBLE
                     }
                     map.addOnCameraMoveListener { positionMarkers() }
                     frame.map = map
-                    frame.onSettled = { rememberCamera(); draw(); updateNames() }
+                    frame.onSettled = {
+                        rememberCamera()
+                        // Pinch completion and MapLibre idle may arrive in the same frame.
+                        overlay.removeCallbacks(regroup)
+                        overlay.postOnAnimation(regroup)
+                        updateNames()
+                    }
                     map.addOnCameraIdleListener { if (!frame.pinching) frame.onSettled?.invoke() }
                     surface.post { draw(); updateNames() }
                 }
@@ -694,6 +715,8 @@ private class MapLabels(activity: Activity) : View(activity) {
         }).toInt().coerceIn(4, 48)
         val named = Expression.any(Expression.has("name:zh"), Expression.has("name"))
         fun layer(id: String, color: Int, size: Float) {
+            // queryRenderedFeatures copies geometries onto the UI thread.
+            if (captions.size >= limit) return
             val features = if (underlay) map.queryRenderedFeatures(bounds, named, id, "overview-$id")
                 else map.queryRenderedFeatures(bounds, named, id)
             for (feature in features) {

@@ -44,7 +44,7 @@ File names are supplied by Photo Fusion during sync. Photos saved before the upg
 
 ## Find photos on the map
 
-Tap **Map** in **Photos**. Only photos with coordinates that the computer makes available to this account appear. The map uses Leaflet and requests map tiles from OpenStreetMap over the internet. The selected area determines which tiles are requested. A bundled [Natural Earth land overview](https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/) provides broad geographic context while online tiles load or when a hotspot has no internet. At close zoom, street details require internet access. The phone still needs access to the computer to fetch the photo locations. The app does not need live phone location permission. Use **Places** to search the location names or coordinates and browse the photo groups even when the background tiles fail. Tap a group and then a thumbnail to browse within that location.
+Tap **Map** in **Photos**. Local photos with location information appear without signing in. For a computer library, the phone needs a connection to retrieve the locations available to your account. The map itself uses local data. You can search by location name or coordinates in **Places**. Tap a group and then a thumbnail to browse photos at that location.
 
 ## Choose a theme
 
@@ -61,7 +61,7 @@ On the phone each theme remembers its own layout and density. System, Light and 
 
 These decorations only affect browsing. The viewer keeps a neutral black background for photo inspection and the originals stay unchanged.
 
-## Photo maps in Photo Fusion Android 0.6.51 QA and Windows 0.67.4
+## Offline maps in Photo Fusion Android 0.6.54 QA and Windows 0.67.8
 
 Open a map in Photos or an album. On Android, allow access to embedded photo locations when prompted. Local maps work without signing in. Tap a marker to return to the photos taken there.
 
@@ -71,9 +71,11 @@ For detailed coverage, put **Photo-Fusion-China-20261227.mbtiles** beside the Wi
 
 You can also make smaller packs from your computer's local map. Open **Offline maps**, search by Chinese place name or area code, then choose an overview or streets near the centre. For another neighbourhood, pan there and select the current map centre. You can pause and resume a pack. Export the finished **.pfosm** file, copy it to the other device and use **Import**. Packs can be up to 96 MiB and reveal the selected area. Photos, markers and credentials stay out of the file. Previously saved .pmtiles files stay separate and need to be recreated.
 
-On Android, **Native map** opens a local MapLibre view of the current area. Open an imported area with **View** before switching to the native view.
+On Android, **Full screen** opens a local MapLibre view of the current area. Open an imported area with **View** before switching to the native view.
 
 The numbers on the map count photos. Zoom in to reveal county names, smaller roads and local landmarks. If a photo marker covers several city centres, the album map gives priority to the nearest name. Tap a marker to see the photos at that location.
+
+While you zoom, the album map scales the last view immediately. Fine details can take a moment to sharpen when you stop, especially the first time you view a dense city. Recently viewed areas can appear faster when you zoom back. Switching map packs clears those saved views.
 
 Pinch the album map or tap **+** and **−** repeatedly to change the scale. **Overview only** means the local map has less detail at this location. Your photo pins remain in place. To see more roads, install the China map or import a street pack for the area.
 

@@ -27,7 +27,7 @@ export function AtlasView({ groups, web, onSelect, onError, onTileError, preview
     baseUrl: "https://photofusion.local/",
   }), [groups, theme, t, zh, preview]);
   return <View style={{ flex: 1 }}><WebView ref={ref} testID="place-map-webview" source={source}
-    applicationNameForUserAgent="PhotoFusionMobile/0.6.53"
+    applicationNameForUserAgent="PhotoFusionMobile/0.6.54"
     originWhitelist={["https://photofusion.local", "about:blank"]}
     onShouldStartLoadWithRequest={request => request.url === "about:blank" || request.url.startsWith("https://photofusion.local/")}
     // The emulator's graphics bridge can stall the Android UI thread while

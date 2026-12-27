@@ -45,9 +45,13 @@ export function checkMapAssets(root = appRoot) {
   assert(js.startsWith("export const ATLAS_JS=") && js.endsWith(";"));
   const atlas = JSON.parse(js.slice("export const ATLAS_JS=".length, -1));
   assert(atlas.startsWith("// Leaflet uses a 256 px world") && atlas.includes("// Shared between desktop and Android."));
-  for (const name of ["atlasFrame", "atlasTiles", "atlasWheel", "mountAtlas", "paintOsm", "atlasManager"]) {
+  for (const name of ["atlasFrame", "atlasTiles", "atlasWheel", "mountAtlas", "paintOsm", "atlasManager", "atlasPainter", "atlasPaintQueue", "atlasWorker"]) {
     assert(atlas.includes("function " + name + "("), "Missing map implementation: " + name);
   }
+  assert(atlas.includes("surface.transferToImageBitmap()") && atlas.includes("self.postMessage(bitmap,[bitmap])"),
+    "Missing offline map worker transfer");
+  assert(atlas.includes("const useBitmapRenderer=false") && atlas.includes("useBitmapRenderer&&next.getContext('bitmaprenderer')") &&
+    atlas.includes(".drawImage(bitmap,0,0)"), "Missing Android canvas presentation");
   const pathToBase = path.join(root, "assets/atlas/base.mbtiles");
   if (root === appRoot) {
     assert.equal(createHash("sha256").update(fs.readFileSync(pathToBase)).digest("hex"),

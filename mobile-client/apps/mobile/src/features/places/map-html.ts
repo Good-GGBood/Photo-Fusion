@@ -39,7 +39,7 @@ export function mapHtml(groups:readonly PhotoMapGroup[],theme:ThemeColors,photoL
    {key,title,latitude,longitude,count:ids.length}
  ))),label=safeJson(photoLabel);
  return `<!doctype html><html><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
- <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src ${useAtlas?'':'https://tile.openstreetmap.org '}data: blob:; connect-src 'none'; font-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'" />
+ <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src ${useAtlas?'':'https://tile.openstreetmap.org '}data: blob:; connect-src 'none'; worker-src ${useAtlas?'blob:':"'none'"}; font-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'" />
  <style>${LEAFLET_CSS}\n${CLUSTER_CSS}\nhtml,body,#map{width:100%;height:100%;padding:0;margin:0;background:${theme.background};font-family:system-ui,sans-serif}
  .leaflet-container{background:${theme.card}}.leaflet-bar a,.leaflet-control-attribution{background:${theme.card}!important;color:${theme.text}!important}
  .leaflet-touch .leaflet-bar{border:0;border-radius:10px;box-shadow:0 2px 8px #18383b24;overflow:hidden}

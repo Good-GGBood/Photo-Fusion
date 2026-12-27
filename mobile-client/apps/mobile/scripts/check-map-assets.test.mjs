@@ -52,3 +52,13 @@ test("a bundle missing the shared zoom helpers fails verification", () => fixtur
   fs.writeFileSync(file, source.replace("function atlasWheel(", "function obsoleteWheel("));
   assert.throws(() => checkMapAssets(root), /Missing map implementation: atlasWheel/);
 }));
+test("a stale map without its worker or frame handoff fails verification", () => fixture(root => {
+  const file = path.join(root, "src/features/places/map-assets.generated.ts");
+  const source = fs.readFileSync(file, "utf8");
+  fs.writeFileSync(file, source.replace("function atlasWorker(", "function obsoleteWorker("));
+  assert.throws(() => checkMapAssets(root), /Missing map implementation: atlasWorker/);
+  fs.writeFileSync(file, source.replace("surface.transferToImageBitmap()", "null"));
+  assert.throws(() => checkMapAssets(root), /Missing offline map worker transfer/);
+  fs.writeFileSync(file, source.replace("const useBitmapRenderer=false", "const useBitmapRenderer=true"));
+  assert.throws(() => checkMapAssets(root), /Missing Android canvas presentation/);
+}));

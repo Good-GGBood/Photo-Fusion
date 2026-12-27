@@ -4361,7 +4361,7 @@ dependencies = [
 
 [[package]]
 name = "photo-fusion"
-version = "0.67.7"
+version = "0.67.8"
 dependencies = [
  "arboard",
  "base64 0.22.1",
