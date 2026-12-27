@@ -453,42 +453,11 @@
             <div class="flex items-center gap-2 text-base-content/30">
               <span class="font-bold uppercase text-[10px] tracking-widest">{{ $t('settings.advanced.section_map') }}</span>
             </div>
-            <div class="flex items-center justify-between gap-4 px-1 rounded-box hover:bg-base-100/10 transition-colors duration-200">
-              <div class="min-w-0 flex flex-col gap-0.5 text-sm leading-5">
-                <div>{{ $t('settings.advanced.map_provider') }}</div>
-                <div class="text-xs text-base-content/30">{{ $t('settings.advanced.map_provider_hint') }}</div>
-              </div>
-              <select class="select select-bordered select-sm min-w-40 shrink-0" v-model="config.settings.mapProvider">
-                <option v-for="option in mapProviderOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
-              </select>
-            </div>
-            <div v-if="config.settings.mapProvider === 'tianditu'" class="flex items-center justify-between gap-4 px-1 rounded-box hover:bg-base-100/10 transition-colors duration-200">
-              <div class="min-w-0 flex flex-col gap-0.5 text-sm leading-5">
-                <div>{{ $t('settings.advanced.tianditu_token') }}</div>
-                <div class="text-xs text-base-content/30">{{ $t('settings.advanced.tianditu_token_hint') }}</div>
-              </div>
-              <div class="flex shrink-0 items-center gap-2">
-                <div class="relative">
-                  <input
-                    v-model="tiandituTokenInput"
-                    class="input input-bordered input-sm min-w-40 w-48"
-                    type="text"
-                    spellcheck="false"
-                    autocomplete="off"
-                    :placeholder="$t('settings.advanced.tianditu_token_placeholder')"
-                    @input="onTiandituTokenInput"
-                    @keydown.enter.prevent="commitTiandituToken"
-                    @blur="commitTiandituToken"
-                  >
-                </div>
-                <span
-                  v-if="tiandituTokenStatus !== 'idle'"
-                  class="min-w-20 text-xs whitespace-nowrap"
-                  :class="tiandituTokenStatusClass"
-                >
-                  {{ tiandituTokenStatusLabel }}
-                </span>
-              </div>
+            <div class="px-1 text-sm leading-6">
+              <strong>{{ locale.startsWith('zh') ? '离线地图与高德' : 'Offline maps and AMap' }}</strong>
+              <p class="text-xs text-base-content/70">
+                {{ locale.startsWith('zh') ? '内置中国区域概览和杭州西湖街道。在地图中放大后，点「下载周边离线地图」并确认，直连 Protomaps 保存当前区域。点「高德地图」可选用在线平面地图，需 Web 端密钥。' : 'Includes a China overview and West Lake streets. Zoom in, choose Download this area and confirm to save streets directly from Protomaps. AMap offers online 2D maps with your Web keys.' }}
+              </p>
             </div>
           </div>
 
@@ -702,8 +671,6 @@ const showChangeDbStorageDialog = ref(false);
 const showResetDbStorageDialog = ref(false);
 const showBackupDialog = ref(false);
 const showRestoreDialog = ref(false);
-const tiandituTokenInput = ref(String(config.settings.tiandituToken || ''));
-const tiandituTokenStatus = ref<'idle' | 'saved' | 'empty'>('idle');
 
 const onRestoreDone = () => {
   showRestoreDialog.value = false;
@@ -818,51 +785,7 @@ const thumbnailQualityOptions = computed(() => {
   ];
 });
 
-const mapProviderOptions = computed(() => {
-  const labels = localeMsg.value.settings.advanced.map_provider_options || [
-    'Global (default)',
-    'China (Tianditu)',
-  ];
-  return [
-    { value: 'global', label: labels[0] },
-    { value: 'tianditu', label: labels[1] },
-  ];
-});
 
-const tiandituTokenStatusLabel = computed(() => {
-  const labels: Record<string, string> = {
-    saved: t('settings.advanced.tianditu_token_status_saved'),
-    empty: t('settings.advanced.tianditu_token_status_empty'),
-  };
-  return labels[tiandituTokenStatus.value] || '';
-});
-
-const tiandituTokenStatusClass = computed(() => {
-  if (tiandituTokenStatus.value === 'saved') return 'text-success';
-  return 'text-base-content/40';
-});
-
-function onTiandituTokenInput() {
-  tiandituTokenStatus.value = 'idle';
-}
-
-function normalizeTiandituToken(value: string) {
-  const token = value.trim();
-  const queryToken = token.match(/[?&]tk=([^&#\s]+)/i)?.[1];
-  const normalizedToken = queryToken || token.replace(/^tk=/i, '');
-  try {
-    return decodeURIComponent(normalizedToken);
-  } catch {
-    return normalizedToken;
-  }
-}
-
-function commitTiandituToken() {
-  const token = normalizeTiandituToken(tiandituTokenInput.value);
-  tiandituTokenInput.value = token;
-  config.settings.tiandituToken = token;
-  tiandituTokenStatus.value = token ? 'saved' : 'empty';
-}
 
 function onThumbnailSizeChange(event: Event) {
   const next = normalizeThumbnailSize((event.target as HTMLSelectElement).value);
@@ -1293,12 +1216,6 @@ watch(() => config.settings.thumbnailSize, (newValue) => {
   emit('settings-thumbnailSize-changed', newValue);
 });
 
-watch(() => config.settings.mapProvider, (newValue) => {
-  emit('settings-mapProvider-changed', newValue);
-});
-watch(() => config.settings.tiandituToken, (newValue) => {
-  emit('settings-tiandituToken-changed', newValue);
-});
 watch(() => config.settings.grid.style, (newValue) => {
   emit('settings-gridStyle-changed', newValue);
 });

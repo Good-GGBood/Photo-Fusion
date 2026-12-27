@@ -63,6 +63,7 @@ mod t_storage;
 mod t_startup;
 mod t_utils;
 mod t_usb;
+mod t_atlas;
 mod t_mobile;
 mod t_network;
 mod t_cloud;
@@ -230,6 +231,7 @@ async fn main() {
             t_menu::handle_menu_event(app, event);
         })
         .invoke_handler(tauri::generate_handler![
+            t_atlas::atlas_read,
             t_vault::vault_command,
             t_vault::vault_preview,
             t_vault::vault_lock,

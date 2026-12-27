@@ -12,20 +12,17 @@
       <TButton :icon="IconZoomOut" :tooltip="t('map.zoom_out')" :disabled="zoom <= 0" @click="zoomOut" />
       <TButton :icon="IconZoomIn" :tooltip="t('map.zoom_in')" :disabled="zoom >= activeMaxZoom" @click="zoomIn" />
       <TButton :icon="IconMapCenter" :tooltip="t('map.zoom_center')" @click="isQueryMap ? fitBounds() : zoomCenter()" />
-      <TButton
-        :icon="config.settings.mapTheme === 0 ? IconMapDefault : IconMapSatellite"
-        :tooltip="t(config.settings.mapTheme === 0 ? 'map.standard' : 'map.satellite')"
-        @click="toggleMap"
-      />
       <TButton v-if="showAppleMapsButton" :icon="IconExternal" :tooltip="t('file_info.open_apple_maps')" @click="openAppleMaps" />
     </div>
     <div v-if="isQueryMap && !loading" class="absolute top-2 right-2 z-500 pointer-events-none rounded-box bg-base-100/60 px-2 py-1 text-xs text-base-content/70">
       {{ points.length > 0 ? t('map.photo_count', { count: totalCount.toLocaleString() }) : t('map.no_photos_in_view') }}
     </div>
+    <AmapPanel v-if="props.active && !loading" :points="amapPoints" :center="mapCenter" @select="openAmapPoint" />
   </div>
 </template>
 
 <script setup>
+import AmapPanel from './AmapPanel.vue'
 import { MAP_DETAIL_ZOOM, MAP_DETAIL_LIMIT, MAP_MARKER_FADE_MS, MAP_SINGLE_POINT_FIT_ZOOM } from '@/common/constants';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -33,7 +30,9 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
 import { config } from '@/common/config'
-import { createTileLayerGroup, getGlobalMapTheme, getMapTheme } from '@/common/mapProviders'
+import { invoke } from '@tauri-apps/api/core'
+import { mountAtlas } from '@/common/photoAtlas'
+import { atlasVendor } from '@/common/atlas-vendor.generated'
 import {
   getCollectionQueryFileIds,
   getFilesByIds,
@@ -44,7 +43,7 @@ import {
 } from '@/common/api'
 import { getThumbUrl, isMac } from '@/common/utils'
 import { useUIStore } from '@/stores/uiStore'
-import { IconExternal, IconMapCenter, IconMapDefault, IconMapSatellite, IconZoomIn, IconZoomOut } from '@/common/icons'
+import { IconExternal, IconMapCenter, IconZoomIn, IconZoomOut } from '@/common/icons'
 import TButton from '@/components/TButton.vue'
 
 const props = defineProps({
@@ -60,7 +59,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['open-cluster', 'select-file', 'preview-file', 'restored'])
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const uiStore = useUIStore()
 const mapEl = ref(null)
 const loading = ref(true)
@@ -69,15 +68,16 @@ const zoom = ref(2)
 const singleMarker = ref(null)
 const totalCount = computed(() => points.value.reduce((sum, point) => sum + point.count, 0))
 const isQueryMap = computed(() => props.queryParams !== null)
+const singlePoints = computed(() => validLatLon(props.lat, props.lon)
+  ? [{ lat: Number(props.lat), lon: Number(props.lon), count: 1 }] : [])
+const amapPoints = computed(() => isQueryMap.value ? points.value : singlePoints.value)
 const showAppleMapsButton = computed(() => !isQueryMap.value && isMac && validLatLon(props.lat, props.lon))
 
 const activeMaxZoom = ref(19)
 
 let map = null
 let markerLayer = null
-let tileLayer = null
 let resizeObserver = null
-let tileErrorFallbackTriggered = false
 let pointRequestToken = 0
 let detailRequestToken = 0
 let detailTimer = null
@@ -109,7 +109,10 @@ onMounted(async () => {
   map.on('moveend', onMapChanged)
   resizeObserver = new ResizeObserver(() => map?.invalidateSize())
   resizeObserver.observe(mapEl.value)
-  updateTheme()
+  const { pmtiles, protomapsL } = atlasVendor(L)
+  mountAtlas(L, map, pmtiles, protomapsL,
+    (edition, offset, length) => invoke('atlas_read', { edition, offset, length }),
+    { zh: locale.value.startsWith('zh'), position: 'bottomleft' })
   window.addEventListener('keydown', handleMapKeyDown, true)
   if (props.active && isQueryMap.value) {
     await loadPoints(true)
@@ -139,7 +142,6 @@ onBeforeUnmount(() => {
   map = null
 })
 
-watch(() => [config.settings.mapTheme, config.settings.mapProvider, config.settings.tiandituToken], updateTheme)
 watch(() => config.settings.mapMarkerSize, () => renderMarkers())
 watch(() => [props.queryParams, props.querySource, props.collectionId, props.fileIds], () => {
   if (!props.active) {
@@ -199,7 +201,7 @@ async function loadPoints(fitToResults) {
       } else if (points.value.length > 0) {
         fitMapToPoints()
       } else {
-        map.setView([20, 0], 2, { animate: false })
+        map.setView([34, 107], 4, { animate: false })
       }
     }
     requestAnimationFrame(() => map?.invalidateSize())
@@ -382,6 +384,19 @@ function gpsCell(file, local) {
   return `${round(Number(file.gps_latitude) * 100)}:${round(Number(file.gps_longitude) * 100)}`
 }
 
+function mapCenter() {
+  const p = map.getCenter().wrap()
+  return { lat: p.lat, lon: p.lng }
+}
+
+function openAmapPoint(point) {
+  if (!isQueryMap.value || !props.active) return
+  if (point.count === 1) return emit('select-file', Number(point.file_id))
+  const { lat, lon } = point
+  void openPhotoCluster({ ...point, pointIds: [point.file_id],
+    minLat: lat - 0.011, maxLat: lat + 0.011, minLon: lon - 0.011, maxLon: lon + 0.011 })
+}
+
 async function openPhotoCluster(cluster) {
   if (!map) return
   const requestId = ++clusterOpenRequestId
@@ -460,33 +475,6 @@ function addPhotoMarker(lat, lon, fileId, count, cluster = null) {
   return marker
 }
 
-function updateTheme() {
-  const theme = getMapTheme(config.settings.mapProvider, config.settings.tiandituToken, config.settings.mapTheme)
-  applyTheme(theme, false)
-}
-
-function applyTheme(theme, isFallback) {
-  if (!map) return
-  if (tileLayer) map.removeLayer(tileLayer)
-  activeMaxZoom.value = theme.maxZoom
-  map.setMaxZoom(theme.maxZoom)
-  if (map.getZoom() > theme.maxZoom) map.setZoom(theme.maxZoom)
-  if (!isFallback) tileErrorFallbackTriggered = false
-
-  const created = createTileLayerGroup(L, theme)
-  const activeLayer = created.layer
-  tileLayer = activeLayer.addTo(map)
-  created.tileLayers.forEach(layer => {
-    layer.on('tileerror', () => {
-      // Requests from a removed layer can still fail after a provider switch.
-      // Ignore them so an old OSM request cannot replace the new provider.
-      if (tileLayer !== activeLayer || tileErrorFallbackTriggered || isFallback) return
-      tileErrorFallbackTriggered = true
-      applyTheme(getGlobalMapTheme(config.settings.mapTheme), true)
-    })
-  })
-}
-
 function zoomIn() { if (map && zoom.value < activeMaxZoom.value) map.setZoom(zoom.value + 1) }
 function zoomOut() { if (map && zoom.value > 0) map.setZoom(zoom.value - 1) }
 function fitBounds() {
@@ -503,7 +491,6 @@ function zoomCenter() {
   zoom.value = 13
   updateFromCoords()
 }
-function toggleMap() { config.settings.mapTheme = config.settings.mapTheme === 0 ? 1 : 0 }
 function validLatLon(lat, lon) { return lat != null && lon != null && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180 }
 async function openAppleMaps() {
   if (!showAppleMapsButton.value) return

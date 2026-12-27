@@ -24,30 +24,28 @@
         @click="zoomCenter"
       />
       <TButton
-        :icon="config.infoPanel.mapTheme === 0 ? IconMapDefault : IconMapSatellite"
-        :tooltip="t(config.infoPanel.mapTheme === 0 ? 'map.standard' : 'map.satellite')"
-        @click="toggleMap"
-      />
-      <TButton
         v-if="showAppleMapsButton"
         :icon="IconExternal"
         :tooltip="t('file_info.open_apple_maps')"
         @click="openAppleMaps"
       />
     </div>
+    <AmapPanel :points="amapPoints" />
   </div>
 </template>
 
 <script setup>
+import AmapPanel from './AmapPanel.vue'
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { config } from '@/common/config'
 import { openExternalUrl } from '@/common/api'
-import { createTileLayerGroup, getGlobalMapTheme, getMapTheme } from '@/common/mapProviders'
+import { invoke } from '@tauri-apps/api/core'
+import { mountAtlas } from '@/common/photoAtlas'
+import { atlasVendor } from '@/common/atlas-vendor.generated'
 import { isMac } from '@/common/utils'
 import { useUIStore } from '@/stores/uiStore'
 
-import { IconZoomIn, IconZoomOut, IconMapCenter, IconMapDefault, IconMapSatellite, IconExternal } from '@/common/icons'
+import { IconZoomIn, IconZoomOut, IconMapCenter, IconExternal } from '@/common/icons'
 import TButton from '@/components/TButton.vue'
 
 import L from 'leaflet'
@@ -80,17 +78,18 @@ const props = defineProps({
   },
 })
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const uiStore = useUIStore()
 
 const mapEl = ref(null)
 let marker = null
 let map = null
-let layer = null
-let tileErrorFallbackTriggered = false
 let zoom = ref(props.zoom)
 let activeMaxZoom = ref(19)
 let resizeObserver = null
+const singlePoints = computed(() => validLatLon(props.lat, props.lon)
+  ? [{ lat: Number(props.lat), lon: Number(props.lon), count: 1 }] : [])
+const amapPoints = singlePoints
 const showAppleMapsButton = computed(() => isMac && validLatLon(props.lat, props.lon))
 
 onMounted(() => {
@@ -124,7 +123,10 @@ onMounted(() => {
   })
   resizeObserver.observe(mapEl.value.parentElement)
 
-  updateTheme()
+  const { pmtiles, protomapsL } = atlasVendor(L)
+  mountAtlas(L, map, pmtiles, protomapsL,
+    (edition, offset, length) => invoke('atlas_read', { edition, offset, length }),
+    { zh: locale.value.startsWith('zh'), position: 'bottomleft' })
   updateFromProps()
   window.addEventListener('keydown', handleMapKeyDown, true)
 })
@@ -139,7 +141,6 @@ onBeforeUnmount(() => {
 watch(() => [props.lat, props.lon, props.zoom], () => {
   updateFromProps()
 })
-watch(() => [config.infoPanel.mapTheme, config.settings.mapProvider, config.settings.tiandituToken], updateTheme)
 
 function updateFromProps() {
   if (!map) return
@@ -184,39 +185,6 @@ function zoomOut() {
 function zoomCenter() {
   zoom.value = props.zoom
   updateFromProps()
-}
-
-function toggleMap() {
-  config.infoPanel.mapTheme = config.infoPanel.mapTheme === 0 ? 1 : 0;
-  updateTheme();
-}
-
-function updateTheme() {
-  const theme = getMapTheme(config.settings.mapProvider, config.settings.tiandituToken, config.infoPanel.mapTheme)
-  applyTheme(theme, false)
-}
-
-function applyTheme(theme, isFallback) {
-  if (!map) return
-  if (layer) map.removeLayer(layer)
-
-  activeMaxZoom.value = theme.maxZoom
-  map.setMaxZoom(theme.maxZoom)
-  if (map.getZoom() > theme.maxZoom) map.setZoom(theme.maxZoom)
-  if (!isFallback) tileErrorFallbackTriggered = false
-
-  const created = createTileLayerGroup(L, theme)
-  const activeLayer = created.layer
-  layer = activeLayer.addTo(map)
-  created.tileLayers.forEach(tileLayer => {
-    tileLayer.on('tileerror', () => {
-      // Requests from a removed layer can still fail after a provider switch.
-      // Ignore them so an old OSM request cannot replace the new provider.
-      if (layer !== activeLayer || tileErrorFallbackTriggered || isFallback) return
-      tileErrorFallbackTriggered = true
-      applyTheme(getGlobalMapTheme(config.infoPanel.mapTheme), true)
-    })
-  })
 }
 
 async function openAppleMaps() {
