@@ -1,0 +1,12 @@
+schema_name: OSM ocean
+sources:
+  coast:
+    type: shapefile
+    local_path: coast.zip
+layers:
+  - id: ocean
+    features:
+      - geometry: polygon
+        min_zoom: 0
+        max_zoom: 9
+        min_size: 0.1

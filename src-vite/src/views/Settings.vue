@@ -454,9 +454,9 @@
               <span class="font-bold uppercase text-[10px] tracking-widest">{{ $t('settings.advanced.section_map') }}</span>
             </div>
             <div class="px-1 text-sm leading-6">
-              <strong>{{ locale.startsWith('zh') ? 'Protomaps 离线地图' : 'Protomaps offline maps' }}</strong>
+              <strong>{{ locale.startsWith('zh') ? 'OpenStreetMap 离线地图' : 'OpenStreetMap offline maps' }}</strong>
               <p class="text-xs text-base-content/70">
-                {{ locale.startsWith('zh') ? '内置中国概览和西湖街道。打开照片地图的「离线地图」，按省市或当前位置直连下载。已保存的区域可离线浏览，也可导出到手机。' : 'Open Offline maps on the photo map to download a region directly, view it offline or export it to your phone. Includes a China overview and West Lake streets.' }}
+                {{ locale.startsWith('zh') ? '内置中国概览和西湖街道。安装全国包后可按省市或当前位置制作离线区域包，导出到手机。' : 'Open Offline maps on the photo map to export regions from your local China map to your phone. Includes a China overview and West Lake streets.' }}
               </p>
             </div>
           </div>

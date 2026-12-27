@@ -1,6 +1,6 @@
 import "@/global.css";
 import "@/i18n";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { StatusBar } from "expo-status-bar";
@@ -49,6 +49,7 @@ export default function RootLayout() {
  * redirect. Status starts "unknown" while we hydrate tokens from secure-store.
  */
 function RootNavigator() {
+  const [bannerHeight, setBannerHeight] = useState(0);
   const status = useAuthStore((s) => s.status);
   const userId = useAuthStore((s) => s.userId);
   const bootstrap = useAuthStore((s) => s.bootstrap);
@@ -94,24 +95,26 @@ function RootNavigator() {
       {isAuthed ? <AccountPermissionsSync /> : null}
       {isAuthed ? <TagCacheInvalidation /> : null}
       {isAuthed ? <CaptureTimeCacheInvalidation /> : null}
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="index" />
-        <Stack.Screen name="local" />
-        <Stack.Screen name="welcome" />
-        <Stack.Screen name="licenses" />
-        <Stack.Screen name="fusion-transfer" />
-        <Stack.Protected guard={isAuthed}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="photo/[id]" options={{ presentation: "modal" }} />
-          <Stack.Screen name="sharing" />
-          <Stack.Screen name="memories" />
-          <Stack.Screen name="share" options={{ presentation: "modal" }} />
-        </Stack.Protected>
-        <Stack.Protected guard={!isAuthed}>
-          <Stack.Screen name="(auth)/login" />
-        </Stack.Protected>
-      </Stack>
-      {isAuthed ? <AppChrome /> : null}
+      <View style={{ flex: 1, paddingTop: isAuthed ? bannerHeight : 0, backgroundColor: theme.background }}>
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="local" />
+          <Stack.Screen name="welcome" />
+          <Stack.Screen name="licenses" />
+          <Stack.Screen name="fusion-transfer" />
+          <Stack.Protected guard={isAuthed}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="photo/[id]" options={{ presentation: "modal" }} />
+            <Stack.Screen name="sharing" />
+            <Stack.Screen name="memories" />
+            <Stack.Screen name="share" options={{ presentation: "modal" }} />
+          </Stack.Protected>
+          <Stack.Protected guard={!isAuthed}>
+            <Stack.Screen name="(auth)/login" />
+          </Stack.Protected>
+        </Stack>
+      </View>
+      {isAuthed ? <AppChrome onBannerHeight={setBannerHeight} /> : null}
       {isAuthed ? <NotificationRouter /> : null}
     </>
   );

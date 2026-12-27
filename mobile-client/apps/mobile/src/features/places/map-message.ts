@@ -1,10 +1,10 @@
 import { isRecord, parseJson } from "@/lib/guards";
 
 type MapMessage =
-  | { type: "pick"; id: number }
+  | { type: "pick" | "install"; id: number }
   | { type: "pack"; id: number; token: string; offset: number; bytes: string }
   | { type: "render" | "save"; id: number; token: string; size: number; lat: number; lon: number; zoom: number }
-  | { type: "atlas"; id: number; edition: string; offset: number; length: number }
+  | { type: "atlas"; id: number; z: number; x: number; y: number }
   | { type: "select"; key: string }
   | { type: "tileerror" }
   | { type: "tileready" }
@@ -32,17 +32,17 @@ export function parseMapMessage(text: string): MapMessage | null {
       return { type, id, token, size, lat, lon, zoom };
     }
     if (text.length > 512) return null;
-    if (value.type === "pick") {
+    if (value.type === "pick" || value.type === "install") {
       const id = value.id;
-      return typeof id === "number" && Number.isSafeInteger(id) && id > 0 ? { type: "pick", id } : null;
+      return typeof id === "number" && Number.isSafeInteger(id) && id > 0 ? { type: value.type, id } : null;
     }
     if (value.type === "atlas") {
-      const { id, edition, offset, length } = value;
+      const { id, z, x, y } = value;
       if (typeof id !== "number" || !Number.isSafeInteger(id) || id < 1 ||
-          typeof edition !== "string" || (edition !== "" && !/^[0-9]{8}$/.test(edition)) ||
-          typeof offset !== "number" || !Number.isSafeInteger(offset) || offset < 0 || offset > 1e12 ||
-          typeof length !== "number" || !Number.isSafeInteger(length) || length < 1 || length > 2097152) return null;
-      return { type: "atlas", id, edition, offset, length };
+          typeof z !== "number" || !Number.isInteger(z) || z < 0 || z > 14 ||
+          typeof x !== "number" || !Number.isInteger(x) || x < 0 || x >= 2 ** z ||
+          typeof y !== "number" || !Number.isInteger(y) || y < 0 || y >= 2 ** z) return null;
+      return { type: "atlas", id, z, x, y };
     }
     if (value.type === "select" && typeof value.key === "string") return { type: value.type, key: value.key };
     if (value.type === "tileready" || value.type === "tileerror" || value.type === "attribution") return { type: value.type };

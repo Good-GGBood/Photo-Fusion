@@ -61,14 +61,14 @@ On the phone each theme remembers its own layout and density. System, Light and 
 
 These decorations only affect browsing. The viewer keeps a neutral black background for photo inspection and the originals stay unchanged.
 
-## Photo maps in Android 0.6.50 QA and Windows 0.67.3
+## Photo maps in Photo Fusion Android 0.6.51 QA and Windows 0.67.4
 
-Open the map in Photos or an album. On Android, allow access to embedded photo locations when prompted. Local maps work without signing in. Photos need location information to appear as pins.
+Open a map in Photos or an album. On Android, allow access to embedded photo locations when prompted. Local maps work without signing in. Tap a marker to return to the photos taken there.
 
-Open **Offline maps** on the map and search by Chinese place name or area code. Choose a regional overview for broad coverage, or centre streets for detail near the listed centre. You can also pan to a different location and download the streets around the current map centre. The initial map includes a broad overview of China and a detailed sample around West Lake in Hangzhou.
+Photo Fusion uses [OpenStreetMap data](https://www.openstreetmap.org/copyright) under the ODbL. The app includes an overview of China and sample streets around West Lake in Hangzhou and parts of Nanning and Guiyang.
 
-Confirm a download while online. Returning to the manager lets you resume, update or remove a pack. Downloads connect directly to Protomaps, which can infer the area and see your IP address. Existing packs remain usable during updates.
+For detailed coverage, put **Photo-Fusion-China-20261227.mbtiles** beside the Windows executable and reopen it. On Android use **Offline maps → Install China map** to import the same file. Allow an additional 2.7 GB for a local copy. The app checks the file before switching maps.
 
-To move maps between devices, export a pack, copy the .pmtiles file and import it on the other device. Use an intact Photo Fusion export of at most 96 MiB. The app does not automatically sync these files. A map pack contains map tiles and area information, without photos, photo markers or account credentials.
+You can also make smaller packs from your computer's local map. Open **Offline maps**, search by Chinese place name or area code, then choose an overview or streets near the centre. For another neighbourhood, pan there and select the current map centre. You can pause and resume a pack. Export the finished **.pfosm** file, copy it to the other device and use **Import**. Packs can be up to 96 MiB and reveal the selected area. Photos, markers and credentials stay out of the file. Previously saved .pmtiles files stay separate and need to be recreated.
 
-On Android, **Native map** opens the local MapLibre viewer for the current area. Open a downloaded area with **View** before switching to the native view. Tap a marker to return to the gallery. The previous AMap integration and its key prompts have been removed. Existing Protomaps nearby tiles remain in the embedded map.
+On Android, **Native map** opens a local MapLibre view of the current area. Open an imported area with **View** before switching to the native view.

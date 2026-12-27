@@ -1,0 +1,95 @@
+schema_name: Photo Fusion OSM
+schema_description: OpenStreetMap China offline photo atlas
+attribution: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+sources:
+  osm:
+    type: osm
+    local_path: china.osm.pbf
+definitions:
+  name: &name
+    key: name
+    coalesce:
+      - { tag_value: 'name:zh-Hans' }
+      - { tag_value: 'name:zh' }
+      - { tag_value: name }
+  kind: &kind
+    key: kind
+    type: match_value
+layers:
+  - id: water
+    features:
+      - geometry: polygon
+        include_when: { natural: water, waterway: riverbank, landuse: [reservoir, basin] }
+        min_zoom: 4
+        min_size: 1.5
+        attributes: [*name]
+  - id: river
+    features:
+      - geometry: line
+        include_when: { waterway: [river, canal, stream] }
+        min_zoom: { 6: {waterway: river}, 10: {waterway: canal}, 13: otherwise }
+        attributes: [*kind]
+  - id: land
+    features:
+      - geometry: polygon
+        include_when:
+          landuse: [forest, grass, orchard, village_green, meadow, farmland, residential, commercial, retail, industrial, cemetery]
+          leisure: [garden, park, pitch, playground, sports_centre]
+          amenity: [university, school, hospital, college]
+          natural: [wood, scrub, grassland]
+        min_zoom: { 6: {natural: wood, landuse: forest}, 9: {leisure: park, landuse: residential}, 11: otherwise }
+        min_size: 2
+        attributes: [*kind]
+  - id: buildings
+    features:
+      - geometry: polygon
+        include_when: {building: __any__}
+        exclude_when: {building: 'no'}
+        min_zoom: 13
+        min_size: 1
+  - id: roads
+    features:
+      - geometry: line
+        include_when:
+          highway: [motorway, trunk, primary, secondary, tertiary, motorway_link, trunk_link, primary_link, secondary_link, tertiary_link, pedestrian, unclassified, residential, living_street, service, path, track, steps, footway, cycleway]
+          railway: rail
+        exclude_when: {area: 'yes'}
+        min_zoom:
+          5: {highway: [motorway, trunk]}
+          7: {highway: primary, railway: rail}
+          9: {highway: secondary}
+          10: {highway: [tertiary, trunk_link, primary_link, motorway_link]}
+          12: {highway: [secondary_link, tertiary_link, residential, pedestrian, unclassified, living_street]}
+          13: otherwise
+        attributes:
+          - *kind
+          - <<: *name
+            min_zoom: 10
+          - {key: bridge, tag_value: bridge}
+          - {key: tunnel, tag_value: tunnel}
+    tile_post_process:
+      merge_line_strings: {min_length: 0.4, tolerance: 0.4, buffer: 5}
+  - id: places
+    features:
+      - geometry: point
+        include_when: {place: [country, state, city, town, suburb, village, neighbourhood, island, islet]}
+        min_zoom: { 1: {place: country}, 3: {place: state}, 5: {place: city}, 9: {place: town}, 11: {place: [suburb, island]}, 13: otherwise }
+        attributes: [*name, *kind]
+  - id: pois
+    features:
+      - geometry: centroid
+        include_when:
+          __all__:
+            - {name: __any__}
+            - {leisure: [park, garden], tourism: [museum, viewpoint, attraction, gallery, zoo], railway: station, historic: __any__, natural: peak, amenity: [hospital, university, theatre]}
+        min_zoom: 12
+        attributes: [*name, {key: kind, coalesce: [{tag_value: leisure}, {tag_value: tourism}, {tag_value: railway}, {tag_value: natural}, {tag_value: amenity}, 'historic']}]
+  - id: lakes
+    features:
+      - geometry: polygon_point_on_surface
+        include_when:
+          __all__:
+            - {name: __any__}
+            - {natural: water, landuse: reservoir}
+        min_zoom: 10
+        attributes: [*name]

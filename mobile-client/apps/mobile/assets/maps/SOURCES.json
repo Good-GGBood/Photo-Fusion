@@ -17,21 +17,31 @@
     "markercluster.js.txt": "1e4e1d22972a3926f48598e0caf14e3fe7049835d428a344fed4f9e3665b3508",
     "markercluster.css": "614dea0a98ff3f4ead74f04918f6b1d1b9ba435c25b5fc23b21a394d1e3e4d87",
     "LICENSE-markercluster.txt": "3133dacd38250bd1f524d8166cc60a016a382522e062fce143691c65bf5e4b3d",
-    "pmtiles.js.txt": "afc49d216fd24c0a3c0ff3cd2e0c62d6cdaf062854c3dced778dcab168824f79",
-    "LICENSE-pmtiles.txt": "0371c38f338835f7fc13ed71176f3d92144e22c8b736a31cced57adbbeb647b3",
-    "protomaps-leaflet.js.txt": "26af014f7b1af308ec120b791cff76657bb9c3383633b52033e6edf9e5e4cdb5",
-    "LICENSE-protomaps-leaflet.txt": "a2ada548aa25012e833b71364a402d6924f2afcf5f8f146e2989a377290ab3ad"
+    "mvt.js.txt": "11590fbdcfbaa2f87f670df2caefaaccd0ad6c9fdc12ca9f20ab0362374db967",
+    "LICENSE-mvt.txt": "5778bfe538dab3b9f293ffe71efe7edce73abcb4cd27a999392bf0cc3bfa93b6"
   },
-  "pmtiles": {
-    "version": "4.3.0",
+  "@mapbox/vector-tile": {
+    "version": "2.0.4",
     "license": "BSD-3-Clause",
-    "source": "https://registry.npmjs.org/pmtiles/-/pmtiles-4.3.0.tgz",
-    "npmIntegrity": "sha512-wnzQeSiYT/MyO63o7AVxwt7+uKqU0QUy2lHrivM7GvecNy0m1A4voVyGey7bujnEW5Hn+ZzLdvHPoFaqrOzbPA=="
+    "source": "https://registry.npmjs.org/@mapbox/vector-tile/-/vector-tile-2.0.4.tgz",
+    "npmIntegrity": "sha512-AkOLcbgGTdXScosBWwmmD7cDlvOjkg/DetGva26pIRiZPdeJYjYKarIlb4uxVzi6bwHO6EWH82eZ5Nuv4T5DUg=="
   },
-  "protomaps-leaflet": {
-    "version": "5.1.0",
+  "@mapbox/point-geometry": {
+    "version": "1.1.0",
+    "license": "ISC",
+    "source": "https://registry.npmjs.org/@mapbox/point-geometry/-/point-geometry-1.1.0.tgz",
+    "npmIntegrity": "sha512-YGcBz1cg4ATXDCM/71L9xveh4dynfGmcLDqufR+nQQy3fKwsAZsWd/x4621/6uJaeB9mwOHE6hPeDgXz9uViUQ=="
+  },
+  "pbf": {
+    "version": "4.0.1",
     "license": "BSD-3-Clause",
-    "source": "https://registry.npmjs.org/protomaps-leaflet/-/protomaps-leaflet-5.1.0.tgz",
-    "npmIntegrity": "sha512-N0YY1Gbw5nZ9n8VUOvwHKm/w3zhTTuaZEeMZl8doHemeM4ujGPp2otI6t4Sgqrz8iM4svx2rpG1Q17rHkOWSaA=="
+    "source": "https://registry.npmjs.org/pbf/-/pbf-4.0.1.tgz",
+    "npmIntegrity": "sha512-SuLdBvS42z33m8ejRbInMapQe8n0D3vN/Xd5fmWM3tufNgRQFBpaW2YVJxQZV4iPNqb0vEFvssMEo5w9c6BTIA=="
+  },
+  "fflate": {
+    "version": "0.8.2",
+    "license": "MIT",
+    "source": "https://registry.npmjs.org/fflate/-/fflate-0.8.2.tgz",
+    "npmIntegrity": "sha512-cPJU47OaAoCbg0pBvzsgpTPhmhqI5eJjh/JIu8tPj5q+T7iLvW/JAYUqmE7KOB4R1ZyEhzBaIQpQpardBF5z8A=="
   }
 }

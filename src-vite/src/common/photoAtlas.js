@@ -1,160 +1,118 @@
-// Shared between the desktop Leaflet views and the Android WebView.
-// Only a user gesture enables access to a public daily archive. Never pass
-// a URL, photo id, filename, credential or exact GPS coordinate to the host.
+// Shared between desktop and Android. Reads never fetch internet tiles.
 import { atlasManager } from './atlasManager.js'
-export function mountAtlas(L, map, pmtiles, protomapsL, read, options = {}) {
-  const zh = options.zh !== false
-  const text = (cn, en) => zh ? cn : en
-  const max = 14
-  const key = (z,x,y) => [z,x,y].join('/')
-  const tile = (center,z) => {
-    const p = map.project(center.wrap(),z).divideBy(256).floor()
-    const n = 2**z
-    return [z, (p.x+n)%n, Math.min(n-1, Math.max(0,p.y))]
-  }
-  let disposed = false, generation = 0, layer, level, database
-  const store = () => {
-    if (!database) database = new Promise((resolve,reject) => {
-      const req = indexedDB.open('photo-fusion-offline-v1', 1)
-      req.onupgradeneeded = () => req.result.createObjectStore('tiles')
-      req.onerror = () => reject(req.error)
-      req.onsuccess = () => resolve(req.result)
-    })
-    return database
-  }
-  async function cached(k) {
-    const db = await store()
-    return new Promise((resolve,reject) => {
-      const q = db.transaction('tiles').objectStore('tiles').get(k)
-      q.onsuccess = () => resolve(q.result)
-      q.onerror = () => reject(q.error)
-    })
-  }
-  function archive(edition) {
-    return new pmtiles.PMTiles({
-      getKey: () => 'atlas-'+edition,
-      async getBytes(offset,length) {
-        if (disposed || (edition && !manager.busy())) throw Error('Map closed')
-        const result = await read(edition,offset,length)
-        const data = typeof result === 'string' ? Uint8Array.from(atob(result), c=>c.charCodeAt(0)).buffer : result
-        if (data.byteLength !== length) throw Error('Incomplete map block')
-        return {data}
-      }
-    })
-  }
-  const base = archive('')
-  const status = L.DomUtil.create('button')
-  status.type = 'button'
-  status.className = 'pf-offline'
+import { paintOsm } from './osmCanvas.js'
+
+export function mountAtlas(L,map,vector,read,options={}) {
+  const text=(cn,en)=>options.zh===false?en:cn
+  const control=L.control({position:options.position||'bottomleft'})
+  const box=L.DomUtil.create('div')
+  const status=L.DomUtil.create('button','pf-offline',box)
+  status.type='button'
   status.style.cssText='display:block;background:#fffffff5;color:#14594e;box-shadow:0 1px 6px #203d412e;border-radius:10px;border:0;padding:8px 11px;text-align:left;font:600 12px/1.45 system-ui,sans-serif;max-width:198px;cursor:pointer;margin:0'
-  const control = L.control({position:options.position || 'topleft'})
-  const box = L.DomUtil.create('div')
-  box.style.cssText='margin:10px;clear:both'
-  box.appendChild(status)
-  control.onAdd = () => box
+  status.textContent=text('离线地图','Offline maps')
+  control.onAdd=()=>box
   L.DomEvent.disableClickPropagation(box)
   L.DomEvent.disableScrollPropagation(box)
-  if (!options.preview) control.addTo(map)
-  let note = '', userMoved = false
-  const interacted = () => {userMoved=true}
-  map.getContainer().addEventListener('pointerdown',interacted)
-  map.getContainer().addEventListener('wheel',interacted)
-  const manager=atlasManager(L,map,pmtiles,options,box,status,archive,()=>{
-    if(layer){map.removeLayer(layer);layer=null}
-    map.whenReady(refresh)
-  })
-  const prompt = () => {
-    if (manager.busy() || disposed) return
-    status.textContent = note || (level===max ? text('● 离线地图 · 街道','● Offline maps · Streets')
-      : text('离线地图 · 管理区域','Offline maps · Manage'))
-  }
-  const local = {
+  if(!options.preview)control.addTo(map)
+  const attribution='© <a href="'+(options.transfer && options.pick?'#copyright':'https://www.openstreetmap.org/copyright')+'">OpenStreetMap</a> contributors'
+  map.attributionControl?.addAttribution(attribution)
+  const cache=new Map()
+  const local={
+    edition:'20261227',
+    invalidate:()=>cache.clear(),
     async getZxy(z,x,y) {
-      const installed = await manager.tile(z,x,y)
-      if(installed)return installed
-      const value = await cached(key(z,x,y)).catch(()=>null)
-      if (value) return {data:value}
-      return base.getZxy(z,x,y)
+      const response=await read(z,x,y)
+      const bytes=typeof response==='string'?Uint8Array.from(atob(response),v=>v.charCodeAt(0)):new Uint8Array(response)
+      if(bytes.length>2097152)throw Error('Invalid tile length')
+      return bytes.length?{data:bytes.buffer}:null
     }
   }
-  function paint(available) {
-    if (layer && available === level) return
-    level=available
-    if (layer) map.removeLayer(layer)
-    layer=protomapsL.leafletLayer({
-      url:local,flavor:'light',lang:'zh',maxDataZoom:Math.max(1,available),
-      maxZoom:19,updateWhenIdle:true,keepBuffer:1,tileDelay:1,
-      devicePixelRatio:Math.min(window.devicePixelRatio || 1,2),
-      attribution:'© OpenStreetMap contributors · Protomaps'
-    })
-    for(const {dataLayer,symbolizer:s} of layer.paintRules) {
-      if(dataLayer==='water') {
-        if(s.fill) s.fill.str='#9fd4e5'
-        if(s.color) s.color.str='#9fd4e5'
-      }
-      if(dataLayer==='buildings' && s.fill) s.fill.str='#e5dfd6'
-      if(dataLayer==='earth' && s.fill) s.fill.str='#f4f1ea'
+  let closed=false,epoch=0,timer,canvas
+  const manager=atlasManager(L,map,options,box,status,local,()=>{
+    local.invalidate()
+    if(!closed)map.whenReady(schedule)
+  })
+  function lookup(z,x,y) {
+    const n=2**z
+    if(y<0||y>=n)return null
+    x=((x%n)+n)%n
+    const k=[z,x,y].join('/')
+    if(!cache.has(k)){
+      const task=(async()=>{
+        const result=await manager.tile(z,x,y)||await local.getZxy(z,x,y)
+        return result ? vector.decode(new Uint8Array(result.data)) : null
+      })()
+      cache.set(k,task)
+      task.catch(()=>cache.delete(k))
+      if(cache.size>84)cache.delete(cache.keys().next().value)
     }
-    for(const r of layer.labelRules) {
-      if(r.dataLayer==='roads' && r.symbolizer.fill) r.symbolizer.fill.str='#786e66'
-      if(r.dataLayer==='water' && r.symbolizer.centered) {
-        r.symbolizer = new protomapsL.CenteredTextSymbolizer({
-          labelProps:['name:zh','name'],fill:'#175572',stroke:'#fff',width:1.6,
-          font:'600 16px sans-serif',letterSpacing:2
-        })
-      }
-    }
-    const important = new Set(['park','museum','viewpoint','attraction','garden','nature_reserve','historic','memorial','zoo','national_park','gallery'])
-    layer.labelRules.unshift({
-      dataLayer:'pois',minzoom:14,
-      filter:(_,f)=>important.has(f.props.kind) && (f.props.name||'').length<=10,
-      symbolizer:new protomapsL.CenteredTextSymbolizer({
-        labelProps:['name:zh','name'],fill:'#175b48',stroke:'#fff',width:2,
-        font:map.getSize().x<600?'500 13px sans-serif':'500 14px sans-serif'
-      })
-    })
-    layer.addTo(map)
+    return cache.get(k)
   }
-  async function refresh() {
-    const ticket=++generation
-    const center=map.getCenter()
-    // Find the finest installed level for this location without any network request.
+  async function draw(ticket) {
+    if(ticket!==epoch||closed)return
     try {
-      let z = manager.best()?.p.top ?? max
-      const localFine = await cached(key(...tile(center,z))).catch(()=>null)
-      if (!localFine && !(await local.getZxy(...tile(center,z)))) {
-        z=Math.min(max-1, Math.max(1, Math.floor(map.getZoom())-1))
-        for (; z>1; z--) {
-          if (disposed || ticket!==generation) return
-          if (await local.getZxy(...tile(center,z))) break
-        }
+      const {x:W,y:H}=map.getSize()
+      if(!W||!H)return
+      const zoom=map.getZoom()
+      const origin=map.getPixelBounds().min
+      let z=Math.min(14,Math.max(0,Math.floor(zoom)-1))
+      const tasks=[]
+      const size=256*2**(zoom-z)
+      const left=Math.floor(origin.x/size),top=Math.floor(origin.y/size)
+      const right=Math.floor((origin.x+W)/size),bottom=Math.floor((origin.y+H)/size)
+      for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
+        tasks.push((async()=>{
+          // Enlarge only parent tiles from the same geographic area.
+          for(let level=z;level>=Math.max(0,z-3);level--){
+            if(ticket!==epoch||closed)return
+            const k=2**(z-level),col=Math.floor(x/k),row=Math.floor(y/k)
+            const layers=await lookup(level,col,row)
+            if(layers)return {layers,level,size:size*k,x:col*size*k-origin.x,y:row*size*k-origin.y}
+          }
+        })())
       }
-      if (disposed || ticket!==generation) return
-      if (!userMoved && z<8 && map.getZoom()>z+3) {
-        map.setZoom(z+2,{animate:false})
-        return
+      const results=await Promise.all(tasks)
+      if(ticket!==epoch||closed)return
+      const tiles=Array.from(new Map(results.filter(Boolean).map(t=>[[t.level,t.x,t.y].join('/'),t])).values())
+        .sort((a,b)=>a.level-b.level)
+      if(!tiles.length && zoom>9 && !manager.best()){
+        const center=map.getCenter()
+        const pt=map.project(center,7).divideBy(256).floor()
+        const overview=await lookup(7,pt.x,pt.y)
+        if(ticket!==epoch||closed)return
+        if(overview){map.setZoom(9,{animate:false});return}
       }
-      paint(z)
-      prompt()
-    } catch {
-      if (!disposed && ticket===generation) {
-        note=text('地图未能加载 · 重试','Map unavailable · Retry')
-        prompt()
+      const next=L.DomUtil.create('canvas','pf-osm leaflet-zoom-hide')
+      const ratio=Math.min(window.devicePixelRatio||1,2)
+      next.width=Math.round(W*ratio);next.height=Math.round(H*ratio)
+      next.style.cssText='position:absolute;pointer-events:none;width:'+W+'px;height:'+H+'px'
+      const ctx=next.getContext('2d')
+      ctx.scale(ratio,ratio)
+      paintOsm(ctx,tiles,zoom,W,H)
+      L.DomUtil.setPosition(next,map.containerPointToLayerPoint([0,0]))
+      map.getPane('tilePane').appendChild(next)
+      canvas?.remove()
+      canvas=next
+      if(!manager.busy())status.textContent=!tiles.length?text('离线地图 · 暂无覆盖','Offline maps · No coverage'):
+        tiles.some(t=>t.level>=12)?text('● 离线地图 · 街道','● Offline maps · Streets'):text('离线地图 · 管理区域','Offline maps · Manage')
+    }catch{
+      if(!closed && ticket===epoch){
+        status.textContent=text('地图未能加载 · 重试','Map unavailable · Retry')
         options.error?.()
       }
     }
   }
-  function moved() {
-    note=''
-    refresh()
+  function schedule(){
+    const ticket=++epoch
+    clearTimeout(timer)
+    timer=setTimeout(()=>draw(ticket),35)
   }
-  map.on('moveend',moved)
-  map.whenReady(refresh)
+  map.on('moveend resize',schedule)
+  map.whenReady(schedule)
   map.once('unload',()=>{
-    disposed=true
-    map.off('moveend',moved)
-    map.getContainer().removeEventListener('pointerdown',interacted)
-    map.getContainer().removeEventListener('wheel',interacted)
-    if (database) database.then(db=>db.close()).catch(()=>{})
+    closed=true;epoch++;clearTimeout(timer)
+    map.off('moveend resize',schedule)
+    cache.clear()
+    canvas?.remove()
   })
 }

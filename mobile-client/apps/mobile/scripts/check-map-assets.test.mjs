@@ -20,7 +20,7 @@ function fixture(action) {
   }
 }
 test("pinned map sources and generated strings match", () => {
-  assert.deepEqual(checkMapAssets(), { sourceFiles: 10, embeddedAssets: 6 });
+  assert.deepEqual(checkMapAssets(), { sourceFiles: 8, embeddedAssets: 5 });
 });
 test("modified vendor bytes or license fail verification", () => {
   for (const name of ["leaflet.js.txt", "LICENSE-markercluster.txt"]) fixture(root => {

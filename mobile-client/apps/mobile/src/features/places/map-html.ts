@@ -1,6 +1,6 @@
 import type {MapPhoto} from '@librephotos/api-client';
 import type {ThemeColors} from '@/theme';
-import {LEAFLET_JS,LEAFLET_CSS,CLUSTER_JS,CLUSTER_CSS,PM_JS,VECTOR_JS,ATLAS_JS} from './map-assets.generated';
+import {LEAFLET_JS,LEAFLET_CSS,CLUSTER_JS,CLUSTER_CSS,VECTOR_JS,ATLAS_JS} from './map-assets.generated';
 
 import { overviewLayer } from "./overview";
 
@@ -92,7 +92,6 @@ function online(theme:ThemeColors) {
 
 function offline(zh:boolean, preview:boolean) {
  return `
- ${PM_JS}
  ${VECTOR_JS}
  ${ATLAS_JS}
  const waiting=new Map();
@@ -101,16 +100,16 @@ function offline(zh:boolean, preview:boolean) {
    const finish=waiting.get(id);
    if(finish)finish(data);
  };
- function read(edition,offset,length) {
+ function read(z,x,y) {
    return new Promise((resolve,reject)=>{
      const id=++serial;
      const timer=setTimeout(()=>window.photoMapResult(id,null),24500);
      waiting.set(id,data=>{
        clearTimeout(timer);
        waiting.delete(id);
-       if(data)resolve(data);else reject(Error('Map block unavailable'));
+       if(typeof data==="string")resolve(data);else reject(Error('Map block unavailable'));
      });
-     send({type:'atlas',id,edition,offset,length});
+     send({type:'atlas',id,z,x,y});
    });
  }
  const files=new Map();
@@ -160,6 +159,6 @@ function offline(zh:boolean, preview:boolean) {
    return callNative({type:save?'save':'render',token,size,lat,lon:lng,zoom:map.getZoom()});
  }
  window.renderOfflineMap=()=>transfer(null,false).catch(()=>{});
- mountAtlas(L,map,pmtiles,protomapsL,read,{transfer,pick,zh:${zh},preview:${preview},position:'bottomleft',error:()=>send({type:'tileerror'})});
+ mountAtlas(L,map,OsmVector,read,{transfer,pick,install:()=>callNative({type:"install"}),zh:${zh},preview:${preview},position:'bottomleft',error:()=>send({type:'tileerror'})});
  `;
 }

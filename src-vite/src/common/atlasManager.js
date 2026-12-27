@@ -2,8 +2,8 @@ import { atlasRegions } from './atlasRegions.js'
 import { atlasPackTools } from './atlasPack.js'
 
 // Keep legacy nearby tiles untouched. Staged tiles are separate from the last complete edition.
-export function atlasManager(L,map,pmtiles,options,box,button,archive,redraw) {
-  const tools=atlasPackTools(pmtiles,atlasRegions)
+export function atlasManager(L,map,options,box,button,local,redraw) {
+  const tools=atlasPackTools(atlasRegions)
   const zh=options.zh!==false, tr=(cn,en)=>zh?cn:en
   const mb=n=>(n/1048576).toFixed(1)+' MB'
   const label=p=>p.name ? p.name+(p.mode==='streets'?tr(' · 中心街道',' · Streets'):tr(' · 概览',' · Overview'))
@@ -12,7 +12,7 @@ export function atlasManager(L,map,pmtiles,options,box,button,archive,redraw) {
   let current=null,lastCode=0,lastMode='streets',notice=''
   function storage() {
     if(!db)db=new Promise((resolve,reject)=>{
-      const req=indexedDB.open('fusion-pmtiles-v1',1)
+      const req=indexedDB.open('fusion-osm-v1',1)
       req.onupgradeneeded=()=>{for(const name of ['files','jobs','parts'])req.result.createObjectStore(name)}
       req.onsuccess=()=>resolve(req.result)
       req.onerror=()=>reject(req.error)
@@ -37,10 +37,7 @@ export function atlasManager(L,map,pmtiles,options,box,button,archive,redraw) {
     jobs=j
     if(active && !files.some(row=>row.key===active.key))active=null
     for(const row of files) {
-      row.reader=new pmtiles.PMTiles({
-        getKey:()=>row.key+'-'+row.date,
-        getBytes:async(o,n)=>({data:await row.blob.slice(o,o+n).arrayBuffer()})
-      })
+      row.reader=await tools.reader(row.blob)
     }
   }
   function inArea(row,c) {
@@ -109,20 +106,12 @@ export function atlasManager(L,map,pmtiles,options,box,button,archive,redraw) {
     active=files.find(row=>row.key===p.key)
   }
   async function source(edition) {
-    const candidates=edition?[edition]:[1,2,3,0].map(d=>new Date(Date.now()-d*86400000).toISOString().slice(0,10).replace(/-/g,''))
-    for (const date of candidates) {
-      if(paused||closed)break
-      try{
-        const reader=archive(date)
-        const h=await reader.getHeader()
-        if(h.specVersion===3 && h.tileType===1 && h.maxZoom>=14)return {reader,edition:date}
-      }catch{ /* A partial download may only use its pinned edition. */ }
-    }
-    throw Error('Edition unavailable')
+    if(edition && edition!==local.edition)throw Error('Edition changed')
+    return {reader:local,edition:local.edition}
   }
   let progress
   function update() {
-    const msg=current ? current.index+' / '+current.p.coords.length+' · '+mb(current.size) : tr('正在连接…','Connecting…')
+    const msg=current ? current.index+' / '+current.p.coords.length+' · '+mb(current.size) : tr('正在读取…','Reading…')
     if(progress)progress.textContent=paused?tr('正在暂停…','Pausing…'):msg
     button.textContent=paused?tr('正在暂停…','Pausing…'):msg
   }
@@ -158,8 +147,10 @@ export function atlasManager(L,map,pmtiles,options,box,button,archive,redraw) {
       notice=tr('已保存 ','Saved ')+label(p)+' · '+mb(blob.size)
       selectFile(active)
     }catch(e){
-      notice=paused?tr('已暂停','Paused'):e.message==='size'?tr('超过 96 MB，请改选较小范围。','Over 96 MB. Choose a smaller area.'):
-        tr('下载未完成。可继续下载，旧版失效时请移除进度后重试。','Incomplete. Resume, or discard progress if this edition has expired.')
+      // A completed scan without coverage must be re-read after installing the China file.
+      if(e.message==='coverage')await discard(p.key)
+      notice=e.message==='coverage'?tr('本机没有该区域的详细数据，请先安装全国地图包。','Install the China map for this area.'):paused?tr('已暂停','Paused'):e.message==='size'?tr('超过 96 MB，请改选较小范围。','Over 96 MB. Choose a smaller area.'):
+        tr('制作未完成。可继续制作，旧版失效时请移除进度后重试。','Incomplete. Resume, or discard progress if this edition has expired.')
     }finally{
       busy=false;current=null
       if(!closed){await reload();render();redraw()}
@@ -175,11 +166,11 @@ export function atlasManager(L,map,pmtiles,options,box,button,archive,redraw) {
   }
   function confirm(p) {
     const job=jobs.find(j=>j.key===p.key)
-    ask(label(p),job?tr('继续下载','Resume'):tr('确认下载','Download'),()=>download(p,job))
+    ask(label(p),job?tr('继续制作','Resume'):tr('确认制作','Create pack'),()=>download(p,job))
     const what=p.mode==='area'?tr('行政区外接矩形概览，不含全部街道。','Overview of the bounding box, not all streets.'):
-      p.code?tr('下载市中心附近的街道，不覆盖整个行政区。','Streets around the city centre only.'):tr('下载地图中心附近的街道。','Streets near the map centre.')
+      p.code?tr('提取市中心附近的街道，不覆盖整个行政区。','Streets around the city centre only.'):tr('提取地图中心附近的街道。','Streets near the map centre.')
     el(panel,'p',what+' Z'+p.top+' · '+p.coords.length+tr(' 个区块',' tiles'),hint)
-    el(panel,'p',tr('将直连 Protomaps，服务方可见下载区域和 IP。单包上限 96 MB，更新完成前保留原包。','Direct download from Protomaps reveals the area and IP. 96 MB per pack. Previous data stays until completion.'),hint)
+    el(panel,'p',tr('使用本机 OpenStreetMap 数据制作区域包，可导出到另一台设备。单包上限 96 MB。','Creates a shareable region from local OpenStreetMap data. Limit 96 MB.'),hint)
   }
   async function importFile(file) {
     if(!file||busy)return
@@ -194,7 +185,7 @@ export function atlasManager(L,map,pmtiles,options,box,button,archive,redraw) {
           notice=tr('已导入 ','Imported ')+label(p)
           selectFile(active)
         })
-    }catch{notice=tr('无法导入。请选择本应用导出的完整 .pmtiles 文件。','Choose an intact .pmtiles file exported by this app.');render()}
+    }catch{notice=tr('无法导入。请选择本应用导出的完整 .pfosm 文件。','Choose an intact .pfosm file exported by this app.');render()}
   }
   let transferring=false
   async function sendFile(blob,save) {
@@ -216,16 +207,29 @@ export function atlasManager(L,map,pmtiles,options,box,button,archive,redraw) {
     if(busy){
       el(panel,'b',label(current.p))
       progress=el(panel,'div','',hint)
-      act(line(panel),tr('暂停下载','Pause'),()=>{paused=true;update()})
+      act(line(panel),tr('暂停制作','Pause'),()=>{paused=true;update()})
       update()
       return
     }
+    el(panel,'div',tr('本地制图 · OpenStreetMap','Local tiles · OpenStreetMap'),hint)
+    if(options.install)act(line(panel),tr('安装全国地图包','Install China map'),async()=>{
+      if(transferring)return
+      transferring=true
+      try{
+        notice=tr('请选择 Photo-Fusion-China-20261227.mbtiles，安装需 2.7 GB 可用空间。','Choose the China .mbtiles file and allow space for a local copy.')
+        render()
+        const result=await options.install()
+        notice=result?tr('全国地图已安装','China map installed'):''
+        if(result){local.invalidate();redraw()}
+      }catch{notice=tr('无法安装，请确认是本版本的全国地图包且空间充足。','Check the map version and available storage.')}
+      finally{transferring=false;render()}
+    })
     const input=el(panel,'input','',field)
     input.type='search'
     input.placeholder=tr('搜索省、市、区县','Search regions in Chinese')
     input.setAttribute('aria-label',input.placeholder)
     const choices=el(panel,'select','',field+';margin-top:6px')
-    choices.setAttribute('aria-label',tr('下载区域','Area'))
+    choices.setAttribute('aria-label',tr('选择区域','Area'))
     const modes=line(panel)
     const info=el(panel,'div','',hint)
     const calls=line(panel)
@@ -243,7 +247,7 @@ export function atlasManager(L,map,pmtiles,options,box,button,archive,redraw) {
       }
       info.textContent=(p.mode==='area'?tr('区域概览','Overview'):tr('中心周边街道','Local streets'))+' · Z'+p.top+' · '+p.coords.length+tr(' 个区块',' tiles')
       calls.replaceChildren()
-      act(calls,tr('下载选区','Download'),()=>confirm(p),'main')
+      act(calls,tr('制作区域包','Create pack'),()=>confirm(p),'main')
       const picker=el(calls,'input')
       picker.type='file';picker.hidden=true
       picker.onchange=()=>{void importFile(picker.files[0]);picker.value=''}
@@ -282,7 +286,7 @@ export function atlasManager(L,map,pmtiles,options,box,button,archive,redraw) {
     for (const j of jobs) {
       el(saved,'p',label(j.p)+' · '+j.index+'/'+j.p.coords.length,hint)
       const actions=line(saved)
-      act(actions,tr('继续下载','Resume'),()=>download(j.p,j),'main')
+      act(actions,tr('继续制作','Resume'),()=>download(j.p,j),'main')
       act(actions,tr('移除进度','Discard'),()=>ask(label(j.p),tr('确认移除','Discard'),()=>discard(j.key)),'danger')
     }
     for(const row of files){
@@ -297,8 +301,8 @@ export function atlasManager(L,map,pmtiles,options,box,button,archive,redraw) {
         await reload();notice='';render();redraw()
       }),'danger')
     }
-    el(saved,'p',tr('内置中国概览与西湖街道。原有周边缓存仍可使用。','China overview and West Lake streets included. Existing nearby tiles are retained.'),hint)
-    el(saved,'div','© OpenStreetMap contributors · Protomaps',hint)
+    el(saved,'p',tr('内置中国概览和西湖街道。旧格式地图包保留在原位置，需重新制作。','China overview and West Lake streets included. Older packs are preserved separately.'),hint)
+    el(saved,'div','© OpenStreetMap contributors · ODbL',hint)
   }
   function clampLat(v){return Math.max(-85,Math.min(85,v))}
   const ready=reload().then(()=>{if(!closed)redraw()}).catch(()=>{notice=tr('本机存储不可用','Storage unavailable')})

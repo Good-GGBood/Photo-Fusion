@@ -13,16 +13,16 @@ it("keeps the bridge payload limit", () => {
   expect(parseMapMessage(JSON.stringify({ type: "select", key: "x".repeat(512) }))).toBeNull();
 });
 
-it("restricts local map reads to bounded atlas blocks", () => {
-  const valid = { type: "atlas", id: 7, edition: "", offset: 0, length: 16384 };
+it("restricts local map reads to bounded XYZ tiles", () => {
+  const valid = { type: "atlas", id: 7, z: 14, x: 1234, y: 12 };
   expect(parseMapMessage(JSON.stringify(valid))).toEqual(valid);
-  for (const patch of [{ id: 0 }, { length: 2097153 }, { offset: -1 }, { length: 0 },
-    { edition: "https://example.org" }, { edition: "../base" }, { offset: 0.1 }]) {
+  for (const patch of [{ id: 0 }, { z: 15 }, { x: -1 }, { y: 16384 },
+    { z: "https://example.org" }, { x: "../base" }, { y: 0.1 }]) {
     expect(parseMapMessage(JSON.stringify({ ...valid, ...patch }))).toBeNull();
   }
 });
 
-it("bounds transfers to the local PMTiles file protocol", () => {
+it("bounds transfers to the local OSM region file protocol", () => {
   const render = { type: "render", token: "12345", id: 1, lat: 30, lon: 120, size: 0, zoom: 15 };
   const block = { type: "pack", token: "12345", id: 2, bytes: "QUJD", offset: 0 };
   for (const value of [render, { ...render, type: "save", size: 15000 }, block]) {

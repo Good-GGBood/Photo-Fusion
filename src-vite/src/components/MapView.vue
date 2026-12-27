@@ -118,9 +118,8 @@ onMounted(() => {
   })
   resizeObserver.observe(mapEl.value.parentElement)
 
-  const { pmtiles, protomapsL } = atlasVendor(L)
-  mountAtlas(L, map, pmtiles, protomapsL,
-    (edition, offset, length) => invoke('atlas_read', { edition, offset, length }),
+  mountAtlas(L, map, atlasVendor(),
+    (z, x, y) => invoke('atlas_read', { z, x, y }),
     { zh: locale.value.startsWith('zh'), position: 'bottomleft',
       transfer: async blob => invoke('atlas_save', new Uint8Array(await blob.arrayBuffer())) })
   updateFromProps()

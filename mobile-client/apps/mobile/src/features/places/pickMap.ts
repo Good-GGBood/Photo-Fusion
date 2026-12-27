@@ -17,7 +17,7 @@ export async function pickMap(send: (offset: number, bytes: string) => void): Pr
       const bytes = await FS.readAsStringAsync(file.uri, {
         encoding: FS.EncodingType.Base64, position: offset, length,
       });
-      if (offset === 0 && !bytes.startsWith("UE1UaWxlcwN/")) throw Error("Invalid PMTiles header");
+      if (offset === 0 && !/^UEZPU00xDQ[o-r]/.test(bytes)) throw Error("Invalid OSM region header");
       send(offset, bytes);
     }
     return info.size;

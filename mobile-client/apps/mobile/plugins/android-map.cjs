@@ -50,7 +50,8 @@ function manifest(source) {
 function copyBase(mobile) {
   const dir = path.join(mobile, "android/app/src/main/assets");
   fs.mkdirSync(dir, { recursive: true });
-  for (const asset of ["base.pmtiles","atlas-style.json"])
+  fs.rmSync(path.join(dir, "base.pmtiles"), {force:true});
+  for (const asset of ["base.mbtiles","china.json","atlas-style.json"])
     fs.copyFileSync(path.join(mobile, "assets/atlas", asset), path.join(dir, asset));
 }
 module.exports = { gradle, manifest, copyBase, activities };

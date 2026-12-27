@@ -9,11 +9,13 @@ def verify(apk):
     assets = Path(__file__).resolve().parents[1] / "mobile-client/apps/mobile/assets/atlas"
     with zipfile.ZipFile(apk) as bundle:
         names = bundle.namelist()
-        for file in ["base.pmtiles", "atlas-style.json"]:
+        if any(n.endswith(".pmtiles") for n in names):
+            raise ValueError("Legacy offline archive")
+        for file in ["base.mbtiles", "china.json", "atlas-style.json"]:
             if bundle.read("assets/" + file) != (assets / file).read_bytes():
                 raise ValueError(f"Stale bundled map asset: {file}")
         style = json.loads(bundle.read("assets/atlas-style.json"))
-        if any(not s.get("url", "").startswith("pmtiles://LOCAL_ARCHIVE") for s in style["sources"].values()):
+        if any(not s.get("url", "").startswith("mbtiles://LOCAL_ARCHIVE") for s in style["sources"].values()):
             raise ValueError("Expected local vector source")
         if any("amap" in n.lower() for n in names if n.startswith("lib/")):
             raise ValueError("Legacy native map library")
@@ -35,11 +37,11 @@ def verify(apk):
         def contains(m):
             return m in js or m.decode("ascii").encode("utf-16-le") in js
 
-        if any(contains(m) for m in (b"amap-settings", b"amap-native-open", b"webapi.amap.com")):
+        if any(contains(m) for m in (b"build.protomaps.com", b"fusion-pmtiles-v1", b"amap-settings", b"amap-native-open", b"webapi.amap.com")):
             raise ValueError("Legacy map button or service found")
-        if not all(contains(m) for m in (b"offline-native", b"fusion-pmtiles-v1", b"offlineFileChunk", b"PhotoFusionMap")):
+        if not all(contains(m) for m in (b"offline-native", b"fusion-osm-v1", b"offlineFileChunk", b"PhotoFusionMap")):
             raise ValueError("Incomplete map manager")
-        print("Local Protomaps and native MapLibre verified for", sorted(archs))
+        print("Local OpenStreetMap and native MapLibre verified for", sorted(archs))
 
 
 if __name__ == "__main__":

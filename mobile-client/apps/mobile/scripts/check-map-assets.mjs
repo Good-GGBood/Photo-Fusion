@@ -9,15 +9,15 @@ export const appRoot = fileURLToPath(new URL("../", import.meta.url));
 const inputs = [
   ["LEAFLET_JS", "leaflet.js.txt"], ["LEAFLET_CSS", "leaflet.css"],
   ["CLUSTER_JS", "markercluster.js.txt"], ["CLUSTER_CSS", "markercluster.css"],
-  ["PM_JS", "pmtiles.js.txt"], ["VECTOR_JS", "protomaps-leaflet.js.txt"],
+  ["VECTOR_JS", "mvt.js.txt"],
 ];
-const files = [...inputs.map(([, name]) => name), "LICENSE-Leaflet.txt", "LICENSE-markercluster.txt", "LICENSE-pmtiles.txt", "LICENSE-protomaps-leaflet.txt"];
+const files = [...inputs.map(([, name]) => name), "LICENSE-Leaflet.txt", "LICENSE-markercluster.txt", "LICENSE-mvt.txt"];
 
 export function checkMapAssets(root = appRoot) {
   const folder = path.join(root, "assets/maps");
   const manifest = JSON.parse(fs.readFileSync(path.join(folder, "SOURCES.json"), "utf8"));
-  assert.equal(manifest.pmtiles.version, "4.3.0");
-  assert.equal(manifest["protomaps-leaflet"].version, "5.1.0");
+  assert.equal(manifest.pbf.version, "4.0.1");
+  assert.equal(manifest["@mapbox/vector-tile"].version, "2.0.4");
   assert.equal(manifest.leaflet.version, "1.9.4");
   assert.equal(manifest.leaflet.license, "BSD-2-Clause");
   assert.equal(manifest.markercluster.version, "1.5.3");
@@ -45,10 +45,10 @@ export function checkMapAssets(root = appRoot) {
   assert(js.startsWith("export const ATLAS_JS=") && js.endsWith(";"));
   const atlas = JSON.parse(js.slice("export const ATLAS_JS=".length, -1));
   assert(atlas.startsWith("// Shared between") && atlas.includes("function mountAtlas("));
-  const pathToBase = path.join(root, "assets/atlas/base.pmtiles");
+  const pathToBase = path.join(root, "assets/atlas/base.mbtiles");
   if (root === appRoot) {
     assert.equal(createHash("sha256").update(fs.readFileSync(pathToBase)).digest("hex"),
-      "a197033a07e739e04acbd88dbf725ebe6c994ad381a05ecbd1299de0c50aa447");
+      "b5b2b29d9f91e3fbf25a6c80d349747f92024a61a3fd72c8256a55a4bdaebb02");
   }
   return { sourceFiles: files.length, embeddedAssets: inputs.length };
 }

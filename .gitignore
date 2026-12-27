@@ -34,6 +34,9 @@ __pycache__/
 *.dpapi
 receiver-loopback.json
 
+# Restored with scripts/osm/restore.py from the pinned private data release.
+/mobile-client/apps/mobile/assets/atlas/base.mbtiles
+
 # Local build output and private material
 **/__pycache__/
 *.pyc

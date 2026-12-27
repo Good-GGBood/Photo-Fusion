@@ -26,7 +26,7 @@ export function AtlasView({ groups, web, onSelect, onError, onTileError, preview
     baseUrl: "https://photofusion.local/",
   }), [groups, theme, t, zh, preview]);
   return <View style={{ flex: 1 }}><WebView ref={ref} testID="place-map-webview" source={source}
-    applicationNameForUserAgent="PhotoFusionMobile/0.6.50"
+    applicationNameForUserAgent="PhotoFusionMobile/0.6.51"
     originWhitelist={["https://photofusion.local", "about:blank"]}
     onShouldStartLoadWithRequest={request => request.url === "about:blank" || request.url.startsWith("https://photofusion.local/")}
     javaScriptEnabled cacheEnabled domStorageEnabled={!!nativeMaps} sharedCookiesEnabled={false}
@@ -47,13 +47,20 @@ export function AtlasView({ groups, web, onSelect, onError, onTileError, preview
           current.injectJavaScript("window.offlineFileChunk?.(" +
             msg.id + "," + offset + "," + JSON.stringify(bytes) + ");true;");
         })).then(reply, () => reply(null)).finally(() => { picking.current = false; });
-      } else if (msg?.type === "atlas" && nativeMaps && (!preview || !msg.edition)) {
+      } else if (msg?.type === "install" && nativeMaps && !preview) {
+        const current = ref.current;
+        const reply = (result: number | null) => {
+          if (current && current === ref.current) current.injectJavaScript(
+            "window.offlineFileResult?.(" + msg.id + "," + result + ");true;");
+        };
+        void nativeMaps.install().then(reply, () => reply(null));
+      } else if (msg?.type === "atlas" && nativeMaps) {
         const current = ref.current;
         const send = (data: string | null) => {
           if (ref.current === current) current?.injectJavaScript(
             "window.photoMapResult?.(" + msg.id + "," + JSON.stringify(data) + ");true;");
         };
-        void nativeMaps.read(msg.edition, msg.offset, msg.length).then(send, () => send(null));
+        void nativeMaps.read(msg.z, msg.x, msg.y).then(send, () => send(null));
       } else if (nativeMaps && (msg?.type === "pack" || msg?.type === "render" || msg?.type === "save")) {
         const current = ref.current;
         const reply = (n: number | null) => {

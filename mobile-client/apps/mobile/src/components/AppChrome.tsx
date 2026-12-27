@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { usePathname } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -12,19 +13,26 @@ import { useTheme } from "@/theme";
  * needing review. Non-interactive except for tap-to-dismiss toasts, so it never
  * blocks the UI beneath it.
  */
-export function AppChrome() {
+export function AppChrome({ onBannerHeight }: { onBannerHeight: (height: number) => void }) {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const theme = useTheme();
   const online = useOnlineStatus();
+  const path = usePathname();
+  // The device gallery remains fully local even when a computer account is active.
+  const showBanner = !online && path !== "/local" && !path.startsWith("/local/");
+  useEffect(() => {
+    if (!showBanner) onBannerHeight(0);
+  }, [showBanner, onBannerHeight]);
   const toasts = useToastStore((s) => s.toasts);
   const dismiss = useToastStore((s) => s.dismiss);
 
   return (
     <View pointerEvents="box-none" style={{ position: "absolute", top: insets.top, left: 0, right: 0 }}>
-      {!online ? (
+      {showBanner ? (
         <View
           testID="offline-banner"
+          onLayout={event => onBannerHeight(event.nativeEvent.layout.height)}
           pointerEvents="none"
           style={{ backgroundColor: "#b45309", paddingVertical: 6, paddingHorizontal: 12 }}
         >
