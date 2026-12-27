@@ -12,3 +12,12 @@ it("accepts only string selections and known map events", () => {
 it("keeps the bridge payload limit", () => {
   expect(parseMapMessage(JSON.stringify({ type: "select", key: "x".repeat(512) }))).toBeNull();
 });
+
+it("restricts local map reads to bounded atlas blocks", () => {
+  const valid = { type: "atlas", id: 7, edition: "", offset: 0, length: 16384 };
+  expect(parseMapMessage(JSON.stringify(valid))).toEqual(valid);
+  for (const patch of [{ id: 0 }, { length: 2097153 }, { offset: -1 }, { length: 0 },
+    { edition: "https://example.org" }, { edition: "../base" }, { offset: 0.1 }]) {
+    expect(parseMapMessage(JSON.stringify({ ...valid, ...patch }))).toBeNull();
+  }
+});

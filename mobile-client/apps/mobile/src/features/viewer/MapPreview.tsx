@@ -5,24 +5,10 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "@/components/Icon";
 import { useTheme } from "@/theme";
 
-/**
- * A static map preview, built from OpenStreetMap raster tiles fetched as plain
- * images.
- *
- * Why not a real map component: every native map module (react-native-maps,
- * expo-maps) is either absent from Expo Go or needs a config plugin and a dev
- * build, and an iOS dev build needs a paid Apple account this project has
- * declined (README "Dependency constraints"). Adding one would make the app
- * unopenable on the maintainer's phone — a strictly worse outcome than a
- * non-interactive map.
- *
- * The tile URL is the same `tile.openstreetmap.org` template the web frontend
- * already ships as its `osm` map style, and `expo-image`'s disk cache makes a
- * previously-seen location work offline (doc 07 §1.3, tier B). Tapping hands off
- * to the platform maps app, which is where a phone user wants to pan and zoom
- * anyway.
- */
+import { AmapButton, nativeMaps } from "../places/AmapButton";
+import { AtlasView } from "../places/AtlasView";
 
+// Keep the static fallback for hosts without the native map bridge.
 const TILE_SIZE = 256;
 /** OSM's raster tiles stop here; asking beyond it returns 404s. */
 const MAX_ZOOM = 19;
@@ -125,6 +111,7 @@ export function MapPreview({
     [latitude, longitude, width, height]
   );
 
+  const pins = useMemo(() => [{ key: "preview", latitude, longitude, title: "", ids: ["single"] }], [latitude, longitude]);
   if (disabled) {
     return (
       <View
@@ -145,6 +132,15 @@ export function MapPreview({
       </View>
     );
   }
+
+  if (nativeMaps) return (
+    <View style={{ height, borderRadius: 12, overflow: "hidden" }} testID={testID}>
+      <AtlasView groups={pins} preview />
+      <View style={{ position: "absolute", right: 8, top: 8 }}>
+        <AmapButton groups={pins} />
+      </View>
+    </View>
+  );
 
   return (
     <Pressable

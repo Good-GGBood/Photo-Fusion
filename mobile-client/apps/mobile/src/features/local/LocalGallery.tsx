@@ -30,6 +30,7 @@ import type { MediaAlbum } from "@/sync/device/types";
 import { albumCover, matchLocal, readable, requestAccess, useDeviceGallery } from "./useDeviceGallery";
 import { SendPhotos } from "@/features/sharing/SendPhotos";
 import { emptySelection, isSelected, selectedItems, selectionReducer } from "@/features/selection/reducer";
+import { DeviceMap } from "@/features/places/DeviceMap";
 import { LocalViewer } from "./LocalViewer";
 
 type Page = "photos" | "albums" | "more";
@@ -142,6 +143,8 @@ function DeviceBrowser({
   const theme = useTheme();
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
+  const [showMap, setShowMap] = useState(false);
+  const [mapIds, setMapIds] = useState<string[]>([]);
   const [openSearch, setOpenSearch] = useState(false);
   const needle = useDeferredValue(query.trim());
   const [selection, dispatch] = useReducer(selectionReducer, emptySelection);
@@ -171,6 +174,11 @@ function DeviceBrowser({
   useFocusEffect(
     useCallback(() => {
       const back = BackHandler.addEventListener("hardwareBackPress", () => {
+        if (showMap && !folders) {
+          setShowMap(false);
+          setMapIds([]);
+          return true;
+        }
         if (selection.active) {
           clearSelection();
           return true;
@@ -186,7 +194,7 @@ function DeviceBrowser({
         return false;
       });
       return () => back.remove();
-    }, [selection.active, clearSelection, openSearch, album, select, closeSearch]),
+    }, [selection.active, clearSelection, openSearch, album, select, closeSearch, showMap, folders]),
   );
 
   async function allow(settings: boolean) {
@@ -272,6 +280,16 @@ function DeviceBrowser({
         </Text>
       </ScrollView>
     );
+  }
+  if (showMap && !folders) {
+    const ids = new Set(mapIds);
+    const chosen = items.filter(item => ids.has(item.key));
+    return <>
+      <DeviceMap items={items} more={gallery.more && !gallery.busy && !gallery.failed}
+        next={gallery.next} onSelect={group => setMapIds(group.ids)}
+        onClose={() => { setShowMap(false); setMapIds([]); }} />
+      {chosen.length > 0 && <LocalViewer items={chosen} start={0} dismiss={() => setMapIds([])} loadMore={() => {}} />}
+    </>;
   }
   const empty = (
     <View style={{ alignItems: "center", padding: 24, gap: 9 }}>
@@ -404,6 +422,11 @@ function DeviceBrowser({
                     {t("fusion.local.count", { total: gallery.total })}
                   </Text>
                 </View>
+                <Pressable testID="local-map" accessibilityRole="button" accessibilityLabel={t("fusion.views.map")}
+                  onPress={() => setShowMap(true)}
+                  style={{ width: 42, height: 44, alignItems: "center", justifyContent: "center" }}>
+                  <Ionicons name="map-outline" size={22} color={theme.brand} />
+                </Pressable>
                 <LayoutPicker browse={browse} onChange={next => {
                   setChangingOrder(true);
                   change(next);

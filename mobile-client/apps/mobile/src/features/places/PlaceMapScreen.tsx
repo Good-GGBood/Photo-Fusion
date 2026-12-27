@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, BackHandler, FlatList, Linking, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, BackHandler, FlatList, Pressable, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import WebView from "react-native-webview";
@@ -19,8 +19,9 @@ import { Icon } from "@/components/Icon";
 import { PhotoTile } from "@/components/PhotoTile";
 import { OnlinePhotoGrid } from "@/components/OnlinePhotoGrid";
 import { LayoutPicker } from "@/features/layout/LayoutPicker";
-import { mapGroups, mapHtml, type PhotoMapGroup } from "./map-html";
-import { parseMapMessage } from "./map-message";
+import { mapGroups, type PhotoMapGroup } from "./map-html";
+import { AtlasView } from "./AtlasView";
+import { AmapButton } from "./AmapButton";
 
 const coordinates = (group: PhotoMapGroup) =>
   [group.latitude, group.longitude].map(value => value.toFixed(4)).join(", ");
@@ -66,11 +67,6 @@ export function PlaceMapScreen({ fromPhotos = false }: { fromPhotos?: boolean })
     const text = filter.trim().toLowerCase();
     return text ? groups.filter(g => (g.title + " " + coordinates(g)).toLowerCase().includes(text)) : groups;
   }, [groups, filter]);
-
-  const source = useMemo(() => ({
-    html: groups.length && !disabled ? mapHtml(groups, theme, t("placesMap.photos")) : "",
-    baseUrl: "https://photofusion.local/",
-  }), [groups, theme, t, disabled]);
 
   const leaveGroup = useCallback(() => {
     setSelected(null);
@@ -119,6 +115,7 @@ export function PlaceMapScreen({ fromPhotos = false }: { fromPhotos?: boolean })
           <Text testID="place-map-title" numberOfLines={2} style={{ flex: 1, fontSize: 22, color: theme.text, fontWeight: "700" }}>
             {group ? group.title || coordinates(group) : t("placesMap.title")}
           </Text>
+          {!disabled && !group ? <AmapButton groups={groups} onSelect={item => setSelected(item.key)} /> : null}
           {showGroups && !group ? (
             <Pressable testID="place-map-switch" accessibilityRole="button" onPress={() => setList(!list)}
               style={{ flexDirection: "row", gap: 6, alignItems: "center", padding: 10, backgroundColor: theme.card, borderRadius: 12 }}>
@@ -161,22 +158,8 @@ export function PlaceMapScreen({ fromPhotos = false }: { fromPhotos?: boolean })
       )}
       {showGroups ? (
         <View style={{ flex: 1, display: showMap ? "flex" : "none" }}>
-          <WebView key={generation} ref={web} testID="place-map-webview" source={source}
-            applicationNameForUserAgent="PhotoFusionMobile/0.6.37"
-            originWhitelist={["https://photofusion.local", "about:blank"]}
-            onShouldStartLoadWithRequest={request => request.url === "about:blank" || request.url.startsWith("https://photofusion.local/")}
-            javaScriptEnabled cacheEnabled domStorageEnabled={false} sharedCookiesEnabled={false}
-            thirdPartyCookiesEnabled={false} allowFileAccess={false} allowFileAccessFromFileURLs={false}
-            allowUniversalAccessFromFileURLs={false} setSupportMultipleWindows={false}
-            onError={() => setMapError(true)} onRenderProcessGone={() => setMapError(true)}
-            onMessage={event => {
-              const msg = parseMapMessage(event.nativeEvent.data);
-              if (msg?.type === "select" && groups.some(g => g.key === msg.key)) setSelected(msg.key);
-              else if (msg?.type === "tileerror" || msg?.type === "tileready") setTileError(msg.type === "tileerror");
-              else if (msg?.type === "attribution") void Linking.openURL("https://www.openstreetmap.org/copyright");
-            }}
-            style={{ flex: 1, backgroundColor: theme.card }}
-          />
+          <AtlasView key={generation} web={web} groups={groups} onSelect={item => setSelected(item.key)}
+            onError={() => setMapError(true)} onTileError={setTileError} />
         </View>
       ) : null}
       {showGroups && !group ? (

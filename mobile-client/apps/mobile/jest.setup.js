@@ -12,6 +12,10 @@
 require("@testing-library/react-native").configure({ asyncUtilTimeout: 5000 });
 jest.setTimeout(30000);
 
+// The native WebView manager is absent in the Node renderer. Maps are also
+// tested separately with the embedded HTML and a real Chromium engine.
+jest.mock("react-native-webview", () => ({ __esModule: true, default: "WebView" }));
+
 // expo-secure-store: an in-memory store so token-backed code paths run in Node.
 jest.mock("expo-secure-store", () => {
   const store = new Map();

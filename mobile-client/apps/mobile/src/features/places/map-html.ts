@@ -1,6 +1,6 @@
 import type {MapPhoto} from '@librephotos/api-client';
 import type {ThemeColors} from '@/theme';
-import {LEAFLET_JS,LEAFLET_CSS,CLUSTER_JS,CLUSTER_CSS} from './map-assets.generated';
+import {LEAFLET_JS,LEAFLET_CSS,CLUSTER_JS,CLUSTER_CSS,PM_JS,VECTOR_JS,ATLAS_JS} from './map-assets.generated';
 
 import { overviewLayer } from "./overview";
 
@@ -32,14 +32,14 @@ export function displayMapGroups(groups:readonly PhotoMapGroup[]):PhotoMapGroup[
  return groups.map(g=>{const lon=(g.longitude+360)%360;return {...g,longitude:lon<start?lon+360:lon};});
 }
 
-export function mapHtml(groups:readonly PhotoMapGroup[],theme:ThemeColors,photoLabel:string):string {
+export function mapHtml(groups:readonly PhotoMapGroup[],theme:ThemeColors,photoLabel:string, useAtlas=false, zh=true, preview=false):string {
  // The web map only needs coordinates and counts. Keep photo ids and
  // authenticated thumbnail requests on the native side.
  const data=safeJson(displayMapGroups(groups).map(({key,title,latitude,longitude,ids})=>(
    {key,title,latitude,longitude,count:ids.length}
  ))),label=safeJson(photoLabel);
- return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
- <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src https://tile.openstreetmap.org data:; connect-src 'none'; font-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'" />
+ return `<!doctype html><html><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+ <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src ${useAtlas?'':'https://tile.openstreetmap.org '}data: blob:; connect-src 'none'; font-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'" />
  <style>${LEAFLET_CSS}\n${CLUSTER_CSS}\nhtml,body,#map{width:100%;height:100%;padding:0;margin:0;background:${theme.background};font-family:system-ui,sans-serif}
  .leaflet-container{background:${theme.card}}.leaflet-bar a,.leaflet-control-attribution{background:${theme.card}!important;color:${theme.text}!important}
  .fusion-pin{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:${theme.brand};color:${theme.onBrand};border:3px solid white;font-size:15px;font-weight:700;box-shadow:0 2px 7px #0006}
@@ -48,10 +48,23 @@ export function mapHtml(groups:readonly PhotoMapGroup[],theme:ThemeColors,photoL
  </style></head><body><div id="map" aria-label="Photo map"></div><script>${LEAFLET_JS}\n${CLUSTER_JS}\n
  const groups=${data},photoLabel=${label};
  function send(data){window.ReactNativeWebView?.postMessage(JSON.stringify(data));}
- const map=L.map('map',{attributionControl:false,zoomControl:true});window.fusionMap=map;
- L.control.attribution({prefix:false}).addAttribution('&copy; <a href="#copyright">OpenStreetMap</a> contributors').addTo(map);
+ const map=L.map('map',{maxZoom:19,attributionControl:false,zoomControl:${!preview}});window.fusionMap=map;
+ L.control.attribution({prefix:false}).addTo(map);
+ if(!${useAtlas}) map.attributionControl.addAttribution('&copy; <a href="#copyright">OpenStreetMap</a> contributors');
  document.addEventListener('click',event=>{if(event.target.closest('a[href="#copyright"]')){event.preventDefault();send({type:'attribution'});}});
- ${overviewLayer(theme)}
+ ${useAtlas?offline(zh,preview):online(theme)}
+ function icon(count,cluster=false){const e=document.createElement('div');e.className='fusion-pin'+(cluster?' fusion-cluster':'');e.textContent=String(count);return L.divIcon({html:e,iconSize:[40,40],iconAnchor:[20,20],className:''});}
+ const cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:55,animate:false,iconCreateFunction:c=>icon(c.getAllChildMarkers().reduce((n,m)=>n+m.options.photoCount,0),true)});
+ const markers=[];
+ for(const group of groups){const marker=L.marker([group.latitude,group.longitude],{icon:icon(group.count),photoCount:group.count,title:(group.title?group.title+' · ':'')+group.count+' '+photoLabel});marker.on('click',()=>send({type:'select',key:group.key}));cluster.addLayer(marker);markers.push(marker);}
+ map.addLayer(cluster);
+ if(markers.length===1)map.setView(markers[0].getLatLng(),13);else if(markers.length)map.fitBounds(L.latLngBounds(markers.map(m=>m.getLatLng())),{padding:[35,35],maxZoom:14});else if(${useAtlas})map.setView([30.254,120.153],14);else map.setView([25,105],4);
+ send({type:'ready'});
+ </script></body></html>`;
+}
+
+function online(theme:ThemeColors) {
+ return ` ${overviewLayer(theme)}
  const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{zIndex:1,maxZoom:19,keepBuffer:1,updateWhenIdle:true,crossOrigin:false}).addTo(map);
  // A hanging connection may emit neither tileload nor tileerror for minutes.
  let warned=false, loaded=false, timer, interacted=false;
@@ -74,12 +87,32 @@ export function mapHtml(groups:readonly PhotoMapGroup[],theme:ThemeColors,photoL
    clearTimeout(timer);
    if(warned){warned=false;send({type:'tileready'});}
  });
- function icon(count,cluster=false){const e=document.createElement('div');e.className='fusion-pin'+(cluster?' fusion-cluster':'');e.textContent=String(count);return L.divIcon({html:e,iconSize:[40,40],iconAnchor:[20,20],className:''});}
- const cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:55,animate:false,iconCreateFunction:c=>icon(c.getAllChildMarkers().reduce((n,m)=>n+m.options.photoCount,0),true)});
- const markers=[];
- for(const group of groups){const marker=L.marker([group.latitude,group.longitude],{icon:icon(group.count),photoCount:group.count,title:(group.title?group.title+' · ':'')+group.count+' '+photoLabel});marker.on('click',()=>send({type:'select',key:group.key}));cluster.addLayer(marker);markers.push(marker);}
- map.addLayer(cluster);
- if(markers.length===1)map.setView(markers[0].getLatLng(),13);else if(markers.length)map.fitBounds(L.latLngBounds(markers.map(m=>m.getLatLng())),{padding:[35,35],maxZoom:14});else map.setView([25,105],4);
- send({type:'ready'});
- </script></body></html>`;
+`;
+}
+
+function offline(zh:boolean, preview:boolean) {
+ return `
+ ${PM_JS}
+ ${VECTOR_JS}
+ ${ATLAS_JS}
+ const waiting=new Map();
+ let serial=0;
+ window.photoMapResult=(id,data)=>{
+   const finish=waiting.get(id);
+   if(finish)finish(data);
+ };
+ function read(edition,offset,length) {
+   return new Promise((resolve,reject)=>{
+     const id=++serial;
+     const timer=setTimeout(()=>window.photoMapResult(id,null),24500);
+     waiting.set(id,data=>{
+       clearTimeout(timer);
+       waiting.delete(id);
+       if(data)resolve(data);else reject(Error('Map block unavailable'));
+     });
+     send({type:'atlas',id,edition,offset,length});
+   });
+ }
+ mountAtlas(L,map,pmtiles,protomapsL,read,{zh:${zh},preview:${preview},position:'bottomleft',error:()=>send({type:'tileerror'})});
+ `;
 }
