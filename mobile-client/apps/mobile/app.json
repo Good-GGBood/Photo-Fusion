@@ -2,7 +2,7 @@
   "expo": {
     "name": "Photo Fusion Mobile",
     "slug": "photo-fusion-mobile",
-    "version": "0.6.48",
+    "version": "0.6.49",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "photofusion",
@@ -19,7 +19,7 @@
     },
     "android": {
       "package": "local.photofusion.mobile",
-      "versionCode": 648,
+      "versionCode": 649,
       "permissions": [
         "android.permission.ACCESS_NETWORK_STATE",
         "android.permission.ACCESS_MEDIA_LOCATION"

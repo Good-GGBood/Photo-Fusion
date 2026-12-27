@@ -65,8 +65,8 @@ These decorations only affect browsing. The viewer keeps a neutral black backgro
 
 Tap the map icon in Photos or a device album. To place local photos on the map, allow access to their embedded location if Android prompts you. No live location is needed. Without GPS photos, the map can show an example area around West Lake in Hangzhou. The built-in map includes regional overviews and a small detailed area. Download nearby streets for other areas while connected.
 
-Starting with Android QA 0.6.48, tap **AMap** to open its online map inside Photos. Without a saved native key, it opens a public West Lake example. Choose **Places** and select a location to send that single coordinate to AMap. The list stays in the gallery. Use **Photos** to see matching images. This view needs an internet connection.
+In Android QA 0.6.49, **AMap** opens the native Android SDK 10.1.700 on ARM64. On first use, enter an Android Key registered for the package and signing certificate shown. Review the privacy notice, then tap **Agree and open**. The SDK can process coordinates and device information. Hold **AMap** to change or remove the locally saved key. If the SDK cannot start, return to the local map. The AMap button never switches to an online web page.
 
-On ARM Android, choose **SDK** or hold **AMap** and enter an Android Key registered for the package and certificate shown. After consent, the map can process photo coordinates and device information. Use **Offline cities** to manage city downloads where supported by the provider. Hold **AMap** to change or remove the saved key.
+Use **Offline cities** in the native map to download a city while connected. Availability depends on your AMap access and the provider's service. Test your downloaded area before going offline. City packages are separate from the gallery's built-in map.
 
 On Windows, the AMap panel offers an external location link and a JS API 2.0 map with a separate web key and security code. This view needs a network connection. Android city files are specific to the phone. Switch back to the local map to browse downloaded areas offline.

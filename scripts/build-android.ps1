@@ -101,6 +101,9 @@ try {
     if ($Offline) { $offlineArgs = @('--offline') }
     $qaArgs = @()
     if ($IsolatedQa) { $qaArgs = @('--init-script', "$PSScriptRoot/android-isolated-qa.init.gradle", '-PphotoFusionIsolatedQa=true') }
+    # On Android 11 ARM translation, SoLoader probes the x86_64 APK directory.
+    # Extract the ARM-only QA libraries at install time so the loader uses nativeLibraryDir.
+    if ($IsolatedQa -and $Architectures -eq 'arm64-v8a') { $qaArgs += '-Pexpo.useLegacyPackaging=true' }
     if (Test-Path "$Tools/jdk17/bin/java.exe") {
         $toolchainArgs = @("-Porg.gradle.java.installations.paths=$Tools/jdk17", '-Porg.gradle.java.installations.auto-download=false')
     }

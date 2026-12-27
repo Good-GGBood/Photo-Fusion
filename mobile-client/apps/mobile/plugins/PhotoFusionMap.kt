@@ -9,7 +9,6 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Base64
 import android.view.Gravity
-import android.view.View
 import android.widget.*
 import com.amap.api.maps.*
 import com.amap.api.maps.model.*
@@ -29,7 +28,12 @@ private const val REQUEST = 29641
 
 class PhotoFusionMap(private val app: ReactApplicationContext) : ReactContextBaseJavaModule(app) {
     override fun getName() = "PhotoFusionMap"
-    private val supported = Build.SUPPORTED_ABIS.any { it == "arm64-v8a" || it == "armeabi-v7a" }
+    // A device can advertise ARM translation even when running an x86-only APK.
+    // Resolve the exact library for this process without loading the SDK before consent.
+    private val supported by lazy {
+        Build.SUPPORTED_ABIS.any { it == "arm64-v8a" || it == "armeabi-v7a" } &&
+            (app.classLoader as? dalvik.system.BaseDexClassLoader)?.findLibrary("AMapSDK_MAP_v10_1_700") != null
+    }
     private var pending: Promise? = null
     private val listener = object : BaseActivityEventListener() {
         override fun onActivityResult(activity: Activity, requestCode: Int, resultCode: Int, data: Intent?) {
@@ -246,7 +250,7 @@ class PhotoFusionMapActivity : Activity() {
             var loaded = false
             map.setOnMapLoadedListener {
                 loaded = true
-                status.text = text("高德 · 平面", "AMap · 2D")
+                status.text = text("高德 · 原生", "AMap SDK")
                 draw()
             }
             surface.post {
