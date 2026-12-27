@@ -5,7 +5,7 @@ type Bridge = {
   install(): Promise<number>;
   block(id: string, offset: number, encoded: string): Promise<number>;
   open(id: string, size: number, save: boolean, pins: number[][], zh: boolean,
-    lat: number, lon: number, zoom: number): Promise<number>;
+    lat: number, lon: number, zoom: number): Promise<number | { index: number; lat: number; lon: number; zoom: number }>;
 };
 function isBridge(value: unknown): value is Bridge {
   return !!value && typeof value === "object" && "read" in value && typeof value.read === "function"

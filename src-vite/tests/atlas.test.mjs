@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
+import { atlasFrame, atlasTiles, atlasWheel } from '../src/common/atlasZoom.js'
 import { atlasVendor } from '../src/common/atlas-vendor.generated.js'
 import { atlasPackTools } from '../src/common/atlasPack.js'
 import { atlasRegions } from '../src/common/atlasRegions.js'
@@ -76,4 +77,48 @@ test('native style has no remote endpoints or remote glyphs',()=>{
   const style=JSON.parse(raw)
   assert.equal(style.sources.local.url,'mbtiles://LOCAL_ARCHIVE')
   assert.ok(style.layers.some(x=>x['source-layer']==='places'))
+})
+
+test('trackpad accumulates small deltas and reverses without carrying old motion',()=>{
+  const step=atlasWheel()
+  assert.deepEqual([1,2,3,4].map(t=>step(120,t)),[1,1,1,1])
+  assert.deepEqual([15,15,15,-15,-15,-15,-15].map((d,i)=>step(d,8+i)),[0,0,0,0,0,0,-1])
+  assert.equal(step(32,100),0)
+  assert.equal(step(32,400),0)
+  assert.equal(step(-12000,401),-3)
+})
+test('continuous overzoom keeps the requested camera and bounds bitmap use',()=>{
+  for(const zoom of [1,7.4,12,15,19]){
+    const f=atlasFrame(3840,2160,zoom,400,120,3)
+    assert.equal(f.zoom,zoom)
+    assert.ok(f.w*f.h*f.ratio**2<=6000001 && f.w*f.ratio<=4096)
+    assert.ok(f.x<400 && f.y<120 && f.x+f.w>4240 && f.y+f.h>2280)
+    assert.equal(f.size*2**f.level,256*2**zoom)
+  }
+})
+test('Beijing without the China pack stays at zoom 15 with matching overview tiles',async()=>{
+  const z=15,n=256*2**z
+  const x=(116.398+180)/360*n
+  const y=(1-Math.asinh(Math.tan(39.907*Math.PI/180))/Math.PI)*n/2
+  const f=atlasFrame(900,600,z,x-450,y-300,2)
+  const {tiles,centerLevel}=await atlasTiles(f,load,()=>true)
+  assert.equal(centerLevel,7)
+  assert.equal(f.zoom,15)
+  assert.ok(tiles.length<f.cells.length)
+  assert.equal(tiles.flatMap(t=>t.clips).length,f.cells.length)
+  assert.ok(tiles.every(t=>t.size===256*2**(z-t.level)))
+})
+test('fallback excludes adjacent streets and stops after invalidation',async()=>{
+  const f=atlasFrame(380,300,15,256,256,1)
+  const {i,j}=f.cells[0]
+  const {tiles}=await atlasTiles(f,(z,x,y)=>z===13||x===i&&y===j?{}:null,()=>true)
+  const streets=tiles.find(t=>t.level===14)
+  assert.ok(streets)
+  for(const tile of tiles.filter(t=>t.level===13)){
+    assert.ok(tile.clips.every(r=>r.x!==streets.x||r.y!==streets.y))
+  }
+  let active=true,reads=0
+  const stale=await atlasTiles(f,async()=>{reads++;active=false;return {}},()=>active)
+  assert.equal(reads,1)
+  assert.deepEqual(stale.tiles,[])
 })

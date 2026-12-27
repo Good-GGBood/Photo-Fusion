@@ -23,10 +23,11 @@ export function paintOsm(ctx, tiles, zoom, W, H) {
   ctx.lineJoin='round'
   ctx.lineCap='round'
   const labels=[]
-  for(const {layers,x,y,size} of tiles){
+  for(const {layers,x,y,size,clips=[{x,y,size}]} of tiles){
+    const firstLabel=labels.length
     ctx.save()
     ctx.beginPath()
-    ctx.rect(Math.floor(x),Math.floor(y),Math.ceil(size)+1,Math.ceil(size)+1)
+    for(const r of clips)ctx.rect(Math.floor(r.x),Math.floor(r.y),Math.ceil(r.size)+1,Math.ceil(r.size)+1)
     ctx.clip()
     const lines=[]
     for(const id of ['ocean','land','water','river','buildings','roads','places','lakes','pois']){
@@ -106,6 +107,7 @@ export function paintOsm(ctx, tiles, zoom, W, H) {
       if(kind==='rail')stroke('white',width*.55,[7,7])
     }
     ctx.restore()
+    for(let i=firstLabel;i<labels.length;i++)labels[i].clips=clips
   }
   const boxes=[],seen=new Set()
   ctx.textAlign='center'
@@ -113,6 +115,7 @@ export function paintOsm(ctx, tiles, zoom, W, H) {
   for(const l of labels.sort((a,b)=>b.priority-a.priority)){
     const {name,x,y,angle,fill,size}=l
     if(seen.has(name)||x<0||x>W||y<0||y>H)continue
+    if(!l.clips.some(r=>x>=r.x&&x<r.x+r.size&&y>=r.y&&y<r.y+r.size))continue
     ctx.font=(l.priority>60?'600 ':'400 ')+size+'px "Microsoft YaHei",system-ui,sans-serif'
     const w=ctx.measureText(name).width
     const cos=Math.abs(Math.cos(angle)),sin=Math.abs(Math.sin(angle))

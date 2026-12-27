@@ -9,7 +9,7 @@
       <TButton
         :icon="IconZoomOut"
         :tooltip="t('map.zoom_out')"
-        :disabled="zoom <= 0"
+        :disabled="zoom <= 1"
         @click="zoomOut"
       />
       <TButton
@@ -93,7 +93,7 @@ onMounted(() => {
     zoom: 2,
     // attributionControl: false,
     keyboard: false,
-    zoomControl: false,
+    zoomControl: false, minZoom: 1, zoomAnimation: false, bounceAtZoomLimits: false,
     maxZoom: 19,
   })
   map.attributionControl.setPrefix('')
@@ -133,7 +133,8 @@ onBeforeUnmount(() => {
   if (resizeObserver) resizeObserver.disconnect()
 })
 
-watch(() => [props.lat, props.lon, props.zoom], () => {
+watch(() => [props.lat, props.lon, props.zoom], ([,,nextZoom], [,,oldZoom]) => {
+  if (nextZoom !== oldZoom) zoom.value = nextZoom
   updateFromProps()
 })
 
@@ -171,7 +172,7 @@ function zoomIn() {
 
 function zoomOut() {
   if (map) {
-    if (zoom.value > 0) {
+    if (zoom.value > 1) {
       map.setZoom(zoom.value - 1)
     }
   }
@@ -199,7 +200,7 @@ function handleMapKeyDown(event) {
     return
   }
 
-  if (event.key === '=') {
+  if (event.key === '=' || event.key === '+') {
     event.preventDefault()
     event.stopPropagation()
     zoomIn()

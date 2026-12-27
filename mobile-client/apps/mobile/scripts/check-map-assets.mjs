@@ -44,7 +44,10 @@ export function checkMapAssets(root = appRoot) {
   const js = lines.at(-1);
   assert(js.startsWith("export const ATLAS_JS=") && js.endsWith(";"));
   const atlas = JSON.parse(js.slice("export const ATLAS_JS=".length, -1));
-  assert(atlas.startsWith("// Shared between") && atlas.includes("function mountAtlas("));
+  assert(atlas.startsWith("// Leaflet uses a 256 px world") && atlas.includes("// Shared between desktop and Android."));
+  for (const name of ["atlasFrame", "atlasTiles", "atlasWheel", "mountAtlas", "paintOsm", "atlasManager"]) {
+    assert(atlas.includes("function " + name + "("), "Missing map implementation: " + name);
+  }
   const pathToBase = path.join(root, "assets/atlas/base.mbtiles");
   if (root === appRoot) {
     assert.equal(createHash("sha256").update(fs.readFileSync(pathToBase)).digest("hex"),

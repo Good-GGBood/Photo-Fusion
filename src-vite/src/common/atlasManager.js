@@ -49,8 +49,7 @@ export function atlasManager(L,map,options,box,button,local,redraw) {
     const visible=files.filter(row=>inArea(row,c))
     return visible.find(row=>row.key===active?.key) || visible.sort((a,b)=>b.p.top-a.p.top)[0]
   }
-  async function tile(z,x,y){
-    const row=best()
+  async function tile(z,x,y,row=best()){
     return row && z<=row.p.top ? row.reader.getZxy(z,x,y) : null
   }
   const panel=L.DomUtil.create('section','pf-atlas-panel')

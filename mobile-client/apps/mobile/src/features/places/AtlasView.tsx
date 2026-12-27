@@ -26,9 +26,10 @@ export function AtlasView({ groups, web, onSelect, onError, onTileError, preview
     baseUrl: "https://photofusion.local/",
   }), [groups, theme, t, zh, preview]);
   return <View style={{ flex: 1 }}><WebView ref={ref} testID="place-map-webview" source={source}
-    applicationNameForUserAgent="PhotoFusionMobile/0.6.51"
+    applicationNameForUserAgent="PhotoFusionMobile/0.6.52"
     originWhitelist={["https://photofusion.local", "about:blank"]}
     onShouldStartLoadWithRequest={request => request.url === "about:blank" || request.url.startsWith("https://photofusion.local/")}
+    setBuiltInZoomControls={false} setDisplayZoomControls={false}
     javaScriptEnabled cacheEnabled domStorageEnabled={!!nativeMaps} sharedCookiesEnabled={false}
     thirdPartyCookiesEnabled={false} allowFileAccess={false} allowFileAccessFromFileURLs={false}
     allowUniversalAccessFromFileURLs={false} setSupportMultipleWindows={false}
@@ -73,7 +74,13 @@ export function AtlasView({ groups, web, onSelect, onError, onTileError, preview
         } else {
           const pins = msg.type === "save" ? [] : groups.map(g => [g.latitude, g.longitude, g.ids.length]);
           void nativeMaps.open(msg.token, msg.size, msg.type === "save", pins, zh, msg.lat, msg.lon, msg.zoom)
-            .then(index => {
+            .then(result => {
+              const index = typeof result === "number" ? result : result.index;
+              if (msg.type === "render" && current === ref.current && typeof result !== "number") {
+                const camera = [result.lat, result.lon, result.zoom];
+                if (camera.every(Number.isFinite)) current?.injectJavaScript(
+                  "window.restorePhotoCamera?.(" + JSON.stringify(camera) + ");true;");
+              }
               reply(index);
               if (msg.type === "render" && current === ref.current && Number.isSafeInteger(index) && groups[index]) {
                 onSelect?.(groups[index]);

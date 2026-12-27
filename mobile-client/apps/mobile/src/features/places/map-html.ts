@@ -48,8 +48,9 @@ export function mapHtml(groups:readonly PhotoMapGroup[],theme:ThemeColors,photoL
  </style></head><body><div id="map" aria-label="Photo map"></div><script>${LEAFLET_JS}\n${CLUSTER_JS}\n
  const groups=${data},photoLabel=${label};
  function send(data){window.ReactNativeWebView?.postMessage(JSON.stringify(data));}
- const map=L.map('map',{maxZoom:19,attributionControl:false,zoomControl:${!preview}});window.fusionMap=map;
+ const map=L.map('map',{maxZoom:19,minZoom:1,zoomAnimation:false,bounceAtZoomLimits:false,attributionControl:false,zoomControl:${!preview}});window.fusionMap=map;
  L.control.attribution({prefix:false}).addTo(map);
+ if(!${preview})L.control.scale({imperial:false,maxWidth:88,position:'bottomright'}).addTo(map);
  if(!${useAtlas}) map.attributionControl.addAttribution('&copy; <a href="#copyright">OpenStreetMap</a> contributors');
  document.addEventListener('click',event=>{if(event.target.closest('a[href="#copyright"]')){event.preventDefault();send({type:'attribution'});}});
  ${useAtlas?offline(zh,preview):online(theme)}
@@ -158,6 +159,10 @@ function offline(zh:boolean, preview:boolean) {
    const {lat,lng}=map.getCenter().wrap();
    return callNative({type:save?'save':'render',token,size,lat,lon:lng,zoom:map.getZoom()});
  }
+ window.restorePhotoCamera=([lat,lon,zoom])=>{
+   const nearest=lon+360*Math.round((map.getCenter().lng-lon)/360);
+   map.setView([lat,nearest],Math.round(zoom),{animate:false});
+ };
  window.renderOfflineMap=()=>transfer(null,false).catch(()=>{});
  mountAtlas(L,map,OsmVector,read,{transfer,pick,install:()=>callNative({type:"install"}),zh:${zh},preview:${preview},position:'bottomleft',error:()=>send({type:'tileerror'})});
  `;

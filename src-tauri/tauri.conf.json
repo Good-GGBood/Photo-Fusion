@@ -1,6 +1,6 @@
 {
   "productName": "Photo Fusion",
-  "version": "0.67.4",
+  "version": "0.67.5",
   "identifier": "local.photofusion.desktop",
   "build": {
     "beforeBuildCommand": "pnpm --dir src-vite build",

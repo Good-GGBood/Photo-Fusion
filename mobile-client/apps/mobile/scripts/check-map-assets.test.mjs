@@ -46,3 +46,9 @@ test("an unintended library version fails verification", () => fixture(root => {
   fs.writeFileSync(file, JSON.stringify(manifest));
   assert.throws(() => checkMapAssets(root));
 }));
+test("a bundle missing the shared zoom helpers fails verification", () => fixture(root => {
+  const file = path.join(root, "src/features/places/map-assets.generated.ts");
+  const source = fs.readFileSync(file, "utf8");
+  fs.writeFileSync(file, source.replace("function atlasWheel(", "function obsoleteWheel("));
+  assert.throws(() => checkMapAssets(root), /Missing map implementation: atlasWheel/);
+}));

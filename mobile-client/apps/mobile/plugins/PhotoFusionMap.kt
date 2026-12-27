@@ -6,6 +6,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.PointF
+import android.view.MotionEvent
 import android.view.View
 import org.maplibre.geojson.Point
 import org.maplibre.geojson.LineString
@@ -25,6 +27,9 @@ import java.io.DataInputStream
 import java.security.MessageDigest
 import java.util.zip.CRC32
 import org.json.JSONObject
+import org.json.JSONArray
+import org.maplibre.android.style.layers.PropertyFactory
+import kotlin.math.*
 import java.util.concurrent.Executors
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -32,7 +37,19 @@ import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.*
 
 private data class Pin(val coords: LatLng, val count: Int)
-private data class Session(val archive: File, val pins: List<Pin>, val zh: Boolean, val center: LatLng, val zoom: Double)
+private data class Session(val archive: File, val pins: List<Pin>, val zh: Boolean, val center: LatLng, val zoom: Double,
+                           val fallback: File?, val coverage: Set<String>) {
+    var target = center
+    var level = zoom
+    fun covered(): Boolean {
+        if (coverage.isEmpty()) return true
+        val z = (level - 1).toInt().coerceIn(0,14)
+        val n = 1 shl z
+        val x = Math.floorMod(floor((target.longitude + 180) / 360 * n).toInt(), n)
+        val y = floor((1 - asinh(tan(Math.toRadians(target.latitude.coerceIn(-85.051128,85.051128)))) / PI) * n / 2).toInt()
+        return "$z/$x/$y" in coverage
+    }
+}
 @Volatile private var session: Session? = null
 private const val REQUEST = 29641
 private const val EXPORT = 29642
@@ -51,6 +68,7 @@ class PhotoFusionMap(private val app: ReactApplicationContext) : ReactContextBas
             if (requestCode != REQUEST && requestCode != EXPORT && requestCode != INSTALL) return
             val promise = pending ?: return
             pending = null
+            val last = session
             session = null
             val uri = data?.data
             if (requestCode == INSTALL) {
@@ -81,7 +99,13 @@ class PhotoFusionMap(private val app: ReactApplicationContext) : ReactContextBas
                 region.delete()
                 busy = false
                 if (resultCode == Activity.RESULT_FIRST_USER) promise.reject("map", "Map unavailable")
-                else promise.resolve(data?.getIntExtra("pin", -1) ?: -1)
+                else if (last == null) promise.resolve(-1)
+                else promise.resolve(Arguments.createMap().apply {
+                    putInt("index", data?.getIntExtra("pin", -1) ?: -1)
+                    putDouble("lat",last.target.latitude)
+                    putDouble("lon",last.target.longitude)
+                    putDouble("zoom",last.level)
+                })
             }
         }
     }
@@ -132,6 +156,22 @@ class PhotoFusionMap(private val app: ReactApplicationContext) : ReactContextBas
                     size > 0 -> regionDatabase()
                     else -> archive()
                 }
+                // Only small, sparse archives need a second source. Do not
+                // enumerate the national database or use the UI thread for I/O.
+                val sparse = !export && file != national
+                val coverage = mutableSetOf<String>()
+                if (sparse) SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+                    db.rawQuery("SELECT zoom_level,tile_column,tile_row FROM tiles LIMIT 4096",null).use { rows ->
+                        while (rows.moveToNext()) {
+                            val z = rows.getInt(0)
+                            val x = rows.getInt(1)
+                            val y = (1 shl z)-1-rows.getInt(2)
+                            coverage.add("$z/$x/$y")
+                        }
+                    }
+                }
+                val underlay = if (!sparse) null else if (archive() == national) national
+                    else runCatching { overview() }.getOrNull()
                 app.runOnUiQueueThread {
                     try {
                         val activity = requireNotNull(app.currentActivity)
@@ -145,7 +185,7 @@ class PhotoFusionMap(private val app: ReactApplicationContext) : ReactContextBas
                             }
                             activity.startActivityForResult(intent, EXPORT)
                         } else {
-                            session = Session(file, pins, zh, LatLng(lat,lon), zoom)
+                            session = Session(file, pins, zh, LatLng(lat,lon), zoom, underlay, coverage)
                             activity.startActivityForResult(Intent(activity, PhotoFusionMapActivity::class.java), REQUEST)
                         }
                     } catch (_: Exception) {
@@ -174,6 +214,24 @@ class PhotoFusionMap(private val app: ReactApplicationContext) : ReactContextBas
         file
     }
     private fun archive() = if (national.isFile && national.length() == manifest.getLong("bytes")) national else base
+
+    // MapLibre overzooms at the archive's advertised maximum, not when an
+    // individual tile is absent. Build a bounded z0–7 source from our own asset.
+    private fun overview(): File {
+        val file = File(app.cacheDir,"osm-overview-20261227.mbtiles")
+        if (file.length() > 0) return file
+        val tmp = File(app.cacheDir,"osm-overview.tmp")
+        SQLiteDatabase.deleteDatabase(tmp)
+        SQLiteDatabase.openOrCreateDatabase(tmp,null).use { db ->
+            db.execSQL("ATTACH DATABASE ? AS bundle",arrayOf(base.path))
+            db.execSQL("CREATE TABLE metadata AS SELECT name,value FROM bundle.metadata")
+            db.execSQL("UPDATE metadata SET value='7' WHERE name='maxzoom'")
+            db.execSQL("CREATE TABLE tiles AS SELECT zoom_level,tile_column,tile_row,tile_data FROM bundle.tiles WHERE zoom_level<=7")
+            db.execSQL("CREATE UNIQUE INDEX tile_index ON tiles(zoom_level,tile_column,tile_row)")
+        }
+        Os.rename(tmp.path,file.path)
+        return file
+    }
 
     @ReactMethod fun install(promise: Promise) {
         writer.execute {
@@ -309,6 +367,89 @@ class PhotoFusionMap(private val app: ReactApplicationContext) : ReactContextBas
 
 // Native renderer reads a local MBTiles archive only. No remote style, API key or geocoder.
 @Suppress("DEPRECATION")
+// A marker or a zoom button may receive the second pointer. Take ownership
+// of the *whole* gesture, cancel that tap, and keep the first midpoint's
+// geographic position under both fingers. Map rotation and tilt are disabled.
+private class PhotoViewport(activity: Activity) : FrameLayout(activity) {
+    var map: MapLibreMap? = null
+    var onSettled: (() -> Unit)? = null
+    var pinching = false
+        private set
+    private var tracking = false
+    private var initialSpan = 0.0
+    private var initialZoom = 0.0
+    private var anchor = LatLng()
+    private var span = 0.0
+    private val focus = PointF()
+    private var queued = false
+    private val applyCamera = Runnable {
+        queued = false
+        val camera = map ?: return@Runnable
+        val zoom = (initialZoom + log2(span / initialSpan)).coerceIn(0.0,18.0)
+        val multiplier = 2.0.pow(camera.cameraPosition.zoom - zoom)
+        val projection = camera.projection
+        val center = projection.toScreenLocation(anchor)
+        center.offset(((width/2f - focus.x)*multiplier).toFloat(),
+            ((height/2f - focus.y)*multiplier).toFloat())
+        camera.moveCamera(CameraUpdateFactory.newLatLngZoom(projection.fromScreenLocation(center), zoom))
+    }
+    private fun measurePointers(e: MotionEvent) {
+        focus.set((e.getX(0)+e.getX(1))/2f, (e.getY(0)+e.getY(1))/2f)
+        span = hypot((e.getX(1)-e.getX(0)).toDouble(), (e.getY(1)-e.getY(0)).toDouble()).coerceAtLeast(1.0)
+    }
+    private fun finishPinch() {
+        if (!pinching) return
+        removeCallbacks(applyCamera)
+        if (queued) applyCamera.run()
+        pinching = false
+        onSettled?.invoke()
+    }
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        val camera = map ?: return super.dispatchTouchEvent(event)
+        val action = event.actionMasked
+        if (action == MotionEvent.ACTION_DOWN) {
+            finishPinch()
+            tracking = false
+        }
+        if (action == MotionEvent.ACTION_POINTER_DOWN && event.pointerCount == 2) {
+            if (!tracking) {
+                val cancel = MotionEvent.obtain(event)
+                cancel.action = MotionEvent.ACTION_CANCEL
+                try { super.dispatchTouchEvent(cancel) } finally { cancel.recycle() }
+            }
+            tracking = true
+            pinching = true
+            camera.cancelTransitions()
+            measurePointers(event)
+            initialSpan = span
+            initialZoom = camera.cameraPosition.zoom
+            anchor = camera.projection.fromScreenLocation(focus)
+            return true
+        }
+        if (!tracking) return super.dispatchTouchEvent(event)
+        when (action) {
+            MotionEvent.ACTION_MOVE -> if (pinching && event.pointerCount == 2) {
+                measurePointers(event)
+                if (!queued) {
+                    queued = true
+                    postOnAnimation(applyCamera)
+                }
+            }
+            MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_POINTER_UP -> finishPinch()
+            MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_UP -> {
+                finishPinch()
+                tracking = false
+            }
+        }
+        return true
+    }
+    override fun onDetachedFromWindow() {
+        removeCallbacks(applyCamera)
+        queued = false
+        super.onDetachedFromWindow()
+    }
+}
+
 class PhotoFusionMapActivity : Activity() {
     private var view: MapView? = null
     private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
@@ -349,7 +490,7 @@ class PhotoFusionMapActivity : Activity() {
                 .logoEnabled(false).attributionEnabled(false).textureMode(true)
                 .localIdeographFontFamilyEnabled(false))
             view = surface
-            val frame = FrameLayout(this)
+            val frame = PhotoViewport(this)
             val overlay = FrameLayout(this)
             frame.addView(surface, FrameLayout.LayoutParams(-1,-1))
             val labels = MapLabels(this)
@@ -367,14 +508,72 @@ class PhotoFusionMapActivity : Activity() {
             surface.addOnDidFailLoadingMapListener { status.text = tr("地图加载失败", "Map unavailable") }
             surface.getMapAsync { map ->
                 if (isFinishing || view == null) return@getMapAsync
-                val style = assets.open("atlas-style.json").bufferedReader().use { it.readText() }
-                    .replace("LOCAL_ARCHIVE", data.archive.absolutePath)
+                map.setMinZoomPreference(0.0)
+                map.setMaxZoomPreference(18.0)
+                val style = JSONObject(assets.open("atlas-style.json").bufferedReader().use { it.readText() }
+                    .replace("LOCAL_ARCHIVE", data.archive.absolutePath))
+                val fallbackIds = mutableListOf<String>()
+                data.fallback?.let { file ->
+                    style.getJSONObject("sources").put("overview",JSONObject()
+                        .put("type","vector").put("url","mbtiles://" + file.absolutePath))
+                    val original = style.getJSONArray("layers")
+                    val layers = JSONArray().put(original.getJSONObject(0))
+                    for (i in 1 until original.length()) {
+                        val layer = JSONObject(original.getJSONObject(i).toString())
+                        val id = "overview-" + layer.getString("id")
+                        fallbackIds.add(id)
+                        layers.put(layer.put("id",id).put("source","overview"))
+                    }
+                    for (i in 1 until original.length()) layers.put(original.getJSONObject(i))
+                    style.put("layers", layers)
+                }
                 val home = CameraUpdateFactory.newLatLngZoom(data.center, (data.zoom - 1).coerceIn(0.0,18.0))
                 map.moveCamera(home)
                 bar.addView(button(tr("回到初始", "Reset")) { map.animateCamera(home) })
-                map.setStyle(Style.Builder().fromJson(style)) {
+                map.setStyle(Style.Builder().fromJson(style.toString())) { currentStyle ->
                     if (isFinishing || view == null) return@setStyle
-                    status.text = tr("离线照片地图", "Offline map")
+                    val controls = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setBackgroundColor(Color.argb(241,255,255,255))
+                        elevation = dp(3).toFloat()
+                    }
+                    fun step(title: String, description: String, change: Double) = button(title) {
+                        val camera = map.cameraPosition
+                        val target = camera.target ?: return@button
+                        map.moveCamera(CameraUpdateFactory.newLatLngZoom(target,(camera.zoom+change).coerceIn(0.0,18.0)))
+                    }.apply {
+                        textSize = 24f
+                        contentDescription = description
+                        setPadding(0,0,0,0)
+                        controls.addView(this, LinearLayout.LayoutParams(dp(48),dp(48)))
+                    }
+                    val plus = step("+",tr("放大","Zoom in"),1.0)
+                    val minus = step("−",tr("缩小","Zoom out"),-1.0)
+                    frame.addView(controls,FrameLayout.LayoutParams(-2,-2,Gravity.END or Gravity.BOTTOM).apply {
+                        setMargins(dp(12),dp(12),dp(12),dp(16))
+                    })
+                    var overviewVisible: Boolean? = null
+                    fun rememberCamera() {
+                        val camera = map.cameraPosition
+                        data.target = camera.target ?: return
+                        data.level = (camera.zoom + 1).coerceIn(1.0,19.0)
+                        plus.isEnabled = data.level < 18.999
+                        minus.isEnabled = data.level > 1.001
+                        plus.alpha = if (plus.isEnabled) 1f else .35f
+                        minus.alpha = if (minus.isEnabled) 1f else .35f
+                        val missing = !data.covered()
+                        if (missing != overviewVisible) {
+                            overviewVisible = missing
+                            fallbackIds.forEach { id -> currentStyle.getLayer(id)?.setProperties(
+                                PropertyFactory.visibility(if (missing) "visible" else "none")) }
+                            status.text = when {
+                                missing && data.fallback == null -> tr("暂无覆盖","No coverage")
+                                missing && data.fallback?.name?.startsWith("osm-overview") == true -> tr("仅概览","Overview only")
+                                else -> tr("离线照片地图", "Offline map")
+                            }
+                        }
+                    }
+                    rememberCamera()
                     // Keep photo counts tappable independently of glyph loading and label collisions.
                     val markers = mutableListOf<Pair<TextView, LatLng>>()
                     fun positionMarkers() {
@@ -431,10 +630,11 @@ class PhotoFusionMapActivity : Activity() {
                     }
                     val refreshNames = Runnable {
                         if (view != null && !isFinishing && surface.width > 0) {
-                            labels.refresh(map, markers.map { it.second })
+                            labels.refresh(map, markers.map { it.second }, overviewVisible == true && fallbackIds.isNotEmpty())
                         }
                     }
                     fun updateNames() {
+                        if (frame.pinching) return
                         labels.removeCallbacks(refreshNames)
                         labels.postDelayed(refreshNames, 100)
                     }
@@ -444,7 +644,9 @@ class PhotoFusionMapActivity : Activity() {
                         labels.visibility = View.INVISIBLE
                     }
                     map.addOnCameraMoveListener { positionMarkers() }
-                    map.addOnCameraIdleListener { draw(); updateNames() }
+                    frame.map = map
+                    frame.onSettled = { rememberCamera(); draw(); updateNames() }
+                    map.addOnCameraIdleListener { if (!frame.pinching) frame.onSettled?.invoke() }
                     surface.post { draw(); updateNames() }
                 }
             }
@@ -470,7 +672,7 @@ private class MapLabels(activity: Activity) : View(activity) {
     }
     private val scale = resources.displayMetrics.density
 
-    fun refresh(map: MapLibreMap, pins: List<LatLng>) {
+    fun refresh(map: MapLibreMap, pins: List<LatLng>, underlay: Boolean) {
         val bounds = RectF(0f, 0f, width.toFloat(), height.toFloat())
         val projection = map.projection
         val reserved = pins.map {
@@ -478,11 +680,13 @@ private class MapLabels(activity: Activity) : View(activity) {
             val r = 24 * scale
             RectF(p.x-r, p.y-r, p.x+r, p.y+r)
         }.toMutableList()
+        reserved.add(RectF(width - 64*scale, height - 116*scale, width.toFloat(), height.toFloat()))
         captions.clear()
         val seen = mutableSetOf<String>()
         val named = Expression.any(Expression.has("name:zh"), Expression.has("name"))
         fun layer(id: String, color: Int, size: Float) {
-            val features = map.queryRenderedFeatures(bounds, named, id)
+            val features = if (underlay) map.queryRenderedFeatures(bounds, named, id, "overview-$id")
+                else map.queryRenderedFeatures(bounds, named, id)
             for (feature in features) {
                 if (captions.size >= 48) break
                 val name = (feature.getStringProperty("name:zh") ?: feature.getStringProperty("name"))?.trim() ?: continue

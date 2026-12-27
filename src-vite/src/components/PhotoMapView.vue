@@ -9,7 +9,7 @@
     </div>
     <div ref="mapEl" class="h-full w-full"></div>
     <div class="absolute top-2 left-2 z-500 flex cursor-pointer rounded-box bg-base-100/30 opacity-0 pointer-events-none transition-opacity duration-150 group-hover/map:bg-base-100/70 group-hover/map:opacity-100 group-hover/map:pointer-events-auto">
-      <TButton :icon="IconZoomOut" :tooltip="t('map.zoom_out')" :disabled="zoom <= 0" @click="zoomOut" />
+      <TButton :icon="IconZoomOut" :tooltip="t('map.zoom_out')" :disabled="zoom <= 1" @click="zoomOut" />
       <TButton :icon="IconZoomIn" :tooltip="t('map.zoom_in')" :disabled="zoom >= activeMaxZoom" @click="zoomIn" />
       <TButton :icon="IconMapCenter" :tooltip="t('map.zoom_center')" @click="isQueryMap ? fitBounds() : zoomCenter()" />
       <TButton v-if="showAppleMapsButton" :icon="IconExternal" :tooltip="t('file_info.open_apple_maps')" @click="openAppleMaps" />
@@ -62,7 +62,7 @@ const uiStore = useUIStore()
 const mapEl = ref(null)
 const loading = ref(true)
 const points = ref([])
-const zoom = ref(2)
+const zoom = ref(13)
 const singleMarker = ref(null)
 const totalCount = computed(() => points.value.reduce((sum, point) => sum + point.count, 0))
 const isQueryMap = computed(() => props.queryParams !== null)
@@ -90,7 +90,7 @@ let clusterRenderFrame = null
 const clusterSources = new Map()
 
 onMounted(async () => {
-  map = L.map(mapEl.value, { center: [20, 0], zoom: 2, keyboard: false, zoomControl: false, maxZoom: activeMaxZoom.value })
+  map = L.map(mapEl.value, { center: [20, 0], zoom: 2, keyboard: false, zoomControl: false, minZoom: 1, zoomAnimation: false, bounceAtZoomLimits: false, maxZoom: activeMaxZoom.value })
   map.attributionControl.setPrefix('')
   L.control.scale({ position: 'bottomleft', imperial: false }).addTo(map)
   markerLayer = L.layerGroup().addTo(map)
@@ -100,7 +100,6 @@ onMounted(async () => {
     if (data.error) { console.error('Photo clustering failed:', data.error); return }
     applyPhotoClusters(data.clusters)
   }
-  map.on('zoomend', onMapChanged)
   map.on('moveend', onMapChanged)
   resizeObserver = new ResizeObserver(() => map?.invalidateSize())
   resizeObserver.observe(mapEl.value)
@@ -167,6 +166,7 @@ watch(() => props.active, (active) => {
       await loadPoints(true)
       return
     }
+    if (!isQueryMap.value) { updateFromCoords(); return }
     zoom.value = map.getZoom()
     renderMarkers()
     scheduleDetailFetch()
@@ -458,7 +458,7 @@ function addPhotoMarker(lat, lon, fileId, count, cluster = null) {
 }
 
 function zoomIn() { if (map && zoom.value < activeMaxZoom.value) map.setZoom(zoom.value + 1) }
-function zoomOut() { if (map && zoom.value > 0) map.setZoom(zoom.value - 1) }
+function zoomOut() { if (map && zoom.value > 1) map.setZoom(zoom.value - 1) }
 function fitBounds() {
   if (!map || points.value.length === 0) return map?.setView([20, 0], 2)
   fitMapToPoints()
@@ -482,8 +482,8 @@ async function openAppleMaps() {
 function handleMapKeyDown(event) {
   const target = event.target
   if (target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.isContentEditable) return
-  if (!uiStore.mapActive || event.metaKey || event.ctrlKey || event.altKey) return
-  if (event.key === '=') { event.preventDefault(); zoomIn() }
+  if (!props.active || !uiStore.mapActive || event.metaKey || event.ctrlKey || event.altKey) return
+  if (event.key === '=' || event.key === '+') { event.preventDefault(); zoomIn() }
   if (event.key === '-') { event.preventDefault(); zoomOut() }
 }
 </script>

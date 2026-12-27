@@ -72,3 +72,7 @@ For detailed coverage, put **Photo-Fusion-China-20261227.mbtiles** beside the Wi
 You can also make smaller packs from your computer's local map. Open **Offline maps**, search by Chinese place name or area code, then choose an overview or streets near the centre. For another neighbourhood, pan there and select the current map centre. You can pause and resume a pack. Export the finished **.pfosm** file, copy it to the other device and use **Import**. Packs can be up to 96 MiB and reveal the selected area. Photos, markers and credentials stay out of the file. Previously saved .pmtiles files stay separate and need to be recreated.
 
 On Android, **Native map** opens a local MapLibre view of the current area. Open an imported area with **View** before switching to the native view.
+
+Pinch the album map or tap **+** and **−** repeatedly to change the scale. **Overview only** means the local map has less detail at this location. Your photo pins remain in place. To see more roads, install the China map or import a street pack for the area.
+
+In the Android **Native map**, tap **Reset** to return to the view you opened. Going back to the album keeps the map centre and rounds the zoom to the nearest level.
