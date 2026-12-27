@@ -30,12 +30,10 @@
         @click="openAppleMaps"
       />
     </div>
-    <AmapPanel :points="amapPoints" />
   </div>
 </template>
 
 <script setup>
-import AmapPanel from './AmapPanel.vue'
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { openExternalUrl } from '@/common/api'
@@ -87,9 +85,6 @@ let map = null
 let zoom = ref(props.zoom)
 let activeMaxZoom = ref(19)
 let resizeObserver = null
-const singlePoints = computed(() => validLatLon(props.lat, props.lon)
-  ? [{ lat: Number(props.lat), lon: Number(props.lon), count: 1 }] : [])
-const amapPoints = singlePoints
 const showAppleMapsButton = computed(() => isMac && validLatLon(props.lat, props.lon))
 
 onMounted(() => {
@@ -126,7 +121,8 @@ onMounted(() => {
   const { pmtiles, protomapsL } = atlasVendor(L)
   mountAtlas(L, map, pmtiles, protomapsL,
     (edition, offset, length) => invoke('atlas_read', { edition, offset, length }),
-    { zh: locale.value.startsWith('zh'), position: 'bottomleft' })
+    { zh: locale.value.startsWith('zh'), position: 'bottomleft',
+      transfer: async blob => invoke('atlas_save', new Uint8Array(await blob.arrayBuffer())) })
   updateFromProps()
   window.addEventListener('keydown', handleMapKeyDown, true)
 })

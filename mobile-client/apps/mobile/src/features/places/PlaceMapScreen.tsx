@@ -21,7 +21,6 @@ import { OnlinePhotoGrid } from "@/components/OnlinePhotoGrid";
 import { LayoutPicker } from "@/features/layout/LayoutPicker";
 import { mapGroups, type PhotoMapGroup } from "./map-html";
 import { AtlasView } from "./AtlasView";
-import { AmapButton } from "./AmapButton";
 
 const coordinates = (group: PhotoMapGroup) =>
   [group.latitude, group.longitude].map(value => value.toFixed(4)).join(", ");
@@ -115,7 +114,6 @@ export function PlaceMapScreen({ fromPhotos = false }: { fromPhotos?: boolean })
           <Text testID="place-map-title" numberOfLines={2} style={{ flex: 1, fontSize: 22, color: theme.text, fontWeight: "700" }}>
             {group ? group.title || coordinates(group) : t("placesMap.title")}
           </Text>
-          {!disabled && !group ? <AmapButton groups={groups} onSelect={item => setSelected(item.key)} /> : null}
           {showGroups && !group ? (
             <Pressable testID="place-map-switch" accessibilityRole="button" onPress={() => setList(!list)}
               style={{ flexDirection: "row", gap: 6, alignItems: "center", padding: 10, backgroundColor: theme.card, borderRadius: 12 }}>

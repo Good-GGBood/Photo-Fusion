@@ -113,6 +113,53 @@ function offline(zh:boolean, preview:boolean) {
      send({type:'atlas',id,edition,offset,length});
    });
  }
- mountAtlas(L,map,pmtiles,protomapsL,read,{zh:${zh},preview:${preview},position:'bottomleft',error:()=>send({type:'tileerror'})});
+ const files=new Map();
+ window.offlineFileResult=(id,n)=>{const cb=files.get(id);if(cb)cb(n);};
+ function callNative(payload){
+   return new Promise((resolve,reject)=>{
+     const id=++serial;
+     const timer=setTimeout(()=>window.offlineFileResult(id,null),payload.type==='pack'?30000:1800000);
+     files.set(id,n=>{
+       clearTimeout(timer);files.delete(id);
+       if(n===null)reject(Error('Map unavailable'));else resolve(n);
+     });
+     send({...payload,id});
+   });
+ }
+ // Only a user-selected native document enters this buffer. No path is exposed.
+ const incoming=new Map();
+ window.offlineFileChunk=(id,offset,bytes)=>{
+   if(!files.has(id))return;
+   const chunk=Uint8Array.from(atob(bytes),c=>c.charCodeAt(0));
+   const part=incoming.get(id)||{blocks:[],length:0};
+   if(part.length!==offset||part.length+chunk.length>96*1048576)return;
+   part.blocks.push(chunk);part.length+=chunk.length;
+   incoming.set(id,part);
+ };
+ async function pick(){
+   const result=callNative({type:'pick'});
+   const id=serial;
+   try{
+     const length=await result;
+     if(!length)return null;
+     const data=incoming.get(id);
+     if(!data||data.length!==length)throw Error('Incomplete transfer');
+     return new Blob(data.blocks);
+   }finally{incoming.delete(id);}
+ }
+ async function transfer(blob,save){
+   const token=String(Date.now());
+   const size=blob?.size||0;
+   for(let offset=0;offset<size;offset+=196608){
+     const part=new Uint8Array(await blob.slice(offset,offset+196608).arrayBuffer());
+     let raw='';
+     for(let i=0;i<part.length;i+=8192)raw+=String.fromCharCode(...part.subarray(i,i+8192));
+     if(await callNative({type:'pack',token,offset,bytes:btoa(raw)})!==offset+part.length)throw Error('Transfer failed');
+   }
+   const {lat,lng}=map.getCenter().wrap();
+   return callNative({type:save?'save':'render',token,size,lat,lon:lng,zoom:map.getZoom()});
+ }
+ window.renderOfflineMap=()=>transfer(null,false).catch(()=>{});
+ mountAtlas(L,map,pmtiles,protomapsL,read,{transfer,pick,zh:${zh},preview:${preview},position:'bottomleft',error:()=>send({type:'tileerror'})});
  `;
 }

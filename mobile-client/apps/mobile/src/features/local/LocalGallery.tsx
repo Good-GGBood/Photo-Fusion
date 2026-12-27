@@ -223,7 +223,10 @@ function DeviceBrowser({
     </View>
   );
 
-  if (!granted && !(changingOrder && gallery.busy)) {
+  // Opening Android's file picker or the native map pauses this activity.
+  // Keep the WebView alive while the gallery reader rechecks media access.
+  const holdMap = showMap && !folders && gallery.busy && !gallery.items.length;
+  if (!granted && !(changingOrder && gallery.busy) && !holdMap) {
     if (gallery.busy) return <ActivityIndicator style={{ flex: 1 }} color={theme.brand} />;
     if (gallery.failed) return failure;
     return (
@@ -285,7 +288,7 @@ function DeviceBrowser({
     const ids = new Set(mapIds);
     const chosen = items.filter(item => ids.has(item.key));
     return <>
-      <DeviceMap items={items} more={gallery.more && !gallery.busy && !gallery.failed}
+      <DeviceMap items={items} suspended={holdMap} loading={gallery.busy} more={gallery.more && !gallery.busy && !gallery.failed}
         next={gallery.next} onSelect={group => setMapIds(group.ids)}
         onClose={() => { setShowMap(false); setMapIds([]); }} />
       {chosen.length > 0 && <LocalViewer items={chosen} start={0} dismiss={() => setMapIds([])} loadMore={() => {}} />}

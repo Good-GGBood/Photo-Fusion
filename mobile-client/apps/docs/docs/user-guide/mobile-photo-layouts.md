@@ -8,7 +8,7 @@ Starting in Photo Fusion Android QA 0.6.38, opening the app while signed out ope
 
 Switch between **Photos** and **Albums**. Search the current collection by filename or date (for example, 2026-11). Tap to open an item, swipe between items, and pinch or double tap a photo to zoom. The layout control and **Profile** let you change the view and theme without signing in.
 
-In Photo Fusion Android QA 0.6.39, the **Photos** tab starts with **All photos**, the item count, layout and search controls. Choose **Profile → Connect** to sign in when you need computer albums, synced edits, maps or backups. Return to **On this phone** to cancel the login. Existing sessions still open the computer gallery. **Profile → On this phone** also opens the device view while signed in. This shortcut keeps your account and its sync settings active. Choose **Profile → Back to library** to return. Log out from the computer gallery's **Profile** for local-only use.
+In Photo Fusion Android QA 0.6.39, the **Photos** tab starts with **All photos**, the item count, layout and search controls. Choose **Profile → Connect** to sign in when you need computer albums, synced edits or backups. Return to **On this phone** to cancel the login. Existing sessions still open the computer gallery. **Profile → On this phone** also opens the device view while signed in. This shortcut keeps your account and its sync settings active. Choose **Profile → Back to library** to return. Log out from the computer gallery's **Profile** for local-only use.
 
 ## Scan the computer QR code
 
@@ -61,12 +61,14 @@ On the phone each theme remembers its own layout and density. System, Light and 
 
 These decorations only affect browsing. The viewer keeps a neutral black background for photo inspection and the originals stay unchanged.
 
-## Photo maps in Android 0.6.47 QA and Windows 0.67.2
+## Photo maps in Android 0.6.50 QA and Windows 0.67.3
 
-Tap the map icon in Photos or a device album. To place local photos on the map, allow access to their embedded location if Android prompts you. No live location is needed. Without GPS photos, the map can show an example area around West Lake in Hangzhou. The built-in map includes regional overviews and a small detailed area. Download nearby streets for other areas while connected.
+Open the map in Photos or an album. On Android, allow access to embedded photo locations when prompted. Local maps work without signing in. Photos need location information to appear as pins.
 
-In Android QA 0.6.49, **AMap** opens the native Android SDK 10.1.700 on ARM64. On first use, enter an Android Key registered for the package and signing certificate shown. Review the privacy notice, then tap **Agree and open**. The SDK can process coordinates and device information. Hold **AMap** to change or remove the locally saved key. If the SDK cannot start, return to the local map. The AMap button never switches to an online web page.
+Open **Offline maps** on the map and search by Chinese place name or area code. Choose a regional overview for broad coverage, or centre streets for detail near the listed centre. You can also pan to a different location and download the streets around the current map centre. The initial map includes a broad overview of China and a detailed sample around West Lake in Hangzhou.
 
-Use **Offline cities** in the native map to download a city while connected. Availability depends on your AMap access and the provider's service. Test your downloaded area before going offline. City packages are separate from the gallery's built-in map.
+Confirm a download while online. Returning to the manager lets you resume, update or remove a pack. Downloads connect directly to Protomaps, which can infer the area and see your IP address. Existing packs remain usable during updates.
 
-On Windows, the AMap panel offers an external location link and a JS API 2.0 map with a separate web key and security code. This view needs a network connection. Android city files are specific to the phone. Switch back to the local map to browse downloaded areas offline.
+To move maps between devices, export a pack, copy the .pmtiles file and import it on the other device. Use an intact Photo Fusion export of at most 96 MiB. The app does not automatically sync these files. A map pack contains map tiles and area information, without photos, photo markers or account credentials.
+
+On Android, **Native map** opens the local MapLibre viewer for the current area. Open a downloaded area with **View** before switching to the native view. Tap a marker to return to the gallery. The previous AMap integration and its key prompts have been removed. Existing Protomaps nearby tiles remain in the embedded map.

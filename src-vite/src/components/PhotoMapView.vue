@@ -17,12 +17,10 @@
     <div v-if="isQueryMap && !loading" class="absolute top-2 right-2 z-500 pointer-events-none rounded-box bg-base-100/60 px-2 py-1 text-xs text-base-content/70">
       {{ points.length > 0 ? t('map.photo_count', { count: totalCount.toLocaleString() }) : t('map.no_photos_in_view') }}
     </div>
-    <AmapPanel v-if="props.active && !loading" :points="amapPoints" :center="mapCenter" @select="openAmapPoint" />
   </div>
 </template>
 
 <script setup>
-import AmapPanel from './AmapPanel.vue'
 import { MAP_DETAIL_ZOOM, MAP_DETAIL_LIMIT, MAP_MARKER_FADE_MS, MAP_SINGLE_POINT_FIT_ZOOM } from '@/common/constants';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -68,9 +66,6 @@ const zoom = ref(2)
 const singleMarker = ref(null)
 const totalCount = computed(() => points.value.reduce((sum, point) => sum + point.count, 0))
 const isQueryMap = computed(() => props.queryParams !== null)
-const singlePoints = computed(() => validLatLon(props.lat, props.lon)
-  ? [{ lat: Number(props.lat), lon: Number(props.lon), count: 1 }] : [])
-const amapPoints = computed(() => isQueryMap.value ? points.value : singlePoints.value)
 const showAppleMapsButton = computed(() => !isQueryMap.value && isMac && validLatLon(props.lat, props.lon))
 
 const activeMaxZoom = ref(19)
@@ -112,7 +107,8 @@ onMounted(async () => {
   const { pmtiles, protomapsL } = atlasVendor(L)
   mountAtlas(L, map, pmtiles, protomapsL,
     (edition, offset, length) => invoke('atlas_read', { edition, offset, length }),
-    { zh: locale.value.startsWith('zh'), position: 'bottomleft' })
+    { zh: locale.value.startsWith('zh'), position: 'bottomleft',
+      transfer: async blob => invoke('atlas_save', new Uint8Array(await blob.arrayBuffer())) })
   window.addEventListener('keydown', handleMapKeyDown, true)
   if (props.active && isQueryMap.value) {
     await loadPoints(true)
@@ -382,19 +378,6 @@ function applyPhotoClusters(clusters) {
 function gpsCell(file, local) {
   const round = local ? Math.round : value => Math.sign(value) * Math.floor(Math.abs(value) + 0.5)
   return `${round(Number(file.gps_latitude) * 100)}:${round(Number(file.gps_longitude) * 100)}`
-}
-
-function mapCenter() {
-  const p = map.getCenter().wrap()
-  return { lat: p.lat, lon: p.lng }
-}
-
-function openAmapPoint(point) {
-  if (!isQueryMap.value || !props.active) return
-  if (point.count === 1) return emit('select-file', Number(point.file_id))
-  const { lat, lon } = point
-  void openPhotoCluster({ ...point, pointIds: [point.file_id],
-    minLat: lat - 0.011, maxLat: lat + 0.011, minLon: lon - 0.011, maxLon: lon + 0.011 })
 }
 
 async function openPhotoCluster(cluster) {

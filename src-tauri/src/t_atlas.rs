@@ -1,5 +1,5 @@
 //! Range-only access for the offline photo map. The client cannot choose a URL or file.
-use reqwest::{header, Client, StatusCode};
+use reqwest::{Client, StatusCode, header};
 use std::{sync::OnceLock, time::Duration};
 
 const BASE: &[u8] = include_bytes!("../../mobile-client/apps/mobile/assets/atlas/base.pmtiles");
@@ -63,4 +63,45 @@ pub async fn atlas_read(
         return Err("Short map block".into());
     }
     Ok(tauri::ipc::Response::new(data))
+}
+
+#[tauri::command]
+pub async fn atlas_save(
+    window: tauri::WebviewWindow,
+    request: tauri::ipc::Request<'_>,
+) -> Result<i32, String> {
+    use std::io::Write;
+    use tauri_plugin_dialog::DialogExt;
+    let tauri::ipc::InvokeBody::Raw(raw) = request.body() else {
+        return Err("Expected a PMTiles package".into());
+    };
+    if !(127..=96 * 1_048_576).contains(&raw.len()) || !raw.starts_with(b"PMTiles\x03") {
+        return Err("Invalid offline package".into());
+    }
+    let bytes = raw.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(file) = window
+            .dialog()
+            .file()
+            .set_parent(&window)
+            .set_file_name("Photo-Fusion.pmtiles")
+            .add_filter("PMTiles", &["pmtiles"])
+            .blocking_save_file()
+        else {
+            return Ok(-1);
+        };
+        let path = file.into_path().map_err(|_| "Invalid destination")?;
+        if path.extension().and_then(|s| s.to_str()) != Some("pmtiles") {
+            return Err("Use a .pmtiles file name".to_string());
+        }
+        let mut out = std::fs::File::create_new(&path).map_err(|_| "Choose a new file name")?;
+        if out.write_all(&bytes).and_then(|_| out.sync_all()).is_err() {
+            drop(out);
+            let _ = std::fs::remove_file(&path);
+            return Err("Could not save the map".to_string());
+        }
+        Ok(0)
+    })
+    .await
+    .map_err(|_| "Map export interrupted".to_string())?
 }

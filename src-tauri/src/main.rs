@@ -232,6 +232,7 @@ async fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             t_atlas::atlas_read,
+            t_atlas::atlas_save,
             t_vault::vault_command,
             t_vault::vault_preview,
             t_vault::vault_lock,

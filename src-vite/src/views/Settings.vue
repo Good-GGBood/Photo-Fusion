@@ -454,9 +454,9 @@
               <span class="font-bold uppercase text-[10px] tracking-widest">{{ $t('settings.advanced.section_map') }}</span>
             </div>
             <div class="px-1 text-sm leading-6">
-              <strong>{{ locale.startsWith('zh') ? '离线地图与高德' : 'Offline maps and AMap' }}</strong>
+              <strong>{{ locale.startsWith('zh') ? 'Protomaps 离线地图' : 'Protomaps offline maps' }}</strong>
               <p class="text-xs text-base-content/70">
-                {{ locale.startsWith('zh') ? '内置中国区域概览和杭州西湖街道。在地图中放大后，点「下载周边离线地图」并确认，直连 Protomaps 保存当前区域。点「高德地图」可选用在线平面地图，需 Web 端密钥。' : 'Includes a China overview and West Lake streets. Zoom in, choose Download this area and confirm to save streets directly from Protomaps. AMap offers online 2D maps with your Web keys.' }}
+                {{ locale.startsWith('zh') ? '内置中国概览和西湖街道。打开照片地图的「离线地图」，按省市或当前位置直连下载。已保存的区域可离线浏览，也可导出到手机。' : 'Open Offline maps on the photo map to download a region directly, view it offline or export it to your phone. Includes a China overview and West Lake streets.' }}
               </p>
             </div>
           </div>

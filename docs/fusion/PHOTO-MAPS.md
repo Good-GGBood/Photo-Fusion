@@ -1,30 +1,28 @@
-# Photo Fusion 照片地图
+# Photo Fusion 离线照片地图
 
-适用于 Windows 0.67.2 和 Android 0.6.49 QA。两端默认使用本地地图。手机的「高德」只打开 Android 原生 SDK 10.1.700，电脑内嵌地图另需 Web 端密钥。请勿将密钥、证书私钥或照片发到聊天或提交到仓库。
+适用于 Windows 0.67.3 和 Android 0.6.50 QA（ARM64）。两端都使用 Protomaps。地图不需要申请密钥，本地相册可直接使用。已移除高德面板、原生 SDK 和密钥输入入口。
 
-## 手机
+## 查看照片
 
-- 未登录时，进入「照片」或某个相册，点标题右侧的地图图标。Android 10 及以上读取拍摄地点需要照片位置权限。只读取已获准访问的媒体，不开启实时定位。可在手机设置中撤销权限。没有地点时会显示西湖示例区域，示例不代表你的当前位置。
-- 已连接电脑时，从照片地图或相册地点页打开地图。电脑可关闭地图展示。服务器图库的标记取自可访问的地图接口，首次加载需要连接电脑。
-- 在地图标题栏点「高德」。首次使用会显示当前安装包的包名和签名证书 SHA-1。按[高德官方说明](https://lbs.amap.com/api/android-sdk/guide/create-project/get-key)为该包名和证书申请 Android Key。QA 包名为 `local.photofusion.mobile.qa`。请在手机上输入密钥，阅读隐私说明，点「同意并打开原生地图」。应用会把密钥保存在手机的安全存储中。
-- 以后点「高德」直接进入原生地图。长按「高德」可以更改或清除密钥。没有密钥、启动失败或设备不支持时，可点「返回」继续用相册的本地地图。不会自动打开高德网页。
-- 在高德平面地图右上角选择「离线城市」，按需下载或管理城市包。是否能下载、更新或使用取决于高德当前的服务及帐号权限。可以先下载一个城市，完全退出后断网再打开同一区域验证。即使已有底图，获取尚未同步的电脑照片仍需连接电脑。
-- 地图使用高德 Android 3D 地图 SDK 10.1.700 的普通平面模式。点聚合数字放大，再点单个地点查看对应照片。本次提供 ARM64 包。仅支持 x86 的模拟器不能运行这个安装包。设备地图的地点标记在本次浏览中生成，关闭后不会写回照片。
-- 进入高德后 SDK 可能处理坐标及设备、网络信息。应用不给高德提供照片文件和文件名。[高德隐私政策](https://lbs.amap.com/pages/privacy/)
+打开照片或相册的地图。安卓提示读取照片位置时，允许后才能读取原图里的拍摄地点。没有拍摄坐标的照片不会显示为地图标记。点击标记可查看相应照片。电脑上的照片详情也可打开小地图。
 
-## Windows
+应用内置中国概览和杭州西湖附近的街道示例。初次使用其他地区的街道地图需要先联网下载或导入离线包。旧版已缓存的 Protomaps 周边区块仍由内嵌地图读取。
 
-点击地图右下方「高德地图」。可选择在浏览器中打开单一地点或当前中心，或输入[高德 Web 端 JS API Key 和安全密钥](https://lbs.amap.com/api/javascript-api-v2/guide/abc/jscode)，打开内嵌在线平面地图。密钥仅保留在当前窗口内，可点击「清除密钥」。用自己的密钥进行本地测试，避免使用公共或生产服务的共享密钥。受限域名、离线、鉴权失败时，可随时返回离线地图。
+安卓的“原生地图”会用 MapLibre Native OpenGL 全屏打开当前位置对应的离线包，没有匹配的包时使用内置底图。全屏查看期间使用同一个文件。要切换到别处，请返回相册地图，在“离线地图”里选择另一个包后再打开原生地图。
 
-Windows 使用 JS API 2.0。它不能加载 Android SDK 或手机离线城市包。高德网页在独立的受限 iframe 中运行，仅接收坐标、数量和临时序号，不接收原图、缩略图、照片名称、照片编号或账户口令。点击某一地点后返回相册查看照片。经纬度转换仅用于地图展示，不修改原图和元数据。
+## 下载和管理
 
-## 本地地图范围
+1. 点地图左下角的“离线地图”。输入中文地名或行政区代码，也可以直接选择“当前地图中心”。
+2. 省、市等条目可选“区域概览”或“中心街道”。概览覆盖行政区外接矩形，按范围调整精度，最多 480 个区块。中心街道包含目录中心附近最多 9 × 9 个 Z14 区块和较小比例尺的数据。两种模式都不保证全省或全市的街道覆盖。若要查看住宅区等其他位置，可移动地图，按当前地图中心下载最多 3 × 3 个 Z14 区块及周边概览。
+3. 检查范围并确认下载。可以暂停。每批完成后保存进度，再次打开管理面板可继续。下载版本失效时，移除未完成的进度后重新下载。更新完成才会替换已有版本。
+4. 在“已保存在本机”中可查看、更新、导出或删除。删除地图包不会删除照片。请预留下载、校验和新旧版本共存所需的空间。
 
-内置浅色地图含全球和中国区域概览、杭州西湖附近街道。其他地区可移到目标区域，放大后点「下载周边离线地图」并再次确认。应用会按区域从 Protomaps 直连获取公开瓦片并保存到本地网页数据库，服务提供方可见请求所在区域和 IP。切勿把局部下载当作整省、全国或所有缩放级别的离线包。清除应用数据或浏览器存储会影响已下载区域。照片和离线底图分开保存。
+## 电脑与手机互传
 
-## 实现与来源
+在一端导出地图包，选择新文件名，通过 USB 或其他文件传输方式复制到另一端。在另一端打开“离线地图 → 导入地图包”，选择文件并确认。导入可断网操作。只支持本应用导出的 PMTiles v3 包，单包最多 96 MiB。文件校验用于发现损坏，请仅导入可信来源的文件。地图包独立于相册同步。
 
-- [官方 Android 示例](https://github.com/amapapi/Android_3D_Demo)、[高德 SDK 更新日志](https://lbs.amap.com/api/android-sdk/changelog/3d)、[离线地图接口](https://lbs.amap.com/api/android-sdk/guide/create-map/offline-map)。参考 [expo-gaode-map v2.2.45](https://github.com/TomWq/expo-gaode-map/tree/v2.2.45) 的依赖选择，采用独立 Kotlin 桥接，固定 Maven Central 合包 `com.amap.api:3dmap-location-search:10.1.700_loc6.5.1_sea9.7.4`。离线编译时可通过 `PHOTO_FUSION_AMAP_JAR` 指向已校验的官方 JAR。SHA-256 为 `d4768dba1b4b65415761f054d5babed5ec9df002c6fd7dd870acbfe1cabf12d4`。不在仓库中分发 JAR。
-- [服务协议](https://lbs.amap.com/pages/terms/)与相关产品授权适用。使用 10.x 无法保证当前或未来的授权范围、价格和离线服务可用性。
-- [gcoord 1.0.8](https://github.com/hujiulong/gcoord) 在 Windows 本地将 GPS 坐标转为高德地图显示坐标。安卓使用 SDK 的 CoordinateConverter。
-- [Protomaps](https://docs.protomaps.com/basemaps/downloads) 20261226 区域摘录，© [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，ODbL。Leaflet 1.9.4，MarkerCluster 1.5.3，pmtiles 4.3.0，protomaps-leaflet 5.1.0。许可和校验值见 THIRD_PARTY_NOTICES.txt 及 mobile-client/apps/mobile/assets/maps/SOURCES.json。
+## 数据和隐私
+
+内置地图、离线包、照片标记和地名目录在本机使用。确认下载、继续或更新时会直连 Protomaps 获取指定范围的区块。服务方可见 IP，也可能推断下载区域。文件中包含底图区块、版本和所选范围，不含照片、照片标记、账号或密码。
+
+底图数据来自 [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright) 和 [Protomaps](https://docs.protomaps.com/basemaps/downloads)。509 条地区索引由 [China-GeoData](https://github.com/Supeset/China-GeoData) 的中心点和边界范围整理，部分地区细分至区县。用于相册浏览，覆盖和标注以数据版本为准。原生渲染使用 [MapLibre Native](https://github.com/maplibre/maplibre-native)。许可证见应用内第三方声明。

@@ -1,9 +1,9 @@
 import { useMemo, useRef, type RefObject } from "react";
-import { Linking } from "react-native";
+import { Linking, View, Text, Pressable, Alert } from "react-native";
 import { useTranslation } from "react-i18next";
 import WebView from "react-native-webview";
 import { useTheme } from "@/theme";
-import { nativeMaps } from "./AmapButton";
+import { nativeMaps } from "./nativeMaps";
 import { mapHtml, type PhotoMapGroup } from "./map-html";
 import { parseMapMessage } from "./map-message";
 
@@ -17,6 +17,7 @@ export function AtlasView({ groups, web, onSelect, onError, onTileError, preview
 }) {
   const internal = useRef<WebView>(null);
   const ref = web ?? internal;
+  const picking = useRef(false);
   const theme = useTheme();
   const { t, i18n } = useTranslation();
   const zh = i18n.language?.startsWith("zh") ?? true;
@@ -24,8 +25,8 @@ export function AtlasView({ groups, web, onSelect, onError, onTileError, preview
     html: mapHtml(groups, theme, t("placesMap.photos"), !!nativeMaps, zh, preview),
     baseUrl: "https://photofusion.local/",
   }), [groups, theme, t, zh, preview]);
-  return <WebView ref={ref} testID="place-map-webview" source={source}
-    applicationNameForUserAgent="PhotoFusionMobile/0.6.49"
+  return <View style={{ flex: 1 }}><WebView ref={ref} testID="place-map-webview" source={source}
+    applicationNameForUserAgent="PhotoFusionMobile/0.6.50"
     originWhitelist={["https://photofusion.local", "about:blank"]}
     onShouldStartLoadWithRequest={request => request.url === "about:blank" || request.url.startsWith("https://photofusion.local/")}
     javaScriptEnabled cacheEnabled domStorageEnabled={!!nativeMaps} sharedCookiesEnabled={false}
@@ -34,18 +35,59 @@ export function AtlasView({ groups, web, onSelect, onError, onTileError, preview
     onError={onError} onRenderProcessGone={onError}
     onMessage={event => {
       const msg = parseMapMessage(event.nativeEvent.data);
-      if (msg?.type === "atlas" && nativeMaps && (!preview || !msg.edition)) {
+      if (msg?.type === "pick" && nativeMaps && !preview && !picking.current) {
+        const current = ref.current;
+        const reply = (size: number | null) => {
+          if (ref.current === current) current?.injectJavaScript(
+            "window.offlineFileResult?.(" + msg.id + "," + size + ");true;");
+        };
+        picking.current = true;
+        void import("./pickMap").then(({ pickMap }) => pickMap((offset, bytes) => {
+          if (!current || ref.current !== current) throw Error("Map closed");
+          current.injectJavaScript("window.offlineFileChunk?.(" +
+            msg.id + "," + offset + "," + JSON.stringify(bytes) + ");true;");
+        })).then(reply, () => reply(null)).finally(() => { picking.current = false; });
+      } else if (msg?.type === "atlas" && nativeMaps && (!preview || !msg.edition)) {
         const current = ref.current;
         const send = (data: string | null) => {
           if (ref.current === current) current?.injectJavaScript(
             "window.photoMapResult?.(" + msg.id + "," + JSON.stringify(data) + ");true;");
         };
         void nativeMaps.read(msg.edition, msg.offset, msg.length).then(send, () => send(null));
+      } else if (nativeMaps && (msg?.type === "pack" || msg?.type === "render" || msg?.type === "save")) {
+        const current = ref.current;
+        const reply = (n: number | null) => {
+          if (ref.current === current) current?.injectJavaScript("window.offlineFileResult?.(" + msg.id + "," + n + ");true;");
+        };
+        if (msg.type === "pack") {
+          void nativeMaps.block(msg.token, msg.offset, msg.bytes).then(reply, () => reply(null));
+        } else if (msg.type === "save" && preview) {
+          reply(null);
+        } else {
+          const pins = msg.type === "save" ? [] : groups.map(g => [g.latitude, g.longitude, g.ids.length]);
+          void nativeMaps.open(msg.token, msg.size, msg.type === "save", pins, zh, msg.lat, msg.lon, msg.zoom)
+            .then(index => {
+              reply(index);
+              if (msg.type === "render" && current === ref.current && Number.isSafeInteger(index) && groups[index]) {
+                onSelect?.(groups[index]);
+              }
+            }, () => {
+              reply(null);
+              if (msg.type === "render") Alert.alert(zh ? "原生地图暂时无法打开" : "Native map unavailable");
+            });
+        }
       } else if (msg?.type === "select") {
         const item = groups.find(g => g.key === msg.key);
         if (item) onSelect?.(item);
       } else if (msg?.type === "tileerror" || msg?.type === "tileready") onTileError?.(msg.type === "tileerror");
       else if (msg?.type === "attribution") void Linking.openURL("https://www.openstreetmap.org/copyright");
     }}
-    style={{ flex: 1, backgroundColor: theme.card }} />;
+    style={{ flex: 1, backgroundColor: theme.card }} />
+    {nativeMaps && <Pressable testID="offline-native" accessibilityRole="button"
+      onPress={() => ref.current?.injectJavaScript("window.renderOfflineMap?.();true;")}
+      style={{ position: "absolute", top: 10, right: 10, backgroundColor: "#ffffffef",
+        paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12, elevation: 2 }}>
+      <Text style={{ fontWeight: "600", color: "#14594e" }}>{zh ? "原生地图" : "Native map"}</Text>
+    </Pressable>}
+  </View>;
 }

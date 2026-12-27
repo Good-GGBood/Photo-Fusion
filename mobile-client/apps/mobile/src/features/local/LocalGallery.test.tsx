@@ -1,4 +1,4 @@
-import { Platform } from "react-native";
+import { AppState, Platform, type AppStateStatus } from "react-native";
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import { useAuthStore } from "@/stores/auth";
 import { makeMockClient, mockRouter, renderWithProviders } from "@/test/test-utils";
@@ -220,5 +220,34 @@ test("Android supports multi-selection and viewer sending without an account", a
     expect(ui.getByTestId("send-photos")).toBeTruthy();
   } finally {
     Object.defineProperty(Platform, "OS", { configurable: true, value: os });
+  }
+});
+
+test("a map picker survives an activity round trip and still drops revoked media", async () => {
+  const listeners = new Set<(state: AppStateStatus) => void>();
+  const sub = jest.spyOn(AppState, "addEventListener").mockImplementation((event, listener) => {
+    const change = listener as (state: AppStateStatus) => void;
+    if (event === "change") listeners.add(change);
+    return { remove: () => { listeners.delete(change); } };
+  });
+  const state = (value: AppStateStatus) => act(async () => { listeners.forEach(callback => callback(value)); });
+  try {
+    const ui = mount();
+    fireEvent.press(await ui.findByTestId("local-map"));
+    const original = await ui.findByTestId("device-map");
+    api.getAssets.mockClear();
+    await state("background");
+    expect(ui.getByTestId("device-map")).toBe(original);
+    await state("active");
+    await waitFor(() => expect(api.getAssets).toHaveBeenCalledTimes(1));
+    expect(ui.getByTestId("device-map")).toBe(original);
+    api.getPermissions.mockResolvedValue(blocked);
+    await state("background");
+    await state("active");
+    await ui.findByTestId("local-allow");
+    expect(ui.queryByTestId("device-map")).toBeNull();
+    expect(api.getAssets).toHaveBeenCalledTimes(1);
+  } finally {
+    sub.mockRestore();
   }
 });

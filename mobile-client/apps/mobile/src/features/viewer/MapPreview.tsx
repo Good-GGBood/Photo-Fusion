@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "@/components/Icon";
 import { useTheme } from "@/theme";
 
-import { AmapButton, nativeMaps } from "../places/AmapButton";
+import { nativeMaps } from "../places/nativeMaps";
 import { AtlasView } from "../places/AtlasView";
 
 // Keep the static fallback for hosts without the native map bridge.
@@ -136,9 +136,6 @@ export function MapPreview({
   if (nativeMaps) return (
     <View style={{ height, borderRadius: 12, overflow: "hidden" }} testID={testID}>
       <AtlasView groups={pins} preview />
-      <View style={{ position: "absolute", right: 8, top: 8 }}>
-        <AmapButton groups={pins} />
-      </View>
     </View>
   );
 

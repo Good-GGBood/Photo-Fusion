@@ -41,6 +41,9 @@ for (const [name, version, source] of [
 ]) {
   notices.push({name, version, source, license: 'Apache-2.0', text: 'ZXing authors and JourneyApps\n' + apache});
 }
+notices.push({name:'Protomaps / MapLibre / China-GeoData', version:'13.8.1', license:'See notices',
+  source:'https://docs.protomaps.com/basemaps/downloads',
+  text:fs.readFileSync(path.join(mobileRoot, 'apps/mobile/assets/atlas/NOTICE.txt'),'utf8')});
 notices.sort((a, b) => a.name.localeCompare(b.name));
 const target = path.join(mobileRoot, 'apps/mobile/src/features/fusion/licenses.generated.json');
 fs.writeFileSync(target, JSON.stringify(notices));

@@ -21,3 +21,21 @@ it("restricts local map reads to bounded atlas blocks", () => {
     expect(parseMapMessage(JSON.stringify({ ...valid, ...patch }))).toBeNull();
   }
 });
+
+it("bounds transfers to the local PMTiles file protocol", () => {
+  const render = { type: "render", token: "12345", id: 1, lat: 30, lon: 120, size: 0, zoom: 15 };
+  const block = { type: "pack", token: "12345", id: 2, bytes: "QUJD", offset: 0 };
+  for (const value of [render, { ...render, type: "save", size: 15000 }, block]) {
+    expect(parseMapMessage(JSON.stringify(value))).toEqual(value);
+  }
+  for (const value of [
+    { ...render, lat: -91 }, { ...render, lon: 181 }, { ...render, zoom: -1 },
+    { ...render, size: 96 * 1048576 + 1 }, { ...block, token: "../file" },
+    { ...block, offset: -1 }, { ...block, bytes: "a".repeat(262145) }, { ...block, bytes: "$" },
+  ]) expect(parseMapMessage(JSON.stringify(value))).toBeNull();
+});
+
+it("keeps document selection under native control", () => {
+  expect(parseMapMessage('{"type":"pick","id":3,"path":"ignored"}')).toEqual({ type: "pick", id: 3 });
+  expect(parseMapMessage('{"type":"pick","id":-1}')).toBeNull();
+});

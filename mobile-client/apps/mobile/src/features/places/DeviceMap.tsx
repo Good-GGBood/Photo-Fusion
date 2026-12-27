@@ -4,18 +4,19 @@ import { useTranslation } from "react-i18next";
 import * as Media from "expo-media-library/legacy";
 import type { DeviceItem } from "@/features/local/useDeviceGallery";
 import { useTheme } from "@/theme";
-import { AmapButton } from "./AmapButton";
 import { AtlasView } from "./AtlasView";
 import type { PhotoMapGroup } from "./map-html";
 
-async function permission() {
+async function permission(ask: boolean) {
   if (Platform.OS !== "android" || Number(Platform.Version) < 29) return true;
   const name = PermissionsAndroid.PERMISSIONS.ACCESS_MEDIA_LOCATION;
   if (await PermissionsAndroid.check(name)) return true;
-  return (await PermissionsAndroid.request(name)) === PermissionsAndroid.RESULTS.GRANTED;
+  return ask && (await PermissionsAndroid.request(name)) === PermissionsAndroid.RESULTS.GRANTED;
 }
 
-export function DeviceMap({ items, next, more, onClose, onSelect }: {
+export function DeviceMap({ items, next, more, onClose, onSelect, suspended = false, loading = false }: {
+  suspended?: boolean;
+  loading?: boolean;
   items: readonly DeviceItem[];
   more: boolean;
   next: () => void;
@@ -27,20 +28,40 @@ export function DeviceMap({ items, next, more, onClose, onSelect }: {
   const tr = (cn: string, en: string) => i18n.language?.startsWith("zh") ? cn : en;
   const [allowed, setAllowed] = useState<boolean>();
   const [groups, setGroups] = useState<PhotoMapGroup[]>([]);
-  const [checked, setChecked] = useState(0);
+  const [scanned, setScanned] = useState<string[]>([]);
+  const checked = scanned.length;
   const [failed, setFailed] = useState(false);
   const cache = useRef(new Map<string, PhotoMapGroup>());
+  const asked = useRef(false);
   useEffect(() => {
+    if (suspended) return;
     let live = true;
-    void permission().then(ok => { if (live) setAllowed(ok); }, () => { if (live) setAllowed(false); });
+    const ask = !asked.current;
+    asked.current = true;
+    void permission(ask).catch(() => false).then(ok => {
+      if (!live) return;
+      if (!ok) {
+        cache.current.clear();
+        setScanned([]);
+        setGroups([]);
+      }
+      setAllowed(ok);
+    });
     return () => { live = false; };
-  }, []);
+  }, [suspended]);
+  // The reader starts again at page one on resume. Reuse pins only after the
+  // OS has confirmed access and the same asset IDs are present in order.
+  const changed = scanned.some((key, i) => i < items.length && items[i].key !== key)
+    || (items.length < checked && !more && !loading);
+  const hidden = suspended || allowed === undefined || (!allowed && groups.length > 0) || changed || items.length < checked;
   useEffect(() => {
-    if (!allowed) return;
+    if (suspended || !allowed) return;
     let live = true;
     async function scan() {
+      const start = changed ? 0 : checked;
+      if (changed) cache.current.clear();
       // One gallery page at a time. Never download cloud originals to read location.
-      for (let i = checked; i < items.length; i += 6) {
+      for (let i = start; i < items.length; i += 6) {
         const batch = items.slice(i, i + 6);
         const results = await Promise.all(batch.map(async item => {
           try {
@@ -61,15 +82,15 @@ export function DeviceMap({ items, next, more, onClose, onSelect }: {
         });
       }
       if (!live) return;
-      if (checked < items.length) {
-        setChecked(items.length);
+      if (changed || checked < items.length) {
+        setScanned(items.map(item => item.key));
         setGroups([...cache.current.values()]);
       }
       if (more) next();
     }
     void scan();
     return () => { live = false; };
-  }, [allowed, checked, items, more, next]);
+  }, [allowed, checked, items, more, next, suspended, changed]);
   const action = { color: theme.brand, fontWeight: "600" } as const;
   return <View testID="device-map" style={{ flex: 1 }}>
     <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 6 }}>
@@ -79,7 +100,6 @@ export function DeviceMap({ items, next, more, onClose, onSelect }: {
       <Text style={{ flex: 1, textAlign: "center", color: theme.text, fontWeight: "600" }}>
         {tr("照片地图", "Photo map")}
       </Text>
-      <AmapButton groups={groups} onSelect={onSelect} />
     </View>
     {allowed === false ?
       <Pressable onPress={() => void Linking.openSettings()} style={{ padding: 16 }}>
@@ -90,6 +110,9 @@ export function DeviceMap({ items, next, more, onClose, onSelect }: {
           groups.length ? t("fusion.views.places", { count: groups.length }) : t("placesMap.empty")}
       </Text>}
     {failed && <Text style={{ color: theme.text, padding: 10 }}>{t("placesMap.tileError")}</Text>}
-    <AtlasView groups={groups} onSelect={onSelect} onError={() => setFailed(true)} onTileError={setFailed} />
+    <View style={{ flex: 1, opacity: hidden ? 0 : 1 }} pointerEvents={hidden ? "none" : "auto"}
+      importantForAccessibility={hidden ? "no-hide-descendants" : "auto"}>
+      <AtlasView groups={groups} onSelect={onSelect} onError={() => setFailed(true)} onTileError={setFailed} />
+    </View>
   </View>;
 }
