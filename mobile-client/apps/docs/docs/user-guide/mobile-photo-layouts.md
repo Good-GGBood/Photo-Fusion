@@ -61,7 +61,7 @@ On the phone each theme remembers its own layout and density. System, Light and 
 
 These decorations only affect browsing. The viewer keeps a neutral black background for photo inspection and the originals stay unchanged.
 
-## Offline maps in Photo Fusion Android 0.6.54 QA and Windows 0.67.8
+## Offline maps in Photo Fusion Android 0.6.55 QA and Windows 0.67.9
 
 Open a map in Photos or an album. On Android, allow access to embedded photo locations when prompted. Local maps work without signing in. Tap a marker to return to the photos taken there.
 
@@ -76,6 +76,8 @@ On Android, **Full screen** opens a local MapLibre view of the current area. Ope
 The numbers on the map count photos. Zoom in to reveal county names, smaller roads and local landmarks. If a photo marker covers several city centres, the album map gives priority to the nearest name. Tap a marker to see the photos at that location.
 
 While you zoom, the album map scales the last view immediately. Fine details can take a moment to sharpen when you stop, especially the first time you view a dense city. Recently viewed areas can appear faster when you zoom back. Switching map packs clears those saved views.
+
+When you zoom out, the app looks for a recent view that fills the screen. On supported devices it also prepares one small overview after a short pause. Roads and water may appear before names. If you zoom out immediately after opening the map, the edges may take a moment to fill.
 
 Pinch the album map or tap **+** and **−** repeatedly to change the scale. **Overview only** means the local map has less detail at this location. Your photo pins remain in place. To see more roads, install the China map or import a street pack for the area.
 

@@ -1,6 +1,6 @@
 // Shared between desktop and Android. Reads never fetch internet tiles.
 import { atlasManager } from './atlasManager.js'
-import { atlasFrame, atlasTiles, atlasWheel } from './atlasZoom.js'
+import { atlasFrame, atlasTiles, atlasWheel, atlasCovers, atlasOverview } from './atlasZoom.js'
 import { atlasPaintQueue, atlasPainter } from './atlasPaint.js'
 import { atlasWorker, useBitmapRenderer } from './atlasWorker.js'
 
@@ -23,7 +23,10 @@ export function mountAtlas(L,map,vector,read,options={}) {
   const paintLocal=atlasPainter(vector)
   const recent=new Map()
   let tileId=0,revision=0,activeKey='',settle=0
+  let displayed,overview,idleTimer
   function invalidate(){
+    clearTimeout(idleTimer)
+    overview=null
     revision++
     cache.clear()
     recent.clear()
@@ -76,23 +79,81 @@ export function mountAtlas(L,map,vector,read,options={}) {
 
   // A frame has a world pixel origin at a particular zoom. Leaflet translates
   // the whole pane on pan. Only compensate for scale and a new layer origin.
+  function present(grid,node){
+    const scale=map.getZoomScale(map.getZoom(),grid.zoom)
+    const pos=L.point(grid.x,grid.y).multiplyBy(scale).subtract(map.getPixelOrigin())
+    L.DomUtil.setTransform(node,pos,scale)
+    if(displayed!==node){
+      map.getPane('tilePane').appendChild(node)
+      displayed?.remove()
+      displayed=node
+    }
+  }
   function align(){
     if(!frame)return
-    const scale=map.getZoomScale(map.getZoom(),frame.zoom)
-    const pos=L.point(frame.x,frame.y).multiplyBy(scale).subtract(map.getPixelOrigin())
-    L.DomUtil.setTransform(canvas,pos,scale)
+    const zoom=map.getZoom()
+    const {x:left,y:top}=map.getPixelBounds().min
+    const {x:w,y:h}=map.getSize()
+    const covers=grid=>atlasCovers(grid,left,top,w,h,zoom)
+    let best=covers(frame)?{nextFrame:frame,next:canvas}:null
+    for(const view of recent.values()){
+      if((!best||Math.abs(view.nextFrame.zoom-zoom)<Math.abs(best.nextFrame.zoom-zoom))&&covers(view.nextFrame))best=view
+    }
+    if(!best&&overview&&covers(overview.nextFrame))best=overview
+    // Only change what is presented. The committed key still describes
+    // the last fully labelled frame, so a preview never blocks a redraw.
+    if(best)present(best.nextFrame,best.next)
+    else present(frame,canvas)
+  }
+  function surface(nextFrame,data,bitmap){
+    const {w,h}=nextFrame
+    const next=L.DomUtil.create('canvas','pf-osm')
+    next.width=data.px;next.height=data.py
+    next.style.cssText='position:absolute;pointer-events:none;transform-origin:0 0;width:'+w+'px;height:'+h+'px;will-change:transform'
+    if(bitmap){
+      const target=useBitmapRenderer&&next.getContext('bitmaprenderer')
+      if(target)target.transferFromImageBitmap(bitmap)
+      else{
+        next.getContext('2d').drawImage(bitmap,0,0)
+        bitmap.close()
+      }
+    }else paintLocal(next,data)
+    return next
+  }
+  function prepareOverview(){
+    clearTimeout(idleTimer)
+    if(options.preview||!queue.idle()||!frame||frame.zoom<=1)return
+    const ticket=epoch,source=revision
+    const current=()=>ticket===epoch&&source===revision&&!closed
+    idleTimer=setTimeout(async()=>{
+      if(!current()||!queue.idle()||manager.busy())return
+      try{
+        const {x:left,y:top}=map.getPixelBounds().min
+        const {x:width,y:height}=map.getSize()
+        if(!width||!height)return
+        const grid=atlasOverview(left,top,width,height,map.getZoom())
+        const covers=view=>atlasCovers(view.nextFrame,grid.x+grid.w*.1,grid.y+grid.h*.1,
+          grid.w*.8,grid.h*.8,grid.zoom)
+        if((overview&&covers(overview))||[...recent.values()].some(covers)||grid.cells.length>24)return
+        const {tiles,centerLevel}=await atlasTiles(grid,lookup,current)
+        if(!current()||!queue.idle()||centerLevel<0)return
+        const {zoom,w,h,ratio}=grid
+        const data={tiles,zoom,w,h,px:Math.floor(w*ratio),py:Math.floor(h*ratio),viewport:{overview:true}}
+        const bitmap=await queue.render(data,current)
+        if(!bitmap)return
+        if(!current()){bitmap.close();return}
+        overview={nextFrame:grid,next:surface(grid,data,bitmap)}
+      }catch{ /* Optional overview. A missing region must not replace the active map. */ }
+    },950)
   }
   // Keep a few recently visited views for reversals. Limit by pixels as
   // well as count: large desktop windows can cost several MiB per canvas.
   function show(key,view){
     const {nextFrame,next,centerLevel}=view
-    const prev=canvas
     frame=nextFrame
     canvas=next
     activeKey=key
-    align()
-    map.getPane('tilePane').appendChild(next)
-    prev?.remove()
+    present(frame,canvas)
     recent.delete(key)
     recent.set(key,view)
     let pixels=0,count=0
@@ -100,6 +161,7 @@ export function mountAtlas(L,map,vector,read,options={}) {
       pixels+=c.width*c.height
       if(pixels>6500000||++count>5)recent.delete(id)
     }
+    prepareOverview()
     if(!manager.busy())status.textContent=centerLevel<0?text('离线地图 · 暂无覆盖','Offline maps · No coverage'):
       centerLevel<frame.level&&centerLevel<12?text('仅概览 · 管理离线地图','Overview only · Maps'):
       centerLevel>=12?text('● 离线地图 · 街道','● Offline maps · Streets'):text('离线地图 · 管理区域','Offline maps · Manage')
@@ -130,7 +192,11 @@ export function mountAtlas(L,map,vector,read,options={}) {
       if(options.transfer&&options.pick)exclude.push({x:x+width-100,y,w:100,h:50})
       else exclude.push({x,y,w:116,h:48})
       const key=JSON.stringify([revision,zoom,width,height,origin.x,origin.y,ratio,exclude])
-      if(activeKey===key)return
+      if(activeKey===key){
+        present(frame,canvas)
+        prepareOverview()
+        return
+      }
       const hit=recent.get(key)
       if(hit)return show(key,hit)
       if(!quiet&&frame&&zoom!==frame.zoom){
@@ -147,17 +213,7 @@ export function mountAtlas(L,map,vector,read,options={}) {
         bitmap?.close()
         return
       }
-      const next=L.DomUtil.create('canvas','pf-osm')
-      next.width=data.px;next.height=data.py
-      next.style.cssText='position:absolute;pointer-events:none;transform-origin:0 0;width:'+w+'px;height:'+h+'px;will-change:transform'
-      if(bitmap){
-        const target=useBitmapRenderer&&next.getContext('bitmaprenderer')
-        if(target)target.transferFromImageBitmap(bitmap)
-        else{
-          next.getContext('2d').drawImage(bitmap,0,0)
-          bitmap.close()
-        }
-      }else paintLocal(next,data)
+      const next=surface(nextFrame,data,bitmap)
       show(key,{nextFrame,next,centerLevel})
     }catch{
       if(current()){
@@ -168,6 +224,7 @@ export function mountAtlas(L,map,vector,read,options={}) {
   }
   function cancel(){
     epoch++
+    clearTimeout(idleTimer)
     clearTimeout(settle)
     cancelAnimationFrame(request)
     request=0
@@ -220,6 +277,6 @@ export function mountAtlas(L,map,vector,read,options={}) {
     map.off('moveend resize',schedule)
     queue.close()
     invalidate()
-    canvas?.remove()
+    displayed?.remove()
   })
 }

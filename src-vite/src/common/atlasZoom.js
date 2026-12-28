@@ -67,3 +67,27 @@ export function atlasWheel() {
     return Math.max(-3,Math.min(3,steps))
   }
 }
+
+// Test coverage in world pixels, including the current pan offset. A cached
+// view may be a useful temporary background even if its labels/controls will
+// have to be recomputed at rest.
+export function atlasCovers(frame,left,top,width,height,zoom){
+  const scale=2**(zoom-frame.zoom)
+  return frame.x*scale<=left && frame.y*scale<=top &&
+    (frame.x+frame.w)*scale>=left+width && (frame.y+frame.h)*scale>=top+height
+}
+
+// One small, unlabelled overview for the first zoom-out. Three levels cover
+// a full wheel event. Overscan lets the pointer stay away from the centre.
+export function atlasOverview(left,top,width,height,zoom){
+  // Large monitors use a coarser source level instead of more tile reads.
+  const extra=Math.max(0,Math.ceil(Math.log2(Math.max(width/1100,height/760))))
+  const z=Math.max(1,Math.min(12,Math.floor(zoom)-3-extra))
+  const scale=2**(z-zoom)
+  const span=Math.min(1.5,12*scale)
+  const w=Math.ceil(width*span),h=Math.ceil(height*span)
+  const frame=atlasFrame(w,h,z,Math.round((left+width/2)*scale-w/2),
+    Math.round((top+height/2)*scale-h/2),1)
+  frame.ratio=Math.min(frame.ratio,Math.sqrt(600000/(frame.w*frame.h)))
+  return frame
+}

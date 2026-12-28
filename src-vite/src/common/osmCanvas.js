@@ -59,6 +59,7 @@ export function paintOsm(ctx, tiles, zoom, W, H, viewport={x:0,y:0,w:W,h:H,exclu
     ctx.clip()
     const lines=[]
     for(const id of ['ocean','land','water','river','buildings','roads','places','lakes','pois']){
+      if(viewport.overview&&(id==='places'||id==='lakes'||id==='pois'))continue
       const layer=layers[id]
       if(!layer || !layer.length)continue
       if((id==='pois'||id==='buildings')&&zoom<14)continue
@@ -171,6 +172,7 @@ export function paintOsm(ctx, tiles, zoom, W, H, viewport={x:0,y:0,w:W,h:H,exclu
     ctx.restore()
     for(let i=firstLabel;i<labels.length;i++)labels[i].clips=clips
   }
+  if(viewport.overview)return
   // Work in the visible viewport, not the padded backing store. Labels
   // outside it must not displace text on screen or be sliced at the bezel.
   const {x:left,y:top,w,h,exclude}=viewport

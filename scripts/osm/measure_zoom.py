@@ -98,7 +98,42 @@ async () => {
 """
 
 
-def run(db, channel, fallback):
+COVERAGE = """
+async ({point, zoom, reverse, edge}) => {
+  const wait = ms => new Promise(resolve=>setTimeout(resolve,ms));
+  const map = window.fusionMap, el = map.getContainer();
+  map.setView(point, zoom, {animate:false});
+  const wheel = deltaY => el.dispatchEvent(new WheelEvent('wheel', {
+    clientX:edge ? 60 : 427, clientY:edge ? 85 : 296, deltaY,
+    bubbles:true, cancelable:true
+  }));
+  await wait(2400);
+  if (reverse) {
+    wheel(-360);
+    await wait(1050);
+  }
+  const before = map.getZoom();
+  wheel(360);
+  let minFraction = 1;
+  const sample = () => {
+    const a = el.querySelector('canvas.pf-osm').getBoundingClientRect();
+    const b = el.getBoundingClientRect();
+    const w = Math.max(0, Math.min(a.right,b.right)-Math.max(a.left,b.left));
+    const h = Math.max(0, Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
+    minFraction = Math.min(minFraction,w*h/(b.width*b.height));
+  };
+  sample();
+  for (let i=0; i<46; i++) {
+    await new Promise(requestAnimationFrame);
+    sample();
+  }
+  if (map.getZoom() !== before-3) throw Error('Wheel trace missed a zoom level');
+  return {before, after:map.getZoom(), minFraction};
+}
+"""
+
+
+def run(db, channel, fallback, coverage):
     def tile(z, x, y):
         row = db.execute(
             "SELECT tile_data FROM tiles WHERE zoom_level=? AND tile_column=? AND tile_row=?",
@@ -138,6 +173,16 @@ def run(db, channel, fallback):
                 print(json.dumps(dict(city=city, mode=mode, **result)), flush=True)
                 if errors:
                     raise RuntimeError(errors)
+        if coverage:
+            page.set_viewport_size({"width": 780, "height": 480})
+            for title, point, z in (("reverse", [24.88, 107.1], 6),
+                                    ("first", [30.254, 120.153], 13),
+                                    ("edge", [31.226, 121.476], 14)):
+                result = page.evaluate(COVERAGE, dict(point=point, zoom=z, reverse=title == "reverse",
+                                                       edge=title == "edge"))
+                print(json.dumps(dict(zoomOut=title, **result)), flush=True)
+                if errors or result["minFraction"] < 0.999:
+                    raise RuntimeError(errors or "Zoom-out left part of the viewport uncovered")
         browser.close()
 
 
@@ -146,9 +191,12 @@ if __name__ == "__main__":
     parser.add_argument("archive", type=Path, help="Full Photo Fusion China MBTiles file")
     parser.add_argument("--channel", default="msedge", help="Playwright Chromium channel")
     parser.add_argument("--fallback", action="store_true", help="Disable OffscreenCanvas")
+    parser.add_argument("--coverage", action="store_true", help="Check zoom-out after idle warm-up")
     args = parser.parse_args()
+    if args.coverage and args.fallback:
+        parser.error("Overview warm-up requires a working OffscreenCanvas worker")
     database = sqlite3.connect(args.archive.resolve(strict=True).as_uri() + "?mode=ro", uri=True)
     try:
-        run(database, args.channel, args.fallback)
+        run(database, args.channel, args.fallback, args.coverage)
     finally:
         database.close()

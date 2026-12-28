@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { atlasPaintQueue, atlasPainter } from '../src/common/atlasPaint.js'
 import { paintOsm, placeAtZoom, roadAtZoom } from '../src/common/osmCanvas.js'
 import { mapCamera } from '../src/common/mapCamera.js'
-import { atlasFrame, atlasTiles, atlasWheel } from '../src/common/atlasZoom.js'
+import { atlasFrame, atlasTiles, atlasWheel, atlasCovers, atlasOverview } from '../src/common/atlasZoom.js'
 import { atlasVendor } from '../src/common/atlas-vendor.generated.js'
 import { atlasPackTools } from '../src/common/atlasPack.js'
 import { atlasRegions } from '../src/common/atlasRegions.js'
@@ -262,4 +262,25 @@ test('partial tiles drop distant geometry but retain crossing lines and wide cap
   }}
   paintOsm(ctx,[{x:-100,y:0,layers:{roads},size:512}],19,256,100)
   assert.deepEqual([...new Set(strokes)],[20,30,55])
+})
+
+test('zoom-out overview covers off-centre wheel anchor and stays within its pixel budget',()=>{
+  for(const [w,h,z] of [[780,480,6],[360,401,13],[920,584,15],[1240,610,19],[1920,1080,13],[3840,2160,17]]){
+    const left=4512,top=3852
+    const preview=atlasOverview(left,top,w,h,z)
+    assert.ok(Math.floor(preview.w*preview.ratio)*Math.floor(preview.h*preview.ratio)<=600000)
+    for(const px of [0,w/2,w])for(const py of [0,h/2,h]){
+      for(const steps of [1,2,3]){
+        const d=2**steps
+        assert.ok(atlasCovers(preview,(left+px)/d-px,(top+py)/d-py,w,h,z-steps))
+      }
+    }
+    assert.ok(!atlasCovers(preview,1e8,1e8,w,h,z))
+  }
+})
+
+test('an overview does not paint place names at the wrong scale',()=>{
+  const ctx=new Proxy({},{get:()=>()=>{}})
+  const places={extent:512,length:1,feature(){throw Error('Unexpected label query')}}
+  paintOsm(ctx,[{x:0,y:0,layers:{places},size:512}],6,300,200,{overview:true})
 })

@@ -65,6 +65,7 @@ export function atlasPaintQueue(create){
     try{worker.postMessage(job.data)}catch{failed()}
   }
   return {
+    idle:()=>!!worker&&!closed&&!active&&!pending,
     render(data,current){
       return new Promise(resolve=>{
         const job={data,current,resolve}
