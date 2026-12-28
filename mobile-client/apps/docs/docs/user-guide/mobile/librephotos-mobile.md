@@ -133,6 +133,8 @@ large backlog.
 
 ## Sync status and repair
 
+In Photo Fusion Android 0.6.58 QA, tap the message or **×** to hide the gallery sync notice. It also closes when you use the gallery or after eight seconds. **View sync status** closes the notice and opens the details. Dismissing a notice leaves your sync queue, downloaded photos and automatic retries intact. If a new task needs attention, you can receive a new notice. Reopening the app can remind you about unresolved tasks.
+
 Open **Sync status** (from Settings) to see what the app is doing:
 
 - the last sync time and result,

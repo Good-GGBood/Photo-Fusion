@@ -1,4 +1,5 @@
-import { Pressable, Text } from "react-native";
+import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
+import { Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -9,8 +10,8 @@ import { useOnlineStatus } from "@/hooks/use-online-status";
 import { useSyncStore } from "@/stores/sync";
 import { useTheme } from "@/theme";
 
-/** Visible on every tab; opening the diagnostics page is never needed to start sync. */
-export function GallerySyncBanner() {
+/** Hold dismissal across tab switches without changing jobs or their retry policy. */
+export function GallerySyncBanner({ children }: { children?: ReactNode }) {
   const { t } = useTranslation();
   const router = useRouter();
   const theme = useTheme();
@@ -24,11 +25,27 @@ export function GallerySyncBanner() {
     [],
     ["sync_state", "job_queue"],
   );
-  if ((status.photo?.status === "done" || status.photo?.last_full_sync != null) && status.failures.length === 0)
-    return null;
+  const complete = (status.photo?.status === "done" || status.photo?.last_full_sync != null)
+    && status.failures.length === 0;
+  // Ignore progress ticks, retry timestamps and reordering. A newly exhausted
+  // job deserves a fresh notice even if another one was already dismissed.
+  const terminal = online
+    ? status.failures.filter(f => f.terminal).map(f => f.id).sort((a, b) => a - b)
+    : [];
+  const issueKey = terminal.join(",");
+  const [seen, setSeen] = useState<readonly number[] | null>(null);
+  if (complete && !running && seen !== null) setSeen(null);
+  const visible = !complete && (seen === null || terminal.some(id => !seen.includes(id)));
+  const dismiss = () => setSeen(terminal);
+  const expire = useEffectEvent(dismiss);
+  useEffect(() => {
+    if (!visible) return;
+    const timer = setTimeout(() => expire(), 8000);
+    return () => clearTimeout(timer);
+  }, [issueKey, visible]);
   const message = !online
     ? t("fusion.syncOffline")
-    : status.failures.some((f) => f.terminal)
+    : terminal.length > 0
       ? t("fusion.syncNeedsAttention")
       : status.failures.length > 0
         ? t("fusion.syncRetrying")
@@ -39,18 +56,35 @@ export function GallerySyncBanner() {
             })
           : t(running ? "fusion.syncLoading" : "fusion.syncWaiting");
   return (
-    <SafeAreaView edges={["top"]} style={{ backgroundColor: theme.card }}>
-      <Pressable
-        testID="gallery-sync-banner"
-        accessibilityRole="button"
-        onPress={() => router.push("/profile/sync")}
-        style={{ paddingHorizontal: 16, paddingVertical: 8, gap: 3 }}
-      >
-        <Text style={{ color: theme.text, fontSize: 13 }}>{message}</Text>
-        <Text style={{ color: theme.brand, fontSize: 12 }}>
-          {t("fusion.syncDetails")}
-        </Text>
-      </Pressable>
-    </SafeAreaView>
+    <View style={{ flex: 1, backgroundColor: theme.background }}>
+      {visible && (
+        <SafeAreaView edges={["top"]} style={{ backgroundColor: theme.card }}>
+          <View style={{ paddingLeft: 16, paddingRight: 48, paddingTop: 6 }}>
+            <Pressable testID="gallery-sync-dismiss" accessibilityRole="button"
+              accessibilityLabel={message + " · " + t("common.close")} onPress={dismiss}>
+              <Text style={{ color: theme.text, fontSize: 13 }}>{message}</Text>
+            </Pressable>
+            <Pressable testID="gallery-sync-banner" accessibilityRole="button"
+              onPress={() => { dismiss(); router.push("/profile/sync"); }}
+              style={{ alignSelf: "flex-start", paddingTop: 4, paddingBottom: 8 }}>
+              <Text style={{ color: theme.brand, fontSize: 12 }}>{t("fusion.syncDetails")}</Text>
+            </Pressable>
+            <Pressable testID="gallery-sync-close" accessibilityRole="button"
+              accessibilityLabel={t("common.close")} onPress={dismiss}
+              style={{ position: "absolute", right: 2, top: 0, width: 44, height: 44,
+                alignItems: "center", justifyContent: "center" }}>
+              <Text style={{ color: theme.muted, fontSize: 23 }}>×</Text>
+            </Pressable>
+          </View>
+        </SafeAreaView>
+      )}
+      {children && (
+        // Let the original tap or swipe reach the navigator before reclaiming space.
+        <View testID="gallery-tab-content" style={{ flex: 1 }}
+          onTouchEnd={visible ? dismiss : undefined} onTouchCancel={visible ? dismiss : undefined}>
+          {children}
+        </View>
+      )}
+    </View>
   );
 }

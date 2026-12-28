@@ -29,8 +29,7 @@ export default function TabsLayout() {
   const studio = studioFor(theme);
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.background }}>
-      <GallerySyncBanner />
+    <GallerySyncBanner>
       <Tabs
         screenOptions={{
           headerShown: false,
@@ -91,7 +90,7 @@ export default function TabsLayout() {
           }}
         />
       </Tabs>
-    </View>
+    </GallerySyncBanner>
   );
 }
 

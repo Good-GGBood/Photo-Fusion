@@ -87,7 +87,7 @@ function AtlasDocument({ groups, web, onSelect, onTileError, preview = false, vi
     return () => clearTimeout(resumeTimer.current);
   }, [ready, ref, visible, active, painted, fail]);
   return <View style={{ flex: 1 }}><WebView ref={ref} testID="place-map-webview" source={source}
-    applicationNameForUserAgent="PhotoFusionMobile/0.6.57"
+    applicationNameForUserAgent="PhotoFusionMobile/0.6.58"
     originWhitelist={["https://photofusion.local", "about:blank"]}
     onShouldStartLoadWithRequest={request => request.url === "about:blank" || request.url.startsWith("https://photofusion.local/")}
     setBuiltInZoomControls={false} setDisplayZoomControls={false}
