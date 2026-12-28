@@ -42,8 +42,8 @@ export function mapHtml(groups:readonly PhotoMapGroup[],theme:ThemeColors,photoL
  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src ${useAtlas?'':'https://tile.openstreetmap.org '}data: blob:; connect-src 'none'; worker-src ${useAtlas?'blob:':"'none'"}; font-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'" />
  <style>${LEAFLET_CSS}\n${CLUSTER_CSS}\nhtml,body,#map{width:100%;height:100%;padding:0;margin:0;background:${theme.background};font-family:system-ui,sans-serif}
  .leaflet-container{background:${theme.card}}.leaflet-bar a,.leaflet-control-attribution{background:${theme.card}!important;color:${theme.text}!important}
- .leaflet-touch .leaflet-bar{border:0;border-radius:10px;box-shadow:0 2px 8px #18383b24;overflow:hidden}
- .leaflet-touch .leaflet-bar a{font:500 21px/32px system-ui;width:32px;height:32px;border-color:#85939136}
+ .leaflet-touch .leaflet-bar{border:0;border-radius:10px;box-shadow:0 2px 8px #18383b24;overflow:hidden;contain:layout paint}
+ .leaflet-touch .leaflet-bar a{touch-action:manipulation;font:500 21px/32px system-ui;width:32px;height:32px;border-color:#85939136}
  .fusion-pin{box-sizing:border-box;display:flex;align-items:center;justify-content:center;position:absolute;left:50%;transform:translateX(-50%);top:2px;width:36px;height:36px;padding:0 4px;border-radius:20px;background:#116b65;color:white;border:2px solid white;font:700 13px/1 system-ui,sans-serif;box-shadow:0 2px 6px #18383b4d}
  .fusion-cluster{box-shadow:0 0 0 4px #116b6529,0 2px 6px #18383b4d}
  .leaflet-control-attribution a{color:${theme.brand}}
@@ -52,7 +52,7 @@ export function mapHtml(groups:readonly PhotoMapGroup[],theme:ThemeColors,photoL
  function send(data){window.ReactNativeWebView?.postMessage(JSON.stringify(data));}
  const map=L.map('map',{maxZoom:19,minZoom:1,zoomAnimation:false,bounceAtZoomLimits:false,attributionControl:false,zoomControl:${!preview}});window.fusionMap=map;
  L.control.attribution({prefix:false}).addTo(map);
- if(!${preview})L.control.scale({imperial:false,maxWidth:88,position:'bottomright'}).addTo(map);
+ if(!${preview})L.control.scale({imperial:false,updateWhenIdle:true,maxWidth:88,position:'bottomright'}).addTo(map);
  if(!${useAtlas}) map.attributionControl.addAttribution('&copy; <a href="#copyright">OpenStreetMap</a> contributors');
  document.addEventListener('click',event=>{if(event.target.closest('a[href="#copyright"]')){event.preventDefault();send({type:'attribution'});}});
  ${useAtlas?offline(zh,preview):online(theme)}

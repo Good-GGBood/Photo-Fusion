@@ -2,7 +2,6 @@ import { useMemo, useRef, type RefObject } from "react";
 import { Linking, View, Text, Pressable, Alert } from "react-native";
 import { useTranslation } from "react-i18next";
 import WebView from "react-native-webview";
-import { isDevice } from "expo-device";
 import { useTheme } from "@/theme";
 import { nativeMaps } from "./nativeMaps";
 import { mapHtml, type PhotoMapGroup } from "./map-html";
@@ -27,12 +26,9 @@ export function AtlasView({ groups, web, onSelect, onError, onTileError, preview
     baseUrl: "https://photofusion.local/",
   }), [groups, theme, t, zh, preview]);
   return <View style={{ flex: 1 }}><WebView ref={ref} testID="place-map-webview" source={source}
-    applicationNameForUserAgent="PhotoFusionMobile/0.6.55"
+    applicationNameForUserAgent="PhotoFusionMobile/0.6.56"
     originWhitelist={["https://photofusion.local", "about:blank"]}
     onShouldStartLoadWithRequest={request => request.url === "about:blank" || request.url.startsWith("https://photofusion.local/")}
-    // The emulator's graphics bridge can stall the Android UI thread while
-    // compositing successive canvas frames after returning from MapLibre.
-    androidLayerType={isDevice === false ? "software" : undefined}
     setBuiltInZoomControls={false} setDisplayZoomControls={false}
     javaScriptEnabled cacheEnabled domStorageEnabled={!!nativeMaps} sharedCookiesEnabled={false}
     thirdPartyCookiesEnabled={false} allowFileAccess={false} allowFileAccessFromFileURLs={false}

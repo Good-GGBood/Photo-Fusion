@@ -133,7 +133,56 @@ async ({point, zoom, reverse, edge}) => {
 """
 
 
-def run(db, channel, fallback, coverage):
+def pinch(page):
+    """Exercise Leaflet touch handling, not the native Android compositor."""
+    page.set_viewport_size({"width": 360, "height": 438})
+    page.evaluate("fusionMap.setView([30.254,120.153],13,{animate:false}); void 0")
+    page.wait_for_function("fusionMap.getSize().x === 360")
+    page.wait_for_selector(".leaflet-control-scale-line")
+    page.wait_for_timeout(750)
+    cdp = page.context.new_cdp_session(page)
+
+    def touch(action, radius):
+        points = [{"x": 180 + sign * radius, "y": 219, "id": sign + 2}
+                  for sign in (-1, 1)] if radius else []
+        cdp.send("Input.dispatchTouchEvent", {"type": "touch" + action, "touchPoints": points})
+        page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+
+    for direction, level in (("in", 15), ("out", 13)):
+        spans = [34, 46, 58, 73, 88, 105, 120, 136]
+        if direction == "out":
+            spans.reverse()
+        page.evaluate("""() => {
+          const scale = document.querySelector('.leaflet-control-scale-line');
+          window.scaleWrites = 0;
+          window.scaleObserver = new MutationObserver(() => scaleWrites++);
+          scaleObserver.observe(scale, {childList:true, attributes:true, subtree:true});
+        }""")
+        touch("Start", spans[0])
+        for radius in spans[1:]:
+            touch("Move", radius)
+            if not page.evaluate("""() => {
+                const nodes = document.querySelectorAll('canvas.pf-osm');
+                return !scaleWrites && nodes.length === 1 && nodes[0].checkVisibility();
+            }"""):
+                raise RuntimeError("Scale was rewritten or map was hidden mid-pinch")
+        moving = page.evaluate("fusionMap.getZoom()")
+        touch("End", 0)
+        page.wait_for_function("scaleWrites > 0")
+        page.evaluate("scaleObserver.disconnect()")
+        result = page.evaluate("""() => ({
+            level: fusionMap.getZoom(),
+            drift: fusionMap.latLngToContainerPoint([30.254,120.153]).distanceTo(L.point(180,219)),
+            updates: scaleWrites
+        })""")
+        print(json.dumps(dict(pinch=direction, moving=moving, **result)), flush=True)
+        if abs(moving - level) > 0.1 or result["level"] != level or result["drift"] > 3:
+            raise RuntimeError("Pinch motion or final photo position changed")
+        page.wait_for_timeout(450)
+    cdp.detach()
+
+
+def run(db, channel, fallback, coverage, touch=False):
     def tile(z, x, y):
         row = db.execute(
             "SELECT tile_data FROM tiles WHERE zoom_level=? AND tile_column=? AND tile_row=?",
@@ -183,6 +232,10 @@ def run(db, channel, fallback, coverage):
                 print(json.dumps(dict(zoomOut=title, **result)), flush=True)
                 if errors or result["minFraction"] < 0.999:
                     raise RuntimeError(errors or "Zoom-out left part of the viewport uncovered")
+        if touch:
+            pinch(page)
+            if errors:
+                raise RuntimeError(errors)
         browser.close()
 
 
@@ -192,11 +245,12 @@ if __name__ == "__main__":
     parser.add_argument("--channel", default="msedge", help="Playwright Chromium channel")
     parser.add_argument("--fallback", action="store_true", help="Disable OffscreenCanvas")
     parser.add_argument("--coverage", action="store_true", help="Check zoom-out after idle warm-up")
+    parser.add_argument("--touch", action="store_true", help="Check pinch motion and scale updates")
     args = parser.parse_args()
     if args.coverage and args.fallback:
         parser.error("Overview warm-up requires a working OffscreenCanvas worker")
     database = sqlite3.connect(args.archive.resolve(strict=True).as_uri() + "?mode=ro", uri=True)
     try:
-        run(database, args.channel, args.fallback, args.coverage)
+        run(database, args.channel, args.fallback, args.coverage, args.touch)
     finally:
         database.close()

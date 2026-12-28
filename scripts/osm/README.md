@@ -27,3 +27,7 @@ The merge uses the Planetiler compact schema and adds a separate ocean layer. Th
 The vector decoder input is `mvt-entry.js`. To regenerate, copy it to a clean build directory as `entry.js`, install the versions and verify the npm integrity values in `assets/maps/SOURCES.json`, then run esbuild 0.25.12 with `entry.js --bundle --format=iife --global-name=OsmVector --minify --outfile=mvt.js.txt`. Check the notices and pinned SHA-256 before updating the file. Run `python scripts/prepare-mobile-map.py` and then `--check` from the root whenever shared JS changes.
 
 A .pfosm region is an eight-byte PFOSM1 CRLF signature, little-endian manifest length and CRC32 of the rest, a UTF-8 JSON manifest, then concatenated gzip MVT blobs in coordinate order. The receiver reconstructs and compares the tile plan, checks sizes and verifies CRC32. This detects damage and does not authenticate a sender. Only import trusted packs. Android rebuilds the temporary regional database from bounded values and validates the national archive against a fixed SHA-256.
+
+## Album map gestures
+
+Run `python scripts/osm/measure_zoom.py PATH_TO_CHINA_MBTILES --touch --coverage` with Playwright and Edge installed. Use `--touch --fallback` to test without OffscreenCanvas. The touch trace checks pinch motion, canvas visibility, scale bar updates and photo position on a narrow viewport. It uses Chromium and a local tile bridge. Measure Android frame times separately on the target device.

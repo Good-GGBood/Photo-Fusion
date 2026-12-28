@@ -381,10 +381,39 @@ private class PhotoViewport(activity: Activity) : FrameLayout(activity) {
     private var anchor = LatLng()
     private var span = 0.0
     private val focus = PointF()
+    // A slow renderer may still be drawing the last zoom when the next
+    // vsync arrives. Keep just the latest fingers, never a queue of cameras.
+    private var pending = false
     private var queued = false
-    private val applyCamera = Runnable {
-        queued = false
-        val camera = map ?: return@Runnable
+    private var awaitingFrame = false
+    private val applyCamera = object : Runnable {
+        override fun run() {
+            if (pending && pinching && awaitingFrame) {
+                // Skip at most one display tick. A slow first tile or a no-op
+                // at the zoom limit might not produce a render callback.
+                awaitingFrame = false
+                postOnAnimation(this)
+                return
+            }
+            queued = false
+            if (pending && pinching) {
+                awaitingFrame = true
+                commitCamera()
+            }
+        }
+    }
+    fun frameDrawn() {
+        awaitingFrame = false
+    }
+    private fun scheduleCamera() {
+        if (pending && !queued && pinching) {
+            queued = true
+            postOnAnimation(applyCamera)
+        }
+    }
+    private fun commitCamera() {
+        pending = false
+        val camera = map ?: return
         val zoom = (initialZoom + log2(span / initialSpan)).coerceIn(0.0,18.0)
         val multiplier = 2.0.pow(camera.cameraPosition.zoom - zoom)
         val projection = camera.projection
@@ -394,13 +423,21 @@ private class PhotoViewport(activity: Activity) : FrameLayout(activity) {
         camera.moveCamera(CameraUpdateFactory.newLatLngZoom(projection.fromScreenLocation(center), zoom))
     }
     private fun measurePointers(e: MotionEvent) {
-        focus.set((e.getX(0)+e.getX(1))/2f, (e.getY(0)+e.getY(1))/2f)
-        span = hypot((e.getX(1)-e.getX(0)).toDouble(), (e.getY(1)-e.getY(0)).toDouble()).coerceAtLeast(1.0)
+        val x = (e.getX(0)+e.getX(1))/2f
+        val y = (e.getY(0)+e.getY(1))/2f
+        val distance = hypot((e.getX(1)-e.getX(0)).toDouble(), (e.getY(1)-e.getY(0)).toDouble()).coerceAtLeast(1.0)
+        if (x != focus.x || y != focus.y || span != distance) {
+            focus.set(x, y)
+            span = distance
+            pending = true
+        }
     }
     private fun finishPinch() {
         if (!pinching) return
-        removeCallbacks(applyCamera)
-        if (queued) applyCamera.run()
+        cancelFrame()
+        // Commit even if the renderer is still busy. The next gesture and
+        // the album must both see the position where the fingers stopped.
+        if (pending) commitCamera()
         pinching = false
         onSettled?.invoke()
     }
@@ -421,6 +458,7 @@ private class PhotoViewport(activity: Activity) : FrameLayout(activity) {
             pinching = true
             camera.cancelTransitions()
             measurePointers(event)
+            pending = false
             initialSpan = span
             initialZoom = camera.cameraPosition.zoom
             anchor = camera.projection.fromScreenLocation(focus)
@@ -430,12 +468,13 @@ private class PhotoViewport(activity: Activity) : FrameLayout(activity) {
         when (action) {
             MotionEvent.ACTION_MOVE -> if (pinching && event.pointerCount == 2) {
                 measurePointers(event)
-                if (!queued) {
-                    queued = true
-                    postOnAnimation(applyCamera)
-                }
+                scheduleCamera()
             }
-            MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_POINTER_UP -> finishPinch()
+            MotionEvent.ACTION_POINTER_UP -> {
+                if (pinching && event.pointerCount == 2) measurePointers(event)
+                finishPinch()
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> finishPinch()
             MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_UP -> {
                 finishPinch()
                 tracking = false
@@ -443,9 +482,16 @@ private class PhotoViewport(activity: Activity) : FrameLayout(activity) {
         }
         return true
     }
-    override fun onDetachedFromWindow() {
+    private fun cancelFrame() {
         removeCallbacks(applyCamera)
         queued = false
+        awaitingFrame = false
+    }
+    override fun onDetachedFromWindow() {
+        cancelFrame()
+        pending = false
+        pinching = false
+        tracking = false
         super.onDetachedFromWindow()
     }
 }
@@ -576,13 +622,24 @@ class PhotoFusionMapActivity : Activity() {
                     rememberCamera()
                     // Keep photo counts tappable independently of glyph loading and label collisions.
                     val markers = mutableListOf<Pair<TextView, LatLng>>()
+                    // MapLibre expects latitude/longitude pairs and returns screen pixels.
+                    // Project the whole library only at rest. During movement reuse the
+                    // visible markers' buffers, with one JNI call per camera update.
+                    val coordinates = DoubleArray(2 * data.pins.size)
+                    data.pins.forEachIndexed { i, pin ->
+                        coordinates[2*i] = pin.coords.latitude
+                        coordinates[2*i+1] = pin.coords.longitude
+                    }
+                    val pixels = DoubleArray(coordinates.size)
+                    val radius = dp(21)
+                    var visibleCoords = DoubleArray(0)
+                    var visiblePixels = DoubleArray(0)
                     fun positionMarkers() {
-                        if (view == null) return
-                        val projection = map.projection
-                        for ((marker, coords) in markers) {
-                            val pt = projection.toScreenLocation(coords)
-                            marker.translationX = pt.x - dp(21)
-                            marker.translationY = pt.y - dp(21)
+                        if (view == null || markers.isEmpty()) return
+                        map.projection.toScreenLocations(visibleCoords, visiblePixels)
+                        markers.forEachIndexed { i, (marker, _) ->
+                            marker.translationX = visiblePixels[2*i].toFloat() - radius
+                            marker.translationY = visiblePixels[2*i+1].toFloat() - radius
                         }
                     }
                     var visibleGroups: List<List<Int>> = emptyList()
@@ -591,12 +648,16 @@ class PhotoFusionMapActivity : Activity() {
                     fun draw() {
                         if (isFinishing || view == null) return
                         val cells = mutableMapOf<Pair<Int,Int>, MutableList<Int>>()
-                        val projection = map.projection
-                        data.pins.forEachIndexed { i,pin ->
-                            val p = projection.toScreenLocation(pin.coords)
-                            if (p.x >= -margin && p.x <= surface.width + margin &&
-                                p.y >= -margin && p.y <= surface.height + margin) {
-                                cells.getOrPut((p.x.toInt()/spacing) to (p.y.toInt()/spacing)) { mutableListOf() }.add(i)
+                        if (coordinates.isEmpty()) return
+                        map.projection.toScreenLocations(coordinates, pixels)
+                        val right = surface.width + margin
+                        val bottom = surface.height + margin
+                        for (i in data.pins.indices) {
+                            val x = pixels[2*i]
+                            val y = pixels[2*i+1]
+                            if (x >= -margin && x <= right && y >= -margin && y <= bottom) {
+                                val cell = x.toInt()/spacing to y.toInt()/spacing
+                                cells.getOrPut(cell) { mutableListOf() }.add(i)
                             }
                         }
                         val groups = cells.values.toList()
@@ -609,9 +670,13 @@ class PhotoFusionMapActivity : Activity() {
                         visibleGroups = groups
                         overlay.removeAllViews()
                         markers.clear()
-                        for (ids in groups) {
+                        visibleCoords = DoubleArray(2 * groups.size)
+                        visiblePixels = DoubleArray(visibleCoords.size)
+                        for ((i, ids) in groups.withIndex()) {
                             val total = ids.sumOf { data.pins[it].count }
                             val point = data.pins[ids.first()].coords
+                            visibleCoords[2*i] = point.latitude
+                            visibleCoords[2*i+1] = point.longitude
                             val marker = TextView(this@PhotoFusionMapActivity).apply {
                                 text = if (total > 999) "999+" else total.toString()
                                 gravity = Gravity.CENTER
@@ -652,6 +717,9 @@ class PhotoFusionMapActivity : Activity() {
                         labels.removeCallbacks(refreshNames)
                         labels.postDelayed(refreshNames, 100)
                     }
+                    surface.addOnDidFinishRenderingFrameListener(
+                        MapView.OnDidFinishRenderingFrameListener { _, _, _ -> frame.frameDrawn() }
+                    )
                     surface.addOnDidBecomeIdleListener { updateNames() }
                     map.addOnCameraMoveStartedListener {
                         overlay.removeCallbacks(regroup)
