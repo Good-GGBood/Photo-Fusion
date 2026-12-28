@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Linking, PermissionsAndroid, Platform, Pressable, Text, View } from "react-native";
+import type WebView from "react-native-webview";
+import { MapActions } from "./MapActions";
+import { ActivityIndicator, Linking, PermissionsAndroid, Platform, Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import * as Media from "expo-media-library/legacy";
 import type { DeviceItem } from "@/features/local/useDeviceGallery";
@@ -32,7 +34,10 @@ export function DeviceMap({ items, next, more, onClose, onSelect, suspended = fa
   const checked = scanned.length;
   const [failed, setFailed] = useState(false);
   const cache = useRef(new Map<string, PhotoMapGroup>());
+  const web = useRef<WebView>(null);
   const asked = useRef(false);
+  // Revalidate location permission before revealing the cached pins on resume.
+  if (suspended && allowed !== undefined) setAllowed(undefined);
   useEffect(() => {
     if (suspended) return;
     let live = true;
@@ -100,6 +105,7 @@ export function DeviceMap({ items, next, more, onClose, onSelect, suspended = fa
       <Text style={{ flex: 1, textAlign: "center", color: theme.text, fontWeight: "600" }}>
         {tr("照片地图", "Photo map")}
       </Text>
+      <MapActions web={web} />
     </View>
     {allowed === false ?
       <Pressable onPress={() => void Linking.openSettings()} style={{ padding: 16 }}>
@@ -110,9 +116,10 @@ export function DeviceMap({ items, next, more, onClose, onSelect, suspended = fa
           groups.length ? t("fusion.views.places", { count: groups.length }) : t("placesMap.empty")}
       </Text>}
     {failed && <Text style={{ color: theme.text, padding: 10 }}>{t("placesMap.tileError")}</Text>}
+    {hidden && <ActivityIndicator color={theme.brand} style={{ position: "absolute", top: "50%", alignSelf: "center" }} />}
     <View style={{ flex: 1, opacity: hidden ? 0 : 1 }} pointerEvents={hidden ? "none" : "auto"}
       importantForAccessibility={hidden ? "no-hide-descendants" : "auto"}>
-      <AtlasView groups={groups} onSelect={onSelect} onError={() => setFailed(true)} onTileError={setFailed} />
+      <AtlasView groups={groups} web={web} visible={!hidden} onSelect={onSelect} onTileError={setFailed} />
     </View>
   </View>;
 }

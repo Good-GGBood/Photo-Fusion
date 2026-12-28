@@ -9,6 +9,9 @@ it("accepts only string selections and known map events", () => {
   expect(parseMapMessage('{"type":"tileerror"}')).toEqual({ type: "tileerror" });
   expect(parseMapMessage('{"type":"attribution","url":"https://untrusted.invalid"}')).toEqual({ type: "attribution" });
 });
+it.each(["ready", "painted", "uncovered", "covered"])("accepts the lifecycle event %s without extra fields", type => {
+  expect(parseMapMessage(JSON.stringify({ type, data: "ignore" }))).toEqual({ type });
+});
 it("keeps the bridge payload limit", () => {
   expect(parseMapMessage(JSON.stringify({ type: "select", key: "x".repeat(512) }))).toBeNull();
 });

@@ -25,9 +25,10 @@ process.stdout.write(mapHtml([pin],colors,"照片",true,true));
 """
 INIT = """
 window.reads = 0;
+window.lifecycle = [];
 window.ReactNativeWebView = {async postMessage(json) {
   const msg = JSON.parse(json);
-  if (msg.type !== 'atlas') return;
+  if (msg.type !== 'atlas') { lifecycle.push(msg.type); return; }
   reads++;
   const data = await window.readTile(msg.z, msg.x, msg.y);
   window.photoMapResult(msg.id, data);
@@ -236,6 +237,43 @@ def run(db, channel, fallback, coverage, touch=False):
             pinch(page)
             if errors:
                 raise RuntimeError(errors)
+        # Reopen in a hidden tab and deliver multiple GPS pages before the
+        # first layout. A resize must paint a real map, not only a ready event.
+        html = html.replace(b'<div id="map"', b'<div style="display:none" id="map"')
+        page.reload()
+        if not page.evaluate("lifecycle.includes('ready')"):
+            raise RuntimeError("Missing bridge readiness")
+        page.evaluate("""() => {
+          const root = document.querySelector('#map');
+          if (lifecycle.includes('painted')) throw Error("Paint signalled without layout");
+          window.instance = fusionMap;
+          window.fixture = {key:'a', latitude:30.254, longitude:120.153, count:1};
+          updatePhotoGroups([fixture, {...fixture,key:'b',latitude:30.26}]);
+          root.style.display = 'block';
+          resumePhotoMap();
+        }""")
+        page.wait_for_selector("canvas.pf-osm")
+        if not page.evaluate("lifecycle.includes('painted')"):
+            raise RuntimeError("Missing first frame acknowledgement")
+        if page.locator(".leaflet-control-zoom:visible, .leaflet-control-attribution:visible, .pf-offline:visible").count():
+            raise RuntimeError("Unexpected mobile overlays")
+        page.evaluate("""() => {
+          const map = fusionMap;
+          if (Math.abs(map.getCenter().lat - 30.257) > .001) throw Error('Hidden map did not fit markers');
+          map.setView([30.25,120.15], 12, {animate:false});
+          const center = map.getCenter();
+          updatePhotoGroups([{...fixture,latitude:31.2,longitude:121.4}]);
+          resumePhotoMap();
+          // Leaflet converts coordinates back from integral CSS pixels on resize.
+          const anchor = map.latLngToContainerPoint(center);
+          if (instance !== fusionMap || map.getZoom() !== 12 || !anchor.equals(map.getSize().divideBy(2)))
+            throw Error('GPS update moved camera or replaced map');
+          document.querySelector('.pf-offline').click();
+        }""")
+        page.wait_for_selector(".pf-atlas-panel:visible")
+        if errors:
+            raise RuntimeError(errors)
+        print("Hidden startup, incremental pins, resume and offline manager passed", flush=True)
         browser.close()
 
 

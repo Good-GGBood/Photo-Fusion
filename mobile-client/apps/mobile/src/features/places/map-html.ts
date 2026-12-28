@@ -32,55 +32,105 @@ export function displayMapGroups(groups:readonly PhotoMapGroup[]):PhotoMapGroup[
  return groups.map(g=>{const lon=(g.longitude+360)%360;return {...g,longitude:lon<start?lon+360:lon};});
 }
 
-export function mapHtml(groups:readonly PhotoMapGroup[],theme:ThemeColors,photoLabel:string, useAtlas=false, zh=true, preview=false):string {
+export function mapPayload(groups:readonly PhotoMapGroup[]):string {
  // The web map only needs coordinates and counts. Keep photo ids and
  // authenticated thumbnail requests on the native side.
- const data=safeJson(displayMapGroups(groups).map(({key,title,latitude,longitude,ids})=>(
+ return safeJson(displayMapGroups(groups).map(({key,title,latitude,longitude,ids})=>(
    {key,title,latitude,longitude,count:ids.length}
- ))),label=safeJson(photoLabel);
+ )));
+}
+
+export function mapHtml(groups:readonly PhotoMapGroup[],theme:ThemeColors,photoLabel:string, useAtlas=false, zh=true, preview=false):string {
+ const data=mapPayload(groups),label=safeJson(photoLabel);
  return `<!doctype html><html><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src ${useAtlas?'':'https://tile.openstreetmap.org '}data: blob:; connect-src 'none'; worker-src ${useAtlas?'blob:':"'none'"}; font-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'" />
  <style>${LEAFLET_CSS}\n${CLUSTER_CSS}\nhtml,body,#map{width:100%;height:100%;padding:0;margin:0;background:${theme.background};font-family:system-ui,sans-serif}
- .leaflet-container{background:${theme.card}}.leaflet-bar a,.leaflet-control-attribution{background:${theme.card}!important;color:${theme.text}!important}
- .leaflet-touch .leaflet-bar{border:0;border-radius:10px;box-shadow:0 2px 8px #18383b24;overflow:hidden;contain:layout paint}
- .leaflet-touch .leaflet-bar a{touch-action:manipulation;font:500 21px/32px system-ui;width:32px;height:32px;border-color:#85939136}
+ .leaflet-container{background:${theme.card}}
+ .pf-offline{display:none!important}
+ .pf-atlas-panel{bottom:10px!important;max-height:calc(100% - 20px)!important}
  .fusion-pin{box-sizing:border-box;display:flex;align-items:center;justify-content:center;position:absolute;left:50%;transform:translateX(-50%);top:2px;width:36px;height:36px;padding:0 4px;border-radius:20px;background:#116b65;color:white;border:2px solid white;font:700 13px/1 system-ui,sans-serif;box-shadow:0 2px 6px #18383b4d}
  .fusion-cluster{box-shadow:0 0 0 4px #116b6529,0 2px 6px #18383b4d}
- .leaflet-control-attribution a{color:${theme.brand}}
  </style></head><body><div id="map" aria-label="Photo map"></div><script>${LEAFLET_JS}\n${CLUSTER_JS}\n
  const groups=${data},photoLabel=${label};
  function send(data){window.ReactNativeWebView?.postMessage(JSON.stringify(data));}
- const map=L.map('map',{maxZoom:19,minZoom:1,zoomAnimation:false,bounceAtZoomLimits:false,attributionControl:false,zoomControl:${!preview}});window.fusionMap=map;
- L.control.attribution({prefix:false}).addTo(map);
+ const map=L.map('map',{maxZoom:19,minZoom:1,zoomAnimation:false,bounceAtZoomLimits:false,attributionControl:false,zoomControl:false});window.fusionMap=map;
  if(!${preview})L.control.scale({imperial:false,updateWhenIdle:true,maxWidth:88,position:'bottomright'}).addTo(map);
- if(!${useAtlas}) map.attributionControl.addAttribution('&copy; <a href="#copyright">OpenStreetMap</a> contributors');
- document.addEventListener('click',event=>{if(event.target.closest('a[href="#copyright"]')){event.preventDefault();send({type:'attribution'});}});
  ${useAtlas?offline(zh,preview):online(theme)}
  function icon(count,cluster=false){const e=document.createElement('div');e.className='fusion-pin'+(cluster?' fusion-cluster':'');e.textContent=count>999?'999+':String(count);if(count>999)e.style.fontSize='11px';return L.divIcon({html:e,iconSize:[40,40],iconAnchor:[20,20],className:''});}
  const cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:55,animate:false,iconCreateFunction:c=>icon(c.getAllChildMarkers().reduce((n,m)=>n+m.options.photoCount,0),true)});
- const markers=[];
- for(const group of groups){const marker=L.marker([group.latitude,group.longitude],{icon:icon(group.count),photoCount:group.count,title:(group.title?group.title+' · ':'')+group.count+' '+photoLabel});marker.on('click',()=>send({type:'select',key:group.key}));cluster.addLayer(marker);markers.push(marker);}
- map.addLayer(cluster);
- let autoFrame=markers.length>1;
+ let markers=[],autoFrame=true,fitting=false;
  function fitGroups(){
    const size=map.getSize();
-   if(!size.x||!size.y)return;
-   const padX=Math.min(54,Math.floor(size.x*.2));
-   const padY=Math.min(68,Math.floor(size.y*.25),Math.max(34,Math.floor(size.y*.14)));
-   map.fitBounds(L.latLngBounds(markers.map(m=>m.getLatLng())),{padding:[padX,padY],maxZoom:14,animate:false});
+   if(!autoFrame||!markers.length||!size.x||!size.y)return;
+   fitting=true;
+   try{
+     if(markers.length===1){
+       map.setView(markers[0].getLatLng(),13,{animate:false});
+       return;
+     }
+     const padX=Math.min(54,Math.floor(size.x*.2));
+     const padY=Math.min(68,Math.floor(size.y*.25),Math.max(34,Math.floor(size.y*.14)));
+     map.fitBounds(L.latLngBounds(markers.map(m=>m.getLatLng())),{padding:[padX,padY],maxZoom:14,animate:false});
+   }finally{fitting=false;}
  }
- if(markers.length===1)map.setView(markers[0].getLatLng(),13);else if(autoFrame)fitGroups();else if(${useAtlas})map.setView([30.254,120.153],14);else map.setView([25,105],4);
- let fitting=false;
- map.on('dragstart boxzoomstart zoomstart',()=>{if(!fitting)autoFrame=false;});
- if(typeof ResizeObserver!=='undefined'){
-   const observer=new ResizeObserver(()=>{
-     map.invalidateSize({animate:false});
-     if(autoFrame){fitting=true;try{fitGroups();}finally{fitting=false;}}
+ // Keep the same document, tile cache and camera while the media reader pages.
+ window.updatePhotoGroups=next=>{
+   cluster.clearLayers();
+   markers=next.map(group=>{
+     const marker=L.marker([group.latitude,group.longitude],{icon:icon(group.count),photoCount:group.count,
+       title:(group.title?group.title+' · ':'')+group.count+' '+photoLabel});
+     marker.on('click',()=>send({type:'select',key:group.key}));
+     return marker;
    });
-   observer.observe(map.getContainer());
-   map.once('unload',()=>observer.disconnect());
+   cluster.addLayers(markers);
+   fitGroups();
+ };
+ let painted=false;
+ function checkPaint(){
+   const size=map.getSize();
+   if(painted||!size.x||!size.y)return;
+   if(${useAtlas}&&!map.getPane('tilePane').querySelector('canvas.pf-osm'))return;
+   painted=true;
+   send({type:'painted'});
+ }
+ // A normal canvas can still be empty outside the installed region.
+ const coverage=document.querySelector('.pf-offline');
+ if(coverage){
+   let missing=false;
+   const status=new MutationObserver(()=>{
+     const next=/暂无覆盖|No coverage/.test(coverage.textContent);
+     if(missing!==next){missing=next;send({type:missing?'uncovered':'covered'});}
+   });
+   status.observe(coverage,{childList:true});
+   map.once('unload',()=>status.disconnect());
+ }
+ const observer=new MutationObserver(checkPaint);
+ observer.observe(map.getPane('tilePane'),{childList:true});
+ map.once('unload',()=>observer.disconnect());
+ window.updatePhotoGroups(groups);
+ // A hidden tab can have a 0 x 0 viewport. Leaflet still needs an initial view.
+ if(!markers.length || !map.getSize().x || !map.getSize().y){
+   if(${useAtlas})map.setView([30.254,120.153],14);else map.setView([25,105],4);
+ }
+ map.addLayer(cluster);
+ map.on('dragstart boxzoomstart zoomstart',()=>{if(!fitting)autoFrame=false;});
+ function resizeMap(){
+   map.invalidateSize({animate:false});
+   fitGroups();
+   checkPaint();
+ }
+ window.resumePhotoMap=()=>{
+   painted=false;
+   resizeMap();
+   if(!painted)map.fire('resize');
+ };
+ if(typeof ResizeObserver!=='undefined'){
+   const sizes=new ResizeObserver(resizeMap);
+   sizes.observe(map.getContainer());
+   map.once('unload',()=>sizes.disconnect());
  }
  send({type:'ready'});
+ checkPaint();
  </script></body></html>`;
 }
 

@@ -1,3 +1,4 @@
+import { MapActions } from "./MapActions";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, BackHandler, FlatList, Pressable, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -57,7 +58,6 @@ export function PlaceMapScreen({ fromPhotos = false }: { fromPhotos?: boolean })
   const [list, setList] = useState(false);
   const [filter, setFilter] = useState("");
   const [tileError, setTileError] = useState(false);
-  const [mapError, setMapError] = useState(false);
   const [generation, setGeneration] = useState(0);
   const web = useRef<WebView>(null);
   const group = disabled ? undefined : groups.find(g => g.key === selected);
@@ -86,7 +86,6 @@ export function PlaceMapScreen({ fromPhotos = false }: { fromPhotos?: boolean })
     else goBackOr(router, fromPhotos ? "/photos" : "/albums");
   }
   function retry() {
-    setMapError(false);
     setTileError(false);
     setGeneration(n => n + 1);
     if (online && !disabled) void query.refetch();
@@ -114,6 +113,7 @@ export function PlaceMapScreen({ fromPhotos = false }: { fromPhotos?: boolean })
           <Text testID="place-map-title" numberOfLines={2} style={{ flex: 1, fontSize: 22, color: theme.text, fontWeight: "700" }}>
             {group ? group.title || coordinates(group) : t("placesMap.title")}
           </Text>
+          {showMap && showGroups && <MapActions web={web} />}
           {showGroups && !group ? (
             <Pressable testID="place-map-switch" accessibilityRole="button" onPress={() => setList(!list)}
               style={{ flexDirection: "row", gap: 6, alignItems: "center", padding: 10, backgroundColor: theme.card, borderRadius: 12 }}>
@@ -147,7 +147,7 @@ export function PlaceMapScreen({ fromPhotos = false }: { fromPhotos?: boolean })
               <Text style={{ color: theme.muted, textAlign: "center" }}>{t("placesMap.empty")}</Text>
             </View>
           ) : null}
-          {(tileError || mapError) && showMap ? (
+          {tileError && showMap ? (
             <Pressable testID="place-map-tile-error" onPress={() => setList(true)} accessibilityRole="button" style={{ padding: 12 }}>
               <Text style={{ color: theme.muted }}>{t("placesMap.tileError")}  <Text style={action}>{t("fusion.views.list")}</Text></Text>
             </Pressable>
@@ -157,7 +157,7 @@ export function PlaceMapScreen({ fromPhotos = false }: { fromPhotos?: boolean })
       {showGroups ? (
         <View style={{ flex: 1, display: showMap ? "flex" : "none" }}>
           <AtlasView key={generation} web={web} groups={groups} onSelect={item => setSelected(item.key)}
-            onError={() => setMapError(true)} onTileError={setTileError} />
+            visible={showMap} onTileError={setTileError} />
         </View>
       ) : null}
       {showGroups && !group ? (

@@ -6,7 +6,8 @@
  * `subscribe` contract here.
  */
 import { useEffect, useState, type ReactNode } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { addDatabaseChangeListener, type SQLiteDatabase } from "expo-sqlite";
 import { isScrolling } from "@/sync/activity";
 import { useTheme } from "@/theme";
@@ -33,6 +34,9 @@ function makeSubscribe(_sqlite: SQLiteDatabase): DbChangeSubscribe {
 
 export function DatabaseGate({ children }: { children: ReactNode }) {
   const theme = useTheme();
+  const { t, i18n } = useTranslation();
+  const [attempt, setAttempt] = useState(0);
+  const [errorKey, setErrorKey] = useState<string | null>(null);
   const owner = useAuthStore(s => s.userId), server = useSettingsStore(s => s.serverUrl);
   const key = connectionKey(server, owner);
   const [handle, setHandle] = useState<{ key: string; db: AppDatabase; subscribe: DbChangeSubscribe } | null>(null);
@@ -43,16 +47,28 @@ export function DatabaseGate({ children }: { children: ReactNode }) {
       const { db, sqlite } = await openConnectionDb(key);
       if (!active) return;
       setHandle({ key, db, subscribe: makeSubscribe(sqlite) });
-    })();
+    })().catch(() => {
+      if (active) setErrorKey(key);
+    });
     return () => {
       active = false;
     };
-  }, [key]);
+  }, [key, attempt]);
 
   if (!handle || handle.key !== key) {
     return (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: theme.background }}>
-        <ActivityIndicator color={theme.brand} />
+        {errorKey === key ? (
+          <>
+            <Text accessibilityRole="alert" style={{ color: theme.text }}>
+              {i18n.language?.startsWith("zh") ? "暂时无法打开本地图库" : "Unable to open the local library"}
+            </Text>
+            <Pressable testID="database-retry" accessibilityRole="button" style={{ padding: 16 }}
+              onPress={() => { setErrorKey(null); setAttempt(value => value + 1); }}>
+              <Text style={{ color: theme.brand }}>{t("common.retry")}</Text>
+            </Pressable>
+          </>
+        ) : <ActivityIndicator color={theme.brand} />}
       </View>
     );
   }

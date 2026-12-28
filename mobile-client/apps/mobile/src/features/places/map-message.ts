@@ -6,6 +6,7 @@ type MapMessage =
   | { type: "render" | "save"; id: number; token: string; size: number; lat: number; lon: number; zoom: number }
   | { type: "atlas"; id: number; z: number; x: number; y: number }
   | { type: "select"; key: string }
+  | { type: "ready" | "painted" | "uncovered" | "covered" }
   | { type: "tileerror" }
   | { type: "tileready" }
   | { type: "attribution" };
@@ -45,6 +46,7 @@ export function parseMapMessage(text: string): MapMessage | null {
       return { type: "atlas", id, z, x, y };
     }
     if (value.type === "select" && typeof value.key === "string") return { type: value.type, key: value.key };
+    if (value.type === "ready" || value.type === "painted" || value.type === "uncovered" || value.type === "covered") return { type: value.type };
     if (value.type === "tileready" || value.type === "tileerror" || value.type === "attribution") return { type: value.type };
   } catch { /* Malformed input is outside the bridge protocol. */ }
   return null;

@@ -34,7 +34,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
   const [languageReady, setLanguageReady] = useState(false);
   useEffect(() => {
     let mounted = true;
-    void useSettingsStore.getState().hydrateLocale().finally(() => { if (mounted) setLanguageReady(true); });
+    void useSettingsStore.getState().hydrateLocale().catch(() => undefined).finally(() => { if (mounted) setLanguageReady(true); });
     return () => { mounted = false; };
   }, []);
   if (!languageReady) return <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><ActivityIndicator /></View>;

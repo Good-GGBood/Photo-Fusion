@@ -1,42 +1,110 @@
-import { useMemo, useRef, type RefObject } from "react";
-import { Linking, View, Text, Pressable, Alert } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { ActivityIndicator, AppState, StyleSheet, Linking, View, Text, Pressable, Alert } from "react-native";
 import { useTranslation } from "react-i18next";
 import WebView from "react-native-webview";
 import { useTheme } from "@/theme";
 import { nativeMaps } from "./nativeMaps";
-import { mapHtml, type PhotoMapGroup } from "./map-html";
+import { mapHtml, mapPayload, type PhotoMapGroup } from "./map-html";
 import { parseMapMessage } from "./map-message";
 
-export function AtlasView({ groups, web, onSelect, onError, onTileError, preview = false }: {
+type AtlasProps = {
+  visible?: boolean;
   groups: readonly PhotoMapGroup[];
   web?: RefObject<WebView | null>;
   onSelect?: (item: PhotoMapGroup) => void;
-  onError?: () => void;
   onTileError?: (failed: boolean) => void;
   preview?: boolean;
-}) {
+};
+
+export function AtlasView(props: AtlasProps) {
+  const theme = useTheme();
+  const { i18n } = useTranslation();
+  const zh = i18n.language?.startsWith("zh");
+  const [attempt, setAttempt] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const recover = useCallback(() => {
+    if (attempt === 0) setAttempt(1);
+    else setFailed(true);
+  }, [attempt]);
+  if (failed) return (
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 6 }}>
+      <Text style={{ color: theme.muted }}>{zh ? "地图暂时无法显示" : "Map unavailable"}</Text>
+      <Pressable testID="map-retry" accessibilityRole="button" style={{ padding: 12 }}
+        onPress={() => { setAttempt(0); setFailed(false); }}>
+        <Text style={{ color: theme.brand }}>{zh ? "重新加载地图" : "Reload map"}</Text>
+      </Pressable>
+    </View>
+  );
+  return <AtlasDocument key={attempt + ":" + theme.card + ":" + i18n.language} {...props} recover={recover} />;
+}
+
+function AtlasDocument({ groups, web, onSelect, onTileError, preview = false, visible = true, recover }:
+  AtlasProps & { recover: () => void }) {
+
   const internal = useRef<WebView>(null);
   const ref = web ?? internal;
   const picking = useRef(false);
   const theme = useTheme();
   const { t, i18n } = useTranslation();
   const zh = i18n.language?.startsWith("zh") ?? true;
+  const [first] = useState(groups);
+  const [ready, setReady] = useState(false);
+  const [uncovered, setUncovered] = useState(false);
+  const [painted, setPainted] = useState(false);
+  const [active, setActive] = useState(AppState.currentState !== "background");
+  const label = t("placesMap.photos");
   const source = useMemo(() => ({
-    html: mapHtml(groups, theme, t("placesMap.photos"), !!nativeMaps, zh, preview),
+    html: mapHtml(first, theme, label, !!nativeMaps, zh, preview),
     baseUrl: "https://photofusion.local/",
-  }), [groups, theme, t, zh, preview]);
+  }), [first, theme, label, zh, preview]);
+  const resumeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const sent = useRef(first);
+  const broken = useRef(false);
+  const fail = useCallback(() => {
+    if (broken.current) return;
+    broken.current = true;
+    recover();
+  }, [recover]);
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", state => setActive(state === "active"));
+    return () => sub.remove();
+  }, []);
+  useEffect(() => {
+    if (!visible || !active || painted) return;
+    const timer = setTimeout(fail, 15000);
+    return () => clearTimeout(timer);
+  }, [visible, active, painted, fail]);
+  useEffect(() => {
+    if (!ready || !visible || !active || !ref.current || sent.current === groups) return;
+    ref.current.injectJavaScript("window.updatePhotoGroups?.(" + mapPayload(groups) + ");true;");
+    sent.current = groups;
+  }, [ref, groups, ready, visible, active]);
+  useEffect(() => {
+    if (!ready || !visible || !active || !painted) return;
+    // Detect a renderer that survived backgrounding but stopped responding.
+    resumeTimer.current = setTimeout(fail, 15000);
+    ref.current?.injectJavaScript("window.resumePhotoMap?.();true;");
+    return () => clearTimeout(resumeTimer.current);
+  }, [ready, ref, visible, active, painted, fail]);
   return <View style={{ flex: 1 }}><WebView ref={ref} testID="place-map-webview" source={source}
-    applicationNameForUserAgent="PhotoFusionMobile/0.6.56"
+    applicationNameForUserAgent="PhotoFusionMobile/0.6.57"
     originWhitelist={["https://photofusion.local", "about:blank"]}
     onShouldStartLoadWithRequest={request => request.url === "about:blank" || request.url.startsWith("https://photofusion.local/")}
     setBuiltInZoomControls={false} setDisplayZoomControls={false}
     javaScriptEnabled cacheEnabled domStorageEnabled={!!nativeMaps} sharedCookiesEnabled={false}
     thirdPartyCookiesEnabled={false} allowFileAccess={false} allowFileAccessFromFileURLs={false}
     allowUniversalAccessFromFileURLs={false} setSupportMultipleWindows={false}
-    onError={onError} onRenderProcessGone={onError}
+    onError={fail} onRenderProcessGone={fail} onContentProcessDidTerminate={fail}
     onMessage={event => {
       const msg = parseMapMessage(event.nativeEvent.data);
-      if (msg?.type === "pick" && nativeMaps && !preview && !picking.current) {
+      if (msg?.type === "ready") {
+        setReady(true);
+      } else if (msg?.type === "painted") {
+        clearTimeout(resumeTimer.current);
+        setPainted(true);
+      } else if (msg?.type === "covered" || msg?.type === "uncovered") {
+        setUncovered(msg.type === "uncovered");
+      } else if (msg?.type === "pick" && nativeMaps && !preview && !picking.current) {
         const current = ref.current;
         const reply = (size: number | null) => {
           if (ref.current === current) current?.injectJavaScript(
@@ -97,11 +165,15 @@ export function AtlasView({ groups, web, onSelect, onError, onTileError, preview
       else if (msg?.type === "attribution") void Linking.openURL("https://www.openstreetmap.org/copyright");
     }}
     style={{ flex: 1, backgroundColor: theme.card }} />
-    {nativeMaps && <Pressable testID="offline-native" accessibilityRole="button"
-      onPress={() => ref.current?.injectJavaScript("window.renderOfflineMap?.();true;")}
-      style={{ position: "absolute", top: 10, right: 10, backgroundColor: "#ffffffef",
-        paddingHorizontal: 11, paddingVertical: 9, borderRadius: 10, elevation: 2 }}>
-      <Text style={{ fontWeight: "600", fontSize: 13, color: "#14594e" }}>{zh ? "全屏地图" : "Full screen"}</Text>
-    </Pressable>}
+    {painted && uncovered && <Text pointerEvents="none" style={{ position: "absolute", top: 12,
+      alignSelf: "center", paddingVertical: 4, paddingHorizontal: 8, borderRadius: 8, fontSize: 12,
+      color: theme.text, backgroundColor: theme.card }}>
+      {zh ? "此处暂无离线地图，试试缩小" : "No offline coverage here. Try zooming out."}
+    </Text>}
+    {!painted && <View pointerEvents="none" testID="map-loading"
+      style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center", backgroundColor: theme.card, gap: 8 }]}>
+      <ActivityIndicator color={theme.brand} />
+      <Text style={{ fontSize: 13, color: theme.muted }}>{zh ? "正在加载地图…" : "Loading map…"}</Text>
+    </View>}
   </View>;
 }

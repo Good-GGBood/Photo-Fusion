@@ -527,9 +527,27 @@ class PhotoFusionMapActivity : Activity() {
             bar.addView(button(tr("‹ 返回", "‹ Back")) { finish() })
             val status = TextView(this).apply {
                 gravity = Gravity.CENTER
-                text = tr("正在绘制…", "Drawing…")
+                text = "© OpenStreetMap"
+                textSize = 13f
+                minHeight = dp(44)
+                contentDescription = tr("地图来源与许可", "Map credits and licence")
+                setOnClickListener {
+                    android.app.AlertDialog.Builder(this@PhotoFusionMapActivity)
+                        .setMessage("© OpenStreetMap contributors · ODbL\nMapLibre Native")
+                        .setPositiveButton(tr("查看许可", "Licence")) { _, _ ->
+                            val uri = android.net.Uri.parse("https://www.openstreetmap.org/copyright")
+                            runCatching { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, uri)) }
+                        }
+                        .setNegativeButton(android.R.string.cancel, null).show()
+                }
                 setTextColor(Color.DKGRAY)
             }
+            var introductoryCredit = true
+            val title = tr("离线照片地图 ⓘ", "Offline map ⓘ")
+            status.postDelayed({
+                introductoryCredit = false
+                if (status.text == "© OpenStreetMap") status.text = title
+            }, 6500)
             bar.addView(status, LinearLayout.LayoutParams(0,-2,1f))
             val surface = MapView(this, MapLibreMapOptions.createFromAttributes(this)
                 .compassEnabled(false).rotateGesturesEnabled(false).tiltGesturesEnabled(false)
@@ -543,13 +561,6 @@ class PhotoFusionMapActivity : Activity() {
             frame.addView(labels, FrameLayout.LayoutParams(-1,-1))
             frame.addView(overlay, FrameLayout.LayoutParams(-1,-1))
             layout.addView(frame,LinearLayout.LayoutParams(-1,0,1f))
-            layout.addView(TextView(this).apply {
-                text = "© OpenStreetMap contributors · ODbL · MapLibre"
-                textSize = 11f
-                gravity = Gravity.CENTER
-                setTextColor(Color.DKGRAY)
-                setPadding(0,dp(6),0,dp(6))
-            })
             surface.onCreate(savedInstanceState)
             surface.addOnDidFailLoadingMapListener { status.text = tr("地图加载失败", "Map unavailable") }
             surface.getMapAsync { map ->
@@ -578,35 +589,11 @@ class PhotoFusionMapActivity : Activity() {
                 bar.addView(button(tr("回到初始", "Reset")) { map.animateCamera(home) })
                 map.setStyle(Style.Builder().fromJson(style.toString())) { currentStyle ->
                     if (isFinishing || view == null) return@setStyle
-                    val controls = LinearLayout(this).apply {
-                        orientation = LinearLayout.VERTICAL
-                        setBackgroundColor(Color.argb(241,255,255,255))
-                        elevation = dp(3).toFloat()
-                    }
-                    fun step(title: String, description: String, change: Double) = button(title) {
-                        val camera = map.cameraPosition
-                        val target = camera.target ?: return@button
-                        map.moveCamera(CameraUpdateFactory.newLatLngZoom(target,(camera.zoom+change).coerceIn(0.0,18.0)))
-                    }.apply {
-                        textSize = 24f
-                        contentDescription = description
-                        setPadding(0,0,0,0)
-                        controls.addView(this, LinearLayout.LayoutParams(dp(48),dp(48)))
-                    }
-                    val plus = step("+",tr("放大","Zoom in"),1.0)
-                    val minus = step("−",tr("缩小","Zoom out"),-1.0)
-                    frame.addView(controls,FrameLayout.LayoutParams(-2,-2,Gravity.END or Gravity.BOTTOM).apply {
-                        setMargins(dp(12),dp(12),dp(12),dp(16))
-                    })
                     var overviewVisible: Boolean? = null
                     fun rememberCamera() {
                         val camera = map.cameraPosition
                         data.target = camera.target ?: return
                         data.level = (camera.zoom + 1).coerceIn(1.0,19.0)
-                        plus.isEnabled = data.level < 18.999
-                        minus.isEnabled = data.level > 1.001
-                        plus.alpha = if (plus.isEnabled) 1f else .35f
-                        minus.alpha = if (minus.isEnabled) 1f else .35f
                         val missing = !data.covered()
                         if (missing != overviewVisible) {
                             overviewVisible = missing
@@ -615,7 +602,7 @@ class PhotoFusionMapActivity : Activity() {
                             status.text = when {
                                 missing && data.fallback == null -> tr("暂无覆盖","No coverage")
                                 missing && data.fallback?.name?.startsWith("osm-overview") == true -> tr("仅概览","Overview only")
-                                else -> tr("离线照片地图", "Offline map")
+                                else -> if (introductoryCredit) "© OpenStreetMap" else title
                             }
                         }
                     }
@@ -770,7 +757,7 @@ private class MapLabels(activity: Activity) : View(activity) {
             val r = 24 * scale
             RectF(p.x-r, p.y-r, p.x+r, p.y+r)
         }.toMutableList()
-        reserved.add(RectF(width - 64*scale, height - 116*scale, width.toFloat(), height.toFloat()))
+
         captions.clear()
         val seen = mutableSetOf<String>()
         val zoom = map.cameraPosition.zoom

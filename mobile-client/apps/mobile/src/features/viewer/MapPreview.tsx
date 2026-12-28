@@ -136,6 +136,8 @@ export function MapPreview({
   if (nativeMaps) return (
     <View style={{ height, borderRadius: 12, overflow: "hidden" }} testID={testID}>
       <AtlasView groups={pins} preview />
+      <Text accessibilityRole="link" onPress={() => void Linking.openURL("https://www.openstreetmap.org/copyright")}
+        style={{ fontSize: 10, alignSelf: "flex-end", paddingHorizontal: 6, color: theme.muted }}>© OpenStreetMap</Text>
     </View>
   );
 

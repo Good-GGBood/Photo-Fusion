@@ -61,17 +61,17 @@ On the phone each theme remembers its own layout and density. System, Light and 
 
 These decorations only affect browsing. The viewer keeps a neutral black background for photo inspection and the originals stay unchanged.
 
-## Offline maps in Photo Fusion Android 0.6.56 QA and Windows 0.67.9
+## Offline maps in Photo Fusion Android 0.6.57 QA and Windows 0.67.9
 
 Open a map in Photos or an album. On Android, allow access to embedded photo locations when prompted. Local maps work without signing in. Tap a marker to return to the photos taken there.
 
 Photo Fusion uses [OpenStreetMap data](https://www.openstreetmap.org/copyright) under the ODbL. The app includes an overview of China and sample streets around West Lake in Hangzhou and parts of Nanning and Guiyang.
 
-For detailed coverage, put **Photo-Fusion-China-20261227.mbtiles** beside the Windows executable and reopen it. On Android use **Offline maps → Install China map** to import the same file. Allow an additional 2.7 GB for a local copy. The app checks the file before switching maps.
+For detailed coverage, put **Photo-Fusion-China-20261227.mbtiles** beside the Windows executable and reopen it. On Android use **⋯ → Manage offline regions → Install China map** to import the same file. Allow an additional 2.7 GB for a local copy. The app checks the file before switching maps.
 
 You can also make smaller packs from your computer's local map. Open **Offline maps**, search by Chinese place name or area code, then choose an overview or streets near the centre. For another neighbourhood, pan there and select the current map centre. You can pause and resume a pack. Export the finished **.pfosm** file, copy it to the other device and use **Import**. Packs can be up to 96 MiB and reveal the selected area. Photos, markers and credentials stay out of the file. Previously saved .pmtiles files stay separate and need to be recreated.
 
-On Android, **Full screen** opens a local MapLibre view of the current area. Open an imported area with **View** before switching to the native view.
+On Android, tap **⋯** in the map header to find map credits, offline regions and the full screen option. **Full screen** opens a local MapLibre view of the current area. Open an imported area with **View** before switching to the native view.
 
 The numbers on the map count photos. Zoom in to reveal county names, smaller roads and local landmarks. If a photo marker covers several city centres, the album map gives priority to the nearest name. Tap a marker to see the photos at that location.
 
@@ -79,6 +79,8 @@ While you zoom, the album map scales the last view immediately. Fine details can
 
 When you zoom out, the app looks for a recent view that fills the screen. On supported devices it also prepares one small overview after a short pause. Roads and water may appear before names. If you zoom out immediately after opening the map, the edges may take a moment to fill.
 
-Pinch the album map or tap **+** and **−** repeatedly to change the scale. During a pinch the scale bar keeps its previous reading until you lift your fingers. **Overview only** means the local map has less detail at this location. Your photo pins remain in place. To see more roads, install the China map or import a street pack for the area.
+On Android, pinch to zoom or double-tap the album map to zoom in. Windows also has **+** and **−** controls. During a pinch the scale bar keeps its previous reading until you lift your fingers. **Overview only** means the local map has less detail at this location. Your photo pins remain in place. To see more roads, install the China map or import a street pack for the area.
+
+On Android, new batches of photos update the pins without reloading the map. If the map fails to draw, it retries once automatically. Tap **Reload map** if it still cannot display the area.
 
 In the Android **Full screen** view, tap **Reset** to return to the view you opened. Going back to the album keeps the map centre and rounds the zoom to the nearest level.
