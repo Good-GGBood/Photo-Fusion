@@ -1,3 +1,4 @@
+import type { CoverSource } from "../places/covers";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Image } from "expo-image";
@@ -379,6 +380,8 @@ export function PeopleSection({
 /* ---- location ---------------------------------------------------------- */
 
 export function LocationSection({
+  cover,
+  coverId,
   placeName,
   latitude,
   longitude,
@@ -386,6 +389,8 @@ export function LocationSection({
   mapsDisabled,
   testID = "viewer-location-section",
 }: {
+  cover?: CoverSource;
+  coverId?: string;
   placeName: string | null;
   latitude: number | null;
   longitude: number | null;
@@ -414,6 +419,8 @@ export function LocationSection({
       {hasCoords ? (
         <>
           <MapPreview
+            cover={cover}
+            coverId={coverId}
             testID="viewer-map"
             latitude={latitude as number}
             longitude={longitude as number}

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { ActivityIndicator, AppState, StyleSheet, Linking, View, Text, Pressable, Alert } from "react-native";
+import { readCover, type CoverSource } from "./covers";
+import { isRecord } from "@/lib/guards";
+import { ActivityIndicator, DeviceEventEmitter, AppState, StyleSheet, Linking, View, Text, Pressable, Alert } from "react-native";
 import { useTranslation } from "react-i18next";
 import WebView from "react-native-webview";
 import { useTheme } from "@/theme";
@@ -9,6 +11,7 @@ import { parseMapMessage } from "./map-message";
 
 type AtlasProps = {
   visible?: boolean;
+  cover?: CoverSource;
   groups: readonly PhotoMapGroup[];
   web?: RefObject<WebView | null>;
   onSelect?: (item: PhotoMapGroup) => void;
@@ -38,7 +41,7 @@ export function AtlasView(props: AtlasProps) {
   return <AtlasDocument key={attempt + ":" + theme.card + ":" + i18n.language} {...props} recover={recover} />;
 }
 
-function AtlasDocument({ groups, web, onSelect, onTileError, preview = false, visible = true, recover }:
+function AtlasDocument({ groups, cover, web, onSelect, onTileError, preview = false, visible = true, recover }:
   AtlasProps & { recover: () => void }) {
 
   const internal = useRef<WebView>(null);
@@ -59,6 +62,26 @@ function AtlasDocument({ groups, web, onSelect, onTileError, preview = false, vi
   }), [first, theme, label, zh, preview]);
   const resumeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const sent = useRef(first);
+  const revision = useRef(0);
+  const cached = useRef(new Map<string, string>());
+  const requests = useRef(new Map<string, Promise<string | null>>());
+  async function thumbnail(group: PhotoMapGroup, index: number) {
+    const key = group.coverId ?? group.ids[0];
+    const hit = cached.current.get(key);
+    if (hit) return hit;
+    const pending = requests.current.get(key);
+    if (pending) return pending;
+    const request = readCover(group, cover, "", index).catch(() => null);
+    requests.current.set(key, request);
+    const data = await request;
+    requests.current.delete(key);
+    if (data) {
+      const cache = cached.current;
+      if (cache.size >= 64) cache.delete(cache.keys().next().value ?? "");
+      cache.set(key, data);
+    }
+    return data;
+  }
   const broken = useRef(false);
   const fail = useCallback(() => {
     if (broken.current) return;
@@ -76,7 +99,8 @@ function AtlasDocument({ groups, web, onSelect, onTileError, preview = false, vi
   }, [visible, active, painted, fail]);
   useEffect(() => {
     if (!ready || !visible || !active || !ref.current || sent.current === groups) return;
-    ref.current.injectJavaScript("window.updatePhotoGroups?.(" + mapPayload(groups) + ");true;");
+    revision.current++;
+    ref.current.injectJavaScript("window.updatePhotoGroups?.(" + mapPayload(groups) + "," + revision.current + ");true;");
     sent.current = groups;
   }, [ref, groups, ready, visible, active]);
   useEffect(() => {
@@ -87,7 +111,7 @@ function AtlasDocument({ groups, web, onSelect, onTileError, preview = false, vi
     return () => clearTimeout(resumeTimer.current);
   }, [ready, ref, visible, active, painted, fail]);
   return <View style={{ flex: 1 }}><WebView ref={ref} testID="place-map-webview" source={source}
-    applicationNameForUserAgent="PhotoFusionMobile/0.6.58"
+    applicationNameForUserAgent="PhotoFusionMobile/0.6.59"
     originWhitelist={["https://photofusion.local", "about:blank"]}
     onShouldStartLoadWithRequest={request => request.url === "about:blank" || request.url.startsWith("https://photofusion.local/")}
     setBuiltInZoomControls={false} setDisplayZoomControls={false}
@@ -102,6 +126,16 @@ function AtlasDocument({ groups, web, onSelect, onTileError, preview = false, vi
       } else if (msg?.type === "painted") {
         clearTimeout(resumeTimer.current);
         setPainted(true);
+      } else if (msg?.type === "cover" && nativeMaps && msg.revision === revision.current) {
+        const current = ref.current;
+        const group = sent.current[msg.index];
+        if (!current || !group) return;
+        void thumbnail(group, msg.index).then(data => {
+          if (ref.current === current && revision.current === msg.revision) {
+            current.injectJavaScript("window.showPhotoCover?.(" + msg.revision + "," + msg.index + "," +
+              JSON.stringify(data) + ");true;");
+          }
+        });
       } else if (msg?.type === "covered" || msg?.type === "uncovered") {
         setUncovered(msg.type === "uncovered");
       } else if (msg?.type === "pick" && nativeMaps && !preview && !picking.current) {
@@ -141,6 +175,12 @@ function AtlasDocument({ groups, web, onSelect, onTileError, preview = false, vi
           reply(null);
         } else {
           const pins = msg.type === "save" ? [] : groups.map(g => [g.latitude, g.longitude, g.ids.length]);
+          // Native full screen uses the same snapshot for covers and tap results.
+          const listener = msg.type === "render" ? DeviceEventEmitter.addListener("PhotoFusionMapCover", (event: unknown) => {
+            if (!isRecord(event) || event.token !== msg.token || typeof event.index !== "number" ||
+              !Number.isSafeInteger(event.index) || !groups[event.index] || current !== ref.current) return;
+            void readCover(groups[event.index], cover, msg.token, event.index).catch(() => null);
+          }) : null;
           void nativeMaps.open(msg.token, msg.size, msg.type === "save", pins, zh, msg.lat, msg.lon, msg.zoom)
             .then(result => {
               const index = typeof result === "number" ? result : result.index;
@@ -156,7 +196,7 @@ function AtlasDocument({ groups, web, onSelect, onTileError, preview = false, vi
             }, () => {
               reply(null);
               if (msg.type === "render") Alert.alert(zh ? "原生地图暂时无法打开" : "Native map unavailable");
-            });
+            }).finally(() => listener?.remove());
         }
       } else if (msg?.type === "select") {
         const item = groups.find(g => g.key === msg.key);

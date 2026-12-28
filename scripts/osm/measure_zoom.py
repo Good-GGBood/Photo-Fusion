@@ -26,8 +26,19 @@ process.stdout.write(mapHtml([pin],colors,"照片",true,true));
 INIT = """
 window.reads = 0;
 window.lifecycle = [];
+window.covers = [];
+window.selections = [];
 window.ReactNativeWebView = {async postMessage(json) {
   const msg = JSON.parse(json);
+  if (msg.type === 'cover') {
+    covers.push([msg.index, msg.revision]);
+    const sample = document.createElement('canvas');
+    sample.width = sample.height = 32;
+    sample.getContext('2d').fillRect(4,4,24,24);
+    window.showPhotoCover(msg.revision,msg.index,sample.toDataURL('image/jpeg').split(',')[1]);
+    return;
+  }
+  if (msg.type === 'select') selections.push(msg.key);
   if (msg.type !== 'atlas') { lifecycle.push(msg.type); return; }
   reads++;
   const data = await window.readTile(msg.z, msg.x, msg.y);
@@ -259,7 +270,29 @@ def run(db, channel, fallback, coverage, touch=False):
             raise RuntimeError("Unexpected mobile overlays")
         page.evaluate("""() => {
           const map = fusionMap;
-          if (Math.abs(map.getCenter().lat - 30.257) > .001) throw Error('Hidden map did not fit markers');
+          if (Math.abs(map.getCenter().lat - 30.254) > .0001 || map.getZoom() !== 15)
+            throw Error('Expected close-up of newest location on reveal');
+          covers.length = 0;
+          updatePhotoGroups([{...fixture, count:89}, {...fixture, key:'b', latitude:30.2541, count:4},
+            {...fixture, key:'far', latitude:31.2, longitude:121.4}], 8);
+        }""")
+        page.wait_for_selector('.fusion-pin img.loaded[data-version="8"]', timeout=5000)
+        page.evaluate("""() => {
+          const pin = document.querySelector('.fusion-pin');
+          if (pin.offsetWidth !== 58 || pin.offsetHeight !== 58 || pin.textContent !== '93'
+              || pin.querySelector('img').dataset.photo !== '0'
+              || JSON.stringify(covers.filter(item => item[1] === 8)) !== '[[0,8]]')
+            throw Error('Incorrect photo cluster or loaded an offscreen cover');
+          updatePhotoGroups([{...fixture,latitude:30.26}], 9);
+          showPhotoCover(8, 0, 'stale');
+        }""")
+        page.wait_for_selector('.fusion-pin img.loaded[data-version="9"]', timeout=5000)
+        page.locator(".fusion-pin").click()
+        page.evaluate("""() => {
+          const map = fusionMap;
+          if (Math.abs(map.getCenter().lat - 30.26) > .0001 || document.querySelector('.fusion-pin span')
+              || selections.join() !== 'a')
+            throw Error('Newer GPS fix, single photo or selection failed');
           map.setView([30.25,120.15], 12, {animate:false});
           const center = map.getCenter();
           updatePhotoGroups([{...fixture,latitude:31.2,longitude:121.4}]);

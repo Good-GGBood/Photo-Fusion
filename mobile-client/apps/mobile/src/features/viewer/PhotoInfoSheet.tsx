@@ -1,3 +1,5 @@
+import { useDb } from "@/db/provider";
+import { accountCovers } from "../places/covers";
 import { useCallback, useState } from "react";
 import {
   Pressable,
@@ -87,6 +89,7 @@ export type PhotoInfoSheetProps = {
 };
 
 export function PhotoInfoSheet(props: PhotoInfoSheetProps) {
+  const db = useDb();
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const { width } = useWindowDimensions();
@@ -211,6 +214,9 @@ export function PhotoInfoSheet(props: PhotoInfoSheetProps) {
               canEdit={props.permissions.edit}
             />
             <LocationSection
+              cover={props.summary ? accountCovers(db, () => props.summary?.image_hash, props.serverAddress,
+                props.headers, props.isOnline) : undefined}
+              coverId={props.summary?.id ?? props.detail?.id}
               placeName={placeName}
               latitude={latitude}
               longitude={longitude}

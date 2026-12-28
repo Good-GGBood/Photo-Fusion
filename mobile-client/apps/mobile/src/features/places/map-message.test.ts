@@ -42,3 +42,12 @@ it("keeps document selection under native control", () => {
   expect(parseMapMessage('{"type":"pick","id":3,"path":"ignored"}')).toEqual({ type: "pick", id: 3 });
   expect(parseMapMessage('{"type":"pick","id":-1}')).toBeNull();
 });
+
+it("limits cover requests to a group index and a document revision", () => {
+  const request = { type: "cover", index: 0, revision: 4 };
+  expect(parseMapMessage(JSON.stringify({ ...request, uri: "file:///untrusted" }))).toEqual(request);
+  for (const invalid of [-1, "0", 0.5, 2 ** 53, null]) {
+    expect(parseMapMessage(JSON.stringify({ ...request, index: invalid }))).toBeNull();
+    expect(parseMapMessage(JSON.stringify({ ...request, revision: invalid }))).toBeNull();
+  }
+});

@@ -8,7 +8,8 @@ import { useQuery } from "@tanstack/react-query";
 import { endpoints, mediaHeaders, photoGridKeys, useApiClient, useSiteSettingsQuery } from "@librephotos/api-client";
 import { sql } from "drizzle-orm";
 import { useTranslation } from "react-i18next";
-import { useReactiveQuery } from "@/db/provider";
+import { accountCovers } from "./covers";
+import { useDb, useReactiveQuery } from "@/db/provider";
 import { useTheme } from "@/theme";
 import { useAuthStore } from "@/stores/auth";
 import { useOnlineStatus } from "@/hooks/use-online-status";
@@ -54,6 +55,9 @@ export function PlaceMapScreen({ fromPhotos = false }: { fromPhotos?: boolean })
     const visible = (query.data ?? []).filter(p => !excluded.has(p.id));
     return { groups: mapGroups(visible), photos: new Map(visible.map(p => [p.id, pigPhotoToItem(p)])) };
   }, [query.data, hidden]);
+  const db = useDb();
+  const cover = useMemo(() => accountCovers(db, id => photos.get(id)?.imageHash, base, headers, online),
+    [db, photos, base, headers, online]);
   const [selected, setSelected] = useState<string | null>(null);
   const [list, setList] = useState(false);
   const [filter, setFilter] = useState("");
@@ -110,7 +114,7 @@ export function PlaceMapScreen({ fromPhotos = false }: { fromPhotos?: boolean })
           )}
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <Text testID="place-map-title" numberOfLines={2} style={{ flex: 1, fontSize: 22, color: theme.text, fontWeight: "700" }}>
+          <Text testID="place-map-title" numberOfLines={group ? 2 : 1} adjustsFontSizeToFit={!group} style={{ flex: 1, fontSize: 22, color: theme.text, fontWeight: "700" }}>
             {group ? group.title || coordinates(group) : t("placesMap.title")}
           </Text>
           {showMap && showGroups && <MapActions web={web} />}
@@ -156,7 +160,7 @@ export function PlaceMapScreen({ fromPhotos = false }: { fromPhotos?: boolean })
       )}
       {showGroups ? (
         <View style={{ flex: 1, display: showMap ? "flex" : "none" }}>
-          <AtlasView key={generation} web={web} groups={groups} onSelect={item => setSelected(item.key)}
+          <AtlasView key={generation} web={web} groups={groups} cover={cover} onSelect={item => setSelected(item.key)}
             visible={showMap} onTileError={setTileError} />
         </View>
       ) : null}
@@ -167,7 +171,7 @@ export function PlaceMapScreen({ fromPhotos = false }: { fromPhotos?: boolean })
             contentContainerStyle={{ padding: 10, gap: 10 }}
             ListEmptyComponent={<Text style={{ color: theme.muted }}>{t("fusion.views.noMatches")}</Text>}
             renderItem={({ item: g, index }) => {
-              const cover = photos.get(g.ids[0]);
+              const cover = photos.get(g.coverId ?? g.ids[0]);
               return (
                 <Pressable testID={"place-group-" + index} accessibilityRole="button" onPress={() => setSelected(g.key)}
                   style={{ width: list ? "100%" : 228, padding: 8, flexDirection: "row", alignItems: "center", gap: 10,

@@ -1,3 +1,4 @@
+import type { CoverSource } from "../places/covers";
 import { useMemo } from "react";
 import { Linking, Platform, Pressable, Text, View } from "react-native";
 import { Image } from "expo-image";
@@ -86,6 +87,8 @@ export function mapsAppUrl(lat: number, lon: number, label?: string | null): str
 }
 
 export function MapPreview({
+  cover,
+  coverId,
   latitude,
   longitude,
   label,
@@ -94,6 +97,8 @@ export function MapPreview({
   disabled = false,
   testID,
 }: {
+  cover?: CoverSource;
+  coverId?: string;
   latitude: number;
   longitude: number;
   label?: string | null;
@@ -111,7 +116,7 @@ export function MapPreview({
     [latitude, longitude, width, height]
   );
 
-  const pins = useMemo(() => [{ key: "preview", latitude, longitude, title: "", ids: ["single"] }], [latitude, longitude]);
+  const pins = useMemo(() => [{ key: "preview", latitude, longitude, title: "", ids: [coverId ?? "single"] }], [latitude, longitude, coverId]);
   if (disabled) {
     return (
       <View
@@ -135,7 +140,7 @@ export function MapPreview({
 
   if (nativeMaps) return (
     <View style={{ height, borderRadius: 12, overflow: "hidden" }} testID={testID}>
-      <AtlasView groups={pins} preview />
+      <AtlasView key={coverId} groups={pins} cover={cover} preview />
       <Text accessibilityRole="link" onPress={() => void Linking.openURL("https://www.openstreetmap.org/copyright")}
         style={{ fontSize: 10, alignSelf: "flex-end", paddingHorizontal: 6, color: theme.muted }}>© OpenStreetMap</Text>
     </View>

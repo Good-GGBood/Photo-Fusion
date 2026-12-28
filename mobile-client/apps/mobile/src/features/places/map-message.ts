@@ -5,6 +5,7 @@ type MapMessage =
   | { type: "pack"; id: number; token: string; offset: number; bytes: string }
   | { type: "render" | "save"; id: number; token: string; size: number; lat: number; lon: number; zoom: number }
   | { type: "atlas"; id: number; z: number; x: number; y: number }
+  | { type: "cover"; index: number; revision: number }
   | { type: "select"; key: string }
   | { type: "ready" | "painted" | "uncovered" | "covered" }
   | { type: "tileerror" }
@@ -44,6 +45,12 @@ export function parseMapMessage(text: string): MapMessage | null {
           typeof x !== "number" || !Number.isInteger(x) || x < 0 || x >= 2 ** z ||
           typeof y !== "number" || !Number.isInteger(y) || y < 0 || y >= 2 ** z) return null;
       return { type: "atlas", id, z, x, y };
+    }
+    if (value.type === "cover") {
+      const { index, revision } = value;
+      if (typeof index !== "number" || !Number.isSafeInteger(index) || index < 0 ||
+          typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 0) return null;
+      return { type: "cover", index, revision };
     }
     if (value.type === "select" && typeof value.key === "string") return { type: value.type, key: value.key };
     if (value.type === "ready" || value.type === "painted" || value.type === "uncovered" || value.type === "covered") return { type: value.type };

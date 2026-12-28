@@ -1,7 +1,8 @@
 import { act, fireEvent } from "@testing-library/react-native";
 import { renderWithProviders, makeMockClient } from "@/test/test-utils";
 import { AtlasView } from "./AtlasView";
-import { mapPayload, type PhotoMapGroup } from "./map-html";
+import { MapPhoto } from "@librephotos/api-client";
+import { mapGroups, mapPayload, type PhotoMapGroup } from "./map-html";
 
 const api = makeMockClient(async () => { throw Error("Unexpected request"); });
 const pins: PhotoMapGroup[] = [
@@ -50,4 +51,21 @@ it("waits for paint, only charging visible time against the recovery timer", () 
   } finally {
     jest.useRealTimers();
   }
+});
+
+it("uses the latest valid capture for the camera and the cover even in an unordered feed", () => {
+  const photo = (id: number, latitude: number, date: string | null) => MapPhoto.parse({
+    id: "12345678-1234-1234-1234-" + String(id).padStart(12, "0"),
+    image_hash: "hash", aspectRatio: 1, latitude, longitude: 120, date, location: "area " + id,
+  });
+  const latest = photo(4, 32, "2026-01-02T00:30:00Z");
+  const older = photo(2, 32, "2025-12-07");
+  const groups = mapGroups([
+    photo(1, 30, null), older, photo(3, 31, "2026-01-02T07:59:00+08:00"), latest, latest,
+    { ...photo(5, 33, "2027-12-01"), latitude: NaN }, photo(6, 34, "undated"),
+  ]);
+  expect(groups.map(g => g.latitude)).toEqual([32, 31, 30, 34]);
+  expect(groups[0]).toMatchObject({ coverId: latest.id, title: "area 4", ids: [older.id, latest.id] });
+  expect(mapPayload(groups)).not.toContain(latest.id);
+  expect(mapPayload(groups)).not.toContain("latest");
 });

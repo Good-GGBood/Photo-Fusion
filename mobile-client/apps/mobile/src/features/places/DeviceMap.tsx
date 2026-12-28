@@ -7,7 +7,7 @@ import * as Media from "expo-media-library/legacy";
 import type { DeviceItem } from "@/features/local/useDeviceGallery";
 import { useTheme } from "@/theme";
 import { AtlasView } from "./AtlasView";
-import type { PhotoMapGroup } from "./map-html";
+import { newestGroups, type PhotoMapGroup } from "./map-html";
 
 async function permission(ask: boolean) {
   if (Platform.OS !== "android" || Number(Platform.Version) < 29) return true;
@@ -65,6 +65,7 @@ export function DeviceMap({ items, next, more, onClose, onSelect, suspended = fa
     async function scan() {
       const start = changed ? 0 : checked;
       if (changed) cache.current.clear();
+      let published = cache.current.size > 0;
       // One gallery page at a time. Never download cloud originals to read location.
       for (let i = start; i < items.length; i += 6) {
         const batch = items.slice(i, i + 6);
@@ -83,19 +84,34 @@ export function DeviceMap({ items, next, more, onClose, onSelect, suspended = fa
           const old = cache.current.get(key);
           const id = batch[index].key;
           if (old?.ids.includes(id)) return;
-          cache.current.set(key, { latitude, longitude, key, ids: [...(old?.ids ?? []), id], title: "" });
+          const item = batch[index];
+          const newer = !old || (item.timestamp != null && (old.latest == null || item.timestamp > old.latest));
+          cache.current.set(key, { latitude, longitude, key, ids: [...(old?.ids ?? []), id], title: "",
+            latest: newer ? item.timestamp : old.latest, coverId: newer ? id : old.coverId,
+            localVideo: newer ? item.type === "video" : old.localVideo });
         });
+        // Display the first location without waiting for a full page of EXIF reads.
+        if (!published && cache.current.size > 0 && i + 6 < items.length) {
+          published = true;
+          setGroups(newestGroups([...cache.current.values()]));
+        }
       }
       if (!live) return;
       if (changed || checked < items.length) {
         setScanned(items.map(item => item.key));
-        setGroups([...cache.current.values()]);
+        setGroups(newestGroups([...cache.current.values()]));
       }
       if (more) next();
     }
     void scan();
     return () => { live = false; };
   }, [allowed, checked, items, more, next, suspended, changed]);
+  const [startAnyway, setStartAnyway] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setStartAnyway(true), 1200);
+    return () => clearTimeout(timer);
+  }, []);
+  const waiting = !startAnyway && !groups.length && allowed !== false && (loading || more || checked < items.length);
   const action = { color: theme.brand, fontWeight: "600" } as const;
   return <View testID="device-map" style={{ flex: 1 }}>
     <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 6 }}>
@@ -119,7 +135,8 @@ export function DeviceMap({ items, next, more, onClose, onSelect, suspended = fa
     {hidden && <ActivityIndicator color={theme.brand} style={{ position: "absolute", top: "50%", alignSelf: "center" }} />}
     <View style={{ flex: 1, opacity: hidden ? 0 : 1 }} pointerEvents={hidden ? "none" : "auto"}
       importantForAccessibility={hidden ? "no-hide-descendants" : "auto"}>
-      <AtlasView groups={groups} web={web} visible={!hidden} onSelect={onSelect} onTileError={setFailed} />
+      {waiting ? <ActivityIndicator color={theme.brand} style={{ flex: 1 }} /> :
+        <AtlasView groups={groups} web={web} visible={!hidden} onSelect={onSelect} onTileError={setFailed} />}
     </View>
   </View>;
 }

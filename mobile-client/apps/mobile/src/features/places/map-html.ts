@@ -1,23 +1,34 @@
+import { parseServerTimestamp } from "../../db/time";
 import type {MapPhoto} from '@librephotos/api-client';
 import type {ThemeColors} from '@/theme';
 import {LEAFLET_JS,LEAFLET_CSS,CLUSTER_JS,CLUSTER_CSS,VECTOR_JS,ATLAS_JS} from './map-assets.generated';
 
 import { overviewLayer } from "./overview";
 
-export type PhotoMapGroup={key:string;latitude:number;longitude:number;title:string;ids:string[]};
+export type PhotoMapGroup={key:string;latitude:number;longitude:number;title:string;ids:string[];latest?:number|null;coverId?:string;localVideo?:boolean};
+// Put dated locations first. Equal or missing dates keep the source order.
+export function newestGroups(groups:PhotoMapGroup[]):PhotoMapGroup[]{
+ return groups.sort((a,b)=>(b.latest??-Infinity)-(a.latest??-Infinity));
+}
 export function mapGroups(photos:readonly MapPhoto[]):PhotoMapGroup[]{
  const groups=new Map<string,PhotoMapGroup>();
  const seen=new Set<string>();
  for(const p of photos){
   if(!Number.isFinite(p.latitude)||!Number.isFinite(p.longitude)||Math.abs(p.latitude)>90||Math.abs(p.longitude)>180)continue;
   const coordinate=`${p.latitude.toFixed(6)},${p.longitude.toFixed(6)}`;
-  const group=groups.get(coordinate)??{key:coordinate,latitude:p.latitude,longitude:p.longitude,title:p.location||'',ids:[]};
+  const group:PhotoMapGroup=groups.get(coordinate)??{key:coordinate,latitude:p.latitude,longitude:p.longitude,title:p.location||'',ids:[]};
   if(seen.has(p.id))continue;
   seen.add(p.id);
+  const date=parseServerTimestamp(p.date);
+  if(!group.coverId || (date!=null && (group.latest==null || date>group.latest))){
+    group.latest=date;
+    group.coverId=p.id;
+    group.title=p.location||'';
+  }
   group.ids.push(p.id);
   groups.set(coordinate,group);
  }
- return [...groups.values()];
+ return newestGroups([...groups.values()]);
 }
 const safeJson=(value:unknown)=>JSON.stringify(value).replace(/</g,'\\u003c');
 
@@ -48,36 +59,103 @@ export function mapHtml(groups:readonly PhotoMapGroup[],theme:ThemeColors,photoL
  .leaflet-container{background:${theme.card}}
  .pf-offline{display:none!important}
  .pf-atlas-panel{bottom:10px!important;max-height:calc(100% - 20px)!important}
- .fusion-pin{box-sizing:border-box;display:flex;align-items:center;justify-content:center;position:absolute;left:50%;transform:translateX(-50%);top:2px;width:36px;height:36px;padding:0 4px;border-radius:20px;background:#116b65;color:white;border:2px solid white;font:700 13px/1 system-ui,sans-serif;box-shadow:0 2px 6px #18383b4d}
- .fusion-cluster{box-shadow:0 0 0 4px #116b6529,0 2px 6px #18383b4d}
+ .fusion-pin{box-sizing:border-box;position:relative;width:100%;height:calc(100% - 7px);background:#e2e7ed;border:2px solid #fff;border-radius:7px;box-shadow:0 2px 7px #10182959}
+ .fusion-pin::after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);border:7px solid transparent;border-top:9px solid #fff}
+ .fusion-pin img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:5px;opacity:0;transition:opacity .14s ease}
+ .fusion-pin img.loaded{opacity:1}
+ .fusion-pin span{position:absolute;bottom:2px;left:2px;min-width:16px;padding:1px 4px;border:1px solid white;border-radius:10px;background:#246ac5;color:white;font:700 10px/14px system-ui;text-align:center;box-sizing:border-box}
+ .fusion-pin::before{content:"";position:absolute;left:25%;top:28%;width:50%;height:39%;background:#92a2b2;clip-path:polygon(0 100%,36% 15%,57% 62%,73% 38%,100% 100%)}
+ @media(prefers-reduced-motion:reduce){.fusion-pin img{transition:none}}
  </style></head><body><div id="map" aria-label="Photo map"></div><script>${LEAFLET_JS}\n${CLUSTER_JS}\n
  const groups=${data},photoLabel=${label};
  function send(data){window.ReactNativeWebView?.postMessage(JSON.stringify(data));}
  const map=L.map('map',{maxZoom:19,minZoom:1,zoomAnimation:false,bounceAtZoomLimits:false,attributionControl:false,zoomControl:false});window.fusionMap=map;
  if(!${preview})L.control.scale({imperial:false,updateWhenIdle:true,maxWidth:88,position:'bottomright'}).addTo(map);
  ${useAtlas?offline(zh,preview):online(theme)}
- function icon(count,cluster=false){const e=document.createElement('div');e.className='fusion-pin'+(cluster?' fusion-cluster':'');e.textContent=count>999?'999+':String(count);if(count>999)e.style.fontSize='11px';return L.divIcon({html:e,iconSize:[40,40],iconAnchor:[20,20],className:''});}
- const cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:55,animate:false,iconCreateFunction:c=>icon(c.getAllChildMarkers().reduce((n,m)=>n+m.options.photoCount,0),true)});
+ const edge=${preview?42:58};
+ // Send only visible marker indices to the host. No file paths, tokens or
+ // original image bytes are included in the HTML or the map messages.
+ let revision=0;
+ const cache=new Map(),pending=new Set();
+ const observerPins=new IntersectionObserver(entries=>{
+   for(const entry of entries)if(entry.isIntersecting){
+     const img=entry.target;
+     observerPins.unobserve(img);
+     const index=Number(img.dataset.photo);
+     if(!img.isConnected||Number(img.dataset.version)!==revision||pending.has(index))continue;
+     const src=cache.get(index);
+     if(src)img.src=src;
+     else{
+       pending.add(index);
+       send({type:'cover',index,revision});
+     }
+   }
+ },{root:map.getContainer()});
+ window.showPhotoCover=(version,index,bytes)=>{
+   if(version!==revision)return;
+   pending.delete(index);
+   if(!bytes)return;
+   const url='data:image/jpeg;base64,'+bytes;
+   if(cache.size>=64)cache.delete(cache.keys().next().value);
+   cache.set(index,url);
+   for(const img of map.getContainer().querySelectorAll('img[data-photo="'+index+'"]'))img.src=url;
+ };
+ function icon(count,index){
+   const card=document.createElement('div');
+   card.className='fusion-pin';
+   const img=document.createElement('img');
+   img.alt='';img.draggable=false;img.dataset.photo=String(index);img.dataset.version=String(revision);
+   img.onload=()=>img.classList.add('loaded');
+   card.append(img);
+   const src=cache.get(index);
+   if(src)img.src=src;
+   if(count>1){
+     const badge=document.createElement('span');
+     badge.textContent=count>999?'999+':String(count);
+     card.append(badge);
+   }
+   return L.divIcon({html:card,iconSize:[edge,edge+7],iconAnchor:[edge/2,edge+7],className:''});
+ }
+ // Leaflet can detach and reattach an icon without recreating it during zoom.
+ const pane=map.getPane('markerPane');
+ const watchPins=new MutationObserver(changes=>{
+   for(const change of changes){
+     for(const node of change.removedNodes){
+       const img=node.querySelector?.('img[data-photo]');
+       if(img)observerPins.unobserve(img);
+     }
+     for(const node of change.addedNodes){
+       const img=node.querySelector?.('img[data-photo]');
+       if(img&&!img.hasAttribute('src'))observerPins.observe(img);
+     }
+   }
+ });
+ watchPins.observe(pane,{childList:true,subtree:true});
+ map.once('unload',()=>{watchPins.disconnect();observerPins.disconnect();});
+ const cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:66,animate:false,iconCreateFunction:c=>{
+   let count=0,index=Infinity;
+   for(const m of c.getAllChildMarkers()){count+=m.options.photoCount;index=Math.min(index,m.options.photoIndex);}
+   return icon(count,index);
+ }});
  let markers=[],autoFrame=true,fitting=false;
  function fitGroups(){
    const size=map.getSize();
    if(!autoFrame||!markers.length||!size.x||!size.y)return;
+   const target=markers[0].getLatLng();
    fitting=true;
    try{
-     if(markers.length===1){
-       map.setView(markers[0].getLatLng(),13,{animate:false});
-       return;
-     }
-     const padX=Math.min(54,Math.floor(size.x*.2));
-     const padY=Math.min(68,Math.floor(size.y*.25),Math.max(34,Math.floor(size.y*.14)));
-     map.fitBounds(L.latLngBounds(markers.map(m=>m.getLatLng())),{padding:[padX,padY],maxZoom:14,animate:false});
+     const zoom=${preview?14:15};
+     if(map.getZoom()!==zoom || !map.getCenter().equals(target,0.00003))
+       map.setView(target,zoom,{animate:false});
    }finally{fitting=false;}
  }
  // Keep the same document, tile cache and camera while the media reader pages.
- window.updatePhotoGroups=next=>{
+ window.updatePhotoGroups=(next,version=revision+1)=>{
+   revision=version;
+   pending.clear();cache.clear();observerPins.disconnect();
    cluster.clearLayers();
-   markers=next.map(group=>{
-     const marker=L.marker([group.latitude,group.longitude],{icon:icon(group.count),photoCount:group.count,
+   markers=next.map((group,index)=>{
+     const marker=L.marker([group.latitude,group.longitude],{icon:icon(group.count,index),photoCount:group.count,photoIndex:index,
        title:(group.title?group.title+' · ':'')+group.count+' '+photoLabel});
      marker.on('click',()=>send({type:'select',key:group.key}));
      return marker;
@@ -107,7 +185,7 @@ export function mapHtml(groups:readonly PhotoMapGroup[],theme:ThemeColors,photoL
  const observer=new MutationObserver(checkPaint);
  observer.observe(map.getPane('tilePane'),{childList:true});
  map.once('unload',()=>observer.disconnect());
- window.updatePhotoGroups(groups);
+ window.updatePhotoGroups(groups,0);
  // A hidden tab can have a 0 x 0 viewport. Leaflet still needs an initial view.
  if(!markers.length || !map.getSize().x || !map.getSize().y){
    if(${useAtlas})map.setView([30.254,120.153],14);else map.setView([25,105],4);

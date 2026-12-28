@@ -61,9 +61,11 @@ On the phone each theme remembers its own layout and density. System, Light and 
 
 These decorations only affect browsing. The viewer keeps a neutral black background for photo inspection and the originals stay unchanged.
 
-## Offline maps in Photo Fusion Android 0.6.57 QA and Windows 0.67.9
+## Offline maps in Photo Fusion Android 0.6.59 QA and Windows 0.67.9
 
 Open a map in Photos or an album. On Android, allow access to embedded photo locations when prompted. Local maps work without signing in. Tap a marker to return to the photos taken there.
+
+Each time you open the Android album map, it zooms to the newest photo with a location. A white frame shows the latest photo at each place. A blue badge appears when a card represents more than one photo. Pinch to zoom out and see other places. Tap a group to zoom in or open its photos. Once you pan or zoom, the map stays where you put it while more photos load.
 
 Photo Fusion uses [OpenStreetMap data](https://www.openstreetmap.org/copyright) under the ODbL. The app includes an overview of China and sample streets around West Lake in Hangzhou and parts of Nanning and Guiyang.
 

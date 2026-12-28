@@ -2,7 +2,13 @@ package local.photofusion.mobile
 
 import android.app.Activity
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Path
+import android.media.ThumbnailUtils
+import android.provider.MediaStore
+import java.io.ByteArrayOutputStream
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
@@ -13,7 +19,6 @@ import org.maplibre.geojson.Point
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.MultiLineString
 import org.maplibre.android.style.expressions.Expression
-import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.util.Base64
@@ -38,7 +43,9 @@ import org.maplibre.android.maps.*
 
 private data class Pin(val coords: LatLng, val count: Int)
 private data class Session(val archive: File, val pins: List<Pin>, val zh: Boolean, val center: LatLng, val zoom: Double,
-                           val fallback: File?, val coverage: Set<String>) {
+                           val fallback: File?, val coverage: Set<String>,
+                           val token: String, val requestCover: (Int) -> Unit) {
+    var onCover: ((Int, Bitmap) -> Unit)? = null
     var target = center
     var level = zoom
     fun covered(): Boolean {
@@ -185,7 +192,12 @@ class PhotoFusionMap(private val app: ReactApplicationContext) : ReactContextBas
                             }
                             activity.startActivityForResult(intent, EXPORT)
                         } else {
-                            session = Session(file, pins, zh, LatLng(lat,lon), zoom, underlay, coverage)
+                            session = Session(file, pins, zh, LatLng(lat,lon), zoom, underlay, coverage, id) { index ->
+                                app.emitDeviceEvent("PhotoFusionMapCover", Arguments.createMap().apply {
+                                    putString("token", id)
+                                    putInt("index", index)
+                                })
+                            }
                             activity.startActivityForResult(Intent(activity, PhotoFusionMapActivity::class.java), REQUEST)
                         }
                     } catch (_: Exception) {
@@ -196,6 +208,57 @@ class PhotoFusionMap(private val app: ReactApplicationContext) : ReactContextBas
                     }
                 }
             } catch (_: Exception) { busy = false; promise.reject("file", "Could not prepare map") }
+        }
+    }
+    // Isolate photo decoding from tile reads. Only MediaStore thumbnails or
+    // files in this app's cache are eligible. Never pass EXIF or originals to JS.
+    private val thumbnails = Executors.newFixedThreadPool(2)
+    private fun decodeCover(source: String): Bitmap? {
+        val edge = 144
+        val photo = if (source.startsWith("image:") || source.startsWith("video:")) {
+            val id = source.substringAfter(':').toLong()
+            require(id > 0)
+            val video = source.startsWith("video:")
+            val collection = if (video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+            val uri = android.content.ContentUris.withAppendedId(collection, id)
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                app.contentResolver.loadThumbnail(uri, android.util.Size(edge, edge), null)
+            } else if (video) {
+                MediaStore.Video.Thumbnails.getThumbnail(app.contentResolver, id, MediaStore.Video.Thumbnails.MINI_KIND, null)
+            } else {
+                MediaStore.Images.Thumbnails.getThumbnail(app.contentResolver, id, MediaStore.Images.Thumbnails.MINI_KIND, null)
+            }
+        } else {
+            val uri = Uri.parse(source)
+            require(uri.scheme == "file" || uri.scheme == null)
+            val file = File(requireNotNull(uri.path)).canonicalFile
+            require(file.path.startsWith(app.cacheDir.canonicalPath + File.separator) && file.length() in 1L..8388608L)
+            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true; inSampleSize = 1 }
+            BitmapFactory.decodeFile(file.path, options)
+            require(options.outWidth in 1..8192 && options.outHeight in 1..8192)
+            while (max(options.outWidth, options.outHeight) / options.inSampleSize > edge * 2) options.inSampleSize *= 2
+            options.inJustDecodeBounds = false
+            BitmapFactory.decodeFile(file.path, options)
+        } ?: return null
+        return ThumbnailUtils.extractThumbnail(photo, edge, edge)
+    }
+    @ReactMethod fun cover(source: String, token: String, index: Int, promise: Promise) {
+        val full = if (token.isEmpty()) null else session?.takeIf { it.token == token && index in it.pins.indices }
+        if (token.isNotEmpty() && full == null) { promise.resolve(null); return }
+        thumbnails.execute {
+            try {
+                val bitmap = decodeCover(source)
+                if (bitmap == null) {
+                    promise.resolve(null)
+                } else if (full != null) {
+                    app.runOnUiQueueThread { if (session === full) full.onCover?.invoke(index, bitmap) }
+                    promise.resolve(null)
+                } else {
+                    val bytes = ByteArrayOutputStream()
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, 82, bytes)
+                    promise.resolve(Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP))
+                }
+            } catch (_: Exception) { promise.resolve(null) }
         }
     }
     private val io = Executors.newSingleThreadExecutor()
@@ -358,6 +421,7 @@ class PhotoFusionMap(private val app: ReactApplicationContext) : ReactContextBas
         if (pending != null) session = null
         pending = null
         io.execute { database?.close(); database = null }
+        thumbnails.shutdownNow()
         io.shutdown()
         writer.shutdownNow()
         super.invalidate()
@@ -496,6 +560,57 @@ private class PhotoViewport(activity: Activity) : FrameLayout(activity) {
     }
 }
 
+// The bottom tip, not the middle of the photograph, points at the GPS position.
+private class PhotoPin(context: Activity, private val count: Int, val index: Int) : View(context) {
+    private val scale = resources.displayMetrics.density
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val border = RectF(4f, 4f, 62f, 62f)
+    private val photo = RectF(6f, 6f, 60f, 60f)
+    private val clip = Path().apply { addRoundRect(photo, 5f, 5f, Path.Direction.CW) }
+    private val tip = Path().apply { moveTo(26f,61f); lineTo(40f,61f); lineTo(33f,69f); close() }
+    private val landscape = Path().apply {
+        moveTo(18f,41f); lineTo(28f,23f); lineTo(35f,34f); lineTo(40f,28f); lineTo(48f,41f); close()
+    }
+    private val badge = if (count > 999) "999+" else count.toString()
+    var bitmap: Bitmap? = null
+        set(value) { field = value; invalidate() }
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        canvas.save()
+        canvas.scale(scale,scale)
+        paint.color = Color.WHITE
+        paint.setShadowLayer(3f,0f,1.5f,0x60000000)
+        canvas.drawRoundRect(border,7f,7f,paint)
+        paint.clearShadowLayer()
+        canvas.drawPath(tip,paint)
+        canvas.save()
+        canvas.clipPath(clip)
+        val cover = bitmap
+        if (cover != null) {
+            canvas.drawBitmap(cover,null,photo,paint)
+        } else {
+            paint.color = Color.rgb(226,231,237)
+            canvas.drawRect(photo,paint)
+            paint.color = Color.rgb(146,162,178)
+            canvas.drawPath(landscape,paint)
+        }
+        canvas.restore()
+        if (count > 1) {
+            paint.typeface = android.graphics.Typeface.DEFAULT_BOLD
+            paint.textSize = 10f
+            paint.textAlign = Paint.Align.CENTER
+            val right = max(24f, 18f + paint.measureText(badge))
+            paint.color = Color.WHITE
+            canvas.drawRoundRect(8f,42f,right,58f,8f,8f,paint)
+            paint.color = Color.rgb(36,106,197)
+            canvas.drawRoundRect(9f,43f,right-1f,57f,7f,7f,paint)
+            paint.color = Color.WHITE
+            canvas.drawText(badge,(right+8f)/2,53.5f,paint)
+        }
+        canvas.restore()
+    }
+}
+
 class PhotoFusionMapActivity : Activity() {
     private var view: MapView? = null
     private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
@@ -608,7 +723,14 @@ class PhotoFusionMapActivity : Activity() {
                     }
                     rememberCamera()
                     // Keep photo counts tappable independently of glyph loading and label collisions.
-                    val markers = mutableListOf<Pair<TextView, LatLng>>()
+                    val markers = mutableListOf<Pair<PhotoPin, LatLng>>()
+                    val covers = android.util.LruCache<Int, Bitmap>(64)
+                    val requested = mutableSetOf<Int>()
+                    data.onCover = { index, bitmap ->
+                        covers.put(index, bitmap)
+                        requested.remove(index)
+                        markers.firstOrNull { it.first.index == index }?.first?.bitmap = bitmap
+                    }
                     // MapLibre expects latitude/longitude pairs and returns screen pixels.
                     // Project the whole library only at rest. During movement reuse the
                     // visible markers' buffers, with one JNI call per camera update.
@@ -618,7 +740,8 @@ class PhotoFusionMapActivity : Activity() {
                         coordinates[2*i+1] = pin.coords.longitude
                     }
                     val pixels = DoubleArray(coordinates.size)
-                    val radius = dp(21)
+                    val radius = dp(33)
+                    val anchor = dp(69)
                     var visibleCoords = DoubleArray(0)
                     var visiblePixels = DoubleArray(0)
                     fun positionMarkers() {
@@ -626,25 +749,42 @@ class PhotoFusionMapActivity : Activity() {
                         map.projection.toScreenLocations(visibleCoords, visiblePixels)
                         markers.forEachIndexed { i, (marker, _) ->
                             marker.translationX = visiblePixels[2*i].toFloat() - radius
-                            marker.translationY = visiblePixels[2*i+1].toFloat() - radius
+                            marker.translationY = visiblePixels[2*i+1].toFloat() - anchor
                         }
                     }
                     var visibleGroups: List<List<Int>> = emptyList()
-                    val margin = dp(20)
-                    val spacing = dp(46)
+                    val margin = dp(34)
+                    val spacing = dp(68)
                     fun draw() {
                         if (isFinishing || view == null) return
                         val cells = mutableMapOf<Pair<Int,Int>, MutableList<Int>>()
                         if (coordinates.isEmpty()) return
                         map.projection.toScreenLocations(coordinates, pixels)
                         val right = surface.width + margin
-                        val bottom = surface.height + margin
+                        val bottom = surface.height + anchor
                         for (i in data.pins.indices) {
                             val x = pixels[2*i]
                             val y = pixels[2*i+1]
                             if (x >= -margin && x <= right && y >= -margin && y <= bottom) {
-                                val cell = x.toInt()/spacing to y.toInt()/spacing
-                                cells.getOrPut(cell) { mutableListOf() }.add(i)
+                                val col = floor(x / spacing).toInt()
+                                val row = floor(y / spacing).toInt()
+                                // Two nearby pins can fall on opposite sides of a grid line.
+                                // Keep the newest pin as the anchor and test the actual card
+                                // footprint against adjacent anchors only, once the camera rests.
+                                var target: MutableList<Int>? = null
+                                var distance = Double.POSITIVE_INFINITY
+                                for (cx in col-1..col+1) for (cy in row-1..row+1) {
+                                    val group = cells[cx to cy] ?: continue
+                                    val p = group.first() * 2
+                                    val dx = abs(x - pixels[p])
+                                    val dy = abs(y - pixels[p+1])
+                                    if (dx < spacing && dy < spacing && dx*dx + dy*dy < distance) {
+                                        target = group
+                                        distance = dx*dx + dy*dy
+                                    }
+                                }
+                                if (target == null) cells[col to row] = mutableListOf(i)
+                                else target.add(i)
                             }
                         }
                         val groups = cells.values.toList()
@@ -664,19 +804,11 @@ class PhotoFusionMapActivity : Activity() {
                             val point = data.pins[ids.first()].coords
                             visibleCoords[2*i] = point.latitude
                             visibleCoords[2*i+1] = point.longitude
-                            val marker = TextView(this@PhotoFusionMapActivity).apply {
-                                text = if (total > 999) "999+" else total.toString()
-                                gravity = Gravity.CENTER
-                                setTextColor(Color.WHITE)
-                                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                                textSize = if (total > 99) 12f else 15f
+                            val first = ids.first()
+                            val marker = PhotoPin(this@PhotoFusionMapActivity, total, first).apply {
                                 contentDescription = tr("${total} 张照片", "${total} photos")
-                                background = GradientDrawable().apply {
-                                    shape = GradientDrawable.OVAL
-                                    setColor(Color.rgb(17,107,101))
-                                    setStroke(dp(3), Color.WHITE)
-                                }
-                                elevation = dp(3).toFloat()
+                                bitmap = covers.get(first)
+                                if (bitmap == null && requested.add(first)) data.requestCover(first)
                                 setOnClickListener {
                                     if (ids.size > 1 && map.cameraPosition.zoom < 18) {
                                         map.animateCamera(CameraUpdateFactory.newLatLngZoom(point, map.cameraPosition.zoom+2))
@@ -686,7 +818,7 @@ class PhotoFusionMapActivity : Activity() {
                                     }
                                 }
                             }
-                            overlay.addView(marker, FrameLayout.LayoutParams(dp(42), dp(42)))
+                            overlay.addView(marker, FrameLayout.LayoutParams(dp(66), dp(70)))
                             markers.add(marker to point)
                         }
                         positionMarkers()
@@ -733,7 +865,7 @@ class PhotoFusionMapActivity : Activity() {
     override fun onPause() { view?.onPause(); super.onPause() }
     override fun onStop() { view?.onStop(); super.onStop() }
     override fun onLowMemory() { super.onLowMemory(); view?.onLowMemory() }
-    override fun onDestroy() { view?.onDestroy(); view = null; super.onDestroy() }
+    override fun onDestroy() { session?.onCover = null; view?.onDestroy(); view = null; super.onDestroy() }
     override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); view?.onSaveInstanceState(out) }
 }
 
@@ -754,8 +886,8 @@ private class MapLabels(activity: Activity) : View(activity) {
         val projection = map.projection
         val reserved = pins.map {
             val p = projection.toScreenLocation(it)
-            val r = 24 * scale
-            RectF(p.x-r, p.y-r, p.x+r, p.y+r)
+            val r = 33 * scale
+            RectF(p.x-r, p.y-70*scale, p.x+r, p.y+3*scale)
         }.toMutableList()
 
         captions.clear()
