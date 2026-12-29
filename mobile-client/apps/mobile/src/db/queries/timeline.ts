@@ -46,6 +46,7 @@ export type TimelineDirection = "older" | "newer";
 
 export type TimelinePageOptions = {
   browse?: Browse;
+  computerOnly?: boolean;
   limit: number;
   cursor?: TimelineCursor | null;
   direction?: TimelineDirection;
@@ -261,7 +262,7 @@ export function mergedTimelineBuckets(db: AppDatabase): TimelineBucket[] {
 
 /** One keyset page of the timeline. Fast remote path unless local assets exist. */
 export function timelinePage(db: AppDatabase, opts: TimelinePageOptions): TimelinePage {
-  const read = hasLocalTimelineAssets(db) ? mergedTimelinePage : remoteTimelinePage;
+  const read = !opts.computerOnly && hasLocalTimelineAssets(db) ? mergedTimelinePage : remoteTimelinePage;
   if (!opts.browse?.ascending) return read(db, opts);
   // "older" means forward in the viewer. Reverse both the index walk and the
   // presentation, leaving the continuation cursor on the physical page edge.
@@ -370,7 +371,10 @@ function page(
       ? { timestamp: edge.sort_time, sortId: edge.sort_id }
       : null;
   const items = ordered.map(({ sort_id: _sortId, sort_time, ...row }) => {
-    if (browse?.field === "added") row.bucket_day = sort_time == null ? "" : bucketDayFromMs(sort_time);
+    if (browse?.field === "added") {
+      row.bucket_day = sort_time == null ? "" : bucketDayFromMs(sort_time);
+      row.sortTime = sort_time;
+    }
     return row;
   });
   return { rows: items, nextCursor };

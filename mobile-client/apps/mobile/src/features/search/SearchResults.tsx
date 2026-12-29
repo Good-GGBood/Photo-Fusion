@@ -64,8 +64,10 @@ function SearchRecovery({ waiting, unreachable, onRetry, onPhone, previous }: Re
 }
 
 export function OnlineResults({
-  query, offline, items, isLoading, recovery, searchStatus, onRefresh, refreshing, canRefresh,
+  query, offline, items, isLoading, recovery, searchStatus, onRefresh, refreshing, canRefresh, phoneReport, cachedOnly,
 }: {
+  phoneReport?: React.ReactNode;
+  cachedOnly?: boolean;
   query: string;
   offline: OfflineSearchResult;
   items: ReturnType<typeof pigPhotoToItem>[];
@@ -83,7 +85,10 @@ export function OnlineResults({
   const base = serverAddress();
   const header = (
     <>
-      {recovery ? <SearchRecovery {...recovery} previous /> : (
+      {recovery ? <SearchRecovery {...recovery} previous={!cachedOnly} /> : cachedOnly ? (
+        <ResultBanner testID="search-banner-offline" icon="offline" color={theme.brand}
+          title={t("search.offlineResults")} subtitle={t("fusion.searchRefresh.synced")} />
+      ) : (
         <View style={{ flexDirection: "row", alignItems: "center", paddingRight: 16 }}>
           <View style={{ flex: 1 }}>
             <ResultBanner testID="search-banner-online" icon="search" color={theme.muted}
@@ -99,8 +104,9 @@ export function OnlineResults({
           </Pressable>
         </View>
       )}
+      {phoneReport}
       <SearchStatusNotice status={searchStatus} />
-      <MirrorMatches offline={offline} cacheOnly={recovery?.unreachable} />
+      <MirrorMatches offline={offline} cacheOnly={cachedOnly || recovery?.unreachable} />
       <SectionLabel title={t("search.sectionPhotos")} />
     </>
   );
@@ -111,8 +117,8 @@ export function OnlineResults({
         testID="search-server-grid"
         items={items}
         serverAddress={base}
-        accessToken={recovery?.unreachable ? null : token}
-        onPressItem={item => item.imageHash && router.push(photoRoute(item, items))}
+        accessToken={cachedOnly || recovery?.unreachable ? null : token}
+        onPressItem={item => (item.imageHash || item.localUri) && router.push(photoRoute(item, items))}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={header}
         ListEmptyComponent={isLoading ? (

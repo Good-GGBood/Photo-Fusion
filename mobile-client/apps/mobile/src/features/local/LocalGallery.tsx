@@ -17,6 +17,8 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
+import { SourceSwitch, useSource } from "./SourceSwitch";
+import { MapGlyph } from "@/components/GalleryIcons";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { TimelineList } from "@/components/TimelineList";
 import { ThemePicker } from "@/features/settings/ThemePicker";
@@ -68,7 +70,7 @@ function Action({
   );
 }
 
-function AlbumCard({ album, select }: { album: MediaAlbum; select: () => void }) {
+export function AlbumCard({ album, select, strip }: { album: MediaAlbum; select: () => void; strip?: boolean }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const [uri, setUri] = useState<string | null>();
@@ -89,7 +91,7 @@ function AlbumCard({ album, select }: { album: MediaAlbum; select: () => void })
       accessibilityLabel={album.title}
       testID={"local-album-" + album.id}
       onPress={select}
-      style={{ width: "50%", paddingHorizontal: 8, paddingBottom: 22 }}
+      style={{ width: strip ? 146 : "50%", paddingHorizontal: 8, paddingBottom: 22 }}
     >
       <View
         style={{
@@ -125,7 +127,7 @@ function AlbumCard({ album, select }: { album: MediaAlbum; select: () => void })
   );
 }
 
-function DeviceBrowser({
+export function DeviceBrowser({
   folders,
   searchPage,
   initialSearch,
@@ -144,8 +146,9 @@ function DeviceBrowser({
   const { t } = useTranslation();
   const input = useRef<TextInput>(null);
   const [query, setQuery] = useState(initialSearch ?? "");
+  const similar = useSource()?.similar;
   const [request, setRequest] = useState<Request | undefined>(() =>
-    phoneTools && initialSearch ? textRequest(initialSearch) : undefined);
+    searchPage && similar ? { mode: "similar", query: similar } : phoneTools && initialSearch ? textRequest(initialSearch) : undefined);
   const [smartAlbum, setSmartAlbum] = useState(false);
   const showFolders = folders && !smartAlbum;
   const [showMap, setShowMap] = useState(false);
@@ -250,9 +253,12 @@ function DeviceBrowser({
   // Keep the WebView alive while the gallery reader rechecks media access.
   const holdMap = showMap && !folders && gallery.busy && !gallery.items.length;
   if (!granted && !(changingOrder && gallery.busy) && !holdMap) {
-    if (gallery.busy) return <ActivityIndicator style={{ flex: 1 }} color={theme.brand} />;
-    if (gallery.failed) return failure;
-    return (
+    const switcher = searchPage ? <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 16, gap: 14 }}>
+      <Text style={{ color: theme.text, fontSize: 22, fontWeight: "700" }}>{t("tabs.search")}</Text><SourceSwitch />
+    </View> : null;
+    if (gallery.busy || gallery.failed) return <>{switcher}{gallery.failed ? failure : <ActivityIndicator style={{ flex: 1 }} color={theme.brand} />}</>;
+    return (<>
+      {switcher}
       <ScrollView
         contentContainerStyle={{
           flexGrow: 1,
@@ -304,7 +310,7 @@ function DeviceBrowser({
         <Text style={{ fontSize: 13, lineHeight: 20, textAlign: "center", color: theme.muted }}>
           {t(connected ? "fusion.local.linked" : "fusion.local.private")}
         </Text>
-      </ScrollView>
+      </ScrollView></>
     );
   }
   if (showMap && !folders) {
@@ -392,7 +398,7 @@ function DeviceBrowser({
               paddingHorizontal: 16,
               flexDirection: "row",
               alignItems: "center",
-              gap: 8,
+              gap: 4,
               minHeight: 46,
             }}
           >
@@ -427,7 +433,8 @@ function DeviceBrowser({
                     minHeight: 44,
                   }}
                 />
-                {phoneTools && !!query.trim() && <Action id="phone-go" label={t("fusion.phone.go")} onPress={() => submit(textRequest(query))} />}
+                {searchPage && <SourceSwitch />}
+                {phoneTools && !(connected && searchPage) && !!query.trim() && <Action id="phone-go" label={t("fusion.phone.go")} onPress={() => submit(textRequest(query))} />}
                 <Action id="local-clear" label={t(searchPage ? "fusion.phone.back" : "fusion.local.close")} onPress={closeSearch} />
               </>
             ) : (
@@ -455,15 +462,6 @@ function DeviceBrowser({
                     {t("fusion.local.count", { total: gallery.total })}
                   </Text>
                 </View>
-                <Pressable testID="local-map" accessibilityRole="button" accessibilityLabel={t("fusion.views.map")}
-                  onPress={() => setShowMap(true)}
-                  style={{ width: 42, height: 44, alignItems: "center", justifyContent: "center" }}>
-                  <Ionicons name="map-outline" size={22} color={theme.brand} />
-                </Pressable>
-                <LayoutPicker browse={browse} onChange={next => {
-                  setChangingOrder(true);
-                  change(next);
-                }} deviceOnly />
                 <Pressable
                   testID="local-search"
                   accessibilityRole="button"
@@ -472,6 +470,15 @@ function DeviceBrowser({
                   style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
                 >
                   <Ionicons name="search-outline" size={22} color={theme.brand} />
+                </Pressable>
+                <LayoutPicker compact browse={browse} onChange={next => {
+                  setChangingOrder(true);
+                  change(next);
+                }} deviceOnly />
+                <Pressable testID="local-map" accessibilityRole="button" accessibilityLabel={t("fusion.views.map")}
+                  onPress={() => setShowMap(true)}
+                  style={{ width: 42, height: 44, alignItems: "center", justifyContent: "center" }}>
+                  <MapGlyph color={theme.brand} />
                 </Pressable>
               </>
             )}
@@ -538,7 +545,8 @@ export function LocalGallery({ page = "photos", initialSearch }: { page?: Page; 
   const connect = () => router.push("/login");
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: theme.background }}>
-      {page !== "photos" ? (
+      {page !== "photos" && !(connected && page === "search") ? (
+        <View style={{ flexDirection: "row", alignItems: "center", paddingRight: 14 }}>
         <Text
           testID="local-title"
           accessibilityRole="header"
@@ -546,7 +554,7 @@ export function LocalGallery({ page = "photos", initialSearch }: { page?: Page; 
           adjustsFontSizeToFit
           style={{
             paddingHorizontal: 16,
-            marginTop: 6,
+            flexShrink: 1, marginTop: 6,
             paddingVertical: 7,
             color: theme.text,
             fontWeight: "700",
@@ -555,6 +563,8 @@ export function LocalGallery({ page = "photos", initialSearch }: { page?: Page; 
         >
           {t("tabs." + page)}
         </Text>
+        {page === "albums" && !album && <SourceSwitch />}
+        </View>
       ) : null}
       {page === "backup" ? (
         <View testID="offline-backup" style={{ alignItems: "center", padding: 32, gap: 14 }}>

@@ -3,11 +3,11 @@ import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import { DbProvider, type DbChangeSubscribe } from "@/db/provider";
 import { createTestDb } from "@/db/test-db";
 import { upsertSyncState } from "@/db/queries/sync-state";
-import { enqueueJob, failJob, getJob } from "@/sync/jobs/queue";
+import { claimNextJob, enqueueJob, failJob, getJob } from "@/sync/jobs/queue";
 import { renderWithDb, mockRouter } from "@/test/test-utils";
 import { useSyncStore } from "@/stores/sync";
 import i18n from "@/i18n";
-import { GallerySyncBanner } from "./GallerySyncBanner";
+import { GallerySyncBanner, ProfileSyncNotice } from "./GallerySyncBanner";
 
 beforeEach(() => {
   mockRouter().push.mockClear();
@@ -31,7 +31,7 @@ it("shows ongoing first sync on any tab and opens diagnostics without starting a
       ).toBeTruthy(),
     );
     fireEvent.press(ui.getByTestId("gallery-sync-banner"));
-    expect(mockRouter().push).toHaveBeenCalledWith("/profile/sync");
+    expect(mockRouter().push).toHaveBeenCalledWith("/profile/sync", { withAnchor: true });
     expect(ui.queryByTestId("gallery-sync-banner")).toBeNull();
   } finally {
     ui.unmount();
@@ -167,6 +167,41 @@ it("ignores progress ticks after dismissal but shows a newly failed job", async 
       fireEvent.press(ui.getByTestId("gallery-sync-dismiss"));
       expect(ui.queryByTestId("gallery-sync-banner")).toBeNull();
     }
+  } finally {
+    ui.unmount();
+    t.close();
+  }
+});
+
+it("keeps the active notice in Profile after closing the banner, until the queue recovers", () => {
+  const t = createTestDb();
+  upsertSyncState(t.db, "photo", { status: "running", progress_current: 1, progress_total: 9 });
+  const ui = renderWithDb(<GallerySyncBanner><ProfileSyncNotice /></GallerySyncBanner>, t.db);
+  try {
+    fireEvent.press(ui.getByTestId("gallery-sync-close"));
+    expect(ui.queryByTestId("gallery-sync-banner")).toBeNull();
+    fireEvent.press(ui.getByTestId("profile-sync-notice"));
+    expect(mockRouter().push).toHaveBeenCalledWith("/profile/sync");
+    expect(ui.getByTestId("profile-sync-notice")).toBeTruthy();
+    upsertSyncState(t.db, "photo", { status: "done" });
+    ui.rerender(<ProfileSyncNotice />);
+    expect(ui.queryByTestId("profile-sync-notice")).toBeNull();
+  } finally {
+    ui.unmount();
+    t.close();
+  }
+});
+
+it("keeps the retry visible in Profile while a worker is retrying", () => {
+  const t = createTestDb();
+  upsertSyncState(t.db, "photo", { status: "done" });
+  const id = enqueueJob(t.db, { kind: "remote_delta", payload: { entity: "person" } });
+  if (id == null) throw new Error("Missing test job");
+  failJob(t.db, { id, attempts: 1 }, "fixture error", 1000, 7);
+  expect(claimNextJob(t.db, Date.now() + 60000)?.id).toBe(id);
+  const ui = renderWithDb(<ProfileSyncNotice />, t.db);
+  try {
+    expect(ui.getByText(i18n.t("fusion.syncRetrying"))).toBeTruthy();
   } finally {
     ui.unmount();
     t.close();

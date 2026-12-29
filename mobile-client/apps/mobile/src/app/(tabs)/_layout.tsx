@@ -1,3 +1,4 @@
+import { useCallback, useRef } from "react";
 import { useAuthStore } from "@/stores/auth";
 import { SourceProvider } from "@/features/local/LibraryTab";
 import { Ionicons } from "@expo/vector-icons";
@@ -30,6 +31,12 @@ export default function TabsLayout() {
   const theme = useTheme();
   const studio = studioFor(theme);
 
+  const top = useRef<() => void>(undefined);
+  const registerTop = useCallback((fn: () => void) => {
+    top.current = fn;
+    return () => { if (top.current === fn) top.current = undefined; };
+  }, []);
+  const account = useAuthStore(s => s.userId);
   const connected = useAuthStore(s => s.status === "authenticated" && s.userId !== null);
   const tabs = (
       <Tabs
@@ -53,6 +60,9 @@ export default function TabsLayout() {
       >
         <Tabs.Screen
           name="photos"
+          listeners={({ navigation }: { navigation: { isFocused(): boolean } }) => ({
+            tabPress: () => { if (navigation.isFocused()) top.current?.(); },
+          })}
           options={{
             title: t("tabs.photos"),
             tabBarLabel: t("tabs.photos"),
@@ -93,7 +103,7 @@ export default function TabsLayout() {
         />
       </Tabs>
   );
-  return connected ? <SourceProvider><GallerySyncBanner>{tabs}</GallerySyncBanner></SourceProvider> : tabs;
+  return connected ? <SourceProvider key={account} registerTop={registerTop}><GallerySyncBanner>{tabs}</GallerySyncBanner></SourceProvider> : tabs;
 }
 
 type IoniconName = React.ComponentProps<typeof Ionicons>["name"];

@@ -1,3 +1,4 @@
+import { GridGlyph } from "@/components/GalleryIcons";
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -95,7 +96,7 @@ export function LayoutPicker({ compact = false, browse, onChange, original, devi
           setPanel(browse ? "main" : "view");
         }}
         style={{ minHeight: 44, minWidth: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 }}>
-        <Icon name={layout} color={theme.brand} size={19} />
+        {compact ? <GridGlyph color={theme.brand} /> : <Icon name={layout} color={theme.brand} size={19} />}
         {!compact ? <Text style={{ color: theme.brand, fontWeight: "600" }}>{t("fusion.views." + layout)}</Text> : null}
         {!compact ? <Icon name="expand" color={theme.brand} size={14} /> : null}
         {filtered ? <View testID="filter-active" style={{ position: "absolute", right: 2, top: 6, backgroundColor: theme.brand,

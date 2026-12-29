@@ -25,6 +25,7 @@ export function toItem(asset: MediaAsset, added = false): DeviceItem | null {
     fileName: asset.filename ?? "",
     aspectRatio: asset.height > 0 ? asset.width / asset.height : null,
     day: valid ? [date.getFullYear(), pad(date.getMonth() + 1), pad(date.getDate())].join("-") : "",
+    sortTime: valid ? date.getTime() : null,
     timestamp: Number.isFinite(taken) && taken > 0 ? taken : null,
   };
 }
@@ -148,6 +149,7 @@ export function useDeviceGallery(
   searching: boolean,
   onReset: () => void,
   browse = initialBrowse,
+  enabled = true,
 ) {
   const [snapshot, setSnapshot] = useState(empty);
   const restart = useRef<(() => void) | null>(null);
@@ -156,6 +158,7 @@ export function useDeviceGallery(
   const next = useCallback(() => active.current?.next(), []);
   useFocusEffect(
     useCallback(() => {
+      if (!enabled) return;
       let timer: ReturnType<typeof setTimeout> | undefined;
       let changes: { remove(): void } | undefined;
       const clear = () => {
@@ -197,7 +200,7 @@ export function useDeviceGallery(
         app.remove();
         clear();
       };
-    }, [albumId, folders, onReset, refresh, browse]),
+    }, [albumId, folders, onReset, refresh, browse, enabled]),
   );
 
   // Search past the visible page without starting a whole-library scan on launch.

@@ -21,6 +21,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, ScrollView, Share, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useDb, useReactiveQuery } from "@/db/provider";
 import { allSyncState, type SyncStateRow } from "@/db/queries/sync-state";
@@ -83,6 +84,7 @@ function timeFormatter(locale: string) {
 
 export function SyncStatusScreen() {
   const { t, i18n } = useTranslation();
+  const router = useRouter();
   const theme = useTheme();
   const db = useDb();
   const userId = useAuthStore((s) => s.userId);
@@ -154,14 +156,23 @@ export function SyncStatusScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={["top"]}>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
-        <Text testID="sync-status-title" style={{ fontSize: 22, fontWeight: "700", color: theme.text }}>
-          {t("sync.title")}
-        </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Pressable testID="sync-profile-back" accessibilityRole="button" accessibilityLabel={t("tabs.profile")}
+            onPress={() => router.dismissTo("/profile")}
+            style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", marginLeft: -12 }}>
+            <Text style={{ fontSize: 30, color: theme.brand }}>‹</Text>
+          </Pressable>
+          <Text testID="sync-status-title" style={{ flexShrink: 1, fontSize: 22, fontWeight: "700", color: theme.text }}>
+            {t("sync.title")}
+          </Text>
+        </View>
 
         {/* Live progress */}
         <View style={{ gap: 6 }}>
-          <Text style={{ color: theme.muted, fontSize: 13 }}>
-            {running
+          <Text testID="sync-summary" style={{ color: theme.muted, fontSize: 13 }}>
+            {queue.failures.some(job => job.terminal) ? t("fusion.syncNeedsAttention")
+              : queue.failures.length ? t("fusion.syncRetrying")
+              : running
               ? progress
                 ? `${t(ENTITY_LABEL[progress.entity] ?? progress.entity)} · ${progress.current}/${progress.total} · ${t(`fusion.state.${progress.phase}`, { defaultValue: progress.phase })}`
                 : t("sync.running")

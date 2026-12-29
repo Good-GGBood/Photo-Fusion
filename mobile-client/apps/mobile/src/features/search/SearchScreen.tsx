@@ -1,3 +1,5 @@
+import { SourceSwitch, useSource } from "@/features/local/SourceSwitch";
+import { CombinedResults } from "./CombinedResults";
 import { useEffect, useMemo, useState } from "react";
 import { Keyboard, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -25,10 +27,11 @@ function useDebounced<T>(value: T, delayMs: number) {
   return [debounced, setDebounced] as const;
 }
 
-/** The computer mirror and device gallery always remain separate scopes. */
+/** A phone-only search has a separate editor and never mounts this server query. */
 export function SearchScreen({ onPhone }: { onPhone?: (term: string) => void } = {}) {
   const { t } = useTranslation();
   const theme = useTheme();
+  const scope = useSource()?.scope;
   const db = useDb();
   const isOnline = useOnlineStatus(false);
   const userId = useAuthStore(s => s.userId);
@@ -141,7 +144,9 @@ export function SearchScreen({ onPhone }: { onPhone?: (term: string) => void } =
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={["top"]}>
       <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 10, gap: 10 }}>
-        {!compact && <Text style={{ fontSize: 24, fontWeight: "700", color: theme.text }}>{t("search.title")}</Text>}
+        {!scope && !compact && <Text style={{ fontSize: 24, fontWeight: "700", color: theme.text }}>{t("search.title")}</Text>}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+        <View style={{ flex: 1 }}>
         <SearchField
           value={text}
           onChangeText={setText}
@@ -149,6 +154,9 @@ export function SearchScreen({ onPhone }: { onPhone?: (term: string) => void } =
           placeholder={t("search.placeholder")}
           clearAccessibilityLabel={t("search.clearField")}
         />
+        </View>
+        <SourceSwitch />
+        </View>
         {!compact && <>
           <View style={{ flexDirection:"row",gap:8,alignItems:"center" }}>
             {([false,true] as const).map(value=><Pressable key={String(value)} testID={value ? "search-mode-ai" : "search-mode-text"} accessibilityRole="button" accessibilityState={{selected:semantic===value,disabled:changingMode||!isOnline||!user.data}} disabled={changingMode||!isOnline||!user.data} onPress={()=>void changeMode(value)} style={{paddingHorizontal:14,paddingVertical:8,borderRadius:10,backgroundColor:semantic===value?theme.brand:theme.card}}><Text style={{color:semantic===value?"#fff":theme.text}}>{t(value?"search.aiMode":"search.textMode")}</Text></Pressable>)}
@@ -180,6 +188,13 @@ export function SearchScreen({ onPhone }: { onPhone?: (term: string) => void } =
 
       {query.length === 0 ? (
         <SearchIntro recent={recent} onPick={setText} onClear={() => clearRecentSearches(db)} />
+      ) : scope === "both" ? (
+        <CombinedResults query={query} offline={offline} items={serverItems}
+          cachedOnly={!isOnline || (!!recovery && !serverItems.length)}
+          isLoading={server.isLoading || busy} recovery={recovery}
+          searchStatus={server.isSuccess && text.trim() === query ? server.data.fusionSearch : undefined}
+          onRefresh={() => refreshSearch()} refreshing={busy && text.trim() === query}
+          canRefresh={Boolean(text.trim()) && !changingMode} />
       ) : isOnline && (!recovery || serverItems.length > 0) ? (
         <OnlineResults
           query={query}

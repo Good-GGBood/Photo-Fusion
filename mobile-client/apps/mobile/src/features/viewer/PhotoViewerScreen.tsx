@@ -99,6 +99,7 @@ export function PhotoViewerScreen() {
   const params = useLocalSearchParams<{
     id: string;
     vc?: string;
+    computerOnly?: string;
     browse?: string;
     editTime?: string;
     timeReviewId?: string;
@@ -189,6 +190,7 @@ export function PhotoViewerScreen() {
     id: id ?? "",
     seed,
     currentIndex,
+    computerOnly: params.computerOnly === "1",
     browseKey: typeof params.browse === "string" ? params.browse : undefined,
     context: typeof params.vc === "string" ? params.vc : undefined,
   });
@@ -281,7 +283,7 @@ export function PhotoViewerScreen() {
     [hash],
   );
   const local = useReactiveQuery(
-    (d) => (current?.local_id ? localAssetById(d, current.local_id) : null),
+    (d) => (current?.local_id ? localAssetById(d, current.local_id.replace(/^device-/, "")) : null),
     [current?.local_id],
   );
   // Album membership is sheet content, never first-frame content: a two-table
@@ -635,6 +637,7 @@ export function PhotoViewerScreen() {
       ) : null}
 
       <PhotoInfoSheet
+        origin={current?.local_uri ? current.remote_id ? "shared" : "local" : "remote"}
         detent={detent}
         permissions={permissions}
         ownerId={ownerId}

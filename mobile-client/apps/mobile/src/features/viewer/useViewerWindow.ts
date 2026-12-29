@@ -90,6 +90,7 @@ export function useViewerWindow({
   seed,
   currentIndex,
   context,
+  computerOnly,
   browseKey,
 }: {
   id: string;
@@ -98,6 +99,7 @@ export function useViewerWindow({
   /** Index of the slide the user is on, so the window knows where to grow. */
   currentIndex: number;
   context?: string;
+  computerOnly?: boolean;
   browseKey?: string;
 }): ViewerWindow {
   const db = useDb();
@@ -150,6 +152,7 @@ export function useViewerWindow({
         return;
       }
       const older = timelinePage(db, {
+        computerOnly,
         browse,
         limit: HALF + 1,
         cursor: anchor,
@@ -157,6 +160,7 @@ export function useViewerWindow({
         inclusive: true,
       });
       const newer = timelinePage(db, {
+        computerOnly,
         browse,
         limit: HALF,
         cursor: anchor,
@@ -182,7 +186,7 @@ export function useViewerWindow({
       });
     });
     return () => cancelAnimationFrame(frame);
-  }, [db, id, context, browse]);
+  }, [db, id, context, browse, computerOnly]);
 
   /* ---- extension ------------------------------------------------------ */
 
@@ -202,6 +206,7 @@ export function useViewerWindow({
       if (nearEnd && !atEnd && tail && !spent.current.has(key("older", tail))) {
         spent.current.add(key("older", tail));
         const page = timelinePage(db, {
+          computerOnly,
           browse,
           limit: EXTEND,
           cursor: tail,
@@ -228,6 +233,7 @@ export function useViewerWindow({
       ) {
         spent.current.add(key("newer", head));
         const page = timelinePage(db, {
+          computerOnly,
           browse,
           limit: EXTEND,
           cursor: head,
@@ -249,7 +255,7 @@ export function useViewerWindow({
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [db, state, currentIndex, browse]);
+  }, [db, state, currentIndex, browse, computerOnly]);
 
   const restored = useCallback(() => {
     setState((s) =>

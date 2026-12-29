@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import type { CoverSource } from "./covers";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type WebView from "react-native-webview";
 import { MapActions } from "./MapActions";
 import { ActivityIndicator, Linking, PermissionsAndroid, Platform, Pressable, Text, View } from "react-native";
@@ -16,7 +17,9 @@ async function permission(ask: boolean) {
   return ask && (await PermissionsAndroid.request(name)) === PermissionsAndroid.RESULTS.GRANTED;
 }
 
-export function DeviceMap({ items, next, more, onClose, onSelect, suspended = false, loading = false }: {
+export function DeviceMap({ items, next, more, onClose, onSelect, extra, cover, suspended = false, loading = false }: {
+  extra?: PhotoMapGroup[];
+  cover?: CoverSource;
   suspended?: boolean;
   loading?: boolean;
   items: readonly DeviceItem[];
@@ -111,7 +114,16 @@ export function DeviceMap({ items, next, more, onClose, onSelect, suspended = fa
     const timer = setTimeout(() => setStartAnyway(true), 1200);
     return () => clearTimeout(timer);
   }, []);
-  const waiting = !startAnyway && !groups.length && allowed !== false && (loading || more || checked < items.length);
+  const pins = useMemo(() => {
+    if (!extra?.length) return groups;
+    const all = new Map<string, PhotoMapGroup>();
+    for (const group of newestGroups([...extra, ...groups])) {
+      const other = all.get(group.key);
+      all.set(group.key, other ? { ...other, ids: [...other.ids, ...group.ids] } : group);
+    }
+    return [...all.values()];
+  }, [extra, groups]);
+  const waiting = !startAnyway && !pins.length && allowed !== false && (loading || more || checked < items.length);
   const action = { color: theme.brand, fontWeight: "600" } as const;
   return <View testID="device-map" style={{ flex: 1 }}>
     <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 6 }}>
@@ -129,14 +141,14 @@ export function DeviceMap({ items, next, more, onClose, onSelect, suspended = fa
       </Pressable> :
       <Text style={{ color: theme.muted, paddingHorizontal: 16, paddingBottom: 8 }}>
         {checked < items.length || more ? tr("正在读取拍摄地点 ", "Reading locations ") + checked :
-          groups.length ? t("fusion.views.places", { count: groups.length }) : t("placesMap.empty")}
+          pins.length ? t("fusion.views.places", { count: pins.length }) : t("placesMap.empty")}
       </Text>}
     {failed && <Text style={{ color: theme.text, padding: 10 }}>{t("placesMap.tileError")}</Text>}
     {hidden && <ActivityIndicator color={theme.brand} style={{ position: "absolute", top: "50%", alignSelf: "center" }} />}
     <View style={{ flex: 1, opacity: hidden ? 0 : 1 }} pointerEvents={hidden ? "none" : "auto"}
       importantForAccessibility={hidden ? "no-hide-descendants" : "auto"}>
       {waiting ? <ActivityIndicator color={theme.brand} style={{ flex: 1 }} /> :
-        <AtlasView groups={groups} web={web} visible={!hidden} onSelect={onSelect} onTileError={setFailed} />}
+        <AtlasView groups={pins} cover={cover} web={web} visible={!hidden} onSelect={onSelect} onTileError={setFailed} />}
     </View>
   </View>;
 }

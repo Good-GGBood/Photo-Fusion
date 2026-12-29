@@ -1,4 +1,19 @@
 {
+  "source": {
+    "phone": "手机",
+    "library": "电脑",
+    "both": "手机和电脑",
+    "hint": "再次点按可查看两边的照片",
+    "local": "手机",
+    "remote": "电脑",
+    "shared": "手机和电脑",
+    "allow": "允许访问以显示手机照片",
+    "albums": "手机相册",
+    "desktop": "电脑相册",
+    "issue": "部分手机照片无法读取，请检查相册权限。",
+    "empty": "暂无可显示的手机照片",
+    "origin": "照片来源"
+  },
   "sendPhotos": {
     "button": "发送",
     "title": "发送到其他应用",

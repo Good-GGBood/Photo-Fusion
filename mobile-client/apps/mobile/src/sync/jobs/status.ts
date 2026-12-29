@@ -110,13 +110,11 @@ export function jobQueueSnapshot(
     attempts: number;
   }[];
 
-  // Both terminal failures and jobs sitting out a backoff window: a job that has
-  // errored is worth naming even while it still intends to retry, because
-  // "nothing is happening and nothing says why" is the bug this screen exists to
-  // prevent.
+  // A claimed retry keeps its last error until success. Do not signal a
+  // recovery just because the worker left its backoff window.
   const failures = db.all(
     sql`SELECT id, kind, attempts, last_error, next_attempt_at, state FROM job_queue
-        WHERE last_error IS NOT NULL AND state IN ('pending', 'failed')
+        WHERE last_error IS NOT NULL AND state IN ('pending', 'running', 'failed')
         ORDER BY (state = 'failed') DESC, next_attempt_at ASC
         LIMIT ${limit}`,
   ) as {
