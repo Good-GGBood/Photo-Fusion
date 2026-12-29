@@ -1,4 +1,19 @@
 {
+  "source": {
+    "phone": "Phone",
+    "library": "PC",
+    "both": "Both libraries",
+    "hint": "Tap again to see both libraries",
+    "local": "On phone",
+    "remote": "On computer",
+    "shared": "On phone and computer",
+    "allow": "Allow access to include phone photos",
+    "albums": "Phone albums",
+    "desktop": "Computer albums",
+    "issue": "Phone photos may be missing. Check photo access.",
+    "empty": "No phone photos available",
+    "origin": "Gallery source"
+  },
   "sendPhotos": {
     "button": "Send",
     "title": "Send to another app",

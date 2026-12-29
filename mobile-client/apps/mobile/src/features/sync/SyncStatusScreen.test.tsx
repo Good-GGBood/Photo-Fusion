@@ -1,4 +1,5 @@
 import { fireEvent, waitFor } from "@testing-library/react-native";
+import i18n from "@/i18n";
 import { sql } from "drizzle-orm";
 import { SyncStatusScreen } from "./SyncStatusScreen";
 import { renderWithDb } from "@/test/test-utils";
@@ -140,6 +141,8 @@ describe("SyncStatusScreen: work queue", () => {
     const { getByTestId } = renderWithDb(<SyncStatusScreen />, t.db);
     await waitFor(() => {
       // "what is blocking it" — in the queue's own words, not a guess.
+      expect(getByTestId("sync-summary")).toHaveTextContent(i18n.t("fusion.syncNeedsAttention"));
+      expect(getByTestId("sync-profile-back")).toBeTruthy();
       const failure = getByTestId(`sync-queue-failure-${job.id}`);
       const parts: unknown = failure.props.children;
       if (!Array.isArray(parts)) throw new Error("expected the failure text in parts");

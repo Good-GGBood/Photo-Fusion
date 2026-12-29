@@ -1,10 +1,14 @@
 import { AppState, Platform, Pressable, type AppStateStatus } from "react-native";
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import { useAuthStore } from "@/stores/auth";
-import { makeMockClient, mockRouter, renderWithProviders } from "@/test/test-utils";
+import { makeMockClient, mockRouter, renderWithDb, renderWithProviders } from "@/test/test-utils";
 import type { MediaAsset, MediaPage, MediaProvider } from "@/sync/device/types";
 import { createExpoMediaProvider } from "@/sync/device/expo-media-provider";
 import { textRequest, deviceId } from "./PhoneSearch";
+import { TimelineScreen } from "@/features/timeline/TimelineScreen";
+import { remotePhoto, seedRemotePhotos } from "@/db/__tests__/fixtures";
+import { createTestDb } from "@/db/test-db";
+import { SourceSwitch, nextTap, swipeScope } from "./SourceSwitch";
 import { LibraryTab, SourceProvider } from "./LibraryTab";
 import { LocalGallery } from "./LocalGallery";
 import { matchLocal, reader, toItem } from "./useDeviceGallery";
@@ -77,10 +81,11 @@ test("guest search and backup stay in the shared tabs without a computer session
 });
 
 test("an explicit handoff seeds phone search only once and never sends edits back to the computer", async () => {
-  const ui = renderWithProviders(
+  const db = createTestDb();
+  const ui = renderWithDb(
     <SourceProvider><LibraryTab page="search">{choose =>
-      <Pressable testID="handoff" onPress={() => choose("two")} />
-    }</LibraryTab></SourceProvider>, makeMockClient(network));
+      <><SourceSwitch /><Pressable testID="handoff" onPress={() => choose("two")} /></>
+    }</LibraryTab></SourceProvider>, db.db, makeMockClient(network));
   expect(api.getPermissions).not.toHaveBeenCalled();
   fireEvent.press(ui.getByTestId("handoff"));
   await ui.findByTestId("tile-device-two");
@@ -90,6 +95,7 @@ test("an explicit handoff seeds phone search only once and never sends edits bac
   fireEvent.press(ui.getByTestId("source-library"));
   fireEvent.press(ui.getByTestId("source-phone"));
   expect((await ui.findByTestId("local-query")).props.value).toBe("");
+  ui.unmount(); db.close();
 });
 
 test("search dispatch and device handles respect scope", () => {
@@ -274,7 +280,9 @@ test("Android supports multi-selection and viewer sending without an account", a
 
 test("a map picker survives an activity round trip and still drops revoked media", async () => {
   const listeners = new Set<(state: AppStateStatus) => void>();
-  const sub = jest.spyOn(AppState, "addEventListener").mockImplementation((event, listener) => {
+  const sub = jest.spyOn(AppState, "addEventListener");
+  const originalListener = sub.getMockImplementation();
+  sub.mockImplementation((event, listener) => {
     const change = listener as (state: AppStateStatus) => void;
     if (event === "change") listeners.add(change);
     return { remove: () => { listeners.delete(change); } };
@@ -297,6 +305,61 @@ test("a map picker survives an activity round trip and still drops revoked media
     expect(ui.queryByTestId("device-map")).toBeNull();
     expect(api.getAssets).toHaveBeenCalledTimes(1);
   } finally {
-    sub.mockRestore();
+    if (originalListener) sub.mockImplementation(originalListener);
+    else sub.mockRestore();
+  }
+});
+
+test("tap, drag, cancel and persistence of the compact switch", () => {
+  expect(swipeScope("phone", 80, 1)).toBe("both");
+  expect(swipeScope("both", 25, 1)).toBe("library");
+  expect(swipeScope("library", -65, 7)).toBe("both");
+  expect(swipeScope("both", -53, 5)).toBe("phone");
+  expect(swipeScope("phone", -25, 0)).toBe("phone");
+  expect(swipeScope("both", 5, 1)).toBe("both");
+  expect(swipeScope("both", -20, 32)).toBe("both");
+  expect(nextTap("phone", "phone")).toBe("both");
+  const db = createTestDb();
+  const mountScope = () => renderWithDb(<SourceProvider><SourceSwitch /></SourceProvider>, db.db);
+  let ui = mountScope();
+  try {
+    expect(ui.queryByTestId("source-cross")).toBeNull();
+    fireEvent.press(ui.getByTestId("source-library"));
+    expect(ui.getByTestId("source-cross")).toBeTruthy();
+    ui.unmount();
+    ui = mountScope();
+    expect(ui.getByTestId("source-both")).toHaveProp("accessibilityState", { selected: true });
+    fireEvent.press(ui.getByTestId("source-phone"));
+    expect(ui.queryByTestId("source-cross")).toBeNull();
+    fireEvent.press(ui.getByTestId("source-both"));
+    expect(ui.getByTestId("source-cross")).toBeTruthy();
+  } finally {
+    ui.unmount(); db.close();
+  }
+});
+
+test.each([true, false])("switches live timeline with phone permission %s and no permission prompt", async granted => {
+  const db = createTestDb();
+  api.getPermissions.mockResolvedValue(granted ? allowed : blocked);
+  seedRemotePhotos(db.db, [remotePhoto({ id: "remote", imageHash: "hash", timestamp: 12345 })]);
+  const ui = renderWithDb(<SourceProvider><TimelineScreen /></SourceProvider>, db.db);
+  try {
+    const localId = granted ? "tile-device-one" : "source-permission";
+    await ui.findByTestId("tile-remote");
+    expect(ui.queryByTestId(localId)).toBeNull();
+    fireEvent.press(ui.getByTestId("source-phone"));
+    await ui.findByTestId(localId);
+    expect(ui.queryByTestId("tile-remote")).toBeNull();
+    fireEvent.press(ui.getByTestId("source-both"));
+    await ui.findByTestId("tile-remote");
+    expect(ui.getByTestId(localId)).toBeTruthy();
+    fireEvent.press(ui.getByTestId("source-library"));
+    expect(ui.queryByTestId(localId)).toBeNull();
+    expect(ui.getByTestId("tile-remote")).toBeTruthy();
+    expect(api.requestPermissions).not.toHaveBeenCalled();
+    expect(api.getAssets).toHaveBeenCalledTimes(granted ? 1 : 0);
+  } finally {
+    ui.unmount();
+    db.close();
   }
 });

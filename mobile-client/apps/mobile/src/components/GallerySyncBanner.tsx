@@ -10,11 +10,10 @@ import { useOnlineStatus } from "@/hooks/use-online-status";
 import { useSyncStore } from "@/stores/sync";
 import { useTheme } from "@/theme";
 
-/** Hold dismissal across tab switches without changing jobs or their retry policy. */
-export function GallerySyncBanner({ children }: { children?: ReactNode }) {
+// Both surfaces read live queue state. Dismissing the foreground notice must
+// not remove it from Profile or make a resolved issue look outstanding.
+function useGalleryNotice() {
   const { t } = useTranslation();
-  const router = useRouter();
-  const theme = useTheme();
   const online = useOnlineStatus();
   const running = useSyncStore((s) => s.running);
   const status = useReactiveQuery(
@@ -33,16 +32,6 @@ export function GallerySyncBanner({ children }: { children?: ReactNode }) {
     ? status.failures.filter(f => f.terminal).map(f => f.id).sort((a, b) => a - b)
     : [];
   const issueKey = terminal.join(",");
-  const [seen, setSeen] = useState<readonly number[] | null>(null);
-  if (complete && !running && seen !== null) setSeen(null);
-  const visible = !complete && (seen === null || terminal.some(id => !seen.includes(id)));
-  const dismiss = () => setSeen(terminal);
-  const expire = useEffectEvent(dismiss);
-  useEffect(() => {
-    if (!visible) return;
-    const timer = setTimeout(() => expire(), 8000);
-    return () => clearTimeout(timer);
-  }, [issueKey, visible]);
   const message = !online
     ? t("fusion.syncOffline")
     : terminal.length > 0
@@ -55,6 +44,39 @@ export function GallerySyncBanner({ children }: { children?: ReactNode }) {
               total: status.photo?.progress_total ?? 0,
             })
           : t(running ? "fusion.syncLoading" : "fusion.syncWaiting");
+  return { message, complete, terminal, issueKey, running };
+}
+
+export function ProfileSyncNotice() {
+  const { t } = useTranslation();
+  const { message, complete } = useGalleryNotice();
+  const theme = useTheme();
+  const router = useRouter();
+  if (complete) return null;
+  return <Pressable testID="profile-sync-notice" accessibilityRole="button"
+    onPress={() => router.push("/profile/sync")}
+    style={{ padding: 14, gap: 8, borderRadius: 12, backgroundColor: theme.card }}>
+    <Text style={{ color: theme.text, lineHeight: 21 }}>{message}</Text>
+    <Text style={{ color: theme.brand, fontWeight: "600" }}>{t("fusion.syncDetails")} ›</Text>
+  </Pressable>;
+}
+
+/** Hold dismissal across tab switches without changing jobs or their retry policy. */
+export function GallerySyncBanner({ children }: { children?: ReactNode }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const theme = useTheme();
+  const { message, complete, terminal, issueKey, running } = useGalleryNotice();
+  const [seen, setSeen] = useState<readonly number[] | null>(null);
+  if (complete && !running && seen !== null) setSeen(null);
+  const visible = !complete && (seen === null || terminal.some(id => !seen.includes(id)));
+  const dismiss = () => setSeen(terminal);
+  const expire = useEffectEvent(dismiss);
+  useEffect(() => {
+    if (!visible) return;
+    const timer = setTimeout(() => expire(), 8000);
+    return () => clearTimeout(timer);
+  }, [issueKey, visible]);
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
       {visible && (
@@ -65,7 +87,7 @@ export function GallerySyncBanner({ children }: { children?: ReactNode }) {
               <Text style={{ color: theme.text, fontSize: 13 }}>{message}</Text>
             </Pressable>
             <Pressable testID="gallery-sync-banner" accessibilityRole="button"
-              onPress={() => { dismiss(); router.push("/profile/sync"); }}
+              onPress={() => { dismiss(); router.push("/profile/sync", { withAnchor: true }); }}
               style={{ alignSelf: "flex-start", paddingTop: 4, paddingBottom: 8 }}>
               <Text style={{ color: theme.brand, fontSize: 12 }}>{t("fusion.syncDetails")}</Text>
             </Pressable>

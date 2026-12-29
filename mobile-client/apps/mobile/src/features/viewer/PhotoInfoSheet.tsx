@@ -61,6 +61,7 @@ export type PhotoInfoSheetProps = {
   summary: PhotoSummary | null;
   /** Camera-roll row — present for every photo on this device. */
   local: LocalAssetSummary | null;
+  origin?: "local" | "remote" | "shared";
   detail: Photo | null;
   detailLoading: boolean;
   /** True when `detail` came from `remote_photo_detail` rather than the network. */
@@ -135,6 +136,9 @@ export function PhotoInfoSheet(props: PhotoInfoSheetProps) {
       >
         {/* ---- header: identity, always available ---- */}
         <View style={{ gap: 8, paddingBottom: 12 }}>
+          {props.origin && <Text testID="viewer-origin" style={{ color: theme.muted, fontSize: 13 }}>
+            {t("fusion.source.origin")} · {t("fusion.source." + props.origin)}
+          </Text>}
           <TimestampRow
             computerLabel={props.computerTimeLabel}
             timestamp={timestamp}

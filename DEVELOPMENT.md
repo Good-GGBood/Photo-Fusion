@@ -6,6 +6,7 @@
 
 | 序号 | 日期（UTC） | 变更 |
 | ---: | --- | --- |
+| 187 | 2026-12-29 | Combine phone and computer galleries with compact controls and persistent sync notices in Android 0.6.62 QA |
 | 186 | 2026-12-29 | Recover from unavailable computer search and offer on-device search in Android 0.6.61 QA |
 | 185 | 2026-12-29 | Unify mobile tabs and add on-device image search and private copies in Android 0.6.60 QA |
 | 184 | 2026-12-29 | Preview offline Chinese photo search, image text and local face indexing on Windows 0.68.0 |

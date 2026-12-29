@@ -1,4 +1,9 @@
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { useDeviceGallery, readable } from "@/features/local/useDeviceGallery";
+import { useState } from "react";
+import { AlbumCard, DeviceBrowser } from "@/features/local/LocalGallery";
+import { SourceSwitch, useSource } from "@/features/local/SourceSwitch";
+import type { MediaAlbum } from "@/sync/device/types";
+import { FlatList, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useRouter, type Href } from "expo-router";
@@ -116,19 +121,30 @@ export function ExploreScreen() {
   const theme = useTheme();
   const router = useRouter();
   const isOnline = useOnlineStatus();
+  const source = useSource();
+  const both = source?.scope === "both";
+  const [album, setAlbum] = useState<MediaAlbum>();
+  if (!both && album) setAlbum(undefined);
   const unknownPerson = t("faces.unknown");
   const data = useReactiveQuery(db => readExplore(db, { unknownPerson }), [unknownPerson]);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={["top"]}>
+      {source && !album && <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 6 }}>
+        <Text style={{ fontSize: 22, color: theme.text, fontWeight: "700" }}>{t("tabs.albums")}</Text>
+        <SourceSwitch />
+      </View>}
+      {both && album ? <DeviceBrowser folders={false} searchPage={false} album={album} select={setAlbum} connected /> :
       <ScrollView testID="explore-screen" contentContainerStyle={{ paddingBottom: 32 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12 }}>
+        {both && <PhoneAlbums select={setAlbum} />}
+        {both && <Text style={{ paddingHorizontal: 16, fontSize: 17, fontWeight: "700", color: theme.text }}>{t("fusion.source.desktop")}</Text>}
+        {!source && <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12 }}>
           <Icon name="explore" size={32} color={theme.text} />
           <View style={{ flexShrink: 1 }}>
             <Text style={{ fontSize: 24, fontWeight: "700", color: theme.text }}>{t("explore.title")}</Text>
             <Text style={{ fontSize: 13, color: theme.muted }}>{t("explore.subtitle")}</Text>
           </View>
-        </View>
+        </View>}
 
         <Pressable testID="explore-smart" accessibilityRole="button" onPress={() => router.push("/albums/smart/all")} style={{ margin: 16, padding: 16, borderRadius: 12, backgroundColor: theme.card, gap: 6 }}>
           <Text style={{ color: theme.brand, fontSize: 18, fontWeight: "700" }}>{t("fusion.smart.title")} ›</Text>
@@ -219,7 +235,25 @@ export function ExploreScreen() {
           notice={isOnline ? t("explore.foldersOnline") : t("explore.foldersOffline")}
           maxItems={CARD_PREVIEW}
         />
-      </ScrollView>
+      </ScrollView>}
     </SafeAreaView>
   );
+}
+
+function noReset() {}
+function PhoneAlbums({ select }: { select: (album: MediaAlbum) => void }) {
+  const { t } = useTranslation();
+  const source = useSource();
+  const theme = useTheme();
+  const gallery = useDeviceGallery(undefined, true, false, noReset);
+  return <View testID="combined-albums">
+    <Pressable accessibilityRole="button" onPress={() => source?.choose("phone")}
+      style={{ paddingHorizontal: 16, minHeight: 44, justifyContent: "center" }}>
+      <Text style={{ color: theme.brand, fontWeight: "700", fontSize: 17 }}>{t("fusion.source.albums")} ›</Text>
+      {!gallery.busy && !readable(gallery.access) && <Text style={{ color: theme.muted }}>{t("fusion.source.allow")}</Text>}
+    </Pressable>
+    <FlatList horizontal data={gallery.albums} keyExtractor={album => album.id}
+      contentContainerStyle={{ paddingHorizontal: 8 }} initialNumToRender={4} windowSize={3}
+      renderItem={({ item }) => <AlbumCard strip album={item} select={() => select(item)} />} />
+  </View>;
 }

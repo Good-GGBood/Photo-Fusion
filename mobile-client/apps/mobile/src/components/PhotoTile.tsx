@@ -19,6 +19,7 @@ export type GridItem = {
   aspectRatio?: number | null;
   day?: string;
   timestamp?: number | null;
+  sortTime?: number | null;
   fileName?: string | null;
   location?: string | null;
   favorite?: boolean;

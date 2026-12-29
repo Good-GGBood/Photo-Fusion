@@ -147,7 +147,7 @@ export function LocalViewer({
                 {current.fileName}
               </Text>
               <Text style={{ color: "#ceced2", fontSize: 12 }}>
-                {current.day || t("fusion.local.unknown")}
+                {t("fusion.source.local")} · {current.day || t("fusion.local.unknown")}
               </Text>
             </View>
             {phoneTools && !!similar && !!localId && (

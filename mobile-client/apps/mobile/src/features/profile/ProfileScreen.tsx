@@ -3,6 +3,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
 import { useUserSelfDetailsQuery } from "@librephotos/api-client";
+import { ProfileSyncNotice } from "@/components/GallerySyncBanner";
 import { StatsCard } from "./StatsCard";
 import { useQueryClient } from "@tanstack/react-query";
 import { logoutCurrentSession } from "@/lib/logout";
@@ -39,6 +40,7 @@ export function ProfileScreen() {
         <Text style={{ fontSize: 24, fontWeight: "700", color: theme.text }}>
           {t("tabs.profile")}
         </Text>
+        <ProfileSyncNotice />
 
         <View
           style={{

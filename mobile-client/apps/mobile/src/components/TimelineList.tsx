@@ -1,6 +1,6 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
-import { FlashList } from "@shopify/flash-list";
+import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { useTranslation } from "react-i18next";
 import { mediaHeaders } from "@librephotos/api-client";
 import { FilmEdge, StudioDay } from "@/theme/StudioArt";
@@ -13,6 +13,29 @@ import { PhotoTile, type GridItem } from "./PhotoTile";
 import { useTheme } from "@/theme";
 
 export type TimelineItem = GridItem & { day: string };
+
+type Anchor = { key: string; day: string; top: boolean };
+export class TimelinePositions {
+  private saved = new Map<string, Anchor>();
+  private last?: Anchor;
+  remember(scope: string, anchor: Anchor) {
+    this.saved.set(scope, anchor);
+    this.last = anchor;
+  }
+  index(scope: string, rows: ListRow[]) {
+    const saved = this.saved.get(scope);
+    const target = saved ?? this.last;
+    if (!target || target.top) return 0;
+    let nearest = 0, distance = Infinity;
+    for (const [i, row] of rows.entries()) {
+      if (row.kind === "header") {
+        const diff = Math.abs(Date.parse(row.day) - Date.parse(target.day));
+        if (diff < distance) { nearest = i; distance = diff; }
+      } else if (saved && row.cells.some(c => c.item.key === saved.key)) return i;
+    }
+    return nearest;
+  }
+}
 
 type ListRow = PhotoBlock | DayBlock;
 
@@ -32,6 +55,7 @@ function groupDays(items: GridItem[], width: number, layout: Layout, density: De
 
 /** Both gallery variants use bounded FlashList rows, with optional full-width day headings. */
 export function TimelineList({
+  memory, scope, registerTop,
   grouped = true,
   deviceOnly = false,
   items,
@@ -50,6 +74,9 @@ export function TimelineList({
   testID = "timeline-list",
   keyboardShouldPersistTaps,
 }: {
+  memory?: TimelinePositions;
+  scope?: string;
+  registerTop?: (fn: () => void) => () => void;
   items: GridItem[];
   grouped?: boolean;
   deviceOnly?: boolean;
@@ -80,6 +107,9 @@ export function TimelineList({
   const rows = useMemo(() => grouped
     ? groupDays(items, width, layout, density, studio)
     : photoBlocks(items, width, layout, density, studio), [grouped, items, width, layout, density, studio]);
+  const list = useRef<FlashListRef<ListRow>>(null);
+  const [initial] = useState(() => scope && memory ? memory.index(scope, rows) : 0);
+  useEffect(() => registerTop?.(() => list.current?.scrollToTop({ animated: true })), [registerTop]);
   // Section headers used to print the raw `bucket_day` key ("2026-07-24").
   // The testID keeps the key so tests and scroll targets stay stable.
   const dayLabels = useMemo(
@@ -89,6 +119,8 @@ export function TimelineList({
 
   return (
     <FlashList
+      ref={list}
+      initialScrollIndex={initial > 0 ? initial : undefined}
       key={(studio ?? "") + layout + density}
       testID={testID}
       keyboardShouldPersistTaps={keyboardShouldPersistTaps}
@@ -99,7 +131,14 @@ export function TimelineList({
       // momentum, so it keeps the interaction window alive for the whole gesture
       // — unlike a touch-start sniffer, which a native ScrollView never reports
       // for the frames that actually matter.
-      onScroll={() => noteScroll()}
+      onScroll={event => {
+        noteScroll();
+        if (!scope || !memory || !list.current) return;
+        const row = rows[list.current.getFirstVisibleIndex()];
+        if (!row) return;
+        const anchor = row.kind === "header" ? row.items[0] : row.cells[0]?.item;
+        if (anchor) memory.remember(scope, { key: anchor.key, day: anchor.day ?? "", top: event.nativeEvent.contentOffset.y <= 1 });
+      }}
       onEndReached={onEndReached}
       onRefresh={onRefresh}
       refreshing={refreshing}
@@ -134,7 +173,7 @@ export function TimelineList({
               <View key={item.key} style={{ position: "absolute", left: x, top: y }}>
                 {film ? <FilmEdge width={cellWidth} /> : null}
                 <PhotoTile
-                  deviceOnly={deviceOnly}
+                  deviceOnly={deviceOnly || (!item.photoId && !!item.localUri && item.key.startsWith("device-"))}
                   studio={studio}
                   item={item}
                   size={cellWidth}
