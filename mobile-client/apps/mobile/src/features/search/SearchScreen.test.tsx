@@ -1,5 +1,6 @@
 import { fireEvent, waitFor } from "@testing-library/react-native";
 import { sql } from "drizzle-orm";
+import { NetworkTimeoutError, NetworkTransportError } from "@/sync/network-requests";
 import { SearchScreen } from "./SearchScreen";
 import { renderWithDb, makeMockClient, jsonResponse, mockRouter } from "@/test/test-utils";
 import { createTestDb, type TestDb } from "@/db/test-db";
@@ -135,7 +136,7 @@ describe("SearchScreen", () => {
       expect(getByTestId("search-person-1")).toBeTruthy();
     });
     expect(getByTestId("search-banner-offline")).toHaveTextContent(/Offline results/);
-    expect(getByTestId("search-banner-offline")).toHaveTextContent(/Connect for full search/);
+    expect(getByTestId("search-banner-offline")).toHaveTextContent(/Only previously synced details from the computer/);
   });
 
   it("shows a localized no-results state offline", async () => {
@@ -153,6 +154,98 @@ describe("SearchScreen", () => {
     fireEvent.changeText(getByTestId("search-input"), "berlin");
     await waitFor(() => expect(getByTestId("search-server-grid-error")).toBeTruthy());
     expect(getByTestId("search-server-grid-retry")).toBeTruthy();
+  });
+
+  it("pauses after a transport failure, keeps mirror matches and retries only the newest term", async () => {
+    seedBerlin(t.db);
+    const terms: string[] = [];
+    const client = makeMockClient(async url => {
+      terms.push(new URL(url).searchParams.get("search") ?? "");
+      if (terms.length === 1) throw new NetworkTransportError();
+      return jsonResponse(SERVER_RESULTS);
+    });
+    const ui = renderWithDb(<SearchScreen />, t.db, client);
+    const input = ui.getByTestId("search-input");
+    fireEvent.changeText(input, "人");
+    expect(await ui.findByTestId("search-server-grid-error")).toHaveTextContent(/^Can't reach the computer/);
+    expect(ui.getByTestId("search-offline-empty")).toHaveTextContent("No matches in synced details.");
+    expect(ui.getByTestId("search-recovery-scroll").props.keyboardShouldPersistTaps).toBe("handled");
+    fireEvent.changeText(input, "ber");
+    await ui.findByTestId("search-person-1");
+    expect(ui.getByTestId("search-group-tags")).toBeTruthy();
+    fireEvent(input, "submitEditing");
+    expect(terms).toEqual(["人"]);
+    fireEvent.changeText(input, "Berlin");
+    fireEvent.press(ui.getByTestId("search-server-grid-retry"));
+    await ui.findByTestId("tile-00000000-0000-4000-8000-000000000001");
+    expect(ui.queryByTestId("search-server-grid-error")).toBeNull();
+    expect(terms).toEqual(["人", "Berlin"]);
+    fireEvent.changeText(input, "green");
+    await waitFor(() => expect(terms).toEqual(["人", "Berlin", "green"]));
+  });
+
+  it("retries the same term once per tap and recovers after consecutive interruptions", async () => {
+    let attempts = 0;
+    const client = makeMockClient(async () => {
+      if (++attempts < 3) throw new NetworkTimeoutError();
+      return jsonResponse({ results: [] });
+    });
+    const ui = renderWithDb(<SearchScreen />, t.db, client);
+    fireEvent.changeText(ui.getByTestId("search-input"), "人");
+    for (let n = 1; n <= 2; n++) {
+      const retry = await ui.findByTestId("search-server-grid-retry");
+      expect(attempts).toBe(n);
+      fireEvent.press(retry);
+    }
+    await ui.findByTestId("search-server-grid-empty");
+    expect(attempts).toBe(3);
+    expect(ui.queryByTestId("search-server-grid-error")).toBeNull();
+  });
+
+  it("offers phone search during a slow connection without reporting an error or an empty result", async () => {
+    const onPhone = jest.fn();
+    const client = makeMockClient(() => new Promise<Response>(() => undefined));
+    const ui = renderWithDb(<SearchScreen onPhone={onPhone} />, t.db, client);
+    fireEvent.changeText(ui.getByTestId("search-input"), "人");
+    await ui.findByTestId("search-waiting", {}, { timeout: 4000 });
+    expect(ui.queryByTestId("search-server-grid-error")).toBeNull();
+    expect(ui.queryByTestId("search-server-grid-retry")).toBeNull();
+    expect(ui.queryByTestId("search-offline-empty")).toBeNull();
+    fireEvent.press(ui.getByTestId("search-on-phone"));
+    expect(onPhone).toHaveBeenCalledWith("人");
+  });
+
+  it("holds searches when the computer profile is unreachable and reloads it before retry", async () => {
+    useAuthStore.setState({ userId: 1 });
+    let profiles = 0, searches = 0;
+    const client = makeMockClient(async url => {
+      if (url.includes("/user/1/")) {
+        if (++profiles === 1) throw new NetworkTimeoutError();
+        return jsonResponse({ ...SELF_USER, semantic_search_topk: 0 });
+      }
+      searches++;
+      return jsonResponse({ results: [] });
+    });
+    const ui = renderWithDb(<SearchScreen />, t.db, client);
+    fireEvent.changeText(ui.getByTestId("search-input"), "人");
+    fireEvent.press(await ui.findByTestId("search-server-grid-retry"));
+    expect(searches).toBe(0);
+    await ui.findByTestId("search-server-grid-empty");
+    expect(ui.getByTestId("search-mode-ai")).toBeEnabled();
+    expect(ui.queryByTestId("search-server-grid-error")).toBeNull();
+    expect([profiles, searches]).toEqual([2, 1]);
+  });
+
+  it("does not mistake a server error for a lost connection or run a phone search without consent", async () => {
+    const onPhone = jest.fn();
+    const client = makeMockClient(async () => jsonResponse({}, 503));
+    const ui = renderWithDb(<SearchScreen onPhone={onPhone} />, t.db, client);
+    fireEvent.changeText(ui.getByTestId("search-input"), "人");
+    expect(await ui.findByTestId("search-server-grid-error")).toHaveTextContent(/^Computer search failed/);
+    expect(onPhone).not.toHaveBeenCalled();
+    fireEvent.changeText(ui.getByTestId("search-input"), "  人像  ");
+    fireEvent.press(ui.getByTestId("search-on-phone"));
+    expect(onPhone).toHaveBeenCalledWith("人像");
   });
 
   it("shows seeded recent searches and clears them", async () => {

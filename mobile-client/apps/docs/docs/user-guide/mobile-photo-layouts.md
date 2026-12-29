@@ -10,6 +10,12 @@ Android QA 0.6.60 keeps **Photos**, **Albums**, **Search**, **Backup** and **Pro
 
 Tap to open an item, swipe between items, and pinch or double tap a photo to zoom. The layout control and **Profile** let you change the view and theme without signing in.
 
+### If the computer is unavailable
+
+In Android QA 0.6.61, a connection failure pauses automatic computer searches. If the computer is slow, you can switch to **Search on phone** before the request times out. Continue typing after a connection failure to check details already synced from your computer. A failed refresh keeps the previous results for the same search. Scroll for the remaining matches and actions on smaller screens.
+
+After checking your network and the computer's mobile connection setting, tap **Retry connection** to search for the current term. To search photos on the device, tap **Search on phone**. This carries the term into the phone gallery. New searches there stay on the phone. Switching back to the computer does not send your phone search.
+
 ### Search this phone
 
 The full offline Android package includes the local models. The standard package supports names and dates immediately. For additional search modes it can import the verified models from the full APK through **Choose file**, without installing that APK. Alternatively download the required files on demand. The custom Chinese embeddings require a prepared HTTPS model directory or the full package. Model downloads contact the file provider and require network access.
