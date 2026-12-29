@@ -128,12 +128,14 @@ function AlbumCard({ album, select }: { album: MediaAlbum; select: () => void })
 function DeviceBrowser({
   folders,
   searchPage,
+  initialSearch,
   album,
   select,
   connected,
 }: {
   folders: boolean;
   searchPage: boolean;
+  initialSearch?: string;
   album?: MediaAlbum;
   select: (album?: MediaAlbum) => void;
   connected: boolean;
@@ -141,8 +143,9 @@ function DeviceBrowser({
   const theme = useTheme();
   const { t } = useTranslation();
   const input = useRef<TextInput>(null);
-  const [query, setQuery] = useState("");
-  const [request, setRequest] = useState<Request>();
+  const [query, setQuery] = useState(initialSearch ?? "");
+  const [request, setRequest] = useState<Request | undefined>(() =>
+    phoneTools && initialSearch ? textRequest(initialSearch) : undefined);
   const [smartAlbum, setSmartAlbum] = useState(false);
   const showFolders = folders && !smartAlbum;
   const [showMap, setShowMap] = useState(false);
@@ -526,7 +529,7 @@ function DeviceBrowser({
   );
 }
 
-export function LocalGallery({ page = "photos" }: { page?: Page }) {
+export function LocalGallery({ page = "photos", initialSearch }: { page?: Page; initialSearch?: string }) {
   const router = useRouter();
   const { t } = useTranslation();
   const theme = useTheme();
@@ -593,6 +596,7 @@ export function LocalGallery({ page = "photos" }: { page?: Page }) {
         <DeviceBrowser
           key={page + "-" + (album?.id ?? "")}
           searchPage={page === "search"}
+          initialSearch={initialSearch}
           folders={page === "albums" && !album}
           album={album}
           select={select}

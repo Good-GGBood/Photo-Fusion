@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Keyboard, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { endpoints, photoGridKeys, searchPhotosQueryOptions, useApiClient, useUserSelfDetailsQuery } from "@librephotos/api-client";
@@ -9,6 +9,7 @@ import { SearchField } from "@/components/SearchField";
 import { useDb, useReactiveQuery } from "@/db/provider";
 import { pigPhotoToItem } from "@/lib/pigPhoto";
 import { clearRecentSearches, getRecentSearches, offlineSearch, pushRecentSearch } from "@/db/queries/search";
+import { isNetworkInterruption } from "@/sync/network-requests";
 import { useOnlineStatus } from "@/hooks/use-online-status";
 import { useTheme } from "@/theme";
 import { SearchIntro } from "./SearchIntro";
@@ -24,26 +25,14 @@ function useDebounced<T>(value: T, delayMs: number) {
   return [debounced, setDebounced] as const;
 }
 
-/**
- * Search.
- *
- * Semantic/text photo search is server-side (online only); people, albums,
- * places, things and tags always come from the SQLite mirror, so those groups
- * answer instantly and keep working offline. When the device is offline the
- * photo results fall back to a local SQL match over the mirror and the whole
- * result set is clearly labelled "offline results" — never silently degraded.
- *
- * Layout mirrors the web frontend's grouping (people / albums / places /
- * things / tags, then photos). The non-photo groups live in a height-capped
- * scroller above the photo grid so the two never nest virtualized lists.
- */
-export function SearchScreen() {
+/** The computer mirror and device gallery always remain separate scopes. */
+export function SearchScreen({ onPhone }: { onPhone?: (term: string) => void } = {}) {
   const { t } = useTranslation();
   const theme = useTheme();
   const db = useDb();
   const isOnline = useOnlineStatus(false);
   const userId = useAuthStore(s => s.userId);
-  const user = useUserSelfDetailsQuery(userId ?? undefined);
+  const user = useUserSelfDetailsQuery(isOnline ? userId ?? undefined : undefined);
   const api = useApiClient();
   const queryClient = useQueryClient();
   const [changingMode,setChangingMode] = useState(false);
@@ -59,7 +48,24 @@ export function SearchScreen() {
   const offline = useReactiveQuery(d => offlineSearch(d, query), [query]);
 
   const searchOptions = searchPhotosQueryOptions(api, query, semantic);
-  const server = useQuery({ ...searchOptions, enabled: isOnline && searchOptions.enabled });
+  // Network connectivity alone doesn't mean the paired computer is reachable.
+  // A transport failure pauses automatic queries across edits until a deliberate
+  // retry or a new network connection. HTTP errors only affect that query.
+  const [paused, setPaused] = useState(false);
+  const profileUnavailable = !user.data && isNetworkInterruption(user.error);
+  const server = useQuery({
+    ...searchOptions,
+    enabled: isOnline && !paused && !profileUnavailable && !user.isLoading && searchOptions.enabled,
+    retry: false,
+  });
+  const transportError = isNetworkInterruption(server.error);
+  if (paused && !isOnline) setPaused(false);
+  if (!paused && isOnline && transportError && !server.isFetching) setPaused(true);
+  const busy = server.isFetching || user.isLoading || (profileUnavailable && user.isFetching);
+  const [slow] = useDebounced(busy && !!query, 1500);
+  const unreachable = paused || profileUnavailable || transportError;
+  const failed = isOnline && !busy && (unreachable || server.isError);
+
   async function changeMode(enabled: boolean) {
     if (!userId || changingMode || !isOnline) return;
     setChangingMode(true);setModeError(false);
@@ -98,12 +104,19 @@ export function SearchScreen() {
   }, [query, server.data, isOnline]);
 
   const serverItems = useMemo(() => (server.data?.photosFlat ?? []).map(pigPhotoToItem), [server.data]);
-  function refreshSearch() {
+  function refreshSearch(reconnect = false) {
     const term = text.trim();
     if (!term) return;
     pushRecentSearch(db, term);
-    if (!isOnline || changingMode || (term === query && server.isFetching)) return;
-    if (term === query) { void server.refetch(); return; }
+    if (!isOnline || changingMode || (term === query && busy)) return;
+    if (paused || profileUnavailable) {
+      if (!reconnect) { flushQuery(term); return; }
+      setPaused(false);
+      if (profileUnavailable) void user.refetch();
+    } else if (term === query) {
+      void server.refetch();
+      return;
+    }
     // Mark a cached destination stale before flushing debounce. This is
     // synchronous and never schedules an old account/term after an await.
     void queryClient.invalidateQueries({
@@ -113,61 +126,74 @@ export function SearchScreen() {
     flushQuery(term);
   }
 
+  const term = text.trim();
+  // Keep the phone action available during a slow search or reconnect. A
+  // pending request is neither a failed search nor an empty server result.
+  const waiting = isOnline && busy && slow && !serverItems.length;
+  const recovery = (failed || waiting) && term ? {
+    waiting,
+    unreachable,
+    onRetry: () => { Keyboard.dismiss(); refreshSearch(true); },
+    onPhone: onPhone ? () => { Keyboard.dismiss(); onPhone(term); } : undefined,
+  } : undefined;
+  const compact = !!term && (!isOnline || !!recovery);
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={["top"]}>
       <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 10, gap: 10 }}>
-        <Text style={{ fontSize: 24, fontWeight: "700", color: theme.text }}>{t("search.title")}</Text>
+        {!compact && <Text style={{ fontSize: 24, fontWeight: "700", color: theme.text }}>{t("search.title")}</Text>}
         <SearchField
           value={text}
           onChangeText={setText}
-          onSubmit={refreshSearch}
+          onSubmit={() => refreshSearch()}
           placeholder={t("search.placeholder")}
           clearAccessibilityLabel={t("search.clearField")}
         />
-        <View style={{ flexDirection:"row",gap:8,alignItems:"center" }}>
-          {([false,true] as const).map(value=><Pressable key={String(value)} testID={value ? "search-mode-ai" : "search-mode-text"} accessibilityRole="button" accessibilityState={{selected:semantic===value,disabled:changingMode||!isOnline||!user.data}} disabled={changingMode||!isOnline||!user.data} onPress={()=>void changeMode(value)} style={{paddingHorizontal:14,paddingVertical:8,borderRadius:10,backgroundColor:semantic===value?theme.brand:theme.card}}><Text style={{color:semantic===value?"#fff":theme.text}}>{t(value?"search.aiMode":"search.textMode")}</Text></Pressable>)}
-          {semantic && user.data?.fusion_search_min_similarity !== undefined && text.trim() ? <Pressable testID="search-options-toggle" accessibilityRole="button"
-            accessibilityLabel={t("search.similarityLabel")}
-            accessibilityState={{expanded:expandedOptions}}
-            onPress={()=>setExpandedOptions(value=>!value)}
-            style={{flex:1,minHeight:44,justifyContent:"center",alignItems:"flex-end",paddingHorizontal:8}}>
-            <Text style={{color:theme.brand}}>{t(expandedOptions?"common.showLess":"search.similarityLabel")}</Text>
-          </Pressable> : null}
-        </View>
-        {showDetails ? <Text style={{color:theme.muted,fontSize:12}}>{t(semantic?"search.aiHint":"search.textHint")}</Text> : null}
-        {showDetails && semantic && user.data?.fusion_search_min_similarity !== undefined ? <View>
-          <Text style={{color:theme.muted,fontSize:12}}>{t("search.similarityLabel")}</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingTop:6}}>
-            {([null,0.255,0.26,0.29,0.32] as const).map((value,index) => <Pressable key={String(value)}
-              testID={`search-similarity-${index}`} accessibilityRole="button"
-              accessibilityState={{selected:user.data?.fusion_search_min_similarity===value,disabled:changingMode||!isOnline}}
-              disabled={changingMode||!isOnline} onPress={()=>void changeSimilarity(value)}
-              style={{paddingHorizontal:12,paddingVertical:7,borderRadius:10,backgroundColor:user.data?.fusion_search_min_similarity===value?theme.brand:theme.card}}>
-              <Text style={{color:user.data?.fusion_search_min_similarity===value?"#fff":theme.text}}>{t(["search.similarityOff","search.similarityBroad","search.similarityStandard","search.similarityFocused","search.similarityStrict"][index])}</Text>
-            </Pressable>)}
-          </ScrollView>
-          <Text style={{color:theme.muted,fontSize:12,paddingTop:4}}>{t("search.similarityHint")}</Text>
-        </View> : null}
-        {modeError ? <Text style={{color:theme.text}}>{t("search.modeError")}</Text> : null}
+        {!compact && <>
+          <View style={{ flexDirection:"row",gap:8,alignItems:"center" }}>
+            {([false,true] as const).map(value=><Pressable key={String(value)} testID={value ? "search-mode-ai" : "search-mode-text"} accessibilityRole="button" accessibilityState={{selected:semantic===value,disabled:changingMode||!isOnline||!user.data}} disabled={changingMode||!isOnline||!user.data} onPress={()=>void changeMode(value)} style={{paddingHorizontal:14,paddingVertical:8,borderRadius:10,backgroundColor:semantic===value?theme.brand:theme.card}}><Text style={{color:semantic===value?"#fff":theme.text}}>{t(value?"search.aiMode":"search.textMode")}</Text></Pressable>)}
+            {semantic && user.data?.fusion_search_min_similarity !== undefined && text.trim() ? <Pressable testID="search-options-toggle" accessibilityRole="button"
+              accessibilityLabel={t("search.similarityLabel")}
+              accessibilityState={{expanded:expandedOptions}}
+              onPress={()=>setExpandedOptions(value=>!value)}
+              style={{flex:1,minHeight:44,justifyContent:"center",alignItems:"flex-end",paddingHorizontal:8}}>
+              <Text style={{color:theme.brand}}>{t(expandedOptions?"common.showLess":"search.similarityLabel")}</Text>
+            </Pressable> : null}
+          </View>
+          {showDetails ? <Text style={{color:theme.muted,fontSize:12}}>{t(semantic?"search.aiHint":"search.textHint")}</Text> : null}
+          {showDetails && semantic && user.data?.fusion_search_min_similarity !== undefined ? <View>
+            <Text style={{color:theme.muted,fontSize:12}}>{t("search.similarityLabel")}</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingTop:6}}>
+              {([null,0.255,0.26,0.29,0.32] as const).map((value,index) => <Pressable key={String(value)}
+                testID={`search-similarity-${index}`} accessibilityRole="button"
+                accessibilityState={{selected:user.data?.fusion_search_min_similarity===value,disabled:changingMode||!isOnline}}
+                disabled={changingMode||!isOnline} onPress={()=>void changeSimilarity(value)}
+                style={{paddingHorizontal:12,paddingVertical:7,borderRadius:10,backgroundColor:user.data?.fusion_search_min_similarity===value?theme.brand:theme.card}}>
+                <Text style={{color:user.data?.fusion_search_min_similarity===value?"#fff":theme.text}}>{t(["search.similarityOff","search.similarityBroad","search.similarityStandard","search.similarityFocused","search.similarityStrict"][index])}</Text>
+              </Pressable>)}
+            </ScrollView>
+            <Text style={{color:theme.muted,fontSize:12,paddingTop:4}}>{t("search.similarityHint")}</Text>
+          </View> : null}
+          {modeError ? <Text style={{color:theme.text}}>{t("search.modeError")}</Text> : null}
+        </>}
       </View>
 
       {query.length === 0 ? (
         <SearchIntro recent={recent} onPick={setText} onClear={() => clearRecentSearches(db)} />
-      ) : isOnline ? (
+      ) : isOnline && (!recovery || serverItems.length > 0) ? (
         <OnlineResults
           query={query}
           offline={offline}
           items={serverItems}
-          isLoading={server.isLoading}
-          isError={server.isError}
+          isLoading={server.isLoading || busy}
+          recovery={recovery}
           searchStatus={server.isSuccess && !server.isFetching && !server.isPlaceholderData && !changingMode && text.trim() === query ? server.data.fusionSearch : undefined}
-          onRetry={() => void server.refetch()}
-          onRefresh={refreshSearch}
-          refreshing={server.isFetching && text.trim() === query}
+          onRefresh={() => refreshSearch()}
+          refreshing={busy && text.trim() === query}
           canRefresh={Boolean(text.trim()) && !changingMode}
         />
       ) : (
-        <OfflineResults query={query} offline={offline} />
+        <OfflineResults query={query} offline={offline} recovery={recovery} />
       )}
     </SafeAreaView>
   );

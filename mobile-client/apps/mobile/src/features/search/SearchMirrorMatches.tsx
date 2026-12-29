@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useRouter, type Href } from "expo-router";
 import { Image } from "expo-image";
@@ -29,39 +29,26 @@ function groupAlbumHits(albums: SearchAlbumHit[]) {
   };
 }
 
-/**
- * The mirror-backed result groups (people / albums / places / things / tags).
- * Always rendered from SQLite, online or off, so they answer with no latency.
- * `capHeight` bounds them to a slice of the viewport when a photo grid sits
- * below, so the grid never gets squeezed off screen.
- */
-export function MirrorMatches({ offline, capHeight = true }: { offline: OfflineSearchResult; capHeight?: boolean }) {
+/** The enclosing results list scrolls the categories and photos together. */
+export function MirrorMatches({ offline, cacheOnly }: { offline: OfflineSearchResult; cacheOnly?: boolean }) {
   const { t } = useTranslation();
-  const { height } = useWindowDimensions();
   const groups = useMemo(() => groupAlbumHits(offline.albums), [offline.albums]);
   const hasAny =
     offline.people.length + groups.albums.length + groups.places.length + groups.things.length + groups.tags.length > 0;
   if (!hasAny) return null;
 
-  const body = (
-    <>
-      {offline.people.length > 0 ? <PeopleStrip people={offline.people} /> : null}
+  return (
+    <View testID="search-groups">
+      {offline.people.length > 0 ? <PeopleStrip people={offline.people} cacheOnly={cacheOnly} /> : null}
       <AlbumStrip sectionKey="albums" title={t("search.sectionAlbums")} hits={groups.albums} />
       <AlbumStrip sectionKey="places" title={t("search.sectionPlaces")} hits={groups.places} />
       <AlbumStrip sectionKey="things" title={t("search.sectionThings")} hits={groups.things} />
       <AlbumStrip sectionKey="tags" title={t("search.sectionTags")} hits={groups.tags} />
-    </>
-  );
-
-  if (!capHeight) return <View testID="search-groups">{body}</View>;
-  return (
-    <ScrollView testID="search-groups" style={{ maxHeight: Math.round(height * 0.38) }}>
-      {body}
-    </ScrollView>
+    </View>
   );
 }
 
-function PeopleStrip({ people }: { people: SearchPersonHit[] }) {
+function PeopleStrip({ people, cacheOnly }: { people: SearchPersonHit[]; cacheOnly?: boolean }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
@@ -86,7 +73,7 @@ function PeopleStrip({ people }: { people: SearchPersonHit[] }) {
             onPress={() => router.push(`/albums/people/${p.id}`)}
             style={{ alignItems: "center", width: 72 }}
           >
-            {p.cover_photo_hash ? (
+            {p.cover_photo_hash && !cacheOnly ? (
               <Image
                 style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: theme.card }}
                 source={{ uri: squareThumbnailUrl(base, p.cover_photo_hash), headers }}

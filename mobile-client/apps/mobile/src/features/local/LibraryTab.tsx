@@ -13,13 +13,14 @@ export function TabStack({ page }: { page: Page }) {
   return connected ? <Stack screenOptions={{ headerShown: false }} /> : <LocalGallery page={page} />;
 }
 
-const Source = createContext<{ phone: boolean; choose: (phone: boolean) => void } | null>(null);
+const Source = createContext<{ phone: boolean; term?: string; choose: (phone: boolean, term?: string) => void } | null>(null);
 export function SourceProvider({ children }: { children: ReactNode }) {
-  const [phone, choose] = useState(false);
-  return <Source.Provider value={{ phone, choose }}>{children}</Source.Provider>;
+  const [source, setSource] = useState<{ phone: boolean; term?: string }>({ phone: false });
+  const choose = (phone: boolean, term?: string) => setSource({ phone, term });
+  return <Source.Provider value={{ ...source, choose }}>{children}</Source.Provider>;
 }
 
-export function LibraryTab({ page, children }: { page: "photos" | "albums" | "search"; children: ReactNode }) {
+export function LibraryTab({ page, children }: { page: "photos" | "albums" | "search"; children: ReactNode | ((searchPhone: (term: string) => void) => ReactNode) }) {
   const source = useContext(Source);
   const theme = useTheme();
   const { t } = useTranslation();
@@ -33,7 +34,7 @@ export function LibraryTab({ page, children }: { page: "photos" | "albums" | "se
           const key = phone ? "phone" : "library";
           return (
             <Pressable key={key} testID={"source-" + key} accessibilityRole="button"
-              accessibilityState={{ selected }} onPress={() => source.choose(phone)}
+              accessibilityState={{ selected }} onPress={() => { if (!selected) source.choose(phone); }}
               style={{ justifyContent: "center", minHeight: 44, paddingHorizontal: 18 }}>
               <Text style={{ fontSize: 15, fontWeight: selected ? "700" : "400",
                 color: selected ? theme.brand : theme.muted }}>{t("fusion.phone." + key)}</Text>
@@ -43,7 +44,8 @@ export function LibraryTab({ page, children }: { page: "photos" | "albums" | "se
       </View>
       {/* Both reusable children already inset their content at the top. */}
       <View style={{ flex: 1, marginTop: -top }}>
-        {source.phone ? <LocalGallery page={page} /> : children}
+        {source.phone ? <LocalGallery page={page} initialSearch={page === "search" ? source.term : undefined} />
+          : typeof children === "function" ? children(term => source.choose(true, term)) : children}
       </View>
     </View>
   );

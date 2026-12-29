@@ -1,10 +1,11 @@
-import { AppState, Platform, type AppStateStatus } from "react-native";
+import { AppState, Platform, Pressable, type AppStateStatus } from "react-native";
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import { useAuthStore } from "@/stores/auth";
 import { makeMockClient, mockRouter, renderWithProviders } from "@/test/test-utils";
 import type { MediaAsset, MediaPage, MediaProvider } from "@/sync/device/types";
 import { createExpoMediaProvider } from "@/sync/device/expo-media-provider";
 import { textRequest, deviceId } from "./PhoneSearch";
+import { LibraryTab, SourceProvider } from "./LibraryTab";
 import { LocalGallery } from "./LocalGallery";
 import { matchLocal, reader, toItem } from "./useDeviceGallery";
 
@@ -73,6 +74,22 @@ test("guest search and backup stay in the shared tabs without a computer session
   expect(backup.queryByTestId("local-account")).toBeNull();
   expect(api.getPermissions).not.toHaveBeenCalled();
   expect(useAuthStore.getState().userId).toBeNull();
+});
+
+test("an explicit handoff seeds phone search only once and never sends edits back to the computer", async () => {
+  const ui = renderWithProviders(
+    <SourceProvider><LibraryTab page="search">{choose =>
+      <Pressable testID="handoff" onPress={() => choose("two")} />
+    }</LibraryTab></SourceProvider>, makeMockClient(network));
+  expect(api.getPermissions).not.toHaveBeenCalled();
+  fireEvent.press(ui.getByTestId("handoff"));
+  await ui.findByTestId("tile-device-two");
+  expect(ui.getByTestId("local-query").props.value).toBe("two");
+  expect(ui.queryByTestId("tile-device-one")).toBeNull();
+  fireEvent.changeText(ui.getByTestId("local-query"), "one");
+  fireEvent.press(ui.getByTestId("source-library"));
+  fireEvent.press(ui.getByTestId("source-phone"));
+  expect((await ui.findByTestId("local-query")).props.value).toBe("");
 });
 
 test("search dispatch and device handles respect scope", () => {

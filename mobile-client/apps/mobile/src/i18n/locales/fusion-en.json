@@ -609,6 +609,15 @@
     }
   },
   "searchRefresh": {
+    "waiting": "Waiting for the computer…",
+    "unreachable": "Can't reach the computer",
+    "check": "Check that both devices are on the same network and Mobile connection is on.",
+    "error": "Computer search failed",
+    "tryLater": "Try again in a moment.",
+    "phone": "Search on phone",
+    "synced": "Only previously synced details from the computer are searchable here.",
+    "empty": "No matches in synced details.",
+    "reconnect": "Retry connection",
     "refresh": "Refresh search",
     "refreshing": "Refreshing…",
     "failed": "Could not refresh. Showing the previous results. Check your computer connection and try again."
