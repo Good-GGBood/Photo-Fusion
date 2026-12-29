@@ -28,7 +28,7 @@ fn cosine_distance(emb1: &[f32], emb2: &[f32]) -> f32 {
 fn parse_embedding(bytes: &[u8]) -> Option<Vec<f32>> {
     // Embedding bytes should be tightly packed f32 values.
     // If not, skip this embedding instead of panicking.
-    if bytes.len() != 512 * 4 {
+    if !matches!(bytes.len(),512|2048) {
         return None;
     }
     let emb_vec: Vec<f32> = bytes
@@ -127,7 +127,7 @@ where F:FnMut(ClusterProgress), C:Fn()->bool {
             for j in (i + 1)..n {
                 if let Some(emb_j) = &parsed_embeddings[j] {
                     // Faces in the same file cannot be edges (prevents merging distinct people in same photo)
-                    if slim_faces[i].1 == slim_faces[j].1 {
+                    if emb_i.len()!=emb_j.len() || slim_faces[i].1 == slim_faces[j].1 {
                         pairs_done += 1;
                         continue;
                     }

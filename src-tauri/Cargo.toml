@@ -1,7 +1,7 @@
 [package]
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 name = "photo-fusion"
-version = "0.67.9"
+version = "0.68.0"
 description = "Local-first desktop photo manager with flexible organization and optional mobile access."
 homepage = "https://julyx10.github.io/lap"
 repository = "https://github.com/julyx10/lap"
@@ -103,5 +103,6 @@ windows = { version = "0.61.3", default-features = false, features = ["Win32_Fou
 [features]
 # This feature is used for production builds or when a dev server is not specified, DO NOT REMOVE!!
 default = ["custom-protocol"]
+offline-directml = ["ort/directml"]
 custom-protocol = ["tauri/custom-protocol"]
 devtools = ["tauri/devtools"]

@@ -6838,15 +6838,19 @@ impl AFile {
         state: &State<t_ai::AiState>,
         params: ImageSearchParams,
     ) -> Result<Vec<Self>, String> {
-        // 1. Determine Target Embedding
-        let embedding_opt = Self::get_query_embedding(state, &params)?;
-        let embedding =
-            embedding_opt.ok_or_else(|| "No file_id or search_text provided".to_string())?;
-
-        // 2. Perform Vector Search
-        let conn = open_conn()?;
-
-        let scores = Self::shared_image_search_ids(&conn, &embedding, params.threshold, params.file_type)?;
+        use crate::t_offline_ai::{special, Space};
+        let extra=if params.search_text.is_empty(){None}else{special(&params.search_text,||{let conn=open_conn()?;crate::t_offline_ai::has_chinese(&conn)})?};
+        // Desktop presets are tuned to CLIP B/32. The other encoders have
+        // different cosine distributions. Keep explicit mobile cutoffs raw.
+        let (space,embedding,threshold)=match extra {
+            Some((space,v))=>{
+                let offset=match &space{ Space::Base=>-0.165,Space::Chinese=>0.15,_=>0.0 };
+                (space,v,if params.threshold>0.0{params.threshold+offset}else{0.0})
+            }
+            None=>(Space::Base,Self::get_query_embedding(state,&params)?.ok_or("Missing search input")?,params.threshold)
+        };
+        let conn=open_conn()?;
+        let scores=Self::rank_space(&conn,&embedding,Some(threshold),params.file_type,None,&space)?;
         // Fetch full file info in batches, then restore similarity order.
         let result_ids = scores.iter().map(|(id, _)| *id).collect::<Vec<_>>();
         let files = Self::get_files_by_ids(&result_ids)?;
@@ -6873,18 +6877,26 @@ impl AFile {
     /// Bound vector IO to the caller's authorized partition. Same exact
     /// cosine/filter/tie policy; this is not another index or ranker.
     pub(crate) fn shared_image_rank_ids_scoped(conn: &Connection, embedding: &[f32], threshold: Option<f32>, file_type: i64, scope:Option<&[i64]>) -> Result<Vec<(i64, f32)>, String> {
-        if threshold.is_some_and(|v|!v.is_finite()) || embedding.is_empty() || embedding.iter().any(|v| !v.is_finite()) {
+        Self::rank_space(conn,embedding,threshold,file_type,scope,&crate::t_offline_ai::Space::Base)
+    }
+
+    pub(crate) fn rank_space(conn:&Connection, embedding:&[f32], threshold:Option<f32>, file_type:i64, scope:Option<&[i64]>,space:&crate::t_offline_ai::Space)->Result<Vec<(i64,f32)>,String>{
+        use crate::t_offline_ai::Space;
+        let printed=matches!(space,Space::Printed(_));
+        if threshold.is_some_and(|v|!v.is_finite()) || (!printed && embedding.is_empty()) || embedding.iter().any(|v| !v.is_finite()) {
             return Err("场景向量或阈值无效".into());
         }
         if let Some(ids)=scope {
             if ids.len()>1000 || ids.iter().any(|id|*id<=0) {return Err("搜索范围无效".into());}
             if ids.is_empty() {return Ok(Vec::new());}
         }
-        let mut query = "SELECT a.id, a.embeds
-            FROM afiles a
-            LEFT JOIN afolders b ON a.folder_id = b.id
-            WHERE a.embeds IS NOT NULL"
-            .to_string();
+        if *space!=Space::Base && crate::t_offline_ai::revision(conn)?.is_none(){return Ok(vec![])}
+        let (field,join)=match space {
+            Space::Base=>("a.embeds",""),
+            Space::Chinese=>("ai.vector","JOIN fusion_local_ai_v1 ai ON ai.file_id=a.id"),
+            Space::Printed(_)=>("ai.printed","JOIN fusion_local_ai_v1 ai ON ai.file_id=a.id"),
+        };
+        let mut query=format!("SELECT a.id,{field} FROM afiles a {join} LEFT JOIN afolders b ON a.folder_id=b.id WHERE {field} IS NOT NULL");
 
         query.push_str(" AND ");
         query.push_str(&Self::search_exclusion_condition("b"));
@@ -6908,6 +6920,18 @@ impl AFile {
 
         let mut stmt = conn.prepare(&query).map_err(|e| e.to_string())?;
 
+        if let Space::Printed(needle)=space{
+            let mut matched=Vec::new();
+            let needle=needle.to_lowercase();
+            let mut rows=stmt.query([]).map_err(|e|e.to_string())?;
+            while let Some(row)=rows.next().map_err(|e|e.to_string())?{
+                if row.get::<_,String>(1).map_err(|e|e.to_string())?.to_lowercase().contains(&needle){
+                    matched.push((row.get::<_,i64>(0).map_err(|e|e.to_string())?,1.0));
+                }
+            }
+            matched.sort_unstable_by_key(|v|v.0);
+            return Ok(matched)
+        }
         let rows = stmt
             .query_map([], |row| {
                 let id: i64 = row.get(0)?;

@@ -15,6 +15,8 @@ use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter, Manager};
 #[path = "t_face_index.rs"]
 pub(crate) mod index;
+#[path = "t_opencv_faces.rs"]
+mod opencv;
 
 // cancellation token for face indexing
 #[derive(Clone)]
@@ -69,6 +71,9 @@ struct Anchor {
 }
 
 pub struct FaceEngine {
+    resource_root: Option<std::path::PathBuf>,
+    opencv: Option<opencv::Models>,
+    use_sface: bool,
     detection_model: Option<Session>, // RetinaFace
     embedding_model: Option<Session>, // MobileFaceNet
 }
@@ -76,6 +81,7 @@ pub struct FaceEngine {
 impl FaceEngine {
     pub fn new() -> Self {
         Self {
+            resource_root: None, opencv: None, use_sface: false,
             detection_model: None,
             embedding_model: None,
         }
@@ -97,6 +103,17 @@ impl FaceEngine {
 
     pub(crate) fn load_models_from_directory(&mut self, resource_dir: &std::path::Path) -> Result<(), String> {
         if self.is_loaded() { return Ok(()); }
+        self.resource_root=Some(resource_dir.to_path_buf());
+        let dir=resource_dir.join("offline-v1/faces");
+        if dir.join("ready.json").is_file(){
+            self.opencv=Some(opencv::Models::open(&dir)?);
+            self.use_sface=true;
+            return Ok(())
+        }
+        self.load_legacy(resource_dir)
+    }
+
+    fn load_legacy(&mut self,resource_dir:&std::path::Path)->Result<(),String>{
         let detection_model_path = resource_dir.join(t_common::DETECTION_MODEL);
         let embedding_model_path = resource_dir.join(t_common::EMBEDDING_MODEL);
 
@@ -143,7 +160,7 @@ impl FaceEngine {
     }
 
     pub fn is_loaded(&self) -> bool {
-        self.detection_model.is_some() && self.embedding_model.is_some()
+        self.opencv.is_some() || (self.detection_model.is_some() && self.embedding_model.is_some())
     }
 
     /// Detect faces implementation (from DynamicImage)
@@ -479,6 +496,7 @@ impl FaceEngine {
         &mut self,
         img: &DynamicImage,
     ) -> Result<(Vec<FaceData>, (u32, u32)), String> {
+        if self.use_sface{return self.process_opencv(img)}
         let faces = self.detect_faces(img)?;
 
         let mut results = Vec::new();

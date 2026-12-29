@@ -1471,7 +1471,7 @@
       "title": "Search",
       "search_image": "Photo search",
       "search_model": "Choose model",
-      "default_model_hint": "The default model only supports English photo search",
+      "default_model_hint": "English and similar images keep the base index. Chinese queries use the offline setting above.",
       "multilingual_model_hint": "Search across 50+ languages",
       "search_model_options": [
         "Default (English)",

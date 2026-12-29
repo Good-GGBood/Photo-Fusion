@@ -152,9 +152,11 @@ impl AiEngine {
         Ok(())
     }
 
+    pub(crate) fn active_model(&self)->i64{self.text_model_kind.as_i64()}
+
     pub(crate) fn vision_model_key(&self)->Option<&str>{self.vision_key.as_deref()}
 
-    fn load_session(path: &Path, model_name: &str) -> Result<Session, String> {
+    pub(crate) fn load_session(path: &Path, model_name: &str) -> Result<Session, String> {
         Session::builder()
             .map_err(|e| e.to_string())?
             .with_optimization_level(GraphOptimizationLevel::Level3)

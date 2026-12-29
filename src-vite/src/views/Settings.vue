@@ -366,6 +366,7 @@
         <!-- Search Tab -->
         <div v-else-if="config.settings.tabIndex === SETTINGS_TAB.IMAGE_SEARCH" class="flex flex-col overflow-hidden space-y-2">
 
+          <OfflineAiControl />
           <ModelControl />
           <div class="rounded-box p-2 space-y-2 bg-base-300/30 border border-base-content/5 shadow-sm">
             <div class="flex items-center justify-between px-1 rounded-box hover:bg-base-100/10 transition-colors duration-200">
@@ -610,6 +611,7 @@
 
 import { ref, watch, computed, onMounted, onUnmounted } from 'vue';
 import ModelControl from '@/fusion/ModelControl.vue';
+import OfflineAiControl from '@/fusion/OfflineAiControl.vue';
 import { LogicalSize } from '@tauri-apps/api/dpi';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { emit } from '@tauri-apps/api/event';
