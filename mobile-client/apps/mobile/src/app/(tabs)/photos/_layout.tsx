@@ -1,5 +1,5 @@
-import { Stack } from "expo-router";
+import { TabStack } from "@/features/local/LibraryTab";
 
 export default function PhotosLayout() {
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return <TabStack page="photos" />;
 }

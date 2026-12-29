@@ -4,6 +4,7 @@ import { useAuthStore } from "@/stores/auth";
 import { makeMockClient, mockRouter, renderWithProviders } from "@/test/test-utils";
 import type { MediaAsset, MediaPage, MediaProvider } from "@/sync/device/types";
 import { createExpoMediaProvider } from "@/sync/device/expo-media-provider";
+import { textRequest, deviceId } from "./PhoneSearch";
 import { LocalGallery } from "./LocalGallery";
 import { matchLocal, reader, toItem } from "./useDeviceGallery";
 
@@ -45,8 +46,8 @@ const allowed = { granted: true, accessPrivileges: "all", canAskAgain: true } as
 const network = jest.fn(async () => {
   throw new Error("device view must not request a server");
 });
-function mount() {
-  return renderWithProviders(<LocalGallery />, makeMockClient(network));
+function mount(page?: import("./LocalGallery").Page) {
+  return renderWithProviders(<LocalGallery page={page} />, makeMockClient(network));
 }
 beforeEach(() => {
   jest.clearAllMocks();
@@ -57,9 +58,40 @@ beforeEach(() => {
 });
 afterEach(() => expect(network).not.toHaveBeenCalled());
 
+test("guest search and backup stay in the shared tabs without a computer session", async () => {
+  const ui = mount("search");
+  fireEvent.changeText(await ui.findByTestId("local-query"), "two");
+  await ui.findByTestId("tile-device-two");
+  expect(ui.queryByTestId("tile-device-one")).toBeNull();
+  fireEvent.press(ui.getByTestId("local-clear"));
+  expect(ui.getByTestId("local-query")).toBeTruthy();
+  expect(ui.queryByTestId("local-tab-more")).toBeNull();
+  ui.unmount();
+  api.getPermissions.mockClear();
+  const backup = mount("backup");
+  expect(backup.getByTestId("offline-backup")).toBeTruthy();
+  expect(backup.queryByTestId("local-account")).toBeNull();
+  expect(api.getPermissions).not.toHaveBeenCalled();
+  expect(useAuthStore.getState().userId).toBeNull();
+});
+
+test("search dispatch and device handles respect scope", () => {
+  expect(textRequest("  红色 bus ")).toEqual({ mode: "cn", query: "红色 bus" });
+  expect(textRequest("bus")).toEqual({ mode: "en", query: "bus" });
+  expect(textRequest("ocr: Photo")).toEqual({ mode: "ocr", query: "Photo" });
+  expect(textRequest("文字：杭州")).toEqual({ mode: "ocr", query: "杭州" });
+  expect(textRequest("OCR:")).toBeUndefined();
+  const item = toItem(file("426"));
+  if (!item) throw Error("Expected device image");
+  expect(deviceId(item)).toBe("426");
+  expect(deviceId({ ...item, type: "video" })).toBeUndefined();
+  expect(deviceId({ ...item, key: "remote-426" })).toBeUndefined();
+  expect(deviceId({ ...item, key: "device-../photo" })).toBeUndefined();
+});
+
 test("launch without permission never prompts or scans until a user action", async () => {
   api.getPermissions.mockResolvedValue(blocked);
-  const ui = mount();
+  let ui = mount();
   const button = await ui.findByTestId("local-allow");
   expect(button).toHaveStyle({ minHeight: 44 });
   expect(ui.queryByTestId("local-title")).toBeNull();
@@ -67,13 +99,14 @@ test("launch without permission never prompts or scans until a user action", asy
   expect(api.requestPermissions).not.toHaveBeenCalled();
   expect(ui.queryByTestId("local-connect")).toBeNull();
   expect(ui.queryByTestId("local-account")).toBeNull();
-  fireEvent.press(ui.getByTestId("local-tab-more"));
+  ui.unmount();
+  ui = mount("profile");
   fireEvent.press(ui.getByTestId("local-account"));
   expect(mockRouter().push).toHaveBeenCalledWith("/login");
   expect(useAuthStore.getState().userId).toBeNull();
 });
 test("Photos starts with the library controls and only Profile offers Connect", async () => {
-  const ui = mount();
+  let ui = mount();
   await ui.findByTestId("local-grid");
   expect(ui.queryByTestId("local-title")).toBeNull();
   expect(ui.getByTestId("local-total")).toBeTruthy();
@@ -81,15 +114,18 @@ test("Photos starts with the library controls and only Profile offers Connect", 
   expect(ui.getByTestId("local-search")).toBeTruthy();
   expect(ui.queryByTestId("local-connect")).toBeNull();
   expect(ui.queryByTestId("local-account")).toBeNull();
-  fireEvent.press(ui.getByTestId("local-tab-albums"));
+  ui.unmount();
+  ui = mount("albums");
   await ui.findByTestId("local-folders");
   expect(ui.getByTestId("local-title")).toBeTruthy();
   expect(ui.queryByTestId("local-connect")).toBeNull();
   expect(ui.queryByTestId("local-account")).toBeNull();
-  fireEvent.press(ui.getByTestId("local-tab-more"));
+  ui.unmount();
+  ui = mount("profile");
   expect(ui.queryByTestId("local-connect")).toBeNull();
   expect(ui.getAllByTestId("local-account")).toHaveLength(1);
-  fireEvent.press(ui.getByTestId("local-tab-photos"));
+  ui.unmount();
+  ui = mount("photos");
   await ui.findByTestId("local-grid");
   expect(ui.queryByTestId("local-title")).toBeNull();
   expect(ui.queryByTestId("local-account")).toBeNull();
@@ -126,17 +162,13 @@ test("search fetches the next page, ignores duplicates and restores all results 
 });
 test("album scope and account shortcut never change the active session", async () => {
   useAuthStore.setState({ status: "authenticated", userId: 7 });
-  const ui = mount();
-  await ui.findByTestId("local-grid");
-  fireEvent.press(ui.getByTestId("local-tab-albums"));
+  const ui = mount("albums");
   fireEvent.press(await ui.findByTestId("local-album-a"));
   await ui.findByTestId("tile-device-one");
   expect(api.getAssets).toHaveBeenLastCalledWith(expect.objectContaining({ albumId: "a", first: 120 }));
   expect(ui.queryByTestId("local-connect")).toBeNull();
   expect(ui.queryByTestId("local-account")).toBeNull();
-  fireEvent.press(ui.getByTestId("local-tab-more"));
-  fireEvent.press(ui.getByTestId("local-account"));
-  expect(mockRouter().back).toHaveBeenCalled();
+  expect(mockRouter().back).not.toHaveBeenCalled();
   expect(useAuthStore.getState().userId).toBe(7);
 });
 test("empty library, error recovery, and returning after permission revocation", async () => {

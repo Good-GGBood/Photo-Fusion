@@ -1,0 +1,50 @@
+import { createContext, useContext, useState, type ReactNode } from "react";
+import { Stack } from "expo-router";
+import { Pressable, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
+import { useAuthStore } from "@/stores/auth";
+import { useTheme } from "@/theme";
+import { LocalGallery, type Page } from "./LocalGallery";
+
+// Never mount a DB consumer (even via a deep link) without the account gate.
+export function TabStack({ page }: { page: Page }) {
+  const connected = useAuthStore(s => s.status === "authenticated" && s.userId !== null);
+  return connected ? <Stack screenOptions={{ headerShown: false }} /> : <LocalGallery page={page} />;
+}
+
+const Source = createContext<{ phone: boolean; choose: (phone: boolean) => void } | null>(null);
+export function SourceProvider({ children }: { children: ReactNode }) {
+  const [phone, choose] = useState(false);
+  return <Source.Provider value={{ phone, choose }}>{children}</Source.Provider>;
+}
+
+export function LibraryTab({ page, children }: { page: "photos" | "albums" | "search"; children: ReactNode }) {
+  const source = useContext(Source);
+  const theme = useTheme();
+  const { t } = useTranslation();
+  const { top } = useSafeAreaInsets();
+  if (!source) return <LocalGallery page={page} />;
+  return (
+    <View style={{ flex: 1, backgroundColor: theme.background }}>
+      <View style={{ paddingTop: top, flexDirection: "row", justifyContent: "center", zIndex: 1 }}>
+        {[true, false].map(phone => {
+          const selected = phone === source.phone;
+          const key = phone ? "phone" : "library";
+          return (
+            <Pressable key={key} testID={"source-" + key} accessibilityRole="button"
+              accessibilityState={{ selected }} onPress={() => source.choose(phone)}
+              style={{ justifyContent: "center", minHeight: 44, paddingHorizontal: 18 }}>
+              <Text style={{ fontSize: 15, fontWeight: selected ? "700" : "400",
+                color: selected ? theme.brand : theme.muted }}>{t("fusion.phone." + key)}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {/* Both reusable children already inset their content at the top. */}
+      <View style={{ flex: 1, marginTop: -top }}>
+        {source.phone ? <LocalGallery page={page} /> : children}
+      </View>
+    </View>
+  );
+}

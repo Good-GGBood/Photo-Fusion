@@ -1,4 +1,4 @@
-import { Stack } from "expo-router";
+import { TabStack } from "@/features/local/LibraryTab";
 
 /**
  * Backup tab stack. Present even though the tab has a single screen: without a
@@ -7,5 +7,5 @@ import { Stack } from "expo-router";
  * nothing — the tab loses its icon and its label.
  */
 export default function BackupLayout() {
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return <TabStack page="backup" />;
 }

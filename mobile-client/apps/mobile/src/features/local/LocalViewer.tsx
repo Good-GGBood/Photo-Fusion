@@ -1,3 +1,4 @@
+import { deviceId, VaultButton, phoneTools } from "./PhoneSearch";
 import { useCallback, useState } from "react";
 import { FlatList, Modal, Pressable, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -60,11 +61,13 @@ export function LocalViewer({
   start,
   dismiss,
   loadMore,
+  similar,
 }: {
   items: DeviceItem[];
   start: number;
   dismiss: () => void;
   loadMore: () => void;
+  similar?: (id: string) => void;
 }) {
   const { t } = useTranslation();
   const [index, setIndex] = useState(start);
@@ -74,6 +77,7 @@ export function LocalViewer({
   const insets = useSafeAreaInsets();
   const [{ width, height }, setSize] = useState({ width: window.width, height: window.height });
   const current = items[index];
+  const localId = current && deviceId(current);
   return (
     <Modal visible animationType="fade" onRequestClose={dismiss}>
       <GestureHandlerRootView
@@ -146,6 +150,14 @@ export function LocalViewer({
                 {current.day || t("fusion.local.unknown")}
               </Text>
             </View>
+            {phoneTools && !!similar && !!localId && (
+              <Pressable testID="phone-similar" accessibilityRole="button" accessibilityLabel={t("fusion.phone.similar")}
+                onPress={() => similar(localId)}
+                style={{ width: 44, height: 44, justifyContent: "center", alignItems: "center" }}>
+                <Ionicons name="search-outline" size={22} color="white" />
+              </Pressable>
+            )}
+            <VaultButton item={current} />
             <SendPhotos items={[current]} iconOnly />
             <Text testID="local-position" style={{ color: "white", fontVariant: ["tabular-nums"] }}>
               {index + 1} / {items.length}

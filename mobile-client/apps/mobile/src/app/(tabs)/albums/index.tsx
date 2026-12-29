@@ -1,3 +1,4 @@
+import { LibraryTab } from "@/features/local/LibraryTab";
 import { ExploreScreen } from "@/features/albums/ExploreScreen";
 
 /**
@@ -6,5 +7,5 @@ import { ExploreScreen } from "@/features/albums/ExploreScreen";
  * the existing category routes (`/albums/people/all`, `/albums/user/all`, …).
  */
 export default function AlbumsHubRoute() {
-  return <ExploreScreen />;
+  return <LibraryTab page="albums"><ExploreScreen /></LibraryTab>;
 }

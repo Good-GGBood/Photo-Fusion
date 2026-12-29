@@ -13,8 +13,6 @@ import { useAuthStore } from "@/stores/auth";
  */
 export default function Index() {
   const status = useAuthStore((s) => s.status);
-  const userId = useAuthStore((s) => s.userId);
-
   if (status === "unknown") return null;
-  return <Redirect href={status === "authenticated" && userId !== null ? "/photos" : "/local"} />;
+  return <Redirect href="/photos" />;
 }

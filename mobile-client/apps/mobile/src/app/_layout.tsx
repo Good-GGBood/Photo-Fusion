@@ -44,9 +44,7 @@ export default function RootLayout() {
 }
 
 /**
- * Auth-gated navigator. `Stack.Protected` guards mount the tabs only when
- * authenticated and the login screen only when not — expo-router handles the
- * redirect. Status starts "unknown" while we hydrate tokens from secure-store.
+ * Guest and connected sessions share the same tabs. Remote-only routes require a session.
  */
 function RootNavigator() {
   const [bannerHeight, setBannerHeight] = useState(0);
@@ -102,8 +100,8 @@ function RootNavigator() {
           <Stack.Screen name="welcome" />
           <Stack.Screen name="licenses" />
           <Stack.Screen name="fusion-transfer" />
+          <Stack.Screen name="(tabs)" />
           <Stack.Protected guard={isAuthed}>
-            <Stack.Screen name="(tabs)" />
             <Stack.Screen name="photo/[id]" options={{ presentation: "modal" }} />
             <Stack.Screen name="sharing" />
             <Stack.Screen name="memories" />

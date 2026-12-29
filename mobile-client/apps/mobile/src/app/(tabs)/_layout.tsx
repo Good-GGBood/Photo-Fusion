@@ -1,3 +1,5 @@
+import { useAuthStore } from "@/stores/auth";
+import { SourceProvider } from "@/features/local/LibraryTab";
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import type { ColorValue } from "react-native";
@@ -28,8 +30,8 @@ export default function TabsLayout() {
   const theme = useTheme();
   const studio = studioFor(theme);
 
-  return (
-    <GallerySyncBanner>
+  const connected = useAuthStore(s => s.status === "authenticated" && s.userId !== null);
+  const tabs = (
       <Tabs
         screenOptions={{
           headerShown: false,
@@ -90,8 +92,8 @@ export default function TabsLayout() {
           }}
         />
       </Tabs>
-    </GallerySyncBanner>
   );
+  return connected ? <SourceProvider><GallerySyncBanner>{tabs}</GallerySyncBanner></SourceProvider> : tabs;
 }
 
 type IoniconName = React.ComponentProps<typeof Ionicons>["name"];
