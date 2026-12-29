@@ -1,5 +1,6 @@
+import { LibraryTab } from "@/features/local/LibraryTab";
 import { SearchScreen } from "@/features/search/SearchScreen";
 
 export default function SearchRoute() {
-  return <SearchScreen />;
+  return <LibraryTab page="search"><SearchScreen /></LibraryTab>;
 }

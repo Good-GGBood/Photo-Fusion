@@ -37,7 +37,7 @@ module.exports = function withLanDiscovery(config) {
       app.contents = app.contents.replace("super.onCreate()", "super.onCreate()\n    PhotoFusionTransport.install(this)");
     }
     maps.copyBase(result.modRequest.projectRoot);
-    for (const file of ["PhotoFusionMap.kt", "PhotoFusionLan.kt", "PhotoFusionTls.kt", "PhotoFusionSend.kt", "MotionMedia.kt", "PhotoFusionQr.kt"]) {
+    for (const file of ["PhotoFusionMap.kt", "PhotoFusionLan.kt", "PhotoFusionTls.kt", "PhotoFusionSend.kt", "MotionMedia.kt", "PhotoFusionAi.kt", "PhoneModels.kt", "PhoneVision.kt", "PrivatePhotos.kt", "PhotoFusionQr.kt"]) {
       fs.copyFileSync(
         path.join(result.modRequest.projectRoot, "plugins", file),
         path.join(path.dirname(app.path), file),

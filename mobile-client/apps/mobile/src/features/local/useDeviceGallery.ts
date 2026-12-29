@@ -6,7 +6,7 @@ import type { GridItem } from "@/components/PhotoTile";
 import { createExpoMediaProvider } from "@/sync/device/expo-media-provider";
 import type { MediaAlbum, MediaPermission, MediaAsset, MediaProvider } from "@/sync/device/types";
 
-export type DeviceItem = GridItem & { localUri: string; day: string; fileName: string };
+export type DeviceItem = GridItem & { localUri: string; day: string; fileName: string; revision?: string };
 export function toItem(asset: MediaAsset, added = false): DeviceItem | null {
   // Only handles returned by the OS library. Never treat a server path as local media.
   if (!/^(?:file|content|ph|assets-library):\/\//i.test(asset.uri)) return null;
@@ -16,6 +16,7 @@ export function toItem(asset: MediaAsset, added = false): DeviceItem | null {
   const valid = Number.isFinite(date.getTime()) && date.getTime() > 0;
   return {
     key: "device-" + asset.id,
+    revision: [asset.creationTime, asset.modificationTime, asset.width, asset.height].join("-"),
     photoId: null,
     imageHash: null,
     dominantColor: null,

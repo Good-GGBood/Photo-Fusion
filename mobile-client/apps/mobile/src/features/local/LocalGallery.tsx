@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useReducer, useState } from "react";
+import { useRef, useCallback, useDeferredValue, useEffect, useMemo, useReducer, useState } from "react";
 import {
   ActivityIndicator,
   BackHandler,
@@ -27,18 +27,14 @@ import { useTheme } from "@/theme";
 import { StudioArt } from "@/theme/StudioArt";
 import { studioFor } from "@/theme/palettes";
 import type { MediaAlbum } from "@/sync/device/types";
-import { albumCover, matchLocal, readable, requestAccess, useDeviceGallery } from "./useDeviceGallery";
+import { type DeviceItem, albumCover, matchLocal, readable, requestAccess, useDeviceGallery } from "./useDeviceGallery";
 import { SendPhotos } from "@/features/sharing/SendPhotos";
 import { emptySelection, isSelected, selectedItems, selectionReducer } from "@/features/selection/reducer";
 import { DeviceMap } from "@/features/places/DeviceMap";
+import { phoneTools, textRequest, SmartAlbums, VaultButton, usePhoneSearch, SearchReport, type Request } from "./PhoneSearch";
 import { LocalViewer } from "./LocalViewer";
 
-type Page = "photos" | "albums" | "more";
-const tabs = [
-  ["photos", "images-outline"],
-  ["albums", "albums-outline"],
-  ["more", "person-circle-outline"],
-] as const;
+export type Page = "photos" | "albums" | "search" | "backup" | "profile";
 
 function Action({
   label,
@@ -131,46 +127,70 @@ function AlbumCard({ album, select }: { album: MediaAlbum; select: () => void })
 
 function DeviceBrowser({
   folders,
+  searchPage,
   album,
   select,
   connected,
 }: {
   folders: boolean;
+  searchPage: boolean;
   album?: MediaAlbum;
   select: (album?: MediaAlbum) => void;
   connected: boolean;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
+  const input = useRef<TextInput>(null);
   const [query, setQuery] = useState("");
+  const [request, setRequest] = useState<Request>();
+  const [smartAlbum, setSmartAlbum] = useState(false);
+  const showFolders = folders && !smartAlbum;
   const [showMap, setShowMap] = useState(false);
   const [mapIds, setMapIds] = useState<string[]>([]);
-  const [openSearch, setOpenSearch] = useState(false);
+  const [expanded, setOpenSearch] = useState(false);
+  const openSearch = searchPage || expanded;
   const needle = useDeferredValue(query.trim());
   const [selection, dispatch] = useReducer(selectionReducer, emptySelection);
   const clearSelection = useCallback(() => dispatch({ type: "clear" }), []);
-  const [selected, setSelected] = useState<string>();
+  const [selected, setSelected] = useState<{ key: string; snapshot?: DeviceItem[] }>();
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState(false);
   const closeSearch = useCallback(() => {
     setQuery("");
+    setRequest(undefined);
+    setSmartAlbum(false);
     setOpenSearch(false);
   }, []);
   const reset = useCallback(() => {
     setSelected(undefined);
     clearSelection();
-    closeSearch();
-  }, [closeSearch, clearSelection]);
+  }, [clearSelection]);
   const { browse, change } = useBrowse("device");
   // Keep the picker mounted while its new cursor rechecks permission.
   // useDeviceGallery still clears every tile and stops the previous reader.
   const [changingOrder, setChangingOrder] = useState(false);
   const filtered = !folders && browse.filter !== "all";
-  const gallery = useDeviceGallery(album?.id, folders, !!needle, reset, browse);
-  const items = useMemo(() => matchLocal(gallery.items, needle), [gallery.items, needle]);
-  const start = selected ? items.findIndex((item) => item.key === selected) : -1;
+  const gallery = useDeviceGallery(album?.id, showFolders, !!needle || !!request, reset,
+    searchPage || smartAlbum ? undefined : browse);
+  const submit = (next?: Request) => {
+    Keyboard.dismiss();
+    if (!next) return;
+    if (folders) setSmartAlbum(true);
+    setOpenSearch(true);
+    setQuery(next.mode === "ocr" ? "OCR:" + next.query : next.mode === "similar" ? "" : next.query);
+    setRequest(next);
+  };
+  const state = usePhoneSearch(request, gallery.items, !gallery.busy && !gallery.more && readable(gallery.access));
+  const items = useMemo(() => {
+    const direct = matchLocal(gallery.items, needle);
+    if (!request) return direct;
+    if (request.mode !== "cn" && request.mode !== "en") return state.results;
+    return Array.from(new Set([...direct, ...state.results]));
+  }, [gallery.items, needle, request, state.results]);
+  const viewerItems = selected?.snapshot ?? items;
+  const start = selected ? viewerItems.findIndex((item) => item.key === selected.key) : -1;
   const granted = readable(gallery.access);
-  const searchPending = !!needle && (gallery.busy || gallery.more);
+  const searchPending = state.running || (!!needle && (gallery.busy || gallery.more));
   useFocusEffect(
     useCallback(() => {
       const back = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -183,7 +203,7 @@ function DeviceBrowser({
           clearSelection();
           return true;
         }
-        if (openSearch) {
+        if (expanded || query) {
           closeSearch();
           return true;
         }
@@ -194,7 +214,7 @@ function DeviceBrowser({
         return false;
       });
       return () => back.remove();
-    }, [selection.active, clearSelection, openSearch, album, select, closeSearch, showMap, folders]),
+    }, [selection.active, clearSelection, setShowMap, setMapIds, expanded, query, album, select, closeSearch, showMap, folders]),
   );
 
   async function allow(settings: boolean) {
@@ -300,17 +320,17 @@ function DeviceBrowser({
         <ActivityIndicator color={theme.brand} />
       ) : gallery.failed ? null : (
         <>
-          <Ionicons name={needle ? "search-outline" : "images-outline"} size={44} color={theme.muted} />
+          <Ionicons name={needle || request ? "search-outline" : "images-outline"} size={44} color={theme.muted} />
           <Text testID="local-empty" style={{ color: theme.text, fontWeight: "600", fontSize: 17 }}>
             {t(
-              needle
+              needle || request
                 ? "fusion.local.noResult"
                 : folders
                   ? "fusion.local.noAlbums"
                   : filtered ? "fusion.browse.empty" : "fusion.local.empty",
             )}
           </Text>
-          {!needle && !filtered ? (
+          {!needle && !request && !filtered ? (
             <Text style={{ color: theme.muted, textAlign: "center" }}>
               {t("fusion.local.emptyHelp")}
             </Text>
@@ -344,7 +364,11 @@ function DeviceBrowser({
         </View>
       ) : null}
       {gallery.failed ? failure : null}
-      {folders ? (
+      {folders && !smartAlbum && phoneTools && <>
+        <VaultButton />
+        <SmartAlbums select={submit} />
+      </>}
+      {showFolders ? (
         <FlatList
           data={gallery.albums}
           keyExtractor={(a) => a.id}
@@ -381,10 +405,12 @@ function DeviceBrowser({
             ) : openSearch ? (
               <>
                 <TextInput
-                  autoFocus
+                  ref={input}
+                  autoFocus={!searchPage}
                   value={query}
-                  onChangeText={setQuery}
-                  placeholder={t("fusion.local.placeholder")}
+                  onChangeText={q => { setRequest(undefined); setQuery(q); }}
+                  onSubmitEditing={() => { if (phoneTools) submit(textRequest(query)); }}
+                  placeholder={t(phoneTools ? "fusion.phone.query" : "fusion.local.placeholder")}
                   placeholderTextColor={theme.muted}
                   testID="local-query"
                   autoCorrect={false}
@@ -398,7 +424,8 @@ function DeviceBrowser({
                     minHeight: 44,
                   }}
                 />
-                <Action id="local-clear" label={t("fusion.local.close")} onPress={closeSearch} />
+                {phoneTools && !!query.trim() && <Action id="phone-go" label={t("fusion.phone.go")} onPress={() => submit(textRequest(query))} />}
+                <Action id="local-clear" label={t(searchPage ? "fusion.phone.back" : "fusion.local.close")} onPress={closeSearch} />
               </>
             ) : (
               <>
@@ -446,18 +473,22 @@ function DeviceBrowser({
               </>
             )}
           </View>
-          {openSearch ? (
+          {openSearch && !selection.active && phoneTools && !request &&
+            <SmartAlbums select={submit} ocr={() => { setQuery("OCR:"); input.current?.focus(); }} />}
+          {request && <SearchReport state={state} request={request} retry={() => setRequest({ ...request })} />}
+          {openSearch && !state.running && !state.error ? (
             <Text
               style={{ color: theme.muted, paddingHorizontal: 16, paddingTop: 6 }}
               testID="local-matches"
             >
               {searchPending
                 ? t("fusion.local.progress")
-                : t("fusion.local.count", { total: needle ? items.length : gallery.total })}
+                : t("fusion.local.count", { total: needle || request ? items.length : gallery.total })}
             </Text>
           ) : null}
           <TimelineList
             deviceOnly
+            grouped={!request}
             serverAddress=""
             accessToken={null}
             items={items}
@@ -476,15 +507,16 @@ function DeviceBrowser({
             onPressItem={(item) => {
               if (openSearch) Keyboard.dismiss();
               if (selection.active) dispatch({ type: "toggle", item });
-              else setSelected(item.key);
+              else setSelected({ key: item.key, snapshot: request ? items : undefined });
             }}
-            ListEmptyComponent={empty}
+            ListEmptyComponent={state.error ? null : empty}
           />
           {start >= 0 ? (
             <LocalViewer
-              items={items}
+              items={viewerItems}
               start={start}
               dismiss={() => setSelected(undefined)}
+              similar={id => { setSelected(undefined); submit({ mode: "similar", query: id }); }}
               loadMore={gallery.next}
             />
           ) : null}
@@ -494,21 +526,15 @@ function DeviceBrowser({
   );
 }
 
-export function LocalGallery() {
+export function LocalGallery({ page = "photos" }: { page?: Page }) {
   const router = useRouter();
   const { t } = useTranslation();
   const theme = useTheme();
   const connected = useAuthStore((s) => s.status === "authenticated" && s.userId !== null);
-  const [page, setPage] = useState<Page>("photos");
   const [album, select] = useState<MediaAlbum>();
-  const connect = () => {
-    if (!connected) router.push("/login");
-    else if (router.canGoBack()) router.back();
-    else router.replace("/photos");
-  };
-  const cta = t(connected ? "fusion.local.return" : "fusion.local.connect");
+  const connect = () => router.push("/login");
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: theme.background }}>
       {page !== "photos" ? (
         <Text
           testID="local-title"
@@ -524,10 +550,18 @@ export function LocalGallery() {
             fontSize: 25,
           }}
         >
-          {t("fusion.local." + page)}
+          {t("tabs." + page)}
         </Text>
       ) : null}
-      {page === "more" ? (
+      {page === "backup" ? (
+        <View testID="offline-backup" style={{ alignItems: "center", padding: 32, gap: 14 }}>
+          <Ionicons name="cloud-upload-outline" size={40} color={theme.brand} />
+          <Text style={{ fontSize: 16, textAlign: "center", lineHeight: 24, color: theme.text }}>
+            {t("fusion.phone.backup")}
+          </Text>
+          <Action id="open-profile" label={t("tabs.profile")} onPress={() => router.navigate("/profile")} />
+        </View>
+      ) : page === "profile" ? (
         <ScrollView contentContainerStyle={{ gap: 16, padding: 16 }}>
           <View style={{ gap: 12, borderRadius: 18, padding: 18, backgroundColor: theme.card }}>
             <Text style={{ color: theme.text, fontSize: 18, fontWeight: "700" }}>Photo Fusion</Text>
@@ -537,7 +571,7 @@ export function LocalGallery() {
             {!connected ? (
               <Text style={{ color: theme.muted, lineHeight: 22 }}>{t("fusion.local.loginHelp")}</Text>
             ) : null}
-            <Action primary id="local-account" onPress={connect} label={cta} />
+            <Action primary id="local-account" onPress={connect} label={t("fusion.local.connect")} />
           </View>
           <Text style={{ color: theme.text, fontWeight: "700", fontSize: 17 }}>
             {t("fusion.local.theme")}
@@ -558,38 +592,13 @@ export function LocalGallery() {
       ) : (
         <DeviceBrowser
           key={page + "-" + (album?.id ?? "")}
+          searchPage={page === "search"}
           folders={page === "albums" && !album}
           album={album}
           select={select}
           connected={connected}
         />
       )}
-      <View style={{ flexDirection: "row", borderTopWidth: 1, borderColor: theme.border }}>
-        {tabs.map(([id, icon]) => (
-          <Pressable
-            key={id}
-            testID={"local-tab-" + id}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: page === id }}
-            onPress={() => {
-              select(undefined);
-              setPage(id);
-            }}
-            style={{ flex: 1, alignItems: "center", justifyContent: "center", minHeight: 60, gap: 3 }}
-          >
-            <Ionicons name={icon} size={23} color={page === id ? theme.brand : theme.muted} />
-            <Text
-              style={{
-                fontSize: 12,
-                color: page === id ? theme.brand : theme.muted,
-                fontWeight: page === id ? "600" : "400",
-              }}
-            >
-              {t("fusion.local." + id)}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
     </SafeAreaView>
   );
 }

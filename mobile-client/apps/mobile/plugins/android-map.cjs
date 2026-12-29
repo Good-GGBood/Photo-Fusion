@@ -1,6 +1,8 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const activities = [
+  { "android:name": "local.photofusion.mobile.PrivatePhotos", "android:exported": "false",
+    "android:theme": "@android:style/Theme.Material.NoActionBar", "android:excludeFromRecents": "true" },
   { "android:name": "local.photofusion.mobile.PhotoFusionMapActivity", "android:exported": "false",
     "android:theme": "@android:style/Theme.Material.Light.NoActionBar", "android:screenOrientation": "portrait" },
 ];
@@ -30,6 +32,12 @@ dependencies {
     implementation 'org.maplibre.gl:maplibre-android-gestures:0.0.4@aar'
     implementation 'com.jakewharton.timber:timber:5.0.1@aar'
     implementation 'com.google.code.gson:gson:2.11.0'
+    def runtime = System.getenv('PHOTO_FUSION_AI_AAR')
+    if (runtime) {
+        implementation files(runtime)
+    } else {
+        implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.22.0'
+    }
 }
 // End vector maps
 `;
@@ -50,6 +58,7 @@ function manifest(source) {
 function copyBase(mobile) {
   const dir = path.join(mobile, "android/app/src/main/assets");
   fs.mkdirSync(dir, { recursive: true });
+  fs.copyFileSync(path.join(mobile, "plugins/phone-models.json"), path.join(dir, "phone-models.json"));
   fs.rmSync(path.join(dir, "base.pmtiles"), {force:true});
   for (const asset of ["base.mbtiles","china.json","atlas-style.json"])
     fs.copyFileSync(path.join(mobile, "assets/atlas", asset), path.join(dir, asset));

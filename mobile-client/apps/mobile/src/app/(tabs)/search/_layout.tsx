@@ -1,4 +1,4 @@
-import { Stack } from "expo-router";
+import { TabStack } from "@/features/local/LibraryTab";
 
 /**
  * Search tab stack. Present even though the tab has a single screen: without a
@@ -7,5 +7,5 @@ import { Stack } from "expo-router";
  * nothing — the tab loses its icon and its label.
  */
 export default function SearchLayout() {
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return <TabStack page="search" />;
 }

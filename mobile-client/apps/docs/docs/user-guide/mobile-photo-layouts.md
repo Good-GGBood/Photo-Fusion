@@ -6,9 +6,18 @@ These features are available in the Photo Fusion Android 0.6.37 QA build and the
 
 Starting in Photo Fusion Android QA 0.6.38, opening the app while signed out opens the **Photos** tab with your device library. Choose **Allow photo access** to browse the photos and videos your system lets Photo Fusion see. You can limit or revoke access in system settings. This view uses the phone's media library. It does not open a computer mirror, upload files, discover computers or start a backup while signed out. Cloud-only media may be unavailable offline.
 
-Switch between **Photos** and **Albums**. Search the current collection by filename or date (for example, 2026-11). Tap to open an item, swipe between items, and pinch or double tap a photo to zoom. The layout control and **Profile** let you change the view and theme without signing in.
+Android QA 0.6.60 keeps **Photos**, **Albums**, **Search**, **Backup** and **Profile** visible before and after you sign in. **Profile → Connect** is optional. Tap **Photos** to leave the login form. There is no separate device-gallery destination. When connected, switch between **Phone** and **Library** at the top of Photos, Albums or Search. This choice applies to all three tabs. Existing backup settings continue to apply. A computer-only original requires a connection unless saved first.
 
-In Photo Fusion Android QA 0.6.39, the **Photos** tab starts with **All photos**, the item count, layout and search controls. Choose **Profile → Connect** to sign in when you need computer albums, synced edits or backups. Return to **On this phone** to cancel the login. Existing sessions still open the computer gallery. **Profile → On this phone** also opens the device view while signed in. This shortcut keeps your account and its sync settings active. Choose **Profile → Back to library** to return. Log out from the computer gallery's **Profile** for local-only use.
+Tap to open an item, swipe between items, and pinch or double tap a photo to zoom. The layout control and **Profile** let you change the view and theme without signing in.
+
+### Search this phone
+
+The full offline Android package includes the local models. The standard package supports names and dates immediately. For additional search modes it can import the verified models from the full APK through **Choose file**, without installing that APK. Alternatively download the required files on demand. The custom Chinese embeddings require a prepared HTTPS model directory or the full package. Model downloads contact the file provider and require network access.
+
+- In **Search**, type a name or date to filter immediately. Submit an English or Chinese description to search for visual matches. Use **Text in images** and type after the prefix to find printed text.
+- **Albums** includes scene suggestions, people and duplicate groups. Select a group to see its photos. In a photo, tap the magnifying glass to find similar pictures. Exact duplicates are grouped by file contents. No files are removed.
+- The first analysis may take a while. Leave the tab to stop it. Completed features, including recognized text and face embeddings, stay in private app storage on the device. Only currently accessible images are searched. Revoking photo access does not erase previously cached features. Video frames are not indexed. Results may be inaccurate, especially small text and faces.
+- On Android, the lock in the viewer makes an encrypted copy of a photo up to 24 MiB. **Albums → Private photos** uses the system screen lock. The original remains visible and may be backed up. Keep a separate copy of important originals. Removing app data or resetting the lock can make private copies unrecoverable.
 
 ## Scan the computer QR code
 
