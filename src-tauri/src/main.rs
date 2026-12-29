@@ -61,6 +61,7 @@ mod t_similar;
 mod t_sqlite;
 mod t_storage;
 mod t_startup;
+mod t_offline_ai;
 mod t_utils;
 mod t_usb;
 mod t_atlas;
@@ -466,6 +467,7 @@ async fn main() {
             t_cmds::get_storage_file_info,
             // ai
             t_cmds::check_ai_status,
+            t_offline_ai::offline_ai,
             t_cmds::get_image_search_model_status,
             t_cmds::set_image_search_model,
             t_cmds::download_multilingual_image_search_model,

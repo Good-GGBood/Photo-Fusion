@@ -113,7 +113,7 @@ def search(config,catalog,photos,term,limit,*,return_status=False,grant=None,min
     """
     if min_similarity is not None and (type(min_similarity) not in (int,float) or not math.isfinite(min_similarity) or not 0 <= min_similarity <= 1):
         raise NativeUnavailable('搜索相似度筛选无效')
-    value=call(config,'search_text',{'text':term})
+    value=call(config,'search_text',{'text':term,'spaces':1,'libraries':sorted({p['library'] for p in photos})})
     if not isinstance(value,dict) or type(value.get('supported')) is not bool or value.get('active_model') not in (0,1):raise NativeUnavailable('电脑搜索模型状态无效')
     status=dict(mode='semantic',reason=None,active_model=value['active_model'])
     if not value['supported']:
@@ -121,12 +121,17 @@ def search(config,catalog,photos,term,limit,*,return_status=False,grant=None,min
         status.update(mode='metadata',reason='unsupported_language')
         return ([],status) if return_status else []
     query=value.get('embedding')
-    if not isinstance(query,list) or not 1<=len(query)<=4096 or any(type(v) not in (int,float) or not math.isfinite(v) for v in query) or not any(query):raise NativeUnavailable('电脑搜索向量无效')
+    space=value.get('space','clip32')
+    if isinstance(space,dict) and set(space)=={'ocr'} and isinstance(space['ocr'],str) and 0<len(space['ocr'])<=500:
+        if query!=[]:raise NativeUnavailable('图片文字检索响应无效')
+    elif space not in ('clip32','cnclip16') or not isinstance(query,list) or not 1<=len(query)<=4096 or any(type(v) not in (int,float) or not math.isfinite(v) for v in query) or not any(query):
+        raise NativeUnavailable('电脑搜索向量无效')
     if type(limit) is not int or not 1<=limit<=1000:raise NativeUnavailable('搜索数量无效')
     selected={(p['library'],p['id']):p for p in photos};scores=[];sources=[];scopes={}
     for (lib,id),photo in selected.items():scopes.setdefault(lib,[]).append(photo)
     for lib,eligible in sorted(scopes.items()):
         payload=dict(library=lib,embedding=query);stamp=None
+        if space!='clip32':payload['space']=space
         for start in range(0,len(eligible),1000):
             batch=eligible[start:start+1000];batch_ids={p['id'] for p in batch};seen=set()
             scope=[dict(id=p['id'],version=str(p['version']),incarnation=p['incarnation']) for p in batch]

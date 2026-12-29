@@ -1471,7 +1471,7 @@
       "title": "搜索",
       "search_image": "照片搜索",
       "search_model": "选择模型",
-      "default_model_hint": "默认模型仅支持英文的照片搜索",
+      "default_model_hint": "基础模型用于英文和以图搜图。中文查询优先使用上方的离线检索设置。",
       "multilingual_model_hint": "支持 50+ 语言搜索",
       "search_model_options": [
         "默认（英文）",

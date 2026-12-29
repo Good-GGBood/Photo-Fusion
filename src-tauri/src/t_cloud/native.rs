@@ -95,7 +95,29 @@ fn execute(app:&tauri::AppHandle,request:&Value)->Result<Value,String>{
         crate::t_startup::ensure_ai(app,None)?;
         let state=app.state::<crate::t_ai::AiState>();
         let mut engine=state.0.lock().map_err(|_|"本机 AI 正忙")?;
-        return engine.shared_search_text(data["text"].as_str().ok_or("搜索文字无效")?);
+        let text=data["text"].as_str().ok_or("搜索文字无效")?;
+        // Older hosts do not propagate model identity. Only send a different
+        // vector space to hosts that understand the full round trip.
+        if data["spaces"]==1 && (crate::t_offline_ai::is_chinese(text)||crate::t_offline_ai::printed_query(text)) {
+            let config=crate::t_config::load_app_config()?;
+            let ready=||->Result<bool,String>{
+                let libs=data["libraries"].as_array().ok_or("搜索图库无效")?;
+                if libs.is_empty(){return Ok(false)}
+                let _lease=crate::t_storage::DbConnectionLease::acquire()?;
+                for lib in libs{
+                    let conn=super::scenes::open(&config,lib.as_str().ok_or("搜索图库无效")?)?;
+                    if !crate::t_offline_ai::has_chinese(&conn)?{return Ok(false)}
+                }
+                Ok(true)
+            };
+            let active=engine.active_model();
+            drop(engine);
+            if let Some((space,embedding))=crate::t_offline_ai::special(text,ready)? {
+                return Ok(json!({"supported":true,"active_model":active,"embedding":embedding,"space":space.wire()}));
+            }
+            return state.0.lock().map_err(|_|"本机 AI 正忙")?.shared_search_text(text);
+        }
+        return engine.shared_search_text(text);
     }
     if matches!(action,"media_index_photo"|"media_preview"|"semantic_preview") {
         let config=crate::t_config::load_app_config()?;

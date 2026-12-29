@@ -54,6 +54,7 @@ pub(crate) fn one(conn:&Connection,library:&str,engine:&mut FaceEngine,id:i64,ex
     let faces:i64=conn.query_row("SELECT COUNT(*) FROM faces WHERE file_id=?1",[id],|r|r.get(0)).map_err(|e|e.to_string())?;
     if before.processed>0 && saved.as_ref().is_none_or(|value|*value==fingerprint) {return Ok(json!({"faces":faces,"skipped":true}));}
     if faces>0 {return Err("原片变化后仍有人物归属，请在电脑核对已有的人脸后再重新分析".into());}
+    engine.select_space(conn)?;
     let thumb=AThumb::fetch_with_conn_for_library(conn,id,library)?.and_then(|thumb|thumb.thumb_data);
     let preview=thumb.as_deref().and_then(|bytes|engine.process_image_from_bytes(bytes).ok());
     let (mut found,(w,h))=match preview {
@@ -66,7 +67,7 @@ pub(crate) fn one(conn:&Connection,library:&str,engine:&mut FaceEngine,id:i64,ex
     };
     if w==0||h==0{return Err("人脸预览尺寸无效".into());}
     for face in &mut found {
-        if face.embedding.len()!=512||face.embedding.iter().any(|v|!v.is_finite())||face.embedding.iter().map(|v|v*v).sum::<f32>()<=0.0{return Err("模型返回了无效的人脸向量".into());}
+        if face.embedding.len()!=if engine.use_sface{128}else{512}||face.embedding.iter().any(|v|!v.is_finite())||face.embedding.iter().map(|v|v*v).sum::<f32>()<=0.0{return Err("模型返回了无效的人脸向量".into());}
         let normalized=[face.bbox.x/w as f32,face.bbox.y/h as f32,face.bbox.width/w as f32,face.bbox.height/h as f32];
         if normalized.iter().any(|v|!v.is_finite())||normalized[0]<0.0||normalized[1]<0.0||normalized[2]<=0.0||normalized[3]<=0.0||normalized[0]+normalized[2]>1.00001||normalized[1]+normalized[3]>1.00001{return Err("模型返回了无效的人脸位置".into());}
         face.bbox.x=normalized[0];face.bbox.y=normalized[1];face.bbox.width=normalized[2].min(1.0-face.bbox.x);face.bbox.height=normalized[3].min(1.0-face.bbox.y);
@@ -82,6 +83,11 @@ fn persist<F>(conn:&Connection,id:i64,before:&Source,faces:&[FaceData],stat:F)->
     if source(&tx,id)?!=*before||stat()? != (before.size,before.mtime){return Err("照片在分析期间变化，未写入旧的人脸结果".into());}
     let count:i64=tx.query_row("SELECT COUNT(*) FROM faces WHERE file_id=?1",[id],|r|r.get(0)).map_err(|e|e.to_string())?;
     if count>0{return Err("其他分析已写入此照片，请刷新后继续".into());}
+    if let Some(first)=faces.first(){
+        let dim=(first.embedding.len()*4) as i64;
+        let conflict:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM faces WHERE length(embedding) IN (512,2048) AND length(embedding)<>?1)",[dim],|r|r.get(0)).map_err(|e|e.to_string())?;
+        if conflict{return Err("人脸索引格式不同，已保留原有分组".into())}
+    }
     for face in faces {
         let box_json=json!({"coordinate_space":"normalized-upright","x":face.bbox.x,"y":face.bbox.y,"width":face.bbox.width,"height":face.bbox.height,"confidence":face.bbox.confidence}).to_string();
         Face::add_with_conn(&tx,id,&box_json,&face.embedding)?;

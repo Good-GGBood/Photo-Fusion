@@ -6,6 +6,7 @@
 
 | 序号 | 日期（UTC） | 变更 |
 | ---: | --- | --- |
+| 184 | 2026-12-29 | Preview offline Chinese photo search, image text and local face indexing on Windows 0.68.0 |
 | 183 | 2026-12-28 | Open mobile maps at the latest capture and show photo cards on Android 0.6.59 QA |
 | 182 | 2026-12-28 | Dismiss gallery sync notices on interaction or timeout and surface new failed jobs (0.6.58 QA) |
 | 181 | 2026-12-28 | Move Android map controls into the header and recover blank map views (0.6.57 QA) |

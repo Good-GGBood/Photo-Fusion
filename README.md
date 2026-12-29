@@ -15,7 +15,7 @@ Photo Fusion 把 Windows 电脑上的照片、视频和手机相册放在一起�
 
 ## 版本与安装
 
-当前公开源码基线为 Windows 0.67.9 和 Android 0.6.59 QA。QA 是测试版本，适用于 ARM64 设备。请先使用独立的测试图库，保留自己的原片备份。[发布页](https://github.com/Good-GGBood/Photo-Fusion/releases)提供经过核验的附件。历史验证记录对应当时的构建产物，不代表每个历史安装包都已在此发布。
+当前公开源码为 Windows 0.68.0 预览版和 Android 0.6.59 QA。详见[中文搜图和图片文字检索](docs/fusion/OFFLINE-AI.md)。本次只更新源码和说明，0.68.0 程序和模型权重未随源码发布。QA 是测试版本，适用于 ARM64 设备。请先使用独立的测试图库，保留自己的原片备份。[发布页](https://github.com/Good-GGBood/Photo-Fusion/releases)提供经过核验的附件。历史验证记录对应当时的构建产物，不代表每个历史安装包都已在此发布。
 
 ## 源码与构建
 
