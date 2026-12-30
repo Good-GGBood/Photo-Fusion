@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { View, useWindowDimensions, type FlatList, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { ActivityIndicator, View, useWindowDimensions, type FlatList, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { ViewerPager } from "./ViewerPager";
 import { Image } from "expo-image";
 import { useTranslation } from "react-i18next";
@@ -58,7 +58,8 @@ import { PhotoInfoSheet } from "./PhotoInfoSheet";
 import { ViewerActionBar } from "./ViewerActionBar";
 import { SendPhotos } from "@/features/sharing/SendPhotos";
 import { ThumbnailStrip, ViewerTopBar } from "./ViewerChrome";
-import { ZoomableImage } from "./ZoomableImage";
+import { DevicePhotoSlide } from "./DevicePhotoSlide";
+import { thumbPath } from "@/sync/thumbs";
 import { VideoSlide } from "./VideoSlide";
 import { LivePhotoSlide } from "./LivePhotoSlide";
 import { FaceOverlay } from "./FaceOverlay";
@@ -314,7 +315,7 @@ export function PhotoViewerScreen() {
   // makes the work durable, so this doubles as offline warming. Deferred: it is
   // work for the *next* photo, and it competes with decoding this one.
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !headers.Authorization) return;
     const index = slides.findIndex((s) => s.key === current?.key);
     if (index < 0) return;
     const urls = [index - 2, index - 1, index + 1, index + 2].flatMap((i) => {
@@ -445,7 +446,23 @@ export function PhotoViewerScreen() {
       const active = viewerFocused && item.key === current?.key;
       const toggleChrome = () => setChromeVisible((v) => !v);
 
+      if (item.type === "video" && item.local_uri) {
+        return (
+          <VideoSlide
+            testID={`viewer-video-${item.key}`}
+            uri={item.local_uri}
+            headers={{}}
+            posterUri={null}
+            width={width}
+            height={height}
+            active={active && detent === "hidden"}
+            onTap={toggleChrome}
+          />
+        );
+      }
       if (item.type === "video" && item.image_hash && !item.local_uri) {
+        const cached = item.remote_id ? thumbPath(db, item.remote_id) : null;
+        const posterUri = cached?.startsWith("file://") ? cached : squareThumbnailUrl(base, item.image_hash);
         if (active && detent === "hidden")
           return (
             <RemoteVideoSlide
@@ -453,7 +470,7 @@ export function PhotoViewerScreen() {
               base={base}
               hash={item.image_hash}
               uri={videoUrl(base, item.image_hash)}
-              posterUri={bigThumbnailUrl(base, item.image_hash)}
+              posterUri={posterUri}
               headers={headers}
               width={width}
               height={height}
@@ -465,7 +482,7 @@ export function PhotoViewerScreen() {
           <VideoSlide
             testID={`viewer-video-${item.image_hash}`}
             uri={videoUrl(base, item.image_hash)}
-            posterUri={bigThumbnailUrl(base, item.image_hash)}
+            posterUri={posterUri}
             headers={headers}
             width={width}
             height={height}
@@ -495,7 +512,6 @@ export function PhotoViewerScreen() {
           headers,
           isAnimated(slideDetail?.image_path),
         ),
-        placeholder: placeholderFor(item, base, headers),
         overlay:
           face && item.image_hash ? (
             <FaceOverlay
@@ -518,12 +534,13 @@ export function PhotoViewerScreen() {
             key={JSON.stringify([base, item.key, item.image_hash])}
             base={base}
             hash={item.image_hash}
+            cachedUri={item.remote_id ? thumbPath(db, item.remote_id) : null}
             active={active}
             top={insets.top + 52}
             {...imageProps}
           />
         ) : (
-          <ZoomableImage active={active} {...imageProps} />
+          <DevicePhotoSlide key={item.local_uri ?? item.key} active={active} top={insets.top + 52} {...imageProps} />
         );
       // Use the resource's own ID and require detail identity to match this slide.
       // A late detail response must never play the previous photo's companion.
@@ -552,6 +569,7 @@ export function PhotoViewerScreen() {
     [
       current?.key,
       viewerFocused,
+      db,
       base,
       headers,
       width,
@@ -562,6 +580,13 @@ export function PhotoViewerScreen() {
       insets.top,
     ],
   );
+
+  // The expanded window can draw its first row before scrollToIndex is
+  // acknowledged. Keep the tapped item over that transient offset.
+  const anchor = restoreIndex != null && restoreIndex > 0 ? slides[restoreIndex] : null;
+  const anchorFile = anchor?.local_uri ?? (anchor?.remote_id ? thumbPath(db, anchor.remote_id) : null);
+  const anchorSource = anchorFile ? { uri: anchorFile }
+    : anchor?.image_hash && headers.Authorization ? { uri: squareThumbnailUrl(base, anchor.image_hash), headers } : null;
 
   return (
     <View style={{ flex: 1, backgroundColor: "#000" }}>
@@ -578,6 +603,16 @@ export function PhotoViewerScreen() {
         onViewableItemsChanged={onViewableItemsChanged}
         renderItem={renderSlide}
       />
+      {anchor ? (
+        <View key={anchor.key} testID="viewer-anchor" pointerEvents="none"
+          style={{ position: "absolute", width, height, backgroundColor: "#000", justifyContent: "center" }}>
+          <ActivityIndicator color="#fff" />
+          {anchorSource ? (
+            <Image source={anchorSource} contentFit="contain" transition={0}
+              style={{ position: "absolute", width, height }} cachePolicy={anchorFile ? "memory" : "disk"} />
+          ) : null}
+        </View>
+      ) : null}
 
       {chromeVisible ? (
         <ViewerTopBar
@@ -789,19 +824,4 @@ function sourceFor(
     ? photoUrl(base, slide.image_hash)
     : bigThumbnailUrl(base, slide.image_hash);
   return { uri: url, headers };
-}
-
-/**
- * The square grid thumbnail of a remote slide — the exact image the grid was
- * showing a moment ago, so expo-image serves it from cache immediately while the
- * big thumbnail loads. A camera-roll slide already renders from its own file and
- * has nothing to wait for.
- */
-function placeholderFor(
-  slide: ViewerSlide,
-  base: string,
-  headers: Record<string, string>,
-) {
-  if (slide.local_uri || !slide.image_hash) return undefined;
-  return { uri: squareThumbnailUrl(base, slide.image_hash), headers };
 }

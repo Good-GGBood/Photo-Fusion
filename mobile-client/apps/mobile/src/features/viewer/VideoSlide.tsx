@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { AppState, Pressable, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useTranslation } from "react-i18next";
@@ -32,6 +32,7 @@ export function VideoSlide({
   onEnd,
   onError,
   onReady,
+  onFirstFrame,
   onBackground,
   fullscreenEnabled = true,
   initialPosition = 0,
@@ -47,6 +48,7 @@ export function VideoSlide({
   onEnd?: () => void;
   onError?: (position: number) => void;
   onReady?: () => void;
+  onFirstFrame?: () => void;
   onBackground?: (position: number) => void;
   fullscreenEnabled?: boolean;
   initialPosition?: number;
@@ -75,11 +77,22 @@ export function VideoSlide({
       onEnd={onEnd}
       onError={onError}
       onReady={onReady}
+      onFirstFrame={onFirstFrame}
+      posterUri={posterUri}
       onBackground={onBackground}
       fullscreenEnabled={fullscreenEnabled}
       initialPosition={initialPosition}
     />
   );
+}
+
+function PosterImage({ posterUri, headers, width, height, testID }: {
+  posterUri: string | null; headers: Record<string, string>; width: number; height: number; testID?: string;
+}) {
+  const local = posterUri !== null && posterUri.startsWith("file://");
+  const source = local ? { uri: posterUri } : posterUri && headers.Authorization ? { uri: posterUri, headers } : undefined;
+  return <Image testID={testID} source={source} style={{ width, height }}
+    contentFit="contain" cachePolicy={local ? "memory" : "disk"} transition={0} />;
 }
 
 function VideoPoster({
@@ -105,14 +118,7 @@ function VideoPoster({
       accessibilityLabel={t("viewer.playVideo")}
       style={{ width, height, alignItems: "center", justifyContent: "center" }}
     >
-      <Image
-        testID={testID}
-        source={posterUri ? { uri: posterUri, headers } : undefined}
-        style={{ width, height }}
-        contentFit="contain"
-        cachePolicy="disk"
-        transition={150}
-      />
+      <PosterImage testID={testID} posterUri={posterUri} headers={headers} width={width} height={height} />
       <View
         pointerEvents="none"
         style={{
@@ -143,6 +149,7 @@ function VideoPoster({
 
 function ActiveVideo({
   uri,
+  posterUri,
   headers,
   width,
   height,
@@ -151,6 +158,7 @@ function ActiveVideo({
   onEnd,
   onError,
   onReady,
+  onFirstFrame,
   onBackground,
   fullscreenEnabled,
   initialPosition,
@@ -164,10 +172,13 @@ function ActiveVideo({
   onEnd?: () => void;
   onError?: (position: number) => void;
   onReady?: () => void;
+  onFirstFrame?: () => void;
   onBackground?: (position: number) => void;
   fullscreenEnabled: boolean;
   initialPosition: number;
+  posterUri: string | null;
 }) {
+  const [started, setStarted] = useState(false);
   const player = useVideoPlayer({ uri, headers }, (instance) => {
     instance.loop = false;
     instance.staysActiveInBackground = false;
@@ -208,12 +219,18 @@ function ActiveVideo({
       <VideoView
         testID={testID}
         player={player}
+        onFirstFrameRender={() => { setStarted(true); onFirstFrame?.(); }}
         style={{ width, height }}
         contentFit="contain"
         nativeControls
         fullscreenOptions={{ enable: fullscreenEnabled }}
         allowsPictureInPicture={false}
       />
+      {posterUri && !started ? (
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <PosterImage posterUri={posterUri} headers={headers} width={width} height={height} />
+        </View>
+      ) : null}
     </Pressable>
   );
 }

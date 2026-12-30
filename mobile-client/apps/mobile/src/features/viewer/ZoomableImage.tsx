@@ -29,26 +29,23 @@ const DOUBLE_TAP_SCALE = 2.5;
 export function ZoomableImage({
   active,
   source,
-  placeholder,
+  preview,
+  revision,
   width,
   height,
   onTap,
   overlay,
   testID,
   onError,
-  onLoad,
+  onDisplay,
   memoryOnly = false,
 }: {
   memoryOnly?: boolean;
   active: boolean;
-  source: ImageSource;
-  /**
-   * The grid tile the user just tapped, if it has one. expo-image already has
-   * it decoded from the grid, so it paints on the first frame while the
-   * full-size source is still coming off disk or the network — the difference
-   * between "instant" and "a beat of black".
-   */
-  placeholder?: ImageSource;
+  source?: ImageSource;
+  // Keep the preview inside the same gesture surface through native retries.
+  preview?: ReactNode;
+  revision?: number;
   width: number;
   height: number;
   onTap?: () => void;
@@ -60,7 +57,7 @@ export function ZoomableImage({
   overlay?: ReactNode;
   testID?: string;
   onError?: () => void;
-  onLoad?: () => void;
+  onDisplay?: () => void;
 }) {
   const scale = useSharedValue(1);
   const savedScale = useSharedValue(1);
@@ -146,14 +143,15 @@ export function ZoomableImage({
         style={[{ width, height, alignItems: "center", justifyContent: "center" }, animatedStyle]}
       >
         <Pressable onPress={onTap} style={{ width, height }}>
+          {preview}
           <Image
+            key={revision}
             testID={testID}
             style={{ width, height }}
             source={source}
             onError={onError}
-            onLoad={onLoad}
-            placeholder={placeholder}
-            placeholderContentFit="contain"
+            onDisplay={onDisplay}
+            priority={active ? "high" : "normal"}
             contentFit="contain"
             cachePolicy={memoryOnly ? "memory" : "disk"}
             transition={0}

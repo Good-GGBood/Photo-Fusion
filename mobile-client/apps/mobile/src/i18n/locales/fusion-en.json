@@ -557,6 +557,7 @@
     "failed": "Unable to play this Live Photo. Check the computer connection and video format, then retry."
   },
   "media": {
+    "preview": "Preview only",
     "retry": "Retry loading",
     "resume": "Resume video",
     "failed": "Unable to load. Check the computer connection and your library access, then retry."

@@ -1,8 +1,9 @@
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import { AppState } from "react-native";
 import { useVideoPlayer } from "expo-video";
-import { createApiClient } from "@librephotos/api-client";
+import { createApiClient, mediaHeaders } from "@librephotos/api-client";
 import { RemoteVideoSlide } from "./RemoteVideoSlide";
+import { DevicePhotoSlide } from "./DevicePhotoSlide";
 import { RemotePhotoSlide } from "./RemotePhotoSlide";
 import { prepareMedia } from "./prepareMedia";
 import { renderWithProviders, makeMockClient, jsonResponse } from "@/test/test-utils";
@@ -50,12 +51,91 @@ it("renders cached photos immediately and exposes bounded manual retry with refr
   await waitFor(() => expect(ui.getByTestId("image").props.source).toMatchObject({ headers: { Authorization: "Bearer fresh" } }));
   expect(fetcher).toHaveBeenCalledTimes(1);
 });
+it("keeps the preview through a stalled request and manual retry until the large drawable is visible", async () => {
+  jest.useFakeTimers();
+  try {
+    const fetcher = jest.fn(async () => jsonResponse(detail(false)));
+    const ui = renderWithProviders(<RemotePhotoSlide {...props} active testID="image"
+      cachedUri="file:///cache/photo.jpg"
+      source={{ uri: base + "/media/thumbnails_big/hashA.webp", headers: mediaHeaders("stale") }}
+    />, makeMockClient(fetcher));
+    const preview = ui.getByTestId("image-preview");
+    fireEvent(preview, "display");
+    expect(ui.queryByTestId("viewer-media-loading")).toBeNull();
+    act(() => jest.advanceTimersByTime(8100));
+    expect(ui.getByTestId("viewer-media-retry")).toBeEnabled();
+    expect(fetcher).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.press(ui.getByTestId("viewer-media-retry")); });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(ui.getByTestId("image-preview")).toBe(preview);
+    fireEvent(ui.getByTestId("image"), "display");
+    act(() => jest.advanceTimersByTime(9000));
+    expect(ui.queryByTestId("image-preview")).toBeNull();
+    expect(ui.queryByTestId("viewer-media-retry")).toBeNull();
+    ui.unmount();
+  } finally { jest.useRealTimers(); }
+});
+
+it("falls back from a stale cached file only after account headers arrive", () => {
+  const slide = (headers?: Record<string, string>) => <RemotePhotoSlide {...props} active testID="image"
+    cachedUri="file:///cache/missing.jpg" source={{ uri: base + "/media/thumbnails_big/hashA.webp", headers }} />;
+  const ui = renderWithProviders(slide(), makeMockClient(async () => jsonResponse({}, 404)));
+  expect(ui.getByTestId("image").props.source).toBeUndefined();
+  fireEvent(ui.getByTestId("image-preview"), "error", { error: "missing" });
+  expect(ui.queryByTestId("image-preview")).toBeNull();
+  const headers = mediaHeaders("fresh");
+  ui.rerender(slide(headers));
+  expect(ui.getByTestId("image-preview").props.source).toMatchObject({ headers });
+  expect(ui.getByTestId("image-preview").props.source).toHaveProperty("uri", expect.stringContaining("hashA"));
+  expect(ui.getByTestId("image").props.source).toMatchObject({ headers });
+});
+
+it("lets a late native display recover while a retry is stalled and ignores its late failure", async () => {
+  let finish!: (r: Response) => void;
+  const ui = renderWithProviders(photo(), makeMockClient(() => new Promise(r => { finish = r; })));
+  fireEvent(ui.getByTestId("image"), "error", { error: "offline" });
+  fireEvent.press(ui.getByTestId("viewer-media-retry"));
+  await waitFor(() => expect(typeof finish).toBe("function"));
+  fireEvent(ui.getByTestId("image"), "display");
+  await act(async () => finish(jsonResponse({}, 404)));
+  expect(ui.queryByTestId("viewer-media-error")).toBeNull();
+  expect(ui.queryByTestId("viewer-media-loading")).toBeNull();
+});
+
+it("reopens a failed device file locally without contacting the computer", () => {
+  const fetcher = jest.fn(async () => jsonResponse({}, 404));
+  const ui = renderWithProviders(<DevicePhotoSlide active top={90} width={390} height={844}
+    source={{ uri: "content://media/test" }} testID="file" />, makeMockClient(fetcher));
+  const first = ui.getByTestId("file");
+  fireEvent(first, "error", { error: "file" });
+  fireEvent.press(ui.getByTestId("viewer-media-retry"));
+  expect(ui.getByTestId("file") === first).toBe(false);
+  fireEvent(ui.getByTestId("file"), "display");
+  expect(ui.queryByTestId("viewer-media-loading")).toBeNull();
+  expect(fetcher).not.toHaveBeenCalled();
+});
+
 it("keeps a retry available on network failure without clearing credentials or looping", async () => {
   const fetcher = jest.fn(async () => { throw new TypeError("offline"); });
   const ui = renderWithProviders(video(), makeMockClient(fetcher));
   await waitFor(() => expect(ui.getByTestId("viewer-media-error")).toBeTruthy());
   expect(useVideoPlayer).not.toHaveBeenCalled(); expect(fetcher).toHaveBeenCalledTimes(1);
   expect(await tokenStorage.getRefreshToken()).toBe("refresh");
+});
+it("keeps the poster and ignores a late video response after a timeout", async () => {
+  jest.useFakeTimers();
+  try {
+    let finish!: (response: Response) => void;
+    const ui = renderWithProviders(video(), makeMockClient(() => new Promise(r => { finish = r; })));
+    await act(async () => {});
+    const poster = ui.getByTestId("viewer-video-hashA");
+    act(() => jest.advanceTimersByTime(8100));
+    expect(ui.getByTestId("viewer-media-retry")).toBeEnabled();
+    await act(async () => finish(jsonResponse(detail(true))));
+    expect(useVideoPlayer).not.toHaveBeenCalled();
+    expect(ui.getByTestId("viewer-video-hashA")).toBe(poster);
+    ui.unmount();
+  } finally { jest.useRealTimers(); }
 });
 it("invalidates preparation on route exit and background without starting a late player", async () => {
   let finish!: (response: Response) => void;

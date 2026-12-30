@@ -19,10 +19,10 @@ export function RemoteVideoSlide({ base, hash, uri, posterUri, headers, width, h
   const alive = useRef(false);
   const prepare = useCallback(async () => {
     const id = ++attempt.current;
-    setLoading(true); setFailed(false);
+    setSession(null); setLoading(true); setFailed(false);
     try {
       const fresh = await prepareMedia(client, base, hash, true);
-      if (alive.current && id === attempt.current) { setSession(fresh); setLoading(false); }
+      if (alive.current && id === attempt.current) { setSession(fresh); }
     } catch {
       if (alive.current && id === attempt.current) { setSession(null); setLoading(false); setFailed(true); }
     }
@@ -41,13 +41,22 @@ export function RemoteVideoSlide({ base, hash, uri, posterUri, headers, width, h
   const fail = useCallback((time: number) => {
     setPosition(time); attempt.current++; setSession(null); setLoading(false); setFailed(true);
   }, []);
+  // A successful metadata request does not guarantee the stream will start.
+  // Bound each wait and invalidate a late response before allowing another try.
+  useEffect(() => {
+    if (!loading) return;
+    const timer = setTimeout(() => {
+      attempt.current++; setSession(null); setLoading(false); setFailed(true);
+    }, 8000);
+    return () => clearTimeout(timer);
+  }, [loading, session]);
   const background = useCallback((time: number) => {
     setPosition(time); attempt.current++; setSession(null); setLoading(false);
   }, []);
   return <View style={{ width, height }}>
     <VideoSlide uri={uri} posterUri={posterUri} headers={session ?? headers} width={width} height={height}
       active={session !== null} testID={`viewer-video-${hash}`} onTap={session ? onTap : loading ? undefined : () => void prepare()}
-      onError={fail} onBackground={background} initialPosition={position} />
-    {!session ? <MediaRetry loading={loading} failed={failed} onRetry={() => void prepare()} top={top} /> : null}
+      onFirstFrame={() => setLoading(false)} onError={fail} onBackground={background} initialPosition={position} />
+    {!session || loading ? <MediaRetry loading={loading} failed={failed} onRetry={() => void prepare()} top={top} /> : null}
   </View>;
 }
