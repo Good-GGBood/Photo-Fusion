@@ -60,14 +60,21 @@ function Control({ scope, choose }: { scope: Scope; choose: (value: Scope) => vo
     }
   }
   const [gesture] = useState(() => createGesture(scope, position, show, commit));
-  const slide = (values: number[]) => position.interpolate({ inputRange: [0, 1, 2], outputRange: values });
+  const [highlights] = useState(() => [
+    position.interpolate({ inputRange: [0, 1, 2], outputRange: [1, 1, 0] }),
+    position.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 1, 1] }),
+  ]);
   return (
     <View testID="gallery-source" {...gesture.panHandlers}
       style={{ width: width + 16, marginHorizontal: -8, height: 44, flexDirection: "row", alignItems: "center" }}>
       <View pointerEvents="none" style={{ position: "absolute", left: 8, right: 8, top: 9, bottom: 9,
         borderRadius: 13, backgroundColor: theme.muted + "17" }}>
-        <Animated.View style={{ position: "absolute", top: 0, bottom: 0, borderRadius: 13,
-          backgroundColor: theme.brand + "16", left: slide([0, 0, width / 2]), right: slide([width / 2, 0, 0]) }} />
+        {highlights.map((opacity, side) => (
+          <Animated.View key={side} style={{ position: "absolute", top: 0, bottom: 0, opacity,
+            borderRadius: 13, backgroundColor: theme.brand + "16", left: side * width / 2, width: width / 2,
+            ...(preview === "both" ? side === 0 ? { borderTopRightRadius: 0, borderBottomRightRadius: 0 }
+              : { borderTopLeftRadius: 0, borderBottomLeftRadius: 0 } : {}) }} />
+        ))}
       </View>
       {scopes.map(value => {
         const middle = value === "both";

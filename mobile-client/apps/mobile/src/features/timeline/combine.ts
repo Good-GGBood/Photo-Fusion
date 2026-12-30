@@ -25,11 +25,38 @@ export function verifiedHashes(db: AppDatabase, phone: readonly DeviceItem[]) {
   return matches;
 }
 
+export function createHashLookup(db: AppDatabase) {
+  // A fresh OS page supplies fresh item objects. A new DB revision drops
+  // the entire cache, including misses when hashing had not yet finished.
+  const known = new WeakMap<DeviceItem, string | null>();
+  return (rows: readonly DeviceItem[]) => {
+    const fresh = rows.filter(row => !known.has(row));
+    if (fresh.length) {
+      const added = verifiedHashes(db, fresh);
+      for (const row of fresh) known.set(row, added.get(row.key) ?? null);
+    }
+    const matches = new Map<string, string>();
+    for (const row of rows) {
+      const hash = known.get(row);
+      if (hash) matches.set(row.key, hash);
+    }
+    return matches;
+  };
+}
+
 export const clock = (item: GridItem) => item.sortTime ?? item.timestamp ?? null;
 function compare(a: GridItem, b: GridItem, ascending: boolean) {
   const x = clock(a), y = clock(b);
   if (x == null || y == null) return Number(x == null) - Number(y == null);
   return ascending ? x - y : y - x;
+}
+
+// Advance only the reader that currently limits the visible timeline.
+// Equal timestamps can span several pages, so advance both readers on ties.
+export function nextReaders(remote: GridItem | undefined, phone: GridItem | undefined, ascending: boolean) {
+  if (!remote || !phone) return { remote: !!remote, phone: !!phone };
+  const order = compare(remote, phone, ascending);
+  return { remote: order <= 0, phone: order >= 0 };
 }
 
 // Keep the computer identity for actions and the phone URI for rendering.

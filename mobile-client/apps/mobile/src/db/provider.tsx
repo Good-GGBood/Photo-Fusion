@@ -100,3 +100,13 @@ export function useReactiveQuery<T>(
 
   return value;
 }
+
+/** Invalidate a paged reader without querying its initial page twice. */
+export function useTableVersion(table: string) {
+  const ctx = useContext(DbContext);
+  if (!ctx) throw new Error("useTableVersion must be used within a DbProvider");
+  const { db, hub } = ctx;
+  const [revision, setRevision] = useState(0);
+  useLayoutEffect(() => hub.watch([table], () => setRevision(n => n + 1)), [hub, table]);
+  return useMemo(() => ({ db, revision }), [db, revision]);
+}
