@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Animated, Linking, Pressable, RefreshControl, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { Linking, Pressable, RefreshControl, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
@@ -49,13 +49,6 @@ export function TimelineScreen() {
   const filtered = browse.filter !== "all";
   const [refreshing, setRefreshing] = useState(false);
   const [memory] = useState(() => new TimelinePositions());
-  const [opacity] = useState(() => new Animated.Value(1));
-  useEffect(() => {
-    opacity.setValue(.64);
-    const fade = Animated.timing(opacity, { toValue: 1, duration: 190, useNativeDriver: true });
-    fade.start();
-    return () => fade.stop();
-  }, [scope, opacity]);
   useEffect(() => {
     if (phone && browse.filter === "favorite") change({ ...browse, filter: "all" });
   }, [phone, browse, change]);
@@ -132,9 +125,9 @@ export function TimelineScreen() {
           </Pressable>}
         </ScrollView>
       ) : (
-        <Animated.View style={{ flex: 1, opacity }}>
+        <View style={{ flex: 1 }}>
           <TimelineList
-            key={scope + browseKey(browse)}
+            key={browseKey(browse)}
             scope={scope + browseKey(browse)}
             memory={memory}
             registerTop={source?.registerTop}
@@ -152,7 +145,7 @@ export function TimelineScreen() {
             refreshing={refreshing}
             ListHeaderComponent={selection.active || filtered || phone ? undefined : <MemoriesCard />}
           />
-        </Animated.View>
+        </View>
       )}
       {selection.overlay}
       {phone && start >= 0 && <LocalViewer items={device.items} start={start} dismiss={() => select(undefined)}

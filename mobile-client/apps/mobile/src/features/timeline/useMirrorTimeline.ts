@@ -2,57 +2,49 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { browseKey, initialBrowse } from "@/features/layout/browse";
 import { useDeviceGallery } from "@/features/local/useDeviceGallery";
 import { useSource } from "@/features/local/SourceSwitch";
-import { combine } from "./combine";
+import { combine, nextReaders } from "./combine";
 import { useVerifiedHashes } from "./useVerifiedHashes";
-import { useReactiveQuery } from "@/db/provider";
-import { timelinePage, timelineRowKey } from "@/db/queries/timeline";
-import type { MergedTimelineRow } from "@/db/types";
-import type { TimelineItem } from "@/components/TimelineList";
+import { useTableVersion } from "@/db/provider";
+import { computerPage, PAGE, type ComputerPage } from "./computerPage";
+export { rowToItem } from "./computerPage";
 
-const PAGE = 120;
-
-export function rowToItem(r: MergedTimelineRow): TimelineItem {
-  return {
-    key: timelineRowKey(r),
-    photoId: r.remote_id,
-    imageHash: r.image_hash,
-    type: r.type,
-    dominantColor: r.dominant_color,
-    aspectRatio: r.aspect_ratio,
-    timestamp: r.timestamp,
-    sortTime: r.sortTime,
-    fileName: r.file_name,
-    location: r.search_location,
-    favorite: r.is_favorite === 1,
-    localUri: r.local_uri,
-    day: r.bucket_day,
-  };
-}
+type Snapshot = { version: ReturnType<typeof useTableVersion>; key: string; page: ComputerPage };
 
 export function useMirrorTimeline(browse = initialBrowse, reset: () => void) {
   const key = browseKey(browse);
   const source = useSource();
   const scope = source?.scope ?? "library";
-  const [page, setPage] = useState({ key, limit: PAGE });
-  const limit = key === page.key ? page.limit : PAGE;
+  const version = useTableVersion("remote_photo");
+  const [window, saveWindow] = useState<Snapshot>();
   const device = useDeviceGallery(undefined, false, false, reset, browse, !!source && browse.filter !== "favorite");
-  const computer = useReactiveQuery(
-    (db) => timelinePage(db, { limit, browse, computerOnly: true }).rows.map(rowToItem),
-    [limit, key], ["remote_photo"],
-  );
+  // Appending is a single keyset read. A changed mirror or sort invalidates
+  // the cursor, so rebuild the visible prefix only on those changes.
+  const page = useMemo(() => {
+    if (window?.key === key && window.version === version) return window.page;
+    const limit = window?.key === key ? Math.max(PAGE, window.page.items.length) : PAGE;
+    return computerPage(version.db, browse, undefined, limit);
+  }, [version, window, key, browse]);
+  const computer = page.items;
   const phone = device.items;
   const together = scope === "both" && browse.filter !== "favorite";
   const hashes = useVerifiedHashes(phone, together);
-  const remoteMore = computer.length >= limit;
+  const remoteMore = !!page.cursor;
   const combined = useMemo(() => together
     ? combine(computer, phone, hashes, { ascending: browse.ascending, remoteMore, phoneMore: device.more })
     : computer, [together, computer, phone, hashes, browse.ascending, remoteMore, device.more]);
   const items = scope === "phone" ? phone : combined;
   const { next, more } = device;
   const loadMore = useCallback(() => {
-    if (scope !== "library" && more) next();
-    if (scope !== "phone" && remoteMore) setPage({ key, limit: limit + PAGE });
-  }, [scope, more, next, remoteMore, limit, key]);
+    const readers = nextReaders(
+      scope !== "phone" && page.cursor ? computer.at(-1) : undefined,
+      scope !== "library" && more ? phone.at(-1) : undefined,
+      browse.ascending,
+    );
+    if (readers.phone || (scope !== "library" && more && !phone.length)) next();
+    if (readers.remote) {
+      saveWindow({ key, version, page: computerPage(version.db, browse, page) });
+    }
+  }, [scope, more, next, page, version, browse, key, computer, phone]);
   const hasMore = (scope !== "library" && more) || (scope !== "phone" && remoteMore);
   useEffect(() => {
     // Filtering or merging may consume an entire page without producing a

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { useTranslation } from "react-i18next";
@@ -21,6 +21,9 @@ export class TimelinePositions {
   remember(scope: string, anchor: Anchor) {
     this.saved.set(scope, anchor);
     this.last = anchor;
+  }
+  atTop(scope: string) {
+    return this.saved.get(scope)?.top ?? true;
   }
   index(scope: string, rows: ListRow[]) {
     const saved = this.saved.get(scope);
@@ -108,7 +111,33 @@ export function TimelineList({
     ? groupDays(items, width, layout, density, studio)
     : photoBlocks(items, width, layout, density, studio), [grouped, items, width, layout, density, studio]);
   const list = useRef<FlashListRef<ListRow>>(null);
-  const [initial] = useState(() => scope && memory ? memory.index(scope, rows) : 0);
+  const [position, setPosition] = useState(() => ({
+    scope, initial: scope && memory ? memory.index(scope, rows) : 0, generation: 0,
+  }));
+  // A short source cannot service a scrollToIndex for a deep source before
+  // FlashList measures the new data. Only reuse a viewport at the top.
+  // Derive this once per transition, never on a live append or a selection.
+  if (position.scope !== scope) {
+    const initial = scope && memory ? memory.index(scope, rows) : 0;
+    const reuse = !initial && !position.initial && position.scope && memory?.atTop(position.scope);
+    setPosition({ scope, initial, generation: position.generation + (reuse ? 0 : 1) });
+  }
+  const activeScope = useRef(scope);
+  const lastSample = useRef(0);
+  useLayoutEffect(() => {
+    activeScope.current = scope;
+    lastSample.current = 0;
+  }, [scope]);
+  function remember(offset: number, settled = false) {
+    if (!scope || !memory || !list.current || scope !== activeScope.current) return;
+    const now = Date.now();
+    if (!settled && offset > 1 && now - lastSample.current < 80) return;
+    lastSample.current = now;
+    const row = rows[list.current.getFirstVisibleIndex()];
+    if (!row) return;
+    const anchor = row.kind === "header" ? row.items[0] : row.cells[0]?.item;
+    if (anchor) memory.remember(scope, { key: anchor.key, day: anchor.day ?? "", top: offset <= 1 });
+  }
   useEffect(() => registerTop?.(() => list.current?.scrollToTop({ animated: true })), [registerTop]);
   // Section headers used to print the raw `bucket_day` key ("2026-07-24").
   // The testID keeps the key so tests and scroll targets stay stable.
@@ -120,8 +149,11 @@ export function TimelineList({
   return (
     <FlashList
       ref={list}
-      initialScrollIndex={initial > 0 ? initial : undefined}
-      key={(studio ?? "") + layout + density}
+      initialScrollIndex={position.initial || undefined}
+      // The gallery owns its anchors. When phone permission is rechecked on
+      // return, pinning the first computer photo would hide newer phone rows.
+      maintainVisibleContentPosition={scope ? { disabled: true } : undefined}
+      key={(studio ?? "") + layout + density + "-" + position.generation}
       testID={testID}
       keyboardShouldPersistTaps={keyboardShouldPersistTaps}
       data={rows}
@@ -133,12 +165,10 @@ export function TimelineList({
       // for the frames that actually matter.
       onScroll={event => {
         noteScroll();
-        if (!scope || !memory || !list.current) return;
-        const row = rows[list.current.getFirstVisibleIndex()];
-        if (!row) return;
-        const anchor = row.kind === "header" ? row.items[0] : row.cells[0]?.item;
-        if (anchor) memory.remember(scope, { key: anchor.key, day: anchor.day ?? "", top: event.nativeEvent.contentOffset.y <= 1 });
+        remember(event.nativeEvent.contentOffset.y);
       }}
+      onScrollEndDrag={event => remember(event.nativeEvent.contentOffset.y, true)}
+      onMomentumScrollEnd={event => remember(event.nativeEvent.contentOffset.y, true)}
       onEndReached={onEndReached}
       onRefresh={onRefresh}
       refreshing={refreshing}
@@ -169,8 +199,8 @@ export function TimelineList({
           </Pressable>
         ) : (
           <View style={{ height: row.height + captionHeight, backgroundColor: film ? "#050e18" : undefined }}>
-            {row.cells.map(({ item, x, y, width: cellWidth, height }) => (
-              <View key={item.key} style={{ position: "absolute", left: x, top: y }}>
+            {row.cells.map(({ item, x, y, width: cellWidth, height }, slot) => (
+              <View key={slot} style={{ position: "absolute", left: x, top: y }}>
                 {film ? <FilmEdge width={cellWidth} /> : null}
                 <PhotoTile
                   deviceOnly={deviceOnly || (!item.photoId && !!item.localUri && item.key.startsWith("device-"))}

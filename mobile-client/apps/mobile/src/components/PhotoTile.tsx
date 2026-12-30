@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from "react-native";
+import { Image as NativeImage, Platform, Pressable, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { squareThumbnailUrl } from "@librephotos/api-client";
 import { useTranslation } from "react-i18next";
@@ -6,7 +6,7 @@ import type { Studio } from "@/theme/palettes";
 import { useTheme } from "@/theme";
 import { Icon } from "./Icon";
 import { useDb } from "@/db/provider";
-import { getThumb } from "@/sync/thumbs";
+import { thumbPath } from "@/sync/thumbs";
 
 /** Normalized grid item — the shape every mirror query maps onto for display. */
 export type GridItem = {
@@ -77,7 +77,10 @@ function TileFace({
   // its account header instead of issuing a burst of anonymous requests. Local
   // originals and cached files remain immediately usable while offline.
   const remote = uri != null && /^https?:\/\//i.test(uri);
-  const authorized = Object.entries(headers).some(([key, value]) =>
+  const localThumb = Platform.OS === "android" && !item.localUri && !!item.photoId && uri?.startsWith("file://");
+  const tileStyle = { width: size - 2 * mat, height: height - 2 * mat, margin: mat,
+    borderRadius: studio === "celadon" ? 6 : 0, backgroundColor: item.dominantColor ?? theme.card };
+  const authorized = remote && Object.entries(headers).some(([key, value]) =>
     key.toLowerCase() === "authorization" && value.trim().length > 0);
   return (
     <Pressable
@@ -91,16 +94,20 @@ function TileFace({
         ...(studio === "wisteria" ? { borderTopRightRadius: 7, borderBottomLeftRadius: 7 } : {}),
         ...(mat ? { elevation: 2, boxShadow: "0 2px 5px #37200a1a" } : {}), overflow: "hidden" }}
     >
-      <Image
-        testID={`thumb-${item.key}`}
-        recyclingKey={item.key}
-        style={{ width: size - 2 * mat, height: height - 2 * mat, margin: mat,
-          borderRadius: studio === "celadon" ? 6 : 0, backgroundColor: item.dominantColor ?? theme.card }}
-        source={uri && (!remote || authorized) ? { uri, headers } : undefined}
-        contentFit="cover"
-        cachePolicy={deviceOnly ? "memory" : "disk"}
-        transition={120}
-      />
+      {localThumb && uri ? (
+        <NativeImage key={item.key} testID={`thumb-${item.key}`} style={tileStyle}
+          source={{ uri }} resizeMode="cover" fadeDuration={0} />
+      ) : (
+        <Image
+          testID={`thumb-${item.key}`}
+          recyclingKey={item.key}
+          style={tileStyle}
+          source={uri && (!remote || authorized) ? (remote ? { uri, headers } : { uri }) : undefined}
+          contentFit="cover"
+          cachePolicy={remote ? "disk" : "memory"}
+          transition={0}
+        />
+      )}
       {captionHeight ? <CardCaption item={item} paper={paper} /> : null}
       {item.type === "video" ? (
         <View
@@ -153,15 +160,23 @@ function TileFace({
   );
 }
 
+let cardTime: { locale: string; formatter: Intl.DateTimeFormat } | undefined;
+function formatCardTime(locale: string, date: Date) {
+  if (cardTime?.locale !== locale) {
+    cardTime = { locale, formatter: new Intl.DateTimeFormat(locale, {
+      month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
+    }) };
+  }
+  return cardTime.formatter.format(date);
+}
+
 function CardCaption({ item, paper }: { item: GridItem; paper: boolean }) {
   const theme = useTheme();
   const { t, i18n } = useTranslation();
   const type = t(item.type === "video" ? "fusion.views.video" :
     item.type === "motion_photo" ? "fusion.views.motion" : "fusion.views.image");
   const date = item.timestamp == null ? null : new Date(item.timestamp);
-  const time = date && Number.isFinite(date.getTime()) ? date.toLocaleString(i18n.language, {
-    month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
-  }) : t("fusion.views.timeUnknown");
+  const time = date && Number.isFinite(date.getTime()) ? formatCardTime(i18n.language, date) : t("fusion.views.timeUnknown");
   const title = item.fileName?.trim() || item.location?.trim() || type;
   const location = item.location?.trim();
   return (
@@ -185,8 +200,8 @@ function resolveUri(
 ): string | null {
   if (item.localUri) return item.localUri;
   if (item.photoId) {
-    const cached = getThumb(db, item.photoId);
-    if (cached) return cached.file_path;
+    const cached = thumbPath(db, item.photoId);
+    if (cached) return cached;
   }
   return item.imageHash ? squareThumbnailUrl(serverAddress, item.imageHash) : null;
 }

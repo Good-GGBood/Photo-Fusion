@@ -1,5 +1,6 @@
 import { fireEvent, waitFor } from "@testing-library/react-native";
 import { FlashList } from "@shopify/flash-list";
+import { TimelineList, TimelinePositions } from "@/components/TimelineList";
 import { TimelineScreen } from "./TimelineScreen";
 import { useSettingsStore } from "@/stores/settings";
 import { renderWithDb } from "@/test/test-utils";
@@ -50,4 +51,41 @@ describe("TimelineScreen (SQLite live query)", () => {
     await waitFor(() => expect(runSync).toHaveBeenCalledWith(t.db, { userId: 42, reason: "refresh" }));
     useAuthStore.setState({ userId: null });
   });
+});
+
+test("only top-to-top switches share a viewport and deep returns use the new list's initial index", () => {
+  const t = createTestDb();
+  const memory = new TimelinePositions();
+  const photos = Array.from({ length: 150 }, (_, i) => ({
+    key: "device-" + i, day: "2025-01-01", imageHash: null, photoId: null, type: "image",
+    localUri: "file:///demo-" + i, dominantColor: null,
+  }));
+  const renderAt = (scope: string) => (
+    <TimelineList memory={memory} scope={scope} items={scope === "phone" ? photos.slice(0, 1) : photos}
+      serverAddress="" accessToken={null} deviceOnly />
+  );
+  const ui = renderWithDb(renderAt("library"), t.db);
+  try {
+    const top = ui.getByTestId("timeline-list");
+    ui.rerender(renderAt("both"));
+    expect(ui.getByTestId("timeline-list")).toBe(top);
+    memory.remember("both", { key: photos[130].key, day: photos[130].day, top: false });
+    ui.rerender(renderAt("phone"));
+    const short = ui.getByTestId("timeline-list");
+    expect(short).not.toBe(top);
+    ui.rerender(renderAt("both"));
+    expect(ui.getByTestId("timeline-list")).not.toBe(short);
+    const list = ui.UNSAFE_getByType(FlashList);
+    const initial: unknown = list.props.initialScrollIndex;
+    const rows: unknown = list.props.data;
+    if (typeof initial !== "number" || !Array.isArray(rows)) throw new Error("missing initial anchor");
+    expect(initial).toBeGreaterThan(0);
+    const row: unknown = rows[initial];
+    if (!row || typeof row !== "object" || !("cells" in row)) throw new Error("missing photo row");
+    expect(row.cells).toContainEqual(expect.objectContaining({ item: photos[130] }));
+    expect(list.props.maintainVisibleContentPosition).toEqual({ disabled: true });
+  } finally {
+    ui.unmount();
+    t.close();
+  }
 });

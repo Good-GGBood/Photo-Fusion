@@ -3,6 +3,7 @@ import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 import type { AppDatabase } from "./types";
 import { getMeta, setMeta } from "./queries/app-meta";
 import { clearMirror } from "./reset";
+import { forgetThumbPaths } from "@/sync/thumbs";
 import { clearJobs } from "@/sync/jobs/queue";
 import { sql } from "drizzle-orm";
 
@@ -16,6 +17,7 @@ export function bindThumbnailScope(db: AppDatabase, key: string): string {
       tx.run(sql`DELETE FROM thumb_cache`);
       setMeta(tx, "fusion_thumb_scope", scope);
     });
+    forgetThumbPaths(db);
   }
   return scope;
 }

@@ -346,6 +346,7 @@ test.each([true, false])("switches live timeline with phone permission %s and no
   try {
     const localId = granted ? "tile-device-one" : "source-permission";
     await ui.findByTestId("tile-remote");
+    const list = ui.getByTestId("timeline-list");
     expect(ui.queryByTestId(localId)).toBeNull();
     fireEvent.press(ui.getByTestId("source-phone"));
     await ui.findByTestId(localId);
@@ -353,6 +354,7 @@ test.each([true, false])("switches live timeline with phone permission %s and no
     fireEvent.press(ui.getByTestId("source-both"));
     await ui.findByTestId("tile-remote");
     expect(ui.getByTestId(localId)).toBeTruthy();
+    if (granted) expect(ui.getByTestId("timeline-list")).toBe(list);
     fireEvent.press(ui.getByTestId("source-library"));
     expect(ui.queryByTestId(localId)).toBeNull();
     expect(ui.getByTestId("tile-remote")).toBeTruthy();

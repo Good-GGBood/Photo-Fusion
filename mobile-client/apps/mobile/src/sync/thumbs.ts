@@ -35,6 +35,7 @@ export function clearThumbCache(db: AppDatabase): string[] {
     (r) => r.file_path
   );
   db.run(sql`DELETE FROM thumb_cache`);
+  forgetThumbPaths(db);
   return paths;
 }
 
@@ -56,6 +57,7 @@ export function recordThumb(
         ON CONFLICT(photo_id) DO UPDATE SET
           file_path = excluded.file_path, size_bytes = excluded.size_bytes, last_used = excluded.last_used`
   );
+  pathCache.get(db)?.delete(args.photoId);
 }
 
 /** Bump last_used on cache hit (keeps the LRU ordering meaningful). */
@@ -65,6 +67,7 @@ export function touchThumb(db: AppDatabase, photoId: string, now: number): void 
 
 export function removeThumb(db: AppDatabase, photoId: string): void {
   db.run(sql`DELETE FROM thumb_cache WHERE photo_id = ${photoId}`);
+  pathCache.get(db)?.delete(photoId);
 }
 
 /** Least-recently-used cache rows first (eviction order). */
@@ -101,4 +104,49 @@ export function selectEvictions(
     projected -= r.size_bytes;
   }
   return victims;
+}
+
+// Only keep file paths, never image data or authorization headers. Negative
+// hits are valid until recordThumb writes a file for that account.
+const pathCache = new WeakMap<AppDatabase, Map<string, string | null>>();
+const pathLimit = 600;
+
+export function forgetThumbPaths(db: AppDatabase) {
+  pathCache.delete(db);
+}
+
+function pathsFor(db: AppDatabase) {
+  let paths = pathCache.get(db);
+  if (!paths) {
+    paths = new Map();
+    pathCache.set(db, paths);
+  }
+  return paths;
+}
+
+function remember(paths: Map<string, string | null>, id: string, path: string | null) {
+  paths.set(id, path);
+  if (paths.size > pathLimit) {
+    const oldest = paths.keys().next();
+    if (!oldest.done) paths.delete(oldest.value);
+  }
+}
+
+export function thumbPath(db: AppDatabase, id: string) {
+  const paths = pathsFor(db);
+  const cached = paths.get(id);
+  if (cached !== undefined) return cached;
+  const path = getThumb(db, id)?.file_path ?? null;
+  remember(paths, id, path);
+  return path;
+}
+
+export function warmThumbPaths(db: AppDatabase, ids: readonly string[]) {
+  const paths = pathsFor(db);
+  const missing = ids.slice(-pathLimit).filter(id => !paths.has(id));
+  if (!missing.length) return;
+  const rows = db.all(sql`SELECT photo_id, file_path FROM thumb_cache WHERE photo_id IN (
+    ${sql.join(missing.map(id => sql`${id}`), sql`,`)})`) as Pick<ThumbRow, "photo_id" | "file_path">[];
+  const found = new Map(rows.map(row => [row.photo_id, row.file_path]));
+  for (const id of missing) remember(paths, id, found.get(id) ?? null);
 }
