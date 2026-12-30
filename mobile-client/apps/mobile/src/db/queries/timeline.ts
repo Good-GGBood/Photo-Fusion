@@ -118,7 +118,7 @@ export function remoteTimelinePage(db: AppDatabase, opts: TimelinePageOptions): 
   const dir = order(direction);
   const { remote } = clocks(opts.browse);
   const rows = db.all(
-    sql`SELECT id AS remote_id, NULL AS local_id, timestamp, type, aspect_ratio, is_favorite,
+    sql`SELECT id AS remote_id, NULL AS local_id, timestamp, type, video_length_ms, aspect_ratio, is_favorite,
                bucket_day, image_hash, NULL AS local_uri, dominant_color, file_name, search_location,
                id AS sort_id, ${sql.raw(remote)} AS sort_time
         FROM remote_photo rp
@@ -155,7 +155,7 @@ export function remoteTimelineBuckets(db: AppDatabase): TimelineBucket[] {
 const remoteArm = (clock: string) => `
   SELECT rp.id AS remote_id,
          (SELECT la.id FROM local_asset la WHERE la.hash = rp.image_hash LIMIT 1) AS local_id,
-         rp.timestamp AS timestamp, rp.type AS type, rp.aspect_ratio AS aspect_ratio,
+         rp.timestamp AS timestamp, rp.type AS type, rp.video_length_ms, rp.aspect_ratio AS aspect_ratio,
          rp.is_favorite AS is_favorite, rp.bucket_day AS bucket_day, rp.image_hash AS image_hash,
          (SELECT la.uri FROM local_asset la WHERE la.hash = rp.image_hash LIMIT 1) AS local_uri,
          rp.dominant_color AS dominant_color, rp.file_name, rp.search_location, rp.id AS sort_id, ${clock} AS sort_time
@@ -166,7 +166,7 @@ const remoteWhere = (browse?: Browse) => browse?.field === "added"
   : VISIBLE;
 
 const localArm = (clock: string) => `
-  SELECT NULL AS remote_id, la.id AS local_id, la.created_at AS timestamp, la.type AS type,
+  SELECT NULL AS remote_id, la.id AS local_id, la.created_at AS timestamp, la.type AS type, la.duration_ms AS video_length_ms,
          CAST(la.width AS REAL) / la.height AS aspect_ratio, 0 AS is_favorite,
          strftime('%Y-%m-%d', la.created_at / 1000, 'unixepoch', 'localtime') AS bucket_day,
          la.hash AS image_hash, la.uri AS local_uri, NULL AS dominant_color,
@@ -222,7 +222,7 @@ function mergedPageSql(opts: TimelinePageOptions): SQL {
   const dir = order(direction);
   const { remote, local } = clocks(opts.browse);
   return sql`
-    SELECT remote_id, local_id, timestamp, type, aspect_ratio, is_favorite,
+    SELECT remote_id, local_id, timestamp, type, video_length_ms, aspect_ratio, is_favorite,
            bucket_day, image_hash, local_uri, dominant_color, file_name, search_location, sort_id, sort_time
     FROM (
       SELECT * FROM (

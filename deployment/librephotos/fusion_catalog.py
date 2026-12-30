@@ -241,13 +241,21 @@ class Catalog:
         if not found:raise PermissionError('照片不存在或未授权')
         return found
 
+    @staticmethod
+    def grid_type(p):
+        if p['file_type'] == VIDEO:
+            return 'video'
+        if p.get('live_photo_video_id') or (p.get('motion_photo_offset') or 0) > 0:
+            return 'motion_photo'
+        return 'image'
+
     def pig(self,p,user_id):
-        return dict(id=p['uuid'],image_hash=p['image_hash'],url=p['image_hash'],aspectRatio=(p['width'] or 1)/(p['height'] or 1),type='video' if p['file_type']==VIDEO else 'image',date=iso(p['taken_date']),rating=1 if p['is_favorite'] else 0,video_length=str((p['duration'] or 0)//1000) if p['file_type']==VIDEO else '',location=p['geo_name'] or '',owner=dict(id=user_id,username='Photo Fusion',first_name='',last_name=''),shared_to=[],exif_gps_lat=p['gps_latitude'],exif_gps_lon=p['gps_longitude'])
+        return dict(id=p['uuid'],image_hash=p['image_hash'],url=p['image_hash'],aspectRatio=(p['width'] or 1)/(p['height'] or 1),type=self.grid_type(p),date=iso(p['taken_date']),rating=1 if p['is_favorite'] else 0,video_length=str((p['duration'] or 0)/1000) if p['file_type']==VIDEO else '',location=p['geo_name'] or '',owner=dict(id=user_id,username='Photo Fusion',first_name='',last_name=''),shared_to=[],exif_gps_lat=p['gps_latitude'],exif_gps_lon=p['gps_longitude'])
 
     def detail(self,p,user_id,desktop=False):
         from fusion_people import photo_people
         x=self.pig(p,user_id)
-        x.update(camera=' '.join(filter(None,[p['e_make'],p['e_model']])),exif_timestamp=iso(p['taken_date']),search_captions=p['comments'] or p['e_description'] or '',search_location=p['geo_name'] or '',captions_json={'user_caption':p['comments'] or '', 'photo_fusion':{'tags':p['tags']}},big_thumbnail_url='/media/thumbnails_big/'+p['image_hash'],small_square_thumbnail_url='/media/square_thumbnails_small/'+p['image_hash'],geolocation_json={},people=[],image_path=[p['path'] if desktop else p['name']],hidden=p['hidden'],public=False,in_trashcan=p['trashed'],trashed_at=iso(p['trashed_at']),removed=False,similar_photos=[],size=p['size'],shared_to=[],video=p['file_type']==VIDEO,height=p['height'],width=p['width'],shutter_speed=p['e_exposure_time'],fstop=None,iso=None,focal_length=None,focalLength35Equivalent=None,subjectDistance=None,digitalZoomRatio=None,lens=p['e_lens_model'],embedded_media=[{'id':p['image_hash']+'_motion','type':'video'}] if p['live_photo_video_id'] or p['motion_photo_offset'] else [])
+        x.update(camera=' '.join(filter(None,[p['e_make'],p['e_model']])),exif_timestamp=iso(p['taken_date']),search_captions=p['comments'] or p['e_description'] or '',search_location=p['geo_name'] or '',captions_json={'user_caption':p['comments'] or '', 'photo_fusion':{'tags':p['tags']}},big_thumbnail_url='/media/thumbnails_big/'+p['image_hash'],small_square_thumbnail_url='/media/square_thumbnails_small/'+p['image_hash'],geolocation_json={},people=[],image_path=[p['path'] if desktop else p['name']],hidden=p['hidden'],public=False,in_trashcan=p['trashed'],trashed_at=iso(p['trashed_at']),removed=False,similar_photos=[],size=p['size'],shared_to=[],video=p['file_type']==VIDEO,height=p['height'],width=p['width'],shutter_speed=p['e_exposure_time'],fstop=None,iso=None,focal_length=None,focalLength35Equivalent=None,subjectDistance=None,digitalZoomRatio=None,lens=p['e_lens_model'],embedded_media=[{'id':p['image_hash']+'_motion','type':'video'}] if self.grid_type(p)=='motion_photo' else [])
         from fusion_capture_time import describe
         x['fusion_capture_time']=describe(p,self.capture_zone)
         x['people']=photo_people(self,p)
@@ -440,7 +448,7 @@ class Catalog:
         # never substitutes for that check; it is scoped to this exact account,
         # grant revision, library selection and computer timezone.
         def fingerprint():
-            return hashlib.sha256(json.dumps(['photo-v1',self.revision_stamp(self.libraries(grant)),
+            return hashlib.sha256(json.dumps(['photo-v2-media-type',self.revision_stamp(self.libraries(grant)),
                 self.config['currentLibrary'],grant,str(self.capture_zone)],
                 sort_keys=True,separators=(',',':')).encode()).hexdigest()
         # Serialize first materialization so simultaneous requests cannot each
@@ -460,7 +468,7 @@ class Catalog:
 
     def sync_photo(self,p,user_id):
         from fusion_capture_time import describe,day_key
-        return dict(id=p['uuid'],image_hash=p['image_hash'],owner_id=user_id,timestamp=p['taken_date']*1000 if p['taken_date'] is not None else None,added_on=(p['created_at'] or 0)*1000,type='video' if p['file_type']==VIDEO else 'image',video_length_ms=p['duration'],rating=1 if p['is_favorite'] else 0,is_favorite=bool(p['is_favorite']),hidden=p['hidden'],in_trashcan=p['trashed'],removed=False,is_public=False,aspect_ratio=(p['width'] or 1)/(p['height'] or 1),latitude=p['gps_latitude'],longitude=p['gps_longitude'],search_location=p['geo_name'] or '',dominant_color=None,fusion_revision=p['version'],file_name=p['name'],fusion_bucket_day=day_key(p['taken_date'],self.capture_zone),fusion_capture_time=describe(p,self.capture_zone))
+        return dict(id=p['uuid'],image_hash=p['image_hash'],owner_id=user_id,timestamp=p['taken_date']*1000 if p['taken_date'] is not None else None,added_on=(p['created_at'] or 0)*1000,type=self.grid_type(p),video_length_ms=p['duration'],rating=1 if p['is_favorite'] else 0,is_favorite=bool(p['is_favorite']),hidden=p['hidden'],in_trashcan=p['trashed'],removed=False,is_public=False,aspect_ratio=(p['width'] or 1)/(p['height'] or 1),latitude=p['gps_latitude'],longitude=p['gps_longitude'],search_location=p['geo_name'] or '',dominant_color=None,fusion_revision=p['version'],file_name=p['name'],fusion_bucket_day=day_key(p['taken_date'],self.capture_zone),fusion_capture_time=describe(p,self.capture_zone))
 
     def sync_photos(self,grant,user_id):
         return [self.sync_photo(p,user_id) for p in self.photos(grant,True)]

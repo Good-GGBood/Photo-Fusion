@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { Studio } from "@/theme/palettes";
 import { useTheme } from "@/theme";
 import { Icon } from "./Icon";
+import { MediaBadge } from "./MediaBadge";
 import { useDb } from "@/db/provider";
 import { thumbPath } from "@/sync/thumbs";
 
@@ -14,6 +15,10 @@ export type GridItem = {
   photoId: string | null;
   imageHash: string | null;
   type: string | null;
+  durationMs?: number | null;
+  live?: boolean;
+  deviceId?: string;
+  revision?: string;
   dominantColor: string | null;
   localUri: string | null;
   aspectRatio?: number | null;
@@ -109,12 +114,7 @@ function TileFace({
         />
       )}
       {captionHeight ? <CardCaption item={item} paper={paper} /> : null}
-      {item.type === "video" ? (
-        <View
-          testID={`video-badge-${item.key}`}
-          style={{ position: "absolute", right: 4, bottom: captionHeight + 4, width: 8, height: 8, borderRadius: 4, backgroundColor: "#fff" }}
-        />
-      ) : null}
+      <MediaBadge item={item} inset={mat + 4} captionHeight={captionHeight} width={size - mat * 2} />
       {/* Local-only asset (no remote counterpart yet): pending-upload badge.
           Flips off once the uploaded/exists-matched server row arrives on the
           next delta sync and the merged-timeline join absorbs this row. */}
@@ -174,7 +174,7 @@ function CardCaption({ item, paper }: { item: GridItem; paper: boolean }) {
   const theme = useTheme();
   const { t, i18n } = useTranslation();
   const type = t(item.type === "video" ? "fusion.views.video" :
-    item.type === "motion_photo" ? "fusion.views.motion" : "fusion.views.image");
+    item.live || item.type === "motion_photo" ? "fusion.views.motion" : "fusion.views.image");
   const date = item.timestamp == null ? null : new Date(item.timestamp);
   const time = date && Number.isFinite(date.getTime()) ? formatCardTime(i18n.language, date) : t("fusion.views.timeUnknown");
   const title = item.fileName?.trim() || item.location?.trim() || type;

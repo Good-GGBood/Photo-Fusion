@@ -32,6 +32,7 @@ function mapAsset(a: MediaLibrary.Asset): MediaAsset {
       ? a.addedTime : undefined,
     modificationTime: a.modificationTime,
     duration: a.duration,
+    live: a.mediaSubtypes?.includes("livePhoto"),
   };
 }
 

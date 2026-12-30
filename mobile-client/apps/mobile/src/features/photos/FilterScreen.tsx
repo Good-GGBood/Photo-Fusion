@@ -35,6 +35,7 @@ export function tileRowToItem(r: PhotoTileRow): GridItem {
     photoId: r.id,
     imageHash: r.image_hash,
     type: r.type,
+    durationMs: r.video_length_ms,
     dominantColor: r.dominant_color,
     aspectRatio: r.aspect_ratio,
     timestamp: r.timestamp,

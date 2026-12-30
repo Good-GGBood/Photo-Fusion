@@ -312,6 +312,26 @@ class PhotoFusionSend(private val app: ReactApplicationContext) : ReactContextBa
         io.execute { batch.dir.deleteRecursively() }
     }
 
+    // Only accept an OS-library image identifier, never a path or remote URL.
+    @ReactMethod
+    fun hasMotionClip(mediaId: String, promise: Promise) {
+        val id = mediaId.toLongOrNull()
+        if (id == null || id <= 0) { promise.resolve(false); return }
+        io.execute {
+            try {
+                val file = app.contentResolver.openFileDescriptor(photoUri(id), "r")
+                    ?: throw IOException("No media descriptor")
+                val found = android.os.ParcelFileDescriptor.AutoCloseInputStream(file).use {
+                    MotionMedia.hasClip(it.channel)
+                }
+                promise.resolve(found)
+            } catch (_: Exception) {
+                // Permission loss or non-seekable storage is not a negative cache hit.
+                promise.reject("unavailable", "Cannot inspect this image")
+            }
+        }
+    }
+
     override fun invalidate() {
         active?.let { cancel(it.id) }
         io.shutdownNow()

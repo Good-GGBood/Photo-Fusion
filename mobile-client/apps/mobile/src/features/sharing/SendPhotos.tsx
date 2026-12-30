@@ -14,6 +14,7 @@ import type { SelectableItem } from "@/features/selection/reducer";
 
 type Photo = Pick<SelectableItem, "photoId" | "imageHash" | "localUri" | "type">;
 type PhotoBridge = {
+  hasMotionClip?: (mediaId: string) => Promise<boolean>;
   prepare: (id: string, sources: string[], videos: boolean[], origin: string | null, authorization: string | null) => Promise<number[]>;
   finish: (id: string, includeLive: boolean, clips: string[], origin: string | null, authorization: string | null) => Promise<void>;
   show: (id: string, title: string) => Promise<void>;
