@@ -1,7 +1,9 @@
+import { MotionPreview } from "./MotionPreview";
+import { viewerHeading } from "./ViewerChrome";
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import { AppState, View } from "react-native";
 import { useVideoPlayer } from "expo-video";
-import { LivePhotoSlide } from "./LivePhotoSlide";
+import { LivePhotoSlide, motionPosition } from "./LivePhotoSlide";
 import { renderWithProviders, makeMockClient, jsonResponse } from "@/test/test-utils";
 import { tokenStorage } from "@/lib/tokenStorage";
 import { useSettingsStore } from "@/stores/settings";
@@ -134,9 +136,11 @@ it("ignores pending credentials after the viewer closes", async () => {
 
 it("switches the new controls between the bundled Chinese and English UI", async () => {
   const ui = renderLive();
-  expect(ui.getByText("Play Live Photo")).toBeTruthy();
+  expect(ui.getByLabelText("Play Live Photo")).toBeTruthy();
+  expect(ui.getByText("Motion")).toBeTruthy();
   await act(async () => { await i18n.changeLanguage("zh-Hans"); });
-  expect(ui.getByText("播放实况")).toBeTruthy();
+  expect(ui.getByLabelText("播放实况")).toBeTruthy();
+  expect(ui.getByText("实况")).toBeTruthy();
   fireEvent.press(ui.getByTestId("viewer-live-toggle"));
   await waitFor(() => expect(ui.getByText("返回照片")).toBeTruthy());
 });
@@ -156,4 +160,46 @@ it("refreshes an expired access token through the real API transport before cons
   expect(seen.filter(url => url.includes("/auth/token/refresh/"))).toHaveLength(1);
   expect(seen.some(url => url.includes("/photos/hashA/"))).toBe(true);
   expect(jest.mocked(useVideoPlayer).mock.lastCall?.[0]).toMatchObject({ headers: { Authorization: `Bearer ${fresh}` } });
+});
+
+it("places the mark on the contained image and hides it with the controls", () => {
+  expect(motionPosition(360, 480, 2)).toEqual({ top: 157, left: 9 });
+  expect(motionPosition(600, 400, 0.5)).toEqual({ top: 7, left: 209 });
+  const view = (visible: boolean, motion: boolean) => (
+    <LivePhotoSlide base={BASE} photoHash={null} width={360} height={480} top={157} motion={motion} visible={visible}>
+      <View testID="still" />
+    </LivePhotoSlide>
+  );
+  const ui = renderWithProviders(view(true, true), makeMockClient(async () => jsonResponse(detail)));
+  expect(ui.getByTestId("viewer-motion-label")).toHaveStyle({ top: 157 });
+  expect(ui.queryByTestId("viewer-live-toggle")).toBeNull();
+  ui.rerender(view(false, true));
+  expect(ui.queryByTestId("viewer-motion-label")).toBeNull();
+  ui.rerender(view(true, false));
+  expect(ui.queryByTestId("viewer-motion-label")).toBeNull();
+});
+
+it("checks the computer photo identity and releases the player when the finger lifts", async () => {
+  const ui = renderWithProviders(<MotionPreview hash="hashA" base={BASE} stop={jest.fn()} />,
+    makeMockClient(async () => jsonResponse(detail)));
+  await ui.findByTestId("motion-preview-player");
+  const player = lastPlayer();
+  expect(player.muted).toBe(false);
+  expect(player.loop).toBe(true);
+  expect(player.play).toHaveBeenCalledTimes(1);
+  ui.unmount();
+  expect(player.release).toHaveBeenCalledTimes(1);
+});
+
+it("rejects a computer clip returned for a different photo", async () => {
+  const ui = renderWithProviders(<MotionPreview hash="hashB" base={BASE} stop={jest.fn()} />,
+    makeMockClient(async () => jsonResponse(detail)));
+  expect(await ui.findByTestId("motion-unavailable")).toBeTruthy();
+  expect(useVideoPlayer).not.toHaveBeenCalled();
+});
+
+it("falls back to a missing date instead of displaying the Unix epoch for an empty date", () => {
+  expect(viewerHeading("one.jpg", 0, "en", "Unknown")).toEqual({ title: "one.jpg", subtitle: "Unknown" });
+  expect(viewerHeading("one.jpg", null, "en", "Unknown").subtitle).toBe("Unknown");
+  expect(viewerHeading("one.jpg", 0, "en", "Unknown", "1970 UTC")).toEqual({ title: "one.jpg", subtitle: "1970 UTC" });
 });

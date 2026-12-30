@@ -526,8 +526,14 @@ describe("PhotoViewerScreen", () => {
       expect(utils.getByTestId("viewer-face-overlay")).toBeTruthy(),
     );
 
-    const window = Dimensions.get("window");
-    const image = containedRect(1440, 1080, window.width, window.height);
+    // The fixed header and filmstrip sit outside the contained image.
+    const style: unknown = utils.getByTestId("viewer-image-hashA").props.style;
+    if (!style || typeof style !== "object" || !("width" in style) || typeof style.width !== "number" ||
+        !("height" in style) || typeof style.height !== "number") throw new Error("Missing viewer bounds");
+    const { width, height } = style;
+    expect(width).toBe(Dimensions.get("window").width);
+    expect(height).toBeLessThan(Dimensions.get("window").height);
+    const image = containedRect(1440, 1080, width, height);
     const overlay = utils.getByTestId("viewer-face-overlay");
     expect(image).not.toBeNull();
     if (!image) return;

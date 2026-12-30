@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { ActivityIndicator, View, useWindowDimensions, type FlatList, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { ActivityIndicator, Platform, Pressable, StatusBar, View, useWindowDimensions, type FlatList, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { ViewerPager } from "./ViewerPager";
 import { Image } from "expo-image";
 import { useTranslation } from "react-i18next";
@@ -17,6 +17,7 @@ import {
   embeddedMediaUrl,
   mediaHeaders,
   photoUrl,
+  squareThumbnailSmallUrl,
   squareThumbnailUrl,
   useSiteSettingsQuery,
   videoUrl,
@@ -48,7 +49,8 @@ import { RemotePhotoSlide } from "./RemotePhotoSlide";
 import { useOnlineStatus } from "@/hooks/use-online-status";
 import { serverAddress } from "@/lib/apiClient";
 import { goBackOr } from "@/lib/navigation";
-import { formatFullDate } from "@/lib/format";
+import { Icon } from "@/components/Icon";
+import { useMotionPhoto } from "@/components/MediaBadge";
 import { useToastStore } from "@/stores/toasts";
 import { usePhotoDetail } from "./usePhotoDetail";
 import { useAfterFirstPaint } from "./useAfterFirstPaint";
@@ -57,11 +59,11 @@ import { seedSlideFromParams } from "./route";
 import { PhotoInfoSheet } from "./PhotoInfoSheet";
 import { ViewerActionBar } from "./ViewerActionBar";
 import { SendPhotos } from "@/features/sharing/SendPhotos";
-import { ThumbnailStrip, ViewerTopBar } from "./ViewerChrome";
+import { ThumbnailStrip, ViewerTopBar, viewerBlue, viewerHeading, ViewerFooter, actionHeight, headerHeight, stripHeight } from "./ViewerChrome";
 import { DevicePhotoSlide } from "./DevicePhotoSlide";
 import { thumbPath } from "@/sync/thumbs";
 import { VideoSlide } from "./VideoSlide";
-import { LivePhotoSlide } from "./LivePhotoSlide";
+import { LivePhotoSlide, motionPosition } from "./LivePhotoSlide";
 import { FaceOverlay } from "./FaceOverlay";
 import { OriginalFileSheet } from "@/features/files/OriginalFileSheet";
 import { TagEditor } from "@/features/tags/TagEditor";
@@ -124,7 +126,7 @@ export function PhotoViewerScreen() {
   const isOnline = useOnlineStatus();
   const insets = useSafeAreaInsets();
   const pushToast = useToastStore((s) => s.push);
-  const { width, height } = useWindowDimensions();
+  const { width, height: available } = useWindowDimensions();
   const headers = useMemo(() => mediaHeaders(token), [token]);
 
   const [chromeVisible, setChromeVisible] = useState(true);
@@ -283,10 +285,21 @@ export function PhotoViewerScreen() {
     (d) => (hash ? photoSummaryByHash(d, hash) : null),
     [hash],
   );
-  const local = useReactiveQuery(
+  const indexed = useReactiveQuery(
     (d) => (current?.local_id ? localAssetById(d, current.local_id.replace(/^device-/, "")) : null),
     [current?.local_id],
   );
+  // Device metadata can be newer than the sync index or missing from it.
+  const local = useMemo(() => {
+    if (!current?.local_uri || !current.deviceId) return indexed;
+    const same = indexed?.uri === current.local_uri ? indexed : null;
+    return {
+      id: current.deviceId, uri: current.local_uri, type: current.type,
+      name: current.fileName || same?.name || null,
+      created_at: current.timestamp ?? (same?.created_at || null),
+      width: same?.width ?? null, height: same?.height ?? null, duration_ms: same?.duration_ms ?? null,
+    };
+  }, [current, indexed]);
   // Album membership is sheet content, never first-frame content: a two-table
   // UNION for a surface the user has not opened yet.
   const albums = useReactiveQuery<PhotoAlbumRow[]>(
@@ -434,12 +447,22 @@ export function PhotoViewerScreen() {
 
   const captureTime = useReactiveQuery(d => summary ? captureTimeSnapshot(d, summary.id) : null, [summary?.id], ["app_meta"]);
   const computerTimeLabel = captureTime ? (captureTime.wall_clock ? `${captureTime.wall_clock.replace("T", " ")} UTC${captureTime.utc_offset}` : t("viewer.withoutTimestamp")) : undefined;
-  const timestamp = summary ? summary.timestamp : local?.created_at ?? null;
-  const title =
-    computerTimeLabel || formatFullDate(timestamp, { locale: i18n.language }) ||
-    t("viewer.withoutTimestamp");
+  const timestamp = summary ? summary.timestamp : current?.timestamp ?? (local?.created_at || null);
+  const heading = viewerHeading(summary?.search_location || local?.name || current?.fileName, timestamp,
+    i18n.language, t("viewer.withoutTimestamp"), computerTimeLabel);
   const sheetOpen = detent !== "hidden";
-  const actionBarHeight = 96 + insets.bottom;
+  const controls = chromeVisible && !sheetOpen;
+  const sideInset = Math.max(insets.left, insets.right);
+  const strip = slides.length > 1 && available >= 400;
+  const top = chromeVisible ? insets.top + headerHeight : 0;
+  const canSend = Platform.OS === "android" && !!current && (current.remote_id ? permissions.share : !!current.local_uri);
+  const actions = canSend || !!flags && (permissions.edit || permissions.delete || permissions.share);
+  const bottom = controls ? insets.bottom + (actions ? actionHeight : 0) + (strip ? stripHeight : 0) : 0;
+  const height = Math.max(1, available - top - bottom);
+  const deviceId = current?.deviceId ?? current?.local_id?.replace(/^device-/, "");
+  const motion = useMotionPhoto(current && { ...current, localUri: current.local_uri, deviceId });
+  const hasCompanion = hash && detail.detail?.image_hash === hash && !detail.detail.video &&
+    detail.detail.embedded_media.some(m => m.type === "video");
 
   const renderSlide = useCallback(
     ({ item }: { item: ViewerSlide }) => {
@@ -474,7 +497,7 @@ export function PhotoViewerScreen() {
               headers={headers}
               width={width}
               height={height}
-              top={insets.top + 52}
+              top={10}
               onTap={toggleChrome}
             />
           );
@@ -502,6 +525,8 @@ export function PhotoViewerScreen() {
           : undefined;
 
       const imageProps = {
+        motion: active && detent === "hidden" && (motion || hasCompanion)
+          ? { deviceId: item.local_uri ? deviceId : undefined, hash: item.image_hash, base } : undefined,
         testID: `viewer-image-${item.image_hash ?? item.key}`,
         width,
         height,
@@ -536,11 +561,11 @@ export function PhotoViewerScreen() {
             hash={item.image_hash}
             cachedUri={item.remote_id ? thumbPath(db, item.remote_id) : null}
             active={active}
-            top={insets.top + 52}
+            top={10}
             {...imageProps}
           />
         ) : (
-          <DevicePhotoSlide key={item.local_uri ?? item.key} active={active} top={insets.top + 52} {...imageProps} />
+          <DevicePhotoSlide key={item.local_uri ?? item.key} active={active} top={10} {...imageProps} />
         );
       // Use the resource's own ID and require detail identity to match this slide.
       // A late detail response must never play the previous photo's companion.
@@ -560,7 +585,9 @@ export function PhotoViewerScreen() {
           uri={clip ? embeddedMediaUrl(base, clip.id) : undefined}
           width={width}
           height={height}
-          top={insets.top + 52}
+          {...motionPosition(width, height, item.aspectRatio)}
+          motion={active && motion}
+          visible={controls}
         >
           {image}
         </LivePhotoSlide>
@@ -577,7 +604,10 @@ export function PhotoViewerScreen() {
       highlightedFace,
       detail.detail,
       detent,
-      insets.top,
+      controls,
+      motion,
+      hasCompanion,
+      deviceId,
     ],
   );
 
@@ -589,7 +619,9 @@ export function PhotoViewerScreen() {
     : anchor?.image_hash && headers.Authorization ? { uri: squareThumbnailUrl(base, anchor.image_hash), headers } : null;
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#000" }}>
+    <View style={{ flex: 1, backgroundColor: chromeVisible && current?.type !== "video" ? "#fff" : "#000" }}>
+      <StatusBar barStyle={chromeVisible ? "dark-content" : "light-content"} />
+      <View style={{ position: "absolute", left: 0, top, width, height }}>
       <ViewerPager
         ref={listRef}
         testID="viewer-pager"
@@ -605,8 +637,8 @@ export function PhotoViewerScreen() {
       />
       {anchor ? (
         <View key={anchor.key} testID="viewer-anchor" pointerEvents="none"
-          style={{ position: "absolute", width, height, backgroundColor: "#000", justifyContent: "center" }}>
-          <ActivityIndicator color="#fff" />
+          style={{ position: "absolute", width, height, backgroundColor: chromeVisible ? "#fff" : "#000", justifyContent: "center" }}>
+          <ActivityIndicator color="#888" />
           {anchorSource ? (
             <Image source={anchorSource} contentFit="contain" transition={0}
               style={{ position: "absolute", width, height }} cachePolicy={anchorFile ? "memory" : "disk"} />
@@ -614,62 +646,52 @@ export function PhotoViewerScreen() {
         </View>
       ) : null}
 
-      {chromeVisible ? (
-        <ViewerTopBar
-          title={title}
-          subtitle={summary?.search_location ?? null}
-          topInset={insets.top}
-          infoOpen={sheetOpen}
-          send={current && !sheetOpen && viewerFocused ? (
-            <SendPhotos iconOnly allowRemote={permissions.share} items={[{
+      </View>
+      {chromeVisible && <ViewerTopBar {...heading} topInset={insets.top} sideInset={sideInset}
+        onClose={() => goBackOr(router, "/(tabs)/photos")}
+        right={<Pressable testID="viewer-info" accessibilityLabel={t("viewer.info")} accessibilityRole="button"
+          accessibilityState={{ selected: sheetOpen }}
+          style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+          onPress={() => setDetent(sheetOpen ? "hidden" : "peek")}>
+          <Icon name="info" size={24} color={viewerBlue} />
+        </Pressable>} />}
+
+      {controls && <ViewerFooter bottomInset={insets.bottom} sideInset={sideInset} actions={actions && <>
+        {viewerFocused && canSend && current && (
+          <SendPhotos iconOnly viewerTint={viewerBlue} motion={motion || !!hasCompanion}
+            allowRemote={permissions.share} items={[{
               photoId: current.remote_id, imageHash: current.image_hash,
               localUri: current.local_uri, type: current.type,
             }]} />
-          ) : null}
-          onClose={() => goBackOr(router, "/(tabs)/photos")}
-          onToggleInfo={() => setDetent(sheetOpen ? "hidden" : "peek")}
-        />
-      ) : null}
-
-      {chromeVisible && !sheetOpen ? (
-        <ThumbnailStrip
-          slides={slides}
-          activeKey={current?.key}
-          serverAddress={base}
-          headers={headers}
-          bottomOffset={
-            flags &&
-            (permissions.edit || permissions.delete || permissions.share)
-              ? actionBarHeight
-              : insets.bottom
-          }
-          onSelect={(index) => {
-            listRef.current?.scrollToIndex({ index, animated: true });
-            setCurrentKey(slides[index].key);
-            setCurrentIndex(index);
-          }}
-        />
-      ) : null}
-
-      {/* No server row means no server-side flags to toggle — a bar full of
-          no-ops is worse than no bar (doc 07 §1.4). */}
-      {chromeVisible && !sheetOpen && flags ? (
-        <ViewerActionBar
+        )}
+        {flags && <ViewerActionBar
           isFavorite={flags.is_favorite === 1}
           hidden={flags.hidden === 1}
           inTrashcan={flags.in_trashcan === 1}
           isPublic={flags.is_public === 1}
           rating={flags.rating}
           isOnline={isOnline}
-          bottomInset={insets.bottom}
+          bottomInset={0}
           onToggleFavorite={toggleFavorite}
           onToggleHide={toggleHide}
           onToggleTrash={toggleTrash}
           onShare={openShare}
           permissions={permissions}
           onRate={rate}
-        />
-      ) : null}
+        />}
+      </>}>
+        {strip && <ThumbnailStrip slides={slides} activeIndex={slides.indexOf(current)}
+          source={slide => {
+            const file = slide.local_uri ?? (slide.remote_id ? thumbPath(db, slide.remote_id) : null);
+            return file ? { uri: file } : slide.image_hash && headers.Authorization
+              ? { uri: squareThumbnailSmallUrl(base, slide.image_hash), headers } : undefined;
+          }}
+          onSelect={index => {
+            listRef.current?.scrollToIndex({ index, animated: Math.abs(index - currentIndex) < 3 });
+            setCurrentKey(slides[index].key);
+            setCurrentIndex(index);
+          }} />}
+      </ViewerFooter>}
 
       <PhotoInfoSheet
         origin={current?.local_uri ? current.remote_id ? "shared" : "local" : "remote"}

@@ -14,6 +14,8 @@ import type { SelectableItem } from "@/features/selection/reducer";
 
 type Photo = Pick<SelectableItem, "photoId" | "imageHash" | "localUri" | "type">;
 type PhotoBridge = {
+  createMotionPreview?: (id: string) => Promise<{id: string; uri: string}>;
+  releaseMotionPreview?: (id: string) => void;
   hasMotionClip?: (mediaId: string) => Promise<boolean>;
   prepare: (id: string, sources: string[], videos: boolean[], origin: string | null, authorization: string | null) => Promise<number[]>;
   finish: (id: string, includeLive: boolean, clips: string[], origin: string | null, authorization: string | null) => Promise<void>;
@@ -25,7 +27,7 @@ declare module "react-native" {
     PhotoFusionSend?: PhotoBridge;
   }
 }
-type Props = { items: Photo[]; allowRemote?: boolean; iconOnly?: boolean };
+type Props = { items: Photo[]; allowRemote?: boolean; iconOnly?: boolean; viewerTint?: string; motion?: boolean };
 
 // Ask the same scoped client used by sync to refresh an expired session and
 // verify the live share permission before requesting any computer originals.
@@ -52,7 +54,7 @@ export function SendPhotos(props: Props) {
   return <SendButton key={selection} {...props} />;
 }
 
-function SendButton({ items, allowRemote, iconOnly }: Props) {
+function SendButton({ items, allowRemote, iconOnly, viewerTint, motion }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const [busy, setBusy] = useState(false);
@@ -149,7 +151,7 @@ function SendButton({ items, allowRemote, iconOnly }: Props) {
     }
   }
 
-  const tint = iconOnly ? "white" : theme.brand;
+  const tint = viewerTint ?? (iconOnly ? "white" : theme.brand);
   if (busy) {
     return (
       <Pressable testID="cancel-send" accessibilityRole="button"
@@ -166,8 +168,8 @@ function SendButton({ items, allowRemote, iconOnly }: Props) {
   // Offer a per-send choice without pre-reading every file while the user selects
   // or swipes. The native bridge applies it only to images with a motion clip.
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-      {items.some(item => item.type !== "video") ? (
+    <View style={{ flexDirection: viewerTint ? "row-reverse" : "row", alignItems: "center", gap: viewerTint ? 0 : 6 }}>
+      {(motion ?? items.some(item => item.type !== "video")) ? (
         <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: includeLive }}
           accessibilityLabel={t("fusion.sendPhotos.live")} accessibilityHint={t("fusion.sendPhotos.liveHint")}
           testID="send-live" onPress={() => setIncludeLive(value => !value)}
@@ -175,9 +177,9 @@ function SendButton({ items, allowRemote, iconOnly }: Props) {
             paddingHorizontal: 5, alignItems: "center", justifyContent: "center" }}>
           <Ionicons name={includeLive ? "checkmark-circle" : "ellipse-outline"} size={20}
             color={includeLive || iconOnly ? tint : theme.muted} />
-          <Text style={{ color: includeLive || iconOnly ? tint : theme.text, fontSize: 14,
-            fontWeight: includeLive ? "600" : "400" }}>
-            {t("fusion.sendPhotos.motion")}
+          <Text maxFontSizeMultiplier={1.2} style={{ color: includeLive || iconOnly ? tint : theme.text,
+            fontSize: viewerTint ? 12 : 14, fontWeight: includeLive ? "600" : "400" }}>
+            {t(viewerTint ? "fusion.sendPhotos.live" : "fusion.sendPhotos.motion")}
           </Text>
         </Pressable>
       ) : null}
@@ -188,7 +190,7 @@ function SendButton({ items, allowRemote, iconOnly }: Props) {
           paddingHorizontal: iconOnly ? 0 : 14, alignItems: "center", justifyContent: "center",
           backgroundColor: iconOnly ? "transparent" : theme.brand }}
       >
-        <Ionicons name="paper-plane-outline" size={iconOnly ? 22 : 18} color={iconOnly ? "white" : theme.onBrand} />
+        <Ionicons name={viewerTint ? "share-outline" : "paper-plane-outline"} size={iconOnly ? 25 : 18} color={iconOnly ? tint : theme.onBrand} />
         {!iconOnly ? <Text style={{ color: theme.onBrand, fontWeight: "600" }}>{t("fusion.sendPhotos.button")}</Text> : null}
       </Pressable>
     </View>

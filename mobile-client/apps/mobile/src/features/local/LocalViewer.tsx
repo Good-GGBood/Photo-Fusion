@@ -1,6 +1,6 @@
 import { deviceId, VaultButton, phoneTools } from "./PhoneSearch";
-import { useCallback, useState } from "react";
-import { FlatList, Modal, Pressable, Text, View, useWindowDimensions } from "react-native";
+import { useCallback, useRef, useState } from "react";
+import { FlatList, Modal, Pressable, StatusBar, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Ionicons } from "@expo/vector-icons";
@@ -8,6 +8,11 @@ import { useTranslation } from "react-i18next";
 import { SendPhotos } from "@/features/sharing/SendPhotos";
 import { DevicePhotoSlide } from "@/features/viewer/DevicePhotoSlide";
 import { VideoSlide } from "@/features/viewer/VideoSlide";
+import { useMotionPhoto } from "@/components/MediaBadge";
+import { MotionLabel, motionPosition } from "@/features/viewer/LivePhotoSlide";
+import {
+  ViewerTopBar, ThumbnailStrip, ViewerFooter, actionHeight, headerHeight, stripHeight, viewerBlue, viewerHeading,
+} from "@/features/viewer/ViewerChrome";
 import type { DeviceItem } from "./useDeviceGallery";
 
 function Slide({
@@ -16,12 +21,16 @@ function Slide({
   width,
   height,
   toggle,
+  motion,
+  controls,
 }: {
   item: DeviceItem;
   active: boolean;
   width: number;
   height: number;
   toggle: () => void;
+  motion: boolean;
+  controls: boolean;
 }) {
   const [failed, setFailed] = useState(false);
   const fail = useCallback(() => setFailed(true), []);
@@ -29,7 +38,7 @@ function Slide({
   if (failed)
     return (
       <Pressable onPress={toggle} style={{ width, height, padding: 32, justifyContent: "center" }}>
-        <Text style={{ textAlign: "center", color: "white" }}>{t("fusion.local.unavailable")}</Text>
+        <Text style={{ textAlign: "center", color: "#888" }}>{t("fusion.local.unavailable")}</Text>
       </Pressable>
     );
   return item.type === "video" ? (
@@ -44,16 +53,20 @@ function Slide({
       onError={fail}
     />
   ) : (
+    <View style={{ width, height }}>
     <DevicePhotoSlide
       key={item.localUri}
-      top={76}
+      top={10}
       active={active}
       width={width}
       height={height}
+      motion={motion ? { deviceId: item.deviceId } : undefined}
       testID="local-photo"
       source={{ uri: item.localUri }}
       onTap={toggle}
     />
+    {motion && controls && <MotionLabel {...motionPosition(width, height, item.aspectRatio)} />}
+    </View>
   );
 }
 
@@ -70,25 +83,37 @@ export function LocalViewer({
   loadMore: () => void;
   similar?: (id: string) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const pager = useRef<FlatList<DeviceItem>>(null);
   const [index, setIndex] = useState(start);
   const [controls, setControls] = useState(true);
   const toggle = useCallback(() => setControls((show) => !show), []);
   const window = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const [{ width, height }, setSize] = useState({ width: window.width, height: window.height });
+  const [{ width, height: available }, setSize] = useState({ width: window.width, height: window.height });
   const current = items[index];
   const localId = current && deviceId(current);
+  const motion = useMotionPhoto(current);
+  const sideInset = Math.max(insets.left, insets.right);
+  const strip = items.length > 1 && available >= 400;
+  const top = controls ? insets.top + headerHeight : 0;
+  const bottom = controls ? insets.bottom + actionHeight + (strip ? stripHeight : 0) : 0;
+  const height = Math.max(1, available - top - bottom);
+  const heading = viewerHeading(current?.location || current?.fileName, current?.timestamp,
+    i18n.language, current?.day || t("viewer.withoutTimestamp"));
   return (
-    <Modal visible animationType="fade" onRequestClose={dismiss}>
+    <Modal visible statusBarTranslucent navigationBarTranslucent animationType="fade" onRequestClose={dismiss}>
       <GestureHandlerRootView
-        style={{ flex: 1, backgroundColor: "#050506" }}
+        style={{ flex: 1, backgroundColor: controls && current?.type !== "video" ? "#fff" : "#000" }}
         onLayout={({ nativeEvent: { layout } }) => {
           if (layout.width > 0 && layout.height > 0)
             setSize({ width: layout.width, height: layout.height });
         }}
       >
+        <StatusBar barStyle={controls ? "dark-content" : "light-content"} />
+        <View style={{ position: "absolute", left: 0, top, width, height }}>
         <FlatList
+          ref={pager}
           key={width}
           testID="local-viewer"
           data={items}
@@ -109,62 +134,36 @@ export function LocalViewer({
             if (items[i]) setIndex(i);
           }}
           renderItem={({ item, index: i }) => (
-            <Slide item={item} active={i === index} width={width} height={height} toggle={toggle} />
+            <Slide item={item} active={i === index} width={width} height={height} toggle={toggle}
+              motion={i === index && motion} controls={controls} />
           )}
         />
-        {controls && current ? (
-          <View
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              right: 0,
-              flexDirection: "row",
-              alignItems: "center",
-              // Edge-to-edge Android modals can receive touches under the system bar.
-              paddingTop: insets.top + 7,
-              paddingBottom: 7,
-              paddingLeft: insets.left + 10,
-              paddingRight: insets.right + 10,
-              backgroundColor: "#050506a8",
-            }}
-          >
-            <Pressable
-              testID="local-close"
-              accessibilityRole="button"
-              accessibilityLabel={t("fusion.local.close")}
-              onPress={dismiss}
-              style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
-            >
-              <Ionicons name="close" size={27} color="white" />
-            </Pressable>
-            <View style={{ flex: 1, marginHorizontal: 8 }}>
-              <Text
-                testID="local-filename"
-                numberOfLines={1}
-                ellipsizeMode="middle"
-                style={{ color: "white", fontWeight: "600" }}
-              >
-                {current.fileName}
-              </Text>
-              <Text style={{ color: "#ceced2", fontSize: 12 }}>
-                {t("fusion.source.local")} · {current.day || t("fusion.local.unknown")}
-              </Text>
-            </View>
+        </View>
+        {controls && current ? <>
+          <ViewerTopBar local {...heading} topInset={insets.top} sideInset={sideInset} onClose={dismiss}
+            right={<Text testID="local-position" numberOfLines={1} adjustsFontSizeToFit
+              style={{ color: "#64676e", fontSize: 12, fontVariant: ["tabular-nums"] }}>
+              {index + 1} / {items.length}
+            </Text>} />
+          <ViewerFooter bottomInset={insets.bottom} sideInset={sideInset} actions={<>
+            <SendPhotos items={[current]} iconOnly viewerTint={viewerBlue} motion={motion} />
             {phoneTools && !!similar && !!localId && (
               <Pressable testID="phone-similar" accessibilityRole="button" accessibilityLabel={t("fusion.phone.similar")}
                 onPress={() => similar(localId)}
                 style={{ width: 44, height: 44, justifyContent: "center", alignItems: "center" }}>
-                <Ionicons name="search-outline" size={22} color="white" />
+                <Ionicons name="search-outline" size={23} color={viewerBlue} />
               </Pressable>
             )}
-            <VaultButton item={current} />
-            <SendPhotos items={[current]} iconOnly />
-            <Text testID="local-position" style={{ color: "white", fontVariant: ["tabular-nums"] }}>
-              {index + 1} / {items.length}
-            </Text>
-          </View>
-        ) : null}
+            <VaultButton item={current} tint={viewerBlue} />
+          </>}>
+            {strip && <ThumbnailStrip local slides={items} activeIndex={index}
+              source={item => ({ uri: item.localUri })}
+              onSelect={i => {
+                pager.current?.scrollToIndex({ index: i, animated: Math.abs(i - index) < 3 });
+                setIndex(i);
+              }} />}
+          </ViewerFooter>
+        </> : null}
       </GestureHandlerRootView>
     </Modal>
   );

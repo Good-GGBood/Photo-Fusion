@@ -1,3 +1,4 @@
+import { MotionPreview, type MotionSource } from "./MotionPreview";
 import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { Image, type ImageSource } from "expo-image";
@@ -34,6 +35,7 @@ export function ZoomableImage({
   width,
   height,
   onTap,
+  motion,
   overlay,
   testID,
   onError,
@@ -49,6 +51,7 @@ export function ZoomableImage({
   width: number;
   height: number;
   onTap?: () => void;
+  motion?: MotionSource;
   /**
    * Decoration drawn in the image's own coordinate space (the face box). It
    * lives inside the transformed container so it tracks pinch and pan instead of
@@ -86,6 +89,8 @@ export function ZoomableImage({
       runOnJS(setZoomed)(true);
     });
 
+  const [held, setHeld] = useState(false);
+  const stop = () => setHeld(false);
   const pan = Gesture.Pan()
     .enabled(zoomed)
     .onUpdate((e) => {
@@ -127,6 +132,7 @@ export function ZoomableImage({
 
   // A retained neighbour must not keep a zoomed-in crop on the next visit.
   if (!active && zoomed) setZoomed(false);
+  if (held && (!motion || !active || zoomed)) setHeld(false);
   useEffect(() => {
     if (active) return;
     scale.set(1);
@@ -142,7 +148,9 @@ export function ZoomableImage({
       <Animated.View
         style={[{ width, height, alignItems: "center", justifyContent: "center" }, animatedStyle]}
       >
-        <Pressable onPress={onTap} style={{ width, height }}>
+        <Pressable onPress={onTap} style={{ width, height }}
+          onLongPress={active && motion && !zoomed ? () => setHeld(true) : undefined}
+          delayLongPress={245} onPressOut={stop} onTouchEnd={stop} onTouchCancel={stop}>
           {preview}
           <Image
             key={revision}
@@ -156,6 +164,7 @@ export function ZoomableImage({
             cachePolicy={memoryOnly ? "memory" : "disk"}
             transition={0}
           />
+          {held && motion && active && <MotionPreview {...motion} stop={stop} />}
           {overlay ? (
             <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width, height }}>
               {overlay}

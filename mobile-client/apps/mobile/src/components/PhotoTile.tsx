@@ -5,7 +5,9 @@ import { useTranslation } from "react-i18next";
 import type { Studio } from "@/theme/palettes";
 import { useTheme } from "@/theme";
 import { Icon } from "./Icon";
-import { MediaBadge } from "./MediaBadge";
+import { useCallback, useState } from "react";
+import { MotionPreview } from "@/features/viewer/MotionPreview";
+import { MediaBadge, useMotionPhoto } from "./MediaBadge";
 import { useDb } from "@/db/provider";
 import { thumbPath } from "@/sync/thumbs";
 
@@ -69,6 +71,7 @@ function TileFace({
   captionHeight = 0,
   uri,
   deviceOnly,
+  serverAddress,
   headers,
   onPress,
   onLongPress,
@@ -76,6 +79,10 @@ function TileFace({
   selected = false,
 }: TileProps & { uri: string | null; deviceOnly: boolean }) {
   const theme = useTheme();
+  const motion = useMotionPhoto(item);
+  const [held, setHeld] = useState<string>();
+  const stop = useCallback(() => setHeld(undefined), []);
+  const previewable = motion && !selectionActive && (!!item.deviceId || (!!item.imageHash && !!serverAddress));
   const paper = studio === "apricot" && !!captionHeight;
   const mat = paper ? 6 : studio === "celadon" ? 3 : 0;
   // SecureStore resolves asynchronously on entry. A remote image must wait for
@@ -91,7 +98,16 @@ function TileFace({
     <Pressable
       testID={`tile-${item.key}`}
       onPress={() => onPress?.(item)}
-      onLongPress={() => onLongPress?.(item)}
+      onLongPress={event => {
+        // Keep the badge corner as a direct way into multi-select even in
+        // an album that contains only motion photos.
+        const pos = event?.nativeEvent;
+        if (previewable && !(onLongPress && pos && pos.locationX < mat + 32 &&
+          pos.locationY > height - mat - 32 && pos.locationY <= height - mat))
+          setHeld(item.key);
+        else onLongPress?.(item);
+      }}
+      onPressOut={stop} onTouchEnd={stop} onTouchCancel={stop}
       delayLongPress={250}
       style={{ width: size, height: height + captionHeight, opacity: selectionActive && !selected ? 0.6 : 1,
         backgroundColor: mat ? "#ffffff" : captionHeight ? theme.card : undefined,
@@ -114,7 +130,11 @@ function TileFace({
         />
       )}
       {captionHeight ? <CardCaption item={item} paper={paper} /> : null}
-      <MediaBadge item={item} inset={mat + 4} captionHeight={captionHeight} width={size - mat * 2} />
+      {held === item.key && previewable && <View pointerEvents="none" style={{ position: "absolute", left: mat,
+        top: mat, width: tileStyle.width, height: tileStyle.height, overflow: "hidden" }}>
+        <MotionPreview key={item.key} tile deviceId={item.deviceId} base={serverAddress} hash={item.imageHash} stop={stop} />
+      </View>}
+      <MediaBadge motion={motion} item={item} inset={mat + 4} captionHeight={captionHeight} width={size - mat * 2} />
       {/* Local-only asset (no remote counterpart yet): pending-upload badge.
           Flips off once the uploaded/exists-matched server row arrives on the
           next delta sync and the merged-timeline join absorbs this row. */}
@@ -123,8 +143,8 @@ function TileFace({
           testID={`local-badge-${item.key}`}
           style={{
             position: "absolute",
-            left: 3,
-            bottom: 3,
+            left: mat + 4,
+            top: mat + 4,
             width: 14,
             height: 14,
             borderRadius: 7,
