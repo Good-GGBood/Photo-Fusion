@@ -6,7 +6,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { SendPhotos } from "@/features/sharing/SendPhotos";
-import { ZoomableImage } from "@/features/viewer/ZoomableImage";
+import { DevicePhotoSlide } from "@/features/viewer/DevicePhotoSlide";
 import { VideoSlide } from "@/features/viewer/VideoSlide";
 import type { DeviceItem } from "./useDeviceGallery";
 
@@ -44,14 +44,15 @@ function Slide({
       onError={fail}
     />
   ) : (
-    <ZoomableImage
+    <DevicePhotoSlide
+      key={item.localUri}
+      top={76}
       active={active}
       width={width}
       height={height}
-      memoryOnly
+      testID="local-photo"
       source={{ uri: item.localUri }}
       onTap={toggle}
-      onError={fail}
     />
   );
 }

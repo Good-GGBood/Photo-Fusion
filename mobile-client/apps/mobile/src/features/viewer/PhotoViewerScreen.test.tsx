@@ -10,6 +10,8 @@ import {
 } from "@testing-library/react-native";
 import { useVideoPlayer } from "expo-video";
 import { sql } from "drizzle-orm";
+import { recordThumb } from "@/sync/thumbs";
+import { tokenStorage } from "@/lib/tokenStorage";
 import { PhotoViewerScreen } from "./PhotoViewerScreen";
 import { useSettingsStore } from "@/stores/settings";
 import { jsonResponse, makeMockClient, renderWithDb } from "@/test/test-utils";
@@ -126,7 +128,8 @@ function lastNativePlayer(): ReturnType<typeof useVideoPlayer> {
 
 describe("PhotoViewerScreen", () => {
   let t: TestDb;
-  beforeEach(() => {
+  beforeEach(async () => {
+    await tokenStorage.setAccessToken("viewer-test");
     globalThis.__mockViewerPagerScrollToIndex?.mockReset();
     useSettingsStore.setState({ serverUrl: "https://test.local" });
     globalThis.__mockSearchParams = { id: "hashA" };
@@ -140,6 +143,21 @@ describe("PhotoViewerScreen", () => {
         searchLocation: "Berlin",
       }),
     ]);
+  });
+
+  it("opens the cached grid file without a network response and keeps it on failure", async () => {
+    recordThumb(t.db, { photoId: PHOTO_ID, filePath: "file:///cache/grid.jpg", sizeBytes: 500, now: 1 });
+    const ui = renderWithDb(<PhotoViewerScreen />, t.db, onlineClient());
+    const preview = ui.getByTestId("viewer-image-hashA-preview");
+    expect(preview.props.source).toEqual({ uri: "file:///cache/grid.jpg" });
+    fireEvent(preview, "display");
+    const full = ui.getByTestId("viewer-image-hashA");
+    fireEvent(full, "error", { error: "offline" });
+    expect(ui.getByTestId("viewer-image-hashA-preview")).toBe(preview);
+    expect(await ui.findByTestId("viewer-media-retry")).toBeEnabled();
+    fireEvent(full, "display");
+    expect(ui.queryByTestId("viewer-image-hashA-preview")).toBeNull();
+    expect(ui.queryByTestId("viewer-media-retry")).toBeNull();
   });
 
   it("keeps both image views mounted when paging back and forth", async () => {
@@ -760,6 +778,16 @@ describe("PhotoViewerScreen", () => {
       expect(ui.getByTestId("viewer-image-hashA")).toBeTruthy();
     });
 
+    it("opens a phone video in the combined viewer without sending account headers", async () => {
+      globalThis.__mockSearchParams = { id: "device-3", sl: "device-3", st: "video", su: "content://media/3" };
+      const ui = renderWithDb(<PhotoViewerScreen />, t.db);
+      await waitFor(() => expect(ui.getByTestId("viewer-video-device-3")).toBeTruthy());
+      expect(ui.queryByTestId("viewer-image-device-3")).toBeNull();
+      await waitFor(() => expect(jest.mocked(useVideoPlayer).mock.calls.some(([source]) =>
+        typeof source === "object" && source?.uri === "content://media/3" && !source.headers?.Authorization,
+      )).toBe(true));
+    });
+
     it("plays the active slide as video and leaves the rest as posters", async () => {
       seedRemotePhotos(t.db, [
         remotePhoto({
@@ -769,11 +797,13 @@ describe("PhotoViewerScreen", () => {
           timestamp: Date.UTC(2024, 0, 2),
         }),
       ]);
+      recordThumb(t.db, { photoId: "22222222-2222-4222-8222-222222222222",
+        filePath: "file:///cache/video.jpg", sizeBytes: 500, now: 1 });
       globalThis.__mockSearchParams = { id: "hashV" };
 
       const utils = renderWithDb(<PhotoViewerScreen />, t.db);
       const view = utils.getByTestId("viewer-video-hashV");
-      expect(view).toBeTruthy();
+      expect(view.props.source).toEqual({ uri: "file:///cache/video.jpg" });
       // Both slides exist, but only one player is ever mounted.
       await waitFor(() => expect(utils.getByTestId("viewer-image-hashA")).toBeTruthy());
     });

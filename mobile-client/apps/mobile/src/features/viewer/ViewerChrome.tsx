@@ -1,9 +1,11 @@
 import { useEffect, useRef } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { FlatList, Pressable, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { useTranslation } from "react-i18next";
 import { squareThumbnailSmallUrl } from "@librephotos/api-client";
 import { Icon, type IconName } from "@/components/Icon";
+import { useDb } from "@/db/provider";
+import { thumbPath } from "@/sync/thumbs";
 import type { ViewerSlide } from "@/db/queries/detail";
 
 /**
@@ -144,13 +146,14 @@ export function ThumbnailStrip({
   onSelect: (index: number) => void;
   testID?: string;
 }) {
-  const scrollRef = useRef<ScrollView>(null);
+  const db = useDb();
+  const scrollRef = useRef<FlatList<ViewerSlide>>(null);
   const activeIndex = slides.findIndex((s) => s.key === activeKey);
 
   useEffect(() => {
     if (activeIndex < 0) return;
     // Keep the active tile roughly centred as the pager moves.
-    scrollRef.current?.scrollTo({ x: Math.max(0, (activeIndex - 2) * (THUMB + 6)), animated: true });
+    scrollRef.current?.scrollToOffset({ offset: Math.max(0, (activeIndex - 2) * (THUMB + 6)), animated: true });
   }, [activeIndex]);
 
   if (slides.length <= 1) return null;
@@ -167,19 +170,23 @@ export function ThumbnailStrip({
         backgroundColor: SCRIM,
       }}
     >
-      <ScrollView
+      <FlatList
         ref={scrollRef}
+        data={slides}
+        keyExtractor={slide => slide.key}
+        initialNumToRender={41}
+        getItemLayout={(_, index) => ({ length: THUMB + 6, offset: index * (THUMB + 6), index })}
+        windowSize={3}
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 12, gap: 6 }}
-      >
-        {slides.map((slide, index) => {
+        renderItem={({ item: slide, index }) => {
           const active = slide.key === activeKey;
-          const uri = slide.local_uri
-            ? slide.local_uri
-            : slide.image_hash
-              ? squareThumbnailSmallUrl(serverAddress, slide.image_hash)
-              : null;
+          const file = slide.local_uri ?? (slide.remote_id ? thumbPath(db, slide.remote_id) : null);
+          const source = file ? { uri: file }
+            : slide.image_hash && headers.Authorization
+              ? { uri: squareThumbnailSmallUrl(serverAddress, slide.image_hash), headers }
+              : undefined;
           return (
             <Pressable
               key={slide.key}
@@ -198,15 +205,17 @@ export function ThumbnailStrip({
               }}
             >
               <Image
-                source={uri ? { uri, headers: slide.local_uri ? undefined : headers } : undefined}
+                source={source}
+                priority="low"
+                transition={0}
                 style={{ width: "100%", height: "100%", backgroundColor: "rgba(255,255,255,0.1)" }}
                 contentFit="cover"
-                cachePolicy="disk"
+                cachePolicy={file ? "memory" : "disk"}
               />
             </Pressable>
           );
-        })}
-      </ScrollView>
+        }}
+      />
     </View>
   );
 }
