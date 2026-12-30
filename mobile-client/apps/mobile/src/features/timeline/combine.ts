@@ -76,7 +76,10 @@ export function combine<T extends GridItem>(computer: readonly T[], phone: reado
     if (hash && seen.has(hash)) continue;
     if (hash) seen.add(hash);
     const match = hash && byHash.get(hash);
-    unique.push(match ? { ...item, localUri: match.localUri } : item);
+    unique.push(match ? {
+      ...item, localUri: match.localUri, deviceId: match.deviceId, revision: match.revision,
+      live: item.live || match.live, durationMs: item.durationMs || match.durationMs,
+    } : item);
   }
   for (const item of phone) {
     const hash = hashes.get(item.key);

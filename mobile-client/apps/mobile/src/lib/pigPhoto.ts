@@ -1,3 +1,4 @@
+import { videoLengthToMs } from "@/db/writers";
 import { parseServerTimestamp } from "@/db/time";
 import { imageHashOf, type DatePhotosGroup, type PigPhoto } from "@librephotos/api-client";
 import type { GridItem } from "@/components/PhotoTile";
@@ -10,6 +11,7 @@ export function pigPhotoToItem(photo: PigPhoto): GridItem {
     photoId: photo.id ?? hash,
     imageHash: hash,
     type: photo.type ?? "image",
+    durationMs: videoLengthToMs(photo.video_length),
     dominantColor: photo.dominantColor ?? null,
     localUri: null,
     aspectRatio: photo.aspectRatio,

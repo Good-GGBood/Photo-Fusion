@@ -23,6 +23,7 @@ export type MergedTimelineRow = {
   local_id: string | null;
   timestamp: number | null;
   type: string | null;
+  video_length_ms?: number | null;
   aspect_ratio: number | null;
   is_favorite: number; // 0 | 1
   bucket_day: string;

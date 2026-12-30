@@ -15,13 +15,14 @@ export type PhotoTileRow = {
   timestamp: number | null;
   added_on: number;
   type: string;
+  video_length_ms?: number | null;
   aspect_ratio: number | null;
   is_favorite: number;
   dominant_color: string | null;
   bucket_day: string;
 };
 
-const COLS = sql`id, image_hash, timestamp, added_on, type, aspect_ratio, is_favorite, dominant_color, bucket_day, file_name, search_location`;
+const COLS = sql`id, image_hash, timestamp, added_on, type, video_length_ms, aspect_ratio, is_favorite, dominant_color, bucket_day, file_name, search_location`;
 
 export type PhotoFilter =
   | "favorites"

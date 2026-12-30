@@ -31,7 +31,7 @@ export function CombinedResults(props: ComponentProps<typeof OnlineResults>) {
   const hashes = useVerifiedHashes(local);
   const items = useMemo(() => {
     const remote = cachedOnly ? offline.photos.map(row => ({
-      key: row.id, photoId: row.id, imageHash: row.image_hash, localUri: null, type: row.type,
+      key: row.id, photoId: row.id, imageHash: row.image_hash, localUri: null, type: row.type, durationMs: row.video_length_ms,
       timestamp: row.timestamp, aspectRatio: row.aspect_ratio, dominantColor: row.dominant_color,
     })) : props.items;
     return combine(remote, local, hashes);

@@ -23,7 +23,8 @@ describe("TimelineScreen (SQLite live query)", () => {
   it("renders day headers + tiles from the seeded mirror", async () => {
     seedRemotePhotos(t.db, [
       remotePhoto({ id: "a", imageHash: "hashA", timestamp: D(2024, 1, 3), bucketDay: "2024-01-03" }),
-      remotePhoto({ id: "b", imageHash: "hashB", timestamp: D(2024, 1, 2), bucketDay: "2024-01-02", type: "video" }),
+      remotePhoto({ id: "b", imageHash: "hashB", timestamp: D(2024, 1, 2), bucketDay: "2024-01-02", type: "video", videoLengthMs: 15_820 }),
+      remotePhoto({ id: "c", imageHash: "hashC", timestamp: D(2024, 1, 1), bucketDay: "2024-01-01", type: "motion_photo" }),
     ]);
 
     const { getByTestId } = renderWithDb(<TimelineScreen />, t.db);
@@ -33,7 +34,8 @@ describe("TimelineScreen (SQLite live query)", () => {
       expect(getByTestId("section-2024-01-03")).toBeTruthy();
       expect(getByTestId("tile-a")).toBeTruthy();
       expect(getByTestId("tile-b")).toBeTruthy();
-      expect(getByTestId("video-badge-b")).toBeTruthy();
+      expect(getByTestId("video-badge-b").props.accessibilityLabel).toContain("00:15");
+      expect(getByTestId("live-badge-c")).toBeTruthy();
     });
   });
 

@@ -6,6 +6,7 @@
 
 | 序号 | 日期（UTC） | 变更 |
 | ---: | --- | --- |
+| 190 | 2026-12-30 | Show video durations and identify motion photos on gallery thumbnails in Android 0.6.65 QA |
 | 189 | 2026-12-30 | Keep cached previews visible and recover stalled media in Android 0.6.64 QA |
 | 188 | 2026-12-30 | Reduce gallery switching overhead and page thumbnail lookups in Android 0.6.63 QA |
 | 187 | 2026-12-29 | Combine phone and computer galleries with compact controls and persistent sync notices in Android 0.6.62 QA |

@@ -103,6 +103,91 @@ internal object MotionMedia {
         return null
     }
 
+    // A scroll-time probe must not decode pixels, copy the image or scan the
+    // whole JPEG. Read metadata segments and seek directly to the declared clip.
+    private val flag = Regex("""\b(?:MotionPhoto|MicroVideo)\s*=\s*["']1["']""")
+    private val length = Regex("""\b(?:MicroVideoOffset|Length)\s*=\s*["']([0-9]{1,18})["']""")
+    fun hasClip(input: java.nio.channels.FileChannel): Boolean {
+        val size = input.size()
+        val scratch = java.nio.ByteBuffer.allocate(16)
+        fun header(pos: Long, count: Int): Boolean {
+            if (pos < 0 || pos > size - count) return false
+            scratch.clear()
+            scratch.limit(count)
+            while (scratch.hasRemaining()) {
+                if (input.read(scratch, pos + scratch.position()) <= 0) return false
+            }
+            return true
+        }
+        fun video(start: Long, limit: Long): Boolean {
+            if (start < 8 || limit > size || start > limit - 24) return false
+            var pos = start
+            var data = false
+            var metadata = false
+            repeat(48) {
+                if (pos > limit - 8 || !header(pos, 8)) return false
+                val type = scratch.getInt(4)
+                if (pos == start && type != 0x66747970) return false // ftyp
+                var bytes = scratch.getInt(0).toLong() and 0xffffffffL
+                if (bytes == 1L) {
+                    if (!header(pos, 16)) return false
+                    bytes = scratch.getLong(8)
+                    if (bytes < 16) return false
+                }
+                if (bytes < 8 || bytes > limit - pos) return false
+                if (type == 0x6d646174 && bytes > 8) data = true // mdat
+                if (type == 0x6d6f6f76 && bytes > 8) metadata = true // moov
+                if (data && metadata) return true
+                pos += bytes
+            }
+            return false
+        }
+        if (!header(0, 8)) return false
+        if (scratch.getInt(4) == 0x66747970) {
+            // HEIF/AVIF: skip image boxes and validate the mpvd payload.
+            var pos = 0L
+            repeat(48) {
+                if (!header(pos, 8)) return false
+                val type = scratch.getInt(4)
+                var bytes = scratch.getInt(0).toLong() and 0xffffffffL
+                val offset = if (bytes == 1L) 16 else 8
+                if (offset == 16) {
+                    if (!header(pos, 16)) return false
+                    bytes = scratch.getLong(8)
+                }
+                if (bytes < offset || bytes > size - pos) return false
+                if (type == 0x6d707664) return video(pos + offset, pos + bytes)
+                pos += bytes
+            }
+            return false
+        }
+        if (scratch.getShort(0).toInt() != -40) return false // JPEG SOI
+        var pos = 2L
+        repeat(32) {
+            if (pos > 262144 || !header(pos, 4)) return false
+            val marker = scratch.getShort(0).toInt() and 0xffff
+            if (marker !in 0xffc0..0xfffe || marker == 0xffda || marker == 0xffd9) return false
+            val bytes = scratch.getShort(2).toInt() and 0xffff
+            if (bytes < 2 || pos + 2 + bytes > size) return false
+            if (marker == 0xffe1 && bytes > 32 && header(pos + 4, 8) &&
+                scratch.getLong(0) == 0x687474703a2f2f6eL) { // http://n
+                val buf = java.nio.ByteBuffer.allocate(bytes - 2)
+                while (buf.hasRemaining()) {
+                    if (input.read(buf, pos + 4 + buf.position()) <= 0) return false
+                }
+                val xml = String(buf.array(), Charsets.ISO_8859_1)
+                if (xml.startsWith("http://ns.adobe.com/xap/1.0/") && flag.containsMatchIn(xml)) {
+                    return length.findAll(xml).take(12).any { match ->
+                        val start = size - match.groupValues[1].toLong()
+                        start > pos + bytes && video(start, size)
+                    }
+                }
+            }
+            pos += 2 + bytes
+        }
+        return false
+    }
+
     fun inspect(file: File, mime: String): Motion? {
         if (mime == "image/jpeg") {
             RandomAccessFile(file, "r").use { input ->

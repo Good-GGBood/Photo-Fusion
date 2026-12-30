@@ -11,16 +11,27 @@ class CheckMotionMedia {
     static void verify(boolean ok) {
         if (!ok) throw new AssertionError("Motion photo verification failed");
     }
+    static boolean hasClip(File file) throws IOException {
+        try (FileInputStream stream = new FileInputStream(file)) {
+            return media.hasClip(stream.getChannel());
+        }
+    }
     static void inspectJpeg(File file) throws IOException {
         media.inspect(file, "image/jpeg");
     }
     static void roundTrip(File file, File photo, File movie) throws IOException {
         media.combine(photo, movie, file);
+        verify(!hasClip(photo) && hasClip(file));
         MotionMedia.Motion motion = media.inspect(file, "image/jpeg");
         verify(motion != null);
         byte[] bytes = Files.readAllBytes(file.toPath());
         verify(Arrays.equals(Arrays.copyOfRange(bytes, (int)motion.getVideoStart(), bytes.length),
             Files.readAllBytes(movie.toPath())));
+        try (RandomAccessFile clip = new RandomAccessFile(file, "rw")) {
+            clip.setLength(motion.getStillEnd());
+        }
+        verify(!hasClip(file)); // XMP retained, clip stripped
+        Files.write(file.toPath(), bytes);
         media.still(file, motion);
         verify(Files.mismatch(file.toPath(), photo.toPath()) == -1);
         verify(media.inspect(file, "image/jpeg") == null);
@@ -62,6 +73,7 @@ class CheckMotionMedia {
             }
             MotionMedia.Motion iso = media.inspect(file, "image/heic");
             verify(iso != null && iso.getVideoStart() == 24);
+            verify(hasClip(file));
             media.still(file, iso);
             verify(file.length() == 16);
             Files.write(file.toPath(), new byte[]{-1, -40, -1, -31, 0, 80, -1, -39});

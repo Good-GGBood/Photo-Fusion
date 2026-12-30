@@ -40,6 +40,7 @@ export type MediaAsset = {
   filename: string;
   uri: string;
   type: LocalMediaType;
+  live?: boolean;
   width: number;
   height: number;
   /** ms epoch. */

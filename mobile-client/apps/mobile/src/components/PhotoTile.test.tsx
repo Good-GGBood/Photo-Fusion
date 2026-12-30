@@ -1,6 +1,7 @@
-import { Platform } from "react-native";
-import { render } from "@testing-library/react-native";
+import { NativeModules, Platform } from "react-native";
+import { act, render } from "@testing-library/react-native";
 import { PhotoTile, type GridItem } from "./PhotoTile";
+import { videoTime } from "./MediaBadge";
 import { thumbPath } from "@/sync/thumbs";
 
 jest.mock("@/db/provider", () => ({ useDb: () => ({}) }));
@@ -58,5 +59,63 @@ it("renders an Android cached file without network headers and resets on reuse",
     ui.unmount();
   } finally {
     Object.defineProperty(Platform, "OS", { configurable: true, value: os });
+  }
+});
+
+it("shows the video time on the image, independently of captions and selection", () => {
+  const tile = (value: GridItem) => <PhotoTile item={value} headers={{}} serverAddress={base}
+    size={115} selectionActive captionHeight={55} />;
+  const ui = render(tile({ ...item, type: "video", durationMs: 15_200 }));
+  expect(ui.getByText("00:15")).toBeTruthy();
+  expect(ui.getByTestId("video-badge-test")).toHaveStyle({ bottom: 59, right: 4 });
+  expect(ui.getByTestId("select-mark-test")).toBeTruthy();
+  ui.rerender(tile({ ...item, type: "motion_photo" }));
+  expect(ui.getByTestId("live-badge-test")).toBeTruthy();
+  expect(ui.queryByTestId("video-badge-test")).toBeNull();
+  ui.rerender(tile(item));
+  expect(ui.queryByTestId("live-badge-test")).toBeNull();
+  ui.rerender(tile({ ...item, type: "video", live: true }));
+  expect(ui.queryByText("00:00")).toBeNull();
+  expect(ui.queryByTestId("live-badge-test")).toBeNull();
+  expect(ui.getByTestId("video-badge-test")).toBeTruthy();
+});
+
+it("formats durations without wrapping hours or inventing missing times", () => {
+  expect([null, undefined, 0, -5, NaN, Infinity].map(videoTime)).toEqual(Array(6).fill(null));
+  expect([350, 61_000, 3_661_000].map(videoTime)).toEqual(["00:01", "01:01", "1:01:01"]);
+});
+
+it("marks device Live Photos without requiring an account", () => {
+  const ui = render(<PhotoTile item={{ ...item, live: true, photoId: null, localUri: "ph://asset" }}
+    deviceOnly headers={{}} serverAddress="" size={120} />);
+  expect(ui.getByTestId("live-badge-test")).toBeTruthy();
+});
+
+it("does not apply a late Android motion result to a recycled image or changed file", async () => {
+  const os = Platform.OS;
+  const previous = NativeModules.PhotoFusionSend;
+  let finish!: (found: boolean) => void;
+  const hasMotionClip = jest.fn(() => new Promise<boolean>(done => { finish = done; }));
+  jest.useFakeTimers();
+  try {
+    Object.defineProperty(Platform, "OS", { configurable: true, value: "android" });
+    Object.defineProperty(NativeModules, "PhotoFusionSend", { configurable: true, value: { hasMotionClip } });
+    const tile = (revision: string) => <PhotoTile deviceOnly headers={{}} serverAddress="" size={120}
+      item={{ ...item, photoId: null, localUri: "content://media/7", deviceId: "7", revision }} />;
+    const ui = render(tile("before"));
+    expect(hasMotionClip).not.toHaveBeenCalled();
+    act(() => jest.advanceTimersByTime(200));
+    ui.rerender(tile("after"));
+    await act(async () => finish(true));
+    expect(ui.queryByTestId("live-badge-test")).toBeNull();
+    act(() => jest.advanceTimersByTime(200));
+    await act(async () => finish(true));
+    expect(ui.getByTestId("live-badge-test")).toBeTruthy();
+    expect(hasMotionClip).toHaveBeenCalledTimes(2);
+    ui.unmount();
+  } finally {
+    jest.useRealTimers();
+    Object.defineProperty(Platform, "OS", { configurable: true, value: os });
+    Object.defineProperty(NativeModules, "PhotoFusionSend", { configurable: true, value: previous });
   }
 });

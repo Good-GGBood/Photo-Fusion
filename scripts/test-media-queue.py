@@ -24,6 +24,17 @@ try:
  plan=jobs.candidates(cat,'one');assert {p['id'] for p in plan}==set(ids);assert not jobs.candidates(cat,'one',[1]);check('Only the approved upload tree enters a repair plan; original-folder rows stay out')
  with cat.db('one',True) as c:c.execute('UPDATE afiles SET live_photo_video_id=? WHERE id=?',(ids[1],ids[0]))
  assert not cat.photos(only_id=ids[1]);assert jobs.candidates(cat,'one',[ids[1]])[0]['id']==ids[1];check('A hidden companion remains eligible for its queued metadata step without reappearing publicly')
+ still=cat.photos(only_id=ids[0])[0]
+ assert cat.pig(still,1)['type']==cat.sync_photo(still,1)['type']=='motion_photo'
+ plain=dict(still,live_photo_video_id=None,motion_photo_offset=None)
+ assert cat.pig(plain,1)['type']==cat.sync_photo(plain,1)['type']=='image'
+ embedded=dict(plain,motion_photo_offset=321)
+ assert cat.pig(embedded,1)['type']==cat.sync_photo(embedded,1)['type']=='motion_photo'
+ from fusion_media import VIDEO
+ movie=dict(still,file_type=VIDEO,duration=15700)
+ assert cat.pig(movie,1)['type']==cat.sync_photo(movie,1)['type']=='video'
+ assert float(cat.pig(movie,1)['video_length'])==15.7 and cat.sync_photo(movie,1)['video_length_ms']==15700
+ check('Grid and sync labels agree for stills, paired and embedded motion photos, and videos')
  a=jobs.enqueue(cat,'one',1,[ids[0]]);b=jobs.enqueue(cat,'one',1,ids);assert a['id']==b['id'] and len(json.loads(row(a)['payload']))==2;check('Repeated/merged submissions preserve one durable job and deduplicate exact photo versions')
  clear();job=jobs.enqueue(cat,'one',1,[ids[0]])
  def offline(*args):raise NativeUnavailable('Fixture connection interrupted')
