@@ -1,221 +1,108 @@
-import { useEffect, useRef } from "react";
-import { FlatList, Pressable, Text, View } from "react-native";
-import { Image } from "expo-image";
+import { useEffect, useRef, type ReactNode } from "react";
+import { FlatList, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Image, type ImageSource } from "expo-image";
 import { useTranslation } from "react-i18next";
-import { squareThumbnailSmallUrl } from "@librephotos/api-client";
-import { Icon, type IconName } from "@/components/Icon";
-import { useDb } from "@/db/provider";
-import { thumbPath } from "@/sync/thumbs";
-import type { ViewerSlide } from "@/db/queries/detail";
+import { Icon } from "@/components/Icon";
+import { formatFullDate } from "@/lib/format";
 
-/**
- * The viewer's overlay chrome: a top bar and a thumbnail filmstrip.
- *
- * Both sit on translucent scrims over an arbitrary photo, so — uniquely in this
- * app — they use fixed on-scrim colours instead of `useTheme()` text colours. A
- * theme-coloured label is unreadable on roughly half of all photographs. The
- * exception is deliberate and confined to this file and `ViewerActionBar`.
- */
+export const viewerBlue = "#0670db";
+export const headerHeight = 50;
+export const actionHeight = 52;
+export const stripHeight = 44;
+const cell = 32;
+const panel = "#fafafa";
 
-const ON_SCRIM = "#ffffff";
-const SCRIM = "rgba(0,0,0,0.45)";
+const styles = StyleSheet.create({
+  header: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: panel,
+    borderBottomColor: "#c8c9cc", borderBottomWidth: StyleSheet.hairlineWidth },
+  row: { height: headerHeight, flexDirection: "row", alignItems: "center", paddingHorizontal: 3 },
+  slot: { alignItems: "center", justifyContent: "center", width: 48, height: 44 },
+  title: { textAlign: "center", color: "#16181b", fontWeight: "600", fontSize: 16 },
+  sub: { textAlign: "center", color: "#3d424a", fontSize: 12, marginTop: 1, fontVariant: ["tabular-nums"] },
+  footer: { position: "absolute", left: 0, bottom: 0, right: 0, backgroundColor: panel,
+    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#d6d7da" },
+  actions: { height: actionHeight, flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    paddingHorizontal: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#e2e3e5" },
+});
 
-/** 44pt-square icon button, the platform minimum touch target. */
-export function ChromeButton({
-  icon,
-  label,
-  onPress,
-  active,
-  disabled,
-  testID,
-}: {
-  icon: IconName;
-  label: string;
-  onPress?: () => void;
-  active?: boolean;
-  disabled?: boolean;
-  testID?: string;
-}) {
-  return (
-    <Pressable
-      testID={testID}
-      onPress={disabled ? undefined : onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: !!disabled, selected: !!active }}
-      style={{
-        width: 44,
-        height: 44,
-        alignItems: "center",
-        justifyContent: "center",
-        borderRadius: 22,
-        backgroundColor: active ? "rgba(255,255,255,0.22)" : "transparent",
-        opacity: disabled ? 0.4 : 1,
-      }}
-    >
-      <Icon name={icon} size={22} color={ON_SCRIM} />
-    </Pressable>
-  );
-}
-
-export function ViewerTopBar({
-  title,
-  subtitle,
-  topInset,
-  onClose,
-  onToggleInfo,
-  infoOpen,
-  send,
-  testID = "viewer-top-bar",
-}: {
-  title: string;
-  subtitle?: string | null;
-  topInset: number;
-  onClose: () => void;
-  onToggleInfo: () => void;
-  infoOpen: boolean;
-  send?: React.ReactNode;
-  testID?: string;
+export function ViewerTopBar({ title, subtitle, topInset, sideInset, onClose, right, local }: {
+  title: string; subtitle?: string; topInset: number; sideInset: number;
+  onClose: () => void; right?: ReactNode; local?: boolean;
 }) {
   const { t } = useTranslation();
-  return (
-    <View
-      testID={testID}
-      style={{
-        position: "absolute",
-        top: 0,
-        left: 0,
-        right: 0,
-        paddingTop: topInset,
-        paddingHorizontal: 4,
-        paddingBottom: 6,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 4,
-        backgroundColor: SCRIM,
-      }}
-    >
-      <ChromeButton testID="viewer-close" icon="back" label={t("common.close")} onPress={onClose} />
+  return <View testID="viewer-top-bar" style={[styles.header, { paddingTop: topInset, paddingHorizontal: sideInset }]}>
+    <View style={styles.row}>
+      <Pressable testID={local ? "local-close" : "viewer-close"} accessibilityRole="button"
+        accessibilityLabel={t(local ? "fusion.local.close" : "common.close")} onPress={onClose} style={styles.slot}>
+        <Icon name="back" size={29} color={viewerBlue} />
+      </Pressable>
       <View style={{ flex: 1 }}>
-        <Text numberOfLines={1} style={{ color: ON_SCRIM, fontWeight: "700", fontSize: 15 }}>
-          {title}
-        </Text>
-        {subtitle ? (
-          <Text numberOfLines={1} style={{ color: "rgba(255,255,255,0.75)", fontSize: 12 }}>
-            {subtitle}
-          </Text>
-        ) : null}
+        <Text testID={local ? "local-filename" : "viewer-title"} numberOfLines={1} ellipsizeMode="middle"
+          maxFontSizeMultiplier={1.25} style={styles.title}>{title}</Text>
+        {!!subtitle && <Text testID="viewer-date" numberOfLines={1} adjustsFontSizeToFit
+          maxFontSizeMultiplier={1.25} style={styles.sub}>{subtitle}</Text>}
       </View>
-      {send}
-      <ChromeButton
-        testID="viewer-info"
-        icon="info"
-        label={t("viewer.info")}
-        onPress={onToggleInfo}
-        active={infoOpen}
-      />
+      <View style={styles.slot}>{right}</View>
     </View>
-  );
+  </View>;
 }
 
-const THUMB = 52;
+export function viewerHeading(name: string | null | undefined, timestamp: number | null | undefined,
+  language: string, fallback: string, computerTime?: string) {
+  const date = computerTime || (timestamp != null && timestamp !== 0 && formatFullDate(timestamp, { locale: language })) || fallback;
+  const title = name?.trim();
+  return title ? { title, subtitle: date } : { title: date };
+}
 
-/**
- * A filmstrip of the pager's own window.
- *
- * The web lightbox shows exactly three tiles (prev / current / next) because a
- * mouse clicks arrows. On a phone the swipe is the primary gesture and the
- * filmstrip's job is *orientation* — where am I in this day — so it scrolls the
- * whole window and keeps the active slide centred.
- */
-export function ThumbnailStrip({
-  slides,
-  activeKey,
-  serverAddress,
-  headers,
-  bottomOffset,
-  onSelect,
-  testID = "viewer-filmstrip",
-}: {
-  slides: ViewerSlide[];
-  activeKey: string | undefined;
-  serverAddress: string;
-  headers: Record<string, string>;
-  bottomOffset: number;
-  onSelect: (index: number) => void;
-  testID?: string;
+export function ViewerFooter({ bottomInset, sideInset, children, actions }: {
+  bottomInset: number; sideInset: number; children?: ReactNode; actions?: ReactNode;
 }) {
-  const db = useDb();
-  const scrollRef = useRef<FlatList<ViewerSlide>>(null);
-  const activeIndex = slides.findIndex((s) => s.key === activeKey);
+  return <View testID="viewer-footer" style={[styles.footer, { paddingBottom: bottomInset, paddingHorizontal: sideInset }]}>
+    {children}
+    {actions && <View style={styles.actions}>{actions}</View>}
+  </View>;
+}
 
+// The same small fixed-pitch strip follows either pager. No album-wide map of
+// thumbnail sources; only visible cells ask for a file or a cached URL.
+export function ThumbnailStrip<T extends { key: string }>({
+  slides, activeIndex, source, onSelect, local,
+}: {
+  slides: T[]; activeIndex: number; source: (slide: T) => ImageSource | undefined;
+  onSelect: (index: number) => void; local?: boolean;
+}) {
+  const ref = useRef<FlatList<T>>(null);
+  const { width } = useWindowDimensions();
+  const previous = useRef<number | null>(null);
   useEffect(() => {
-    if (activeIndex < 0) return;
-    // Keep the active tile roughly centred as the pager moves.
-    scrollRef.current?.scrollToOffset({ offset: Math.max(0, (activeIndex - 2) * (THUMB + 6)), animated: true });
-  }, [activeIndex]);
+    if (activeIndex < 0 || slides.length <= 1) return;
+    const animate = previous.current !== null && Math.abs(previous.current - activeIndex) < 5;
+    previous.current = activeIndex;
+    ref.current?.scrollToIndex({ index: activeIndex, viewPosition: 0.5, animated: animate });
+  }, [activeIndex, slides.length, width]);
 
   if (slides.length <= 1) return null;
-
-  return (
-    <View
-      testID={testID}
-      style={{
-        position: "absolute",
-        left: 0,
-        right: 0,
-        bottom: bottomOffset,
-        paddingVertical: 8,
-        backgroundColor: SCRIM,
+  const id = local ? "local-filmstrip" : "viewer-filmstrip";
+  return <View testID={id} style={{ height: stripHeight, backgroundColor: "#fff" }}>
+    <FlatList ref={ref} data={slides} horizontal showsHorizontalScrollIndicator={false}
+      keyExtractor={s => s.key} extraData={activeIndex} initialNumToRender={local ? 14 : 41}
+      initialScrollIndex={local ? Math.max(0, activeIndex - Math.floor(width / cell / 2)) : undefined}
+      getItemLayout={(_, index) => ({ length: cell, offset: cell * index, index })}
+      windowSize={3}
+      renderItem={({ item, index }) => {
+        const selected = index === activeIndex;
+        return <Pressable testID={id + "-" + item.key} accessibilityRole="button"
+          accessibilityState={{ selected }} accessibilityLabel={String(index + 1) + " / " + slides.length}
+          onPress={() => onSelect(index)}
+          style={{ width: cell, height: stripHeight, alignItems: "center", justifyContent: "center" }}>
+          <View style={{ width: selected ? 31 : 28, height: selected ? 41 : 33, borderRadius: 3,
+            overflow: "hidden", borderWidth: selected ? 1.5 : 0, borderColor: viewerBlue }}>
+            <Image source={source(item)} priority="low" transition={0} recyclingKey={item.key}
+              style={{ width: "100%", height: "100%", backgroundColor: "#e4e6ea" }}
+              contentFit="cover" cachePolicy={local || ("local_uri" in item && !!item.local_uri) ? "memory" : "disk"} />
+          </View>
+        </Pressable>;
       }}
-    >
-      <FlatList
-        ref={scrollRef}
-        data={slides}
-        keyExtractor={slide => slide.key}
-        initialNumToRender={41}
-        getItemLayout={(_, index) => ({ length: THUMB + 6, offset: index * (THUMB + 6), index })}
-        windowSize={3}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 12, gap: 6 }}
-        renderItem={({ item: slide, index }) => {
-          const active = slide.key === activeKey;
-          const file = slide.local_uri ?? (slide.remote_id ? thumbPath(db, slide.remote_id) : null);
-          const source = file ? { uri: file }
-            : slide.image_hash && headers.Authorization
-              ? { uri: squareThumbnailSmallUrl(serverAddress, slide.image_hash), headers }
-              : undefined;
-          return (
-            <Pressable
-              key={slide.key}
-              testID={`viewer-filmstrip-${slide.key}`}
-              onPress={() => onSelect(index)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              style={{
-                width: THUMB,
-                height: THUMB,
-                borderRadius: 6,
-                overflow: "hidden",
-                borderWidth: active ? 2 : 1,
-                borderColor: active ? ON_SCRIM : "rgba(255,255,255,0.35)",
-                opacity: active ? 1 : 0.7,
-              }}
-            >
-              <Image
-                source={source}
-                priority="low"
-                transition={0}
-                style={{ width: "100%", height: "100%", backgroundColor: "rgba(255,255,255,0.1)" }}
-                contentFit="cover"
-                cachePolicy={file ? "memory" : "disk"}
-              />
-            </Pressable>
-          );
-        }}
-      />
-    </View>
-  );
+    />
+  </View>;
 }

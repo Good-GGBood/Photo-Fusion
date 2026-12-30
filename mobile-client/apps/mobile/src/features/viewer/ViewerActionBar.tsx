@@ -18,12 +18,9 @@ import {
  *
  * Presentational — the screen owns the mirror row and the mutation wiring.
  *
- * Like `ViewerChrome`, this sits on a scrim over an arbitrary photo and so uses
- * fixed on-scrim colours rather than theme text colours.
+ * The viewer footer owns the safe area and the common background.
  */
-
-const ON_SCRIM = "#ffffff";
-const ACTIVE_ON_SCRIM = "#fbbf24";
+import { viewerBlue } from "./ViewerChrome";
 
 export type ViewerActionBarProps = {
   permissions: FusionAccountPermissions;
@@ -53,25 +50,9 @@ export function ViewerActionBar(props: ViewerActionBarProps) {
   return (
     <View
       testID="viewer-action-bar"
-      style={{
-        position: "absolute",
-        left: 0,
-        right: 0,
-        bottom: 0,
-        paddingTop: 6,
-        paddingBottom: props.bottomInset + 6,
-        paddingHorizontal: 8,
-        gap: 2,
-        backgroundColor: "rgba(0,0,0,0.45)",
-      }}
+      style={{ flex: 1, minWidth: 0 }}
     >
-      <View
-        style={{
-          flexDirection: "row",
-          justifyContent: "space-around",
-          alignItems: "flex-start",
-        }}
-      >
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-around" }}>
         {props.permissions.edit ? (
           <BarAction
             testID="viewer-favorite"
@@ -147,23 +128,20 @@ function BarAction({
       onPress={available ? onPress : undefined}
       disabled={!available}
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ disabled: !available, selected: !!active }}
       style={{
-        minWidth: 64,
-        minHeight: 48,
+        flex: 1,
+        minHeight: 44,
         alignItems: "center",
         justifyContent: "center",
         gap: 2,
         opacity: available ? 1 : 0.4,
       }}
     >
-      <Icon name={icon} size={22} color={active ? ACTIVE_ON_SCRIM : ON_SCRIM} />
-      <Text
-        numberOfLines={1}
-        style={{ color: ON_SCRIM, fontSize: 10, fontWeight: "600" }}
-      >
-        {available ? label : t("offline.needsConnection")}
-      </Text>
+      <Icon name={icon} size={22} color={active ? "#b86b00" : viewerBlue} />
+      {(!available || icon === "restore") && <Text numberOfLines={1} adjustsFontSizeToFit
+        style={{ color: viewerBlue, fontSize: 10 }}>{available ? label : t("offline.needsConnection")}</Text>}
     </Pressable>
   );
 }

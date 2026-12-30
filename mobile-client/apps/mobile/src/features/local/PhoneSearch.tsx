@@ -171,7 +171,7 @@ export function SearchReport({ state, request, retry }: {
   </>;
 }
 
-export function VaultButton({ item }: { item?: DeviceItem }) {
+export function VaultButton({ item, tint }: { item?: DeviceItem; tint?: string }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const id = item && deviceId(item);
@@ -184,7 +184,7 @@ export function VaultButton({ item }: { item?: DeviceItem }) {
     onPress={item ? () => Alert.alert(label,t("fusion.phone.warning"),[
       { text: t("selection.cancel"), style: "cancel" }, { text: label, onPress: open },
     ]) : open}>
-    <Ionicons name="lock-closed-outline" size={20} color={item ? "white" : theme.brand} />
+    <Ionicons name="lock-closed-outline" size={22} color={item ? tint ?? "white" : theme.brand} />
     {!item && <Text style={{ color: theme.brand, fontSize: 16 }}>{label}</Text>}
   </Pressable>;
 }

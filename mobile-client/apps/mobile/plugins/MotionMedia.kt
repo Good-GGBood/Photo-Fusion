@@ -107,7 +107,9 @@ internal object MotionMedia {
     // whole JPEG. Read metadata segments and seek directly to the declared clip.
     private val flag = Regex("""\b(?:MotionPhoto|MicroVideo)\s*=\s*["']1["']""")
     private val length = Regex("""\b(?:MicroVideoOffset|Length)\s*=\s*["']([0-9]{1,18})["']""")
-    fun hasClip(input: java.nio.channels.FileChannel): Boolean {
+    fun hasClip(input: java.nio.channels.FileChannel): Boolean = clipRange(input) != null
+
+    fun clipRange(input: java.nio.channels.FileChannel): LongRange? {
         val size = input.size()
         val scratch = java.nio.ByteBuffer.allocate(16)
         fun header(pos: Long, count: Int): Boolean {
@@ -142,50 +144,50 @@ internal object MotionMedia {
             }
             return false
         }
-        if (!header(0, 8)) return false
+        if (!header(0, 8)) return null
         if (scratch.getInt(4) == 0x66747970) {
             // HEIF/AVIF: skip image boxes and validate the mpvd payload.
             var pos = 0L
             repeat(48) {
-                if (!header(pos, 8)) return false
+                if (!header(pos, 8)) return null
                 val type = scratch.getInt(4)
                 var bytes = scratch.getInt(0).toLong() and 0xffffffffL
                 val offset = if (bytes == 1L) 16 else 8
                 if (offset == 16) {
-                    if (!header(pos, 16)) return false
+                    if (!header(pos, 16)) return null
                     bytes = scratch.getLong(8)
                 }
-                if (bytes < offset || bytes > size - pos) return false
-                if (type == 0x6d707664) return video(pos + offset, pos + bytes)
+                if (bytes < offset || bytes > size - pos) return null
+                if (type == 0x6d707664) return if (video(pos + offset, pos + bytes)) (pos + offset) until (pos + bytes) else null
                 pos += bytes
             }
-            return false
+            return null
         }
-        if (scratch.getShort(0).toInt() != -40) return false // JPEG SOI
+        if (scratch.getShort(0).toInt() != -40) return null // JPEG SOI
         var pos = 2L
         repeat(32) {
-            if (pos > 262144 || !header(pos, 4)) return false
+            if (pos > 262144 || !header(pos, 4)) return null
             val marker = scratch.getShort(0).toInt() and 0xffff
-            if (marker !in 0xffc0..0xfffe || marker == 0xffda || marker == 0xffd9) return false
+            if (marker !in 0xffc0..0xfffe || marker == 0xffda || marker == 0xffd9) return null
             val bytes = scratch.getShort(2).toInt() and 0xffff
-            if (bytes < 2 || pos + 2 + bytes > size) return false
+            if (bytes < 2 || pos + 2 + bytes > size) return null
             if (marker == 0xffe1 && bytes > 32 && header(pos + 4, 8) &&
                 scratch.getLong(0) == 0x687474703a2f2f6eL) { // http://n
                 val buf = java.nio.ByteBuffer.allocate(bytes - 2)
                 while (buf.hasRemaining()) {
-                    if (input.read(buf, pos + 4 + buf.position()) <= 0) return false
+                    if (input.read(buf, pos + 4 + buf.position()) <= 0) return null
                 }
                 val xml = String(buf.array(), Charsets.ISO_8859_1)
                 if (xml.startsWith("http://ns.adobe.com/xap/1.0/") && flag.containsMatchIn(xml)) {
-                    return length.findAll(xml).take(12).any { match ->
+                    length.findAll(xml).take(12).forEach { match ->
                         val start = size - match.groupValues[1].toLong()
-                        start > pos + bytes && video(start, size)
+                        if (start > pos + bytes && video(start, size)) return start until size
                     }
                 }
             }
             pos += 2 + bytes
         }
-        return false
+        return null
     }
 
     fun inspect(file: File, mime: String): Motion? {

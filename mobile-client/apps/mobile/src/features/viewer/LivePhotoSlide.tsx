@@ -2,12 +2,12 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { embeddedMediaUrl, endpoints, mediaHeaders, useApiClient } from "@librephotos/api-client";
-import { Icon } from "@/components/Icon";
+import { MotionGlyph } from "@/components/MediaBadge";
 import { tokenStorage } from "@/lib/tokenStorage";
 import { serverAddress } from "@/lib/apiClient";
 import { VideoSlide } from "./VideoSlide";
 
-type SlideProps = { base: string; width: number; height: number; top: number };
+type SlideProps = { base: string; width: number; height: number; top: number; left?: number; visible?: boolean; motion?: boolean };
 
 /** Keep the still mounted while clip metadata arrives or focus moves away. */
 export function LivePhotoSlide({ uri, photoHash, children, ...props }: SlideProps & {
@@ -20,12 +20,41 @@ export function LivePhotoSlide({ uri, photoHash, children, ...props }: SlideProp
     {uri && photoHash ? (
       <LivePhotoControls key={JSON.stringify([props.base, photoHash, uri])}
         {...props} uri={uri} photoHash={photoHash} />
+    ) : props.motion && props.visible !== false ? (
+      <MotionLabel top={props.top} left={props.left} />
     ) : null}
   </View>;
 }
 
+// Locate the mark inside the contained photo, including wide panoramas and
+// pillarboxed portraits. Skip the first few pixels along the image edge.
+export function motionPosition(width: number, height: number, ratio?: number | null) {
+  const aspect = ratio && Number.isFinite(ratio) && ratio > 0 ? ratio : width / height;
+  return {
+    left: Math.min(Math.max(0, width - 100), 9 + Math.max(0, (width - height * aspect) / 2)),
+    top: Math.min(Math.max(0, height - 32), 7 + Math.max(0, (height - width / aspect) / 2)),
+  };
+}
+
+function Mark() {
+  const { t } = useTranslation();
+  return <View style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 6,
+    height: 24, borderRadius: 5, backgroundColor: "rgba(250,250,250,0.85)" }}>
+    <MotionGlyph color="#45474a" />
+    <Text maxFontSizeMultiplier={1.2} style={{ color: "#424447", fontSize: 13, fontWeight: "500" }}>
+      {t("fusion.sendPhotos.motion")}
+    </Text>
+  </View>;
+}
+
+export function MotionLabel({ top, left = 9 }: { top: number; left?: number }) {
+  return <View pointerEvents="none" testID="viewer-motion-label" style={{ position: "absolute", top, left }}>
+    <Mark />
+  </View>;
+}
+
 /** Only the visible, focused photo with a confirmed clip owns a player. */
-function LivePhotoControls({ uri, base, photoHash, width, height, top }: SlideProps & {
+function LivePhotoControls({ uri, base, photoHash, width, height, top, left = 9, visible = true }: SlideProps & {
   uri: string; photoHash: string;
 }) {
   const { t } = useTranslation();
@@ -69,17 +98,21 @@ function LivePhotoControls({ uri, base, photoHash, width, height, top }: SlidePr
     }
   }, [base, client, fail, photoHash, uri]);
   const playing = session !== null;
+  if (!visible && !playing && !loading) return null;
   return <View pointerEvents="box-none" style={{ position: "absolute", left: 0, top: 0, width, height, backgroundColor: playing ? "#000" : "transparent" }}>
     {playing ? <VideoSlide uri={uri} posterUri={null} headers={session.headers}
       width={width} height={height} active fullscreenEnabled={false} testID="viewer-live-video"
       onEnd={stop} onError={fail} onReady={ready} onBackground={stop} /> : null}
-    <View pointerEvents="box-none" style={{ position: "absolute", top, left: 16, right: 16, alignItems: "flex-start" }}>
+    <View pointerEvents="box-none" style={{ position: "absolute", top: playing || loading || failed ? 9 : top, left: playing || loading || failed ? 9 : left, right: 9, alignItems: "flex-start" }}>
       <Pressable testID="viewer-live-toggle" accessibilityRole="button"
         accessibilityLabel={t(playing || loading ? "fusion.livePhoto.backToPhoto" : failed ? "fusion.livePhoto.retry" : "fusion.livePhoto.play")}
         onPress={playing || loading ? stop : () => void play()}
-        style={{ minHeight: 44, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 22, backgroundColor: "rgba(0,0,0,0.65)" }}>
-        <Icon name={playing || loading ? "photo" : "play"} color="#fff" size={20} />
-        <Text style={{ color: "#fff", fontSize: 14 }}>{t(playing || loading ? "fusion.livePhoto.backToPhoto" : failed ? "fusion.livePhoto.retry" : "fusion.livePhoto.play")}</Text>
+        hitSlop={10}>
+        {playing || loading || failed ? (
+          <Text style={{ color: "#fff", fontSize: 14, padding: 10, borderRadius: 8, backgroundColor: "rgba(0,0,0,0.7)" }}>
+            {t(playing || loading ? "fusion.livePhoto.backToPhoto" : "fusion.livePhoto.retry")}
+          </Text>
+        ) : <Mark />}
       </Pressable>
       {loading ? <View style={{ marginTop: 8, padding: 10, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "rgba(0,0,0,0.65)", borderRadius: 10 }}>
         <ActivityIndicator color="#fff" /><Text style={{ color: "#fff" }}>{t("fusion.livePhoto.loading")}</Text>

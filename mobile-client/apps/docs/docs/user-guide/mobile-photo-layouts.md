@@ -10,6 +10,14 @@ Android QA 0.6.60 keeps **Photos**, **Albums**, **Search**, **Backup** and **Pro
 
 Tap to open an item, swipe between items, and pinch or double tap a photo to zoom. The layout control and **Profile** let you change the view and theme without signing in.
 
+### Preview a motion photo
+
+Photo Fusion Android QA 0.6.66 uses the same photo header and filmstrip in the device and combined galleries. Tap a frame to jump to it. Tap the main photo to hide or restore the controls. The available actions depend on the source and your account permissions.
+
+The bottom left of a thumbnail shows a ring for motion photos or a play icon and duration for videos. Hold the body of the thumbnail for a muted preview. Open the photo and hold it at normal zoom to play with sound. Release to return to the still. To enter selection mode, hold the ring or an ordinary photo. Sending the moving part is optional.
+
+A computer-only clip needs a connection. On Android, local preview needs a readable embedded clip of at most 64 MiB, free cache space and a supported video codec. The app releases the temporary video when the preview closes.
+
 ### If the computer is unavailable
 
 In Android QA 0.6.61, a connection failure pauses automatic computer searches. If the computer is slow, you can switch to **Search on phone** before the request times out. Continue typing after a connection failure to check details already synced from your computer. A failed refresh keeps the previous results for the same search. Scroll for the remaining matches and actions on smaller screens.

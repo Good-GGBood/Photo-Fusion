@@ -56,6 +56,12 @@ export function remotePhotoIdByHash(
  * the lightbox looked unimplemented.
  */
 export type ViewerSlide = {
+  deviceId?: string;
+  revision?: string;
+  live?: boolean;
+  aspectRatio?: number | null;
+  timestamp?: number | null;
+  fileName?: string | null;
   key: string;
   remote_id: string | null;
   local_id: string | null;

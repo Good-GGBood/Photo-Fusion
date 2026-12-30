@@ -17,7 +17,7 @@ import type { ViewerSlide } from "@/db/queries/detail";
 import {createViewerContext} from './context';
 
 /** The subset of a grid tile the viewer can render a slide from. */
-export type ViewerSeedSource = {
+export type ViewerSeedSource = Pick<ViewerSlide, "deviceId" | "revision" | "live" | "aspectRatio" | "timestamp" | "fileName"> & {
   key: string;
   photoId?: string | null;
   imageHash?: string | null;

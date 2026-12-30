@@ -17,7 +17,9 @@ export function createViewerContext(items:readonly ViewerSeedSource[]):string {
   const key=item.photoId??item.key;
   if(!key||seen.has(key))continue;
   seen.add(key);
-  slides.push({key,remote_id:item.photoId??null,local_id:!item.photoId&&item.localUri?item.key:null,image_hash:item.imageHash??null,local_uri:item.localUri??null,type:item.type??null});
+  slides.push({key,remote_id:item.photoId??null,local_id:!item.photoId&&item.localUri?item.key:null,image_hash:item.imageHash??null,local_uri:item.localUri??null,type:item.type??null,
+    deviceId:item.deviceId,revision:item.revision,live:item.live,aspectRatio:item.aspectRatio,
+    timestamp:item.timestamp,fileName:item.fileName});
  }
  contexts.set(token,slides);
  while(contexts.size>MAX_CONTEXTS){const oldest=contexts.keys().next();if(oldest.done)break;contexts.delete(oldest.value);}

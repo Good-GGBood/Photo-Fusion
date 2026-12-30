@@ -24,6 +24,11 @@ class CheckMotionMedia {
         verify(!hasClip(photo) && hasClip(file));
         MotionMedia.Motion motion = media.inspect(file, "image/jpeg");
         verify(motion != null);
+        try (FileInputStream input = new FileInputStream(file)) {
+            var range = media.clipRange(input.getChannel());
+            verify(range != null && range.getFirst() == motion.getVideoStart());
+            verify(range.getLast() + 1 == file.length() && range.getLast() - range.getFirst() + 1 == movie.length());
+        }
         byte[] bytes = Files.readAllBytes(file.toPath());
         verify(Arrays.equals(Arrays.copyOfRange(bytes, (int)motion.getVideoStart(), bytes.length),
             Files.readAllBytes(movie.toPath())));

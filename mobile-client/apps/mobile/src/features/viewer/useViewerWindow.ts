@@ -72,6 +72,7 @@ export function rowToSlide(r: MergedTimelineRow): ViewerSlide {
     image_hash: r.image_hash,
     local_uri: r.local_uri,
     type: r.type,
+    aspectRatio: r.aspect_ratio,
   };
 }
 

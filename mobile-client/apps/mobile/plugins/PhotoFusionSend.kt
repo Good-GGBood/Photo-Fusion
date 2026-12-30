@@ -332,9 +332,67 @@ class PhotoFusionSend(private val app: ReactApplicationContext) : ReactContextBa
         }
     }
 
+    // Extract only the validated video range into private, short-lived cache.
+    // The bridge accepts library IDs, never arbitrary filenames or offsets.
+    private val previews = File(app.cacheDir, "motion-preview")
+    private val previewFiles = mutableMapOf<String, File>()
+    private var previewReady = false
+
+    @ReactMethod
+    fun createMotionPreview(mediaId: String, promise: Promise) {
+        val id = mediaId.toLongOrNull()
+        if (id == null || id <= 0) { promise.reject("unavailable", "Invalid media"); return }
+        io.execute {
+            val token = UUID.randomUUID().toString()
+            val file = File(previews, "$token.mp4")
+            try {
+                if (!previewReady) {
+                    previews.mkdirs()
+                    previews.listFiles()?.filter { it.isFile && it.extension == "mp4" }?.forEach { it.delete() }
+                    previewReady = true
+                }
+                if (previewFiles.size >= 3) throw IOException()
+                val descriptor = app.contentResolver.openFileDescriptor(photoUri(id), "r") ?: throw IOException()
+                android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { stream ->
+                    val input = stream.channel
+                    val range = MotionMedia.clipRange(input) ?: throw IOException()
+                    val count = range.last - range.first + 1
+                    if (count !in 1L..(64L * 1024 * 1024) || previews.usableSpace < count + 16L * 1024 * 1024)
+                        throw IOException()
+                    file.outputStream().use { output ->
+                        var n = 0L
+                        while (n < count) {
+                            val sent = input.transferTo(range.first + n, count - n, output.channel)
+                            if (sent <= 0) throw IOException()
+                            n += sent
+                        }
+                    }
+                }
+                previewFiles[token] = file
+                io.schedule({ previewFiles.remove(token)?.delete() }, 5, TimeUnit.MINUTES)
+                val result = Arguments.createMap()
+                result.putString("id", token)
+                result.putString("uri", Uri.fromFile(file).toString())
+                promise.resolve(result)
+            } catch (_: Exception) {
+                file.delete()
+                promise.reject("unavailable", "Motion preview unavailable")
+            }
+        }
+    }
+
+    @ReactMethod
+    fun releaseMotionPreview(id: String) {
+        io.execute { previewFiles.remove(id)?.delete() }
+    }
+
     override fun invalidate() {
         active?.let { cancel(it.id) }
-        io.shutdownNow()
+        io.execute {
+            previewFiles.values.forEach { it.delete() }
+            previewFiles.clear()
+            io.shutdownNow()
+        }
         super.invalidate()
     }
 }
