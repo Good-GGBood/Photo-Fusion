@@ -115,6 +115,20 @@ it("reopens a failed device file locally without contacting the computer", () =>
   expect(fetcher).not.toHaveBeenCalled();
 });
 
+it("ignores a delayed device failure from the previous attempt after retry succeeds", () => {
+  const ui = renderWithProviders(<DevicePhotoSlide active top={90} width={390} height={844}
+    source={{ uri: "content://media/retry" }} testID="file" />, makeMockClient(async () => jsonResponse({}, 404)));
+  const staleError: unknown = ui.getByTestId("file").props.onError;
+  function handler(value: unknown): value is () => void { return typeof value === "function"; }
+  if (!handler(staleError)) throw new Error("No device failure handler");
+  act(() => staleError());
+  fireEvent.press(ui.getByTestId("viewer-media-retry"));
+  fireEvent(ui.getByTestId("file"), "display");
+  act(() => staleError());
+  expect(ui.queryByTestId("viewer-media-error")).toBeNull();
+  expect(ui.queryByTestId("viewer-media-retry")).toBeNull();
+});
+
 it("keeps a retry available on network failure without clearing credentials or looping", async () => {
   const fetcher = jest.fn(async () => { throw new TypeError("offline"); });
   const ui = renderWithProviders(video(), makeMockClient(fetcher));

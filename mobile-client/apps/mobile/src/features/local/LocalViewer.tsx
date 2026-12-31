@@ -1,5 +1,6 @@
 import { deviceId, VaultButton, phoneTools } from "./PhoneSearch";
 import { useCallback, useRef, useState } from "react";
+import { usePagerDrag } from "@/features/viewer/viewerGestures";
 import { FlatList, Modal, Pressable, StatusBar, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -100,6 +101,7 @@ export function LocalViewer({
   const window = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [{ width, height: available }, setSize] = useState({ width: window.width, height: window.height });
+  const drag = usePagerDrag(pager, width, items, !!preview);
   const current = items[index];
   const localId = current && deviceId(current);
   const motion = useMotionPhoto(current);
@@ -129,6 +131,7 @@ export function LocalViewer({
           data={items}
           horizontal
           pagingEnabled
+          {...drag}
           showsHorizontalScrollIndicator={false}
           initialScrollIndex={index}
           getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
