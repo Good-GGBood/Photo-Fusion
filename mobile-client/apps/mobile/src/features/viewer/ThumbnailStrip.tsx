@@ -1,0 +1,185 @@
+import { type ComponentPropsWithRef, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Animated, useAnimatedValue, Pressable, StyleSheet, View, useWindowDimensions, type NativeScrollEvent } from "react-native";
+import { Image, type ImageSource } from "expo-image";
+import { stripHeight, viewerBlue } from "./ViewerChrome";
+
+const pitch = 36;
+type Frame = { key: string; local_uri?: string | null };
+const styles = StyleSheet.create({
+  strip: { height: stripHeight, backgroundColor: "#fff" },
+  cell: { width: pitch, height: stripHeight, alignItems: "center", justifyContent: "center" },
+  image: { width: pitch - 5, height: 34, borderRadius: 3, backgroundColor: "#e4e6ea" },
+  focus: { ...StyleSheet.absoluteFill, borderRadius: 3, borderWidth: 1.25, borderColor: viewerBlue },
+  preview: { ...StyleSheet.absoluteFill, backgroundColor: "#fff" },
+});
+
+export function centerIndex(x: number, count: number) {
+  return Math.max(0, Math.min(count - 1, Math.round(x / pitch)));
+}
+
+// The pager stays on the last committed item while the finger moves. Only
+// this one downsampled image changes, without opening players or fetching detail.
+export function FilmstripPreview({ source, device }: { source: ImageSource; device: boolean }) {
+  return <View testID="filmstrip-preview" pointerEvents="none" style={styles.preview}>
+    <Image source={source} contentFit="contain" priority="high" transition={0}
+      cachePolicy={device ? "memory" : "memory-disk"} allowDownscaling style={StyleSheet.absoluteFill} />
+  </View>;
+}
+
+const Thumbnail = memo(function Thumbnail({ item, index, total, selected, source, id, local, choose, offset }: {
+  offset: Animated.Value; item: Frame; index: number; total: number; selected: boolean; id: string; local?: boolean;
+  source: (index: number) => ImageSource | undefined; choose: (index: number) => void;
+}) {
+  // Drive the lens on the native scroll clock. The layout pitch never
+  // changes, so enlarging the centre frame cannot displace the scroll target.
+  const lens = useMemo(() => {
+    const inputRange = [(index - 1) * pitch, index * pitch, (index + 1) * pitch];
+    return {
+      scale: offset.interpolate({ inputRange, outputRange: [1, 1.2, 1], extrapolate: "clamp" }),
+      opacity: offset.interpolate({ inputRange, outputRange: [0, 1, 0], extrapolate: "clamp" }),
+    };
+  }, [index, offset]);
+  const image = useMemo(() => source(index), [source, index]);
+  return <Pressable testID={id + "-" + item.key} accessibilityRole="button"
+    accessibilityState={{ selected }} accessibilityLabel={String(index + 1) + " / " + total}
+    onPress={() => choose(index)} style={styles.cell}>
+    <Animated.View style={{ transform: [{ scale: lens.scale }] }}>
+      <Image source={image} priority="low" transition={0} recyclingKey={item.key}
+        style={styles.image} contentFit="cover" cachePolicy={local || item.local_uri ? "memory" : "memory-disk"} />
+      <Animated.View pointerEvents="none" style={[styles.focus, { opacity: lens.opacity }]} />
+    </Animated.View>
+  </Pressable>;
+});
+
+// Use one native event for the continuous lens and the discrete frame changes.
+// Listening to an Animated.Value instead would add a separate async round trip.
+function ScrollTrack({ offset, onOffset, ...props }: ComponentPropsWithRef<typeof Animated.FlatList<Frame>> & {
+  offset: Animated.Value; onOffset: (x: number) => void;
+}) {
+  const scroll = useMemo(() => Animated.event<NativeScrollEvent>(
+    [{ nativeEvent: { contentOffset: { x: offset } } }],
+    { useNativeDriver: true, listener: event => onOffset(event.nativeEvent.contentOffset.x) },
+  ), [offset, onOffset]);
+  return <Animated.FlatList<Frame> {...props} onScroll={scroll} />;
+}
+
+export function ThumbnailStrip<T extends Frame>({
+  slides, activeIndex, source, onSelect, onPreview, local, disabled = false,
+}: {
+  slides: T[]; activeIndex: number; source: (slide: T) => ImageSource | undefined;
+  onSelect: (index: number) => void; onPreview: (index: number | null) => void;
+  local?: boolean; disabled?: boolean;
+}) {
+  const list = useRef<Animated.FlatList<Frame>>(null);
+  const offset = useAnimatedValue(Math.max(0, activeIndex) * pitch);
+  const window = useWindowDimensions();
+  const [width, setWidth] = useState(window.width);
+  const edge = Math.max(0, (width - pitch) / 2);
+  const dragging = useRef(false);
+  const released = useRef(false);
+  const center = useRef(-1);
+  const [preview, setPreview] = useState<number | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const previous = useRef<{ index: number; width: number; key?: string } | null>(null);
+  const count = slides.length;
+  const sourceAt = useCallback((index: number) => source(slides[index]), [source, slides]);
+  const activeKey = slides[activeIndex]?.key;
+  const id = local ? "local-filmstrip" : "viewer-filmstrip";
+
+  const align = useCallback((index: number, animated: boolean) => {
+    if (index < 0 || index >= count || count <= 1) return;
+    list.current?.scrollToOffset({ offset: pitch * index, animated });
+  }, [count]);
+
+  // Do not feed the changing preview back to the scroll view. Rebase without
+  // animation when earlier pages are prepended or the viewport changes size.
+  useLayoutEffect(() => {
+    if (dragging.current && !disabled && previous.current?.width === width) return;
+    const last = previous.current;
+    previous.current = { index: activeIndex, width, key: activeKey };
+    if (dragging.current) {
+      clearTimeout(timer.current);
+      dragging.current = false;
+      setPreview(null);
+      onPreview(null);
+    }
+    if (last && last.width === width && last.index === activeIndex && last.key === activeKey) return;
+    align(activeIndex, !!last && last.width === width && last.key !== activeKey && Math.abs(last.index - activeIndex) < 12);
+  }, [activeIndex, activeKey, align, width, disabled, onPreview]);
+
+  useEffect(() => () => {
+    clearTimeout(timer.current);
+    if (dragging.current) onPreview(null);
+  }, [onPreview]);
+
+  const choose = useCallback((index: number) => {
+    if (disabled || !slides[index]) return;
+    clearTimeout(timer.current);
+    dragging.current = false;
+    setPreview(null);
+    onPreview(null);
+    previous.current = { index, width, key: slides[index].key };
+    align(index, true);
+    onSelect(index);
+  }, [align, disabled, onPreview, onSelect, slides, width]);
+
+  const update = useCallback((x: number) => {
+    const index = centerIndex(x, count);
+    if (index === center.current) return;
+    center.current = index;
+    setPreview(index);
+    onPreview(index);
+  }, [count, onPreview]);
+  const settle = useCallback(() => {
+    if (dragging.current && released.current) choose(center.current);
+  }, [choose]);
+  // A slow drag can finish without a momentum-end callback. Never settle a
+  // stationary finger until it lifts, and keep following every inertial frame.
+  const afterScroll = useCallback(() => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(settle, 120);
+  }, [settle]);
+  const onOffset = useCallback((value: number) => {
+    if (!dragging.current) return;
+    update(value);
+    if (released.current) afterScroll();
+  }, [afterScroll, update]);
+
+  if (count <= 1) return null;
+  return <View testID={id} style={styles.strip} onLayout={e => {
+    const measured = e.nativeEvent.layout.width;
+    if (measured > 0) setWidth(measured);
+  }}>
+    <ScrollTrack ref={list} testID={id + "-scroll"} data={slides} horizontal
+      scrollEnabled={!disabled} showsHorizontalScrollIndicator={false}
+      snapToInterval={pitch} decelerationRate="fast" bounces={false} overScrollMode="never"
+      scrollEventThrottle={16} contentContainerStyle={{ paddingHorizontal: edge }}
+      keyExtractor={s => s.key} extraData={preview ?? activeIndex} initialNumToRender={local ? 16 : 41}
+      initialScrollIndex={local ? Math.max(0, activeIndex - Math.floor(edge / pitch)) : undefined}
+      getItemLayout={(_, index) => ({ length: pitch, offset: edge + pitch * index, index })}
+      onContentSizeChange={() => { if (!dragging.current) align(activeIndex, false); }}
+      windowSize={5} onScrollBeginDrag={event => {
+        if (disabled) return;
+        clearTimeout(timer.current);
+        dragging.current = true;
+        released.current = false;
+        center.current = -1;
+        update(event.nativeEvent.contentOffset.x);
+      }}
+      offset={offset} onOffset={onOffset}
+      onScrollEndDrag={event => {
+        if (!dragging.current) return;
+        update(event.nativeEvent.contentOffset.x);
+        released.current = true;
+        afterScroll();
+      }}
+      onMomentumScrollEnd={event => {
+        if (!dragging.current || !released.current) return;
+        update(event.nativeEvent.contentOffset.x);
+        settle();
+      }}
+      renderItem={({ index }) => <Thumbnail offset={offset} id={id} item={slides[index]} index={index} total={count}
+        selected={index === (preview ?? activeIndex)} source={sourceAt} local={local} choose={choose} />}
+    />
+  </View>;
+}

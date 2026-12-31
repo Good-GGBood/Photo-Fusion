@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator, Alert, AppState, NativeModules, Platform, Pressable, Text, View,
+  ActivityIndicator, Alert, AppState, Modal, NativeModules, Platform, Pressable, ScrollView, StyleSheet, Text, View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { ApiError, embeddedMediaUrl, endpoints, mediaHeaders, photoUrl, videoUrl } from "@librephotos/api-client";
@@ -60,6 +61,12 @@ function SendButton({ items, allowRemote, iconOnly, viewerTint, motion }: Props)
   const [busy, setBusy] = useState(false);
   const active = useRef<string | null>(null);
   const [includeLive, setIncludeLive] = useState(false);
+  const [options, setOptions] = useState(false);
+  const showChoice = motion ?? items.some(item => item.type !== "video");
+  function closeOptions() {
+    setOptions(false);
+    setIncludeLive(false);
+  }
   const bridge = NativeModules.PhotoFusionSend;
   useEffect(() => () => {
     const id = active.current;
@@ -78,8 +85,8 @@ function SendButton({ items, allowRemote, iconOnly, viewerTint, motion }: Props)
     if (active.current) return;
     const id = String(++sequence);
     active.current = id;
-    const include = includeLive;
-    setIncludeLive(false);
+    const include = showChoice && includeLive;
+    closeOptions();
     setBusy(true);
     try {
       if (!bridge) throw { code: "unavailable" };
@@ -168,8 +175,10 @@ function SendButton({ items, allowRemote, iconOnly, viewerTint, motion }: Props)
   // Offer a per-send choice without pre-reading every file while the user selects
   // or swipes. The native bridge applies it only to images with a motion clip.
   return (
-    <View style={{ flexDirection: viewerTint ? "row-reverse" : "row", alignItems: "center", gap: viewerTint ? 0 : 6 }}>
-      {(motion ?? items.some(item => item.type !== "video")) ? (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+      {viewerTint && options && showChoice && <MotionSendSheet includeLive={includeLive}
+        toggle={() => setIncludeLive(value => !value)} close={closeOptions} send={() => void send()} />}
+      {!viewerTint && showChoice ? (
         <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: includeLive }}
           accessibilityLabel={t("fusion.sendPhotos.live")} accessibilityHint={t("fusion.sendPhotos.liveHint")}
           testID="send-live" onPress={() => setIncludeLive(value => !value)}
@@ -178,14 +187,14 @@ function SendButton({ items, allowRemote, iconOnly, viewerTint, motion }: Props)
           <Ionicons name={includeLive ? "checkmark-circle" : "ellipse-outline"} size={20}
             color={includeLive || iconOnly ? tint : theme.muted} />
           <Text maxFontSizeMultiplier={1.2} style={{ color: includeLive || iconOnly ? tint : theme.text,
-            fontSize: viewerTint ? 12 : 14, fontWeight: includeLive ? "600" : "400" }}>
-            {t(viewerTint ? "fusion.sendPhotos.live" : "fusion.sendPhotos.motion")}
+            fontSize: 14, fontWeight: includeLive ? "600" : "400" }}>
+            {t("fusion.sendPhotos.motion")}
           </Text>
         </Pressable>
       ) : null}
       <Pressable
         accessibilityRole="button" accessibilityLabel={t("fusion.sendPhotos.title")}
-        testID="send-photos" onPress={() => void send()}
+        testID="send-photos" onPress={() => viewerTint && showChoice ? setOptions(true) : void send()}
         style={{ flexDirection: "row", gap: 5, minWidth: 44, minHeight: 44, borderRadius: 16,
           paddingHorizontal: iconOnly ? 0 : 14, alignItems: "center", justifyContent: "center",
           backgroundColor: iconOnly ? "transparent" : theme.brand }}
@@ -195,4 +204,49 @@ function SendButton({ items, allowRemote, iconOnly, viewerTint, motion }: Props)
       </Pressable>
     </View>
   );
+}
+
+// Ask only for a live photo opened in the viewer. No files are staged before
+// the user confirms. The platform chooser still owns the destination list.
+function MotionSendSheet({ includeLive, toggle, close, send }: {
+  includeLive: boolean; toggle: () => void; close: () => void; send: () => void;
+}) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  return <Modal visible transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={close}>
+    <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.32)" }}>
+      <Pressable testID="dismiss-send-options" accessible={false} style={StyleSheet.absoluteFill} onPress={close} />
+      <View testID="send-options" accessibilityViewIsModal style={{ backgroundColor: theme.card,
+        alignSelf: "center", width: "100%", maxWidth: 520, maxHeight: "90%", borderTopLeftRadius: 22, borderTopRightRadius: 22,
+        paddingHorizontal: 20, paddingBottom: Math.max(16, insets.bottom + 8), paddingTop: 8 }}>
+        <ScrollView bounces={false} contentContainerStyle={{ gap: 12 }}>
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <Text accessibilityRole="header" style={{ flex: 1, fontSize: 17, fontWeight: "600", color: theme.text }}>
+              {t("fusion.sendPhotos.title")}
+            </Text>
+            <Pressable testID="close-send-options" accessibilityRole="button" accessibilityLabel={t("common.close")}
+              onPress={close} style={{ width: 44, height: 44, alignItems: "flex-end", justifyContent: "center" }}>
+              <Ionicons name="close-circle" size={25} color={theme.muted} />
+            </Pressable>
+          </View>
+          <Pressable testID="send-live" accessibilityRole="checkbox" accessibilityState={{ checked: includeLive }}
+            accessibilityLabel={t("fusion.sendPhotos.live")} accessibilityHint={t("fusion.sendPhotos.liveHint")}
+            onPress={toggle} style={{ minHeight: 52, flexDirection: "row", gap: 14, alignItems: "center" }}>
+            <View style={{ flex: 1, gap: 5 }}>
+              <Text style={{ fontSize: 16, fontWeight: "500", color: theme.text }}>{t("fusion.sendPhotos.live")}</Text>
+              <Text style={{ fontSize: 13, lineHeight: 19, color: theme.muted }}>{t("fusion.sendPhotos.viewerHint")}</Text>
+            </View>
+            <Ionicons name={includeLive ? "checkmark-circle" : "ellipse-outline"} size={26}
+              color={includeLive ? theme.brand : theme.muted} />
+          </Pressable>
+          <Pressable testID="confirm-send" accessibilityRole="button" onPress={send}
+            style={{ minHeight: 46, borderRadius: 14, backgroundColor: theme.brand, alignItems: "center",
+              justifyContent: "center", marginTop: 8 }}>
+            <Text style={{ fontSize: 16, fontWeight: "600", color: theme.onBrand }}>{t("fusion.sendPhotos.button")}</Text>
+          </Pressable>
+        </ScrollView>
+      </View>
+    </View>
+  </Modal>;
 }

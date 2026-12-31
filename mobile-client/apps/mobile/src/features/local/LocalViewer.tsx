@@ -11,9 +11,12 @@ import { VideoSlide } from "@/features/viewer/VideoSlide";
 import { useMotionPhoto } from "@/components/MediaBadge";
 import { MotionLabel, motionPosition } from "@/features/viewer/LivePhotoSlide";
 import {
-  ViewerTopBar, ThumbnailStrip, ViewerFooter, actionHeight, headerHeight, stripHeight, viewerBlue, viewerHeading,
+  ViewerTopBar, ViewerFooter, actionHeight, headerHeight, stripHeight, viewerBlue, viewerHeading,
 } from "@/features/viewer/ViewerChrome";
+import { FilmstripPreview, ThumbnailStrip } from "@/features/viewer/ThumbnailStrip";
 import type { DeviceItem } from "./useDeviceGallery";
+
+function deviceThumbnail(item: DeviceItem) { return { uri: item.localUri }; }
 
 function Slide({
   item,
@@ -86,6 +89,12 @@ export function LocalViewer({
   const { t, i18n } = useTranslation();
   const pager = useRef<FlatList<DeviceItem>>(null);
   const [index, setIndex] = useState(start);
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
+  const preview = previewIndex == null ? undefined : items[previewIndex];
+  const chooseFrame = useCallback((next: number) => {
+    pager.current?.scrollToIndex({ index: next, animated: false });
+    setIndex(next);
+  }, []);
   const [controls, setControls] = useState(true);
   const toggle = useCallback(() => setControls((show) => !show), []);
   const window = useWindowDimensions();
@@ -99,8 +108,9 @@ export function LocalViewer({
   const top = controls ? insets.top + headerHeight : 0;
   const bottom = controls ? insets.bottom + actionHeight + (strip ? stripHeight : 0) : 0;
   const height = Math.max(1, available - top - bottom);
-  const heading = viewerHeading(current?.location || current?.fileName, current?.timestamp,
-    i18n.language, current?.day || t("viewer.withoutTimestamp"));
+  const shown = preview ?? current;
+  const heading = viewerHeading(shown?.location || shown?.fileName, shown?.timestamp,
+    i18n.language, shown?.day || t("viewer.withoutTimestamp"));
   return (
     <Modal visible statusBarTranslucent navigationBarTranslucent animationType="fade" onRequestClose={dismiss}>
       <GestureHandlerRootView
@@ -131,21 +141,22 @@ export function LocalViewer({
           onEndReachedThreshold={2}
           onMomentumScrollEnd={(e) => {
             const i = Math.round(e.nativeEvent.contentOffset.x / width);
-            if (items[i]) setIndex(i);
+            if (items[i] && !preview) setIndex(i);
           }}
           renderItem={({ item, index: i }) => (
-            <Slide item={item} active={i === index} width={width} height={height} toggle={toggle}
+            <Slide item={item} active={!preview && i === index} width={width} height={height} toggle={toggle}
               motion={i === index && motion} controls={controls} />
           )}
         />
+        {preview && <FilmstripPreview source={deviceThumbnail(preview)} device />}
         </View>
         {controls && current ? <>
           <ViewerTopBar local {...heading} topInset={insets.top} sideInset={sideInset} onClose={dismiss}
             right={<Text testID="local-position" numberOfLines={1} adjustsFontSizeToFit
               style={{ color: "#64676e", fontSize: 12, fontVariant: ["tabular-nums"] }}>
-              {index + 1} / {items.length}
+              {(previewIndex ?? index) + 1} / {items.length}
             </Text>} />
-          <ViewerFooter bottomInset={insets.bottom} sideInset={sideInset} actions={<>
+          <ViewerFooter bottomInset={insets.bottom} sideInset={sideInset} scrubbing={!!preview} actions={<>
             <SendPhotos items={[current]} iconOnly viewerTint={viewerBlue} motion={motion} />
             {phoneTools && !!similar && !!localId && (
               <Pressable testID="phone-similar" accessibilityRole="button" accessibilityLabel={t("fusion.phone.similar")}
@@ -157,11 +168,7 @@ export function LocalViewer({
             <VaultButton item={current} tint={viewerBlue} />
           </>}>
             {strip && <ThumbnailStrip local slides={items} activeIndex={index}
-              source={item => ({ uri: item.localUri })}
-              onSelect={i => {
-                pager.current?.scrollToIndex({ index: i, animated: Math.abs(i - index) < 3 });
-                setIndex(i);
-              }} />}
+              source={deviceThumbnail} onPreview={setPreviewIndex} onSelect={chooseFrame} />}
           </ViewerFooter>
         </> : null}
       </GestureHandlerRootView>

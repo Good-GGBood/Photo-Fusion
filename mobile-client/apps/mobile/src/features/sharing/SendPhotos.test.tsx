@@ -227,3 +227,33 @@ it.each([["pf_wrong","clip"], ["pf_2_3","../other"]])("refuses unrelated or inva
   await waitFor(() => expect(native.cancel).toHaveBeenCalled());
   expect(native.show).not.toHaveBeenCalled();
 });
+
+it("moves motion into the viewer send sheet and cancels without preparing files", async () => {
+  const ui = renderWithDb(<SendPhotos items={[local]} viewerTint="#0670db" iconOnly motion />, db.db);
+  expect(ui.queryByTestId("send-live")).toBeNull();
+  fireEvent.press(ui.getByTestId("send-photos"));
+  expect(ui.getByTestId("send-live")).not.toBeChecked();
+  fireEvent.press(ui.getByTestId("send-live"));
+  expect(ui.getByTestId("send-live")).toBeChecked();
+  fireEvent.press(ui.getByTestId("close-send-options"));
+  expect(ui.queryByTestId("send-options")).toBeNull();
+  expect(native.prepare).not.toHaveBeenCalled();
+  fireEvent.press(ui.getByTestId("send-photos"));
+  expect(ui.getByTestId("send-live")).not.toBeChecked();
+  fireEvent.press(ui.getByTestId("confirm-send"));
+  await waitFor(() => expect(native.show).toHaveBeenCalledTimes(1));
+  expect(native.finish).toHaveBeenCalledWith(expect.any(String), false, [""], null, null);
+  expect(ui.queryByTestId("send-live")).toBeNull();
+  fireEvent.press(ui.getByTestId("send-photos"));
+  fireEvent.press(ui.getByTestId("send-live"));
+  fireEvent.press(ui.getByTestId("confirm-send"));
+  await waitFor(() => expect(native.show).toHaveBeenCalledTimes(2));
+  expect(native.finish).toHaveBeenLastCalledWith(expect.any(String), true, [""], null, null);
+});
+
+it("opens the system chooser directly for an ordinary photo in the viewer", async () => {
+  const ui = renderWithDb(<SendPhotos items={[local]} viewerTint="#0670db" iconOnly motion={false} />, db.db);
+  fireEvent.press(ui.getByTestId("send-photos"));
+  await waitFor(() => expect(native.show).toHaveBeenCalledTimes(1));
+  expect(ui.queryByTestId("send-options")).toBeNull();
+});

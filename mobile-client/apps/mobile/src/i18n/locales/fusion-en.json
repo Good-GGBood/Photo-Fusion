@@ -28,6 +28,7 @@
     "busy": "Another selection is being prepared. Try again shortly.",
     "unavailable": "Unable to open the share sheet. Check that an app accepts these files.",
     "live": "Send with motion",
+    "viewerHint": "Send a still by default. Select to include the clip and its sound.",
     "liveHint": "Include the clip and its sound for motion photos. Other images and videos stay unchanged.",
     "motion": "Motion"
   },

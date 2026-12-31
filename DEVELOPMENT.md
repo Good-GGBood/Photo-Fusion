@@ -6,6 +6,7 @@
 
 | 序号 | 日期（UTC） | 变更 |
 | ---: | --- | --- |
+| 192 | 2026-12-31 | Center the mobile filmstrip during taps and live scrubbing and move motion sharing into the send sheet for Android 0.6.67 QA |
 | 191 | 2026-12-30 | Unify phone and combined photo viewers with hold-to-play and lower-left media badges in Android 0.6.66 QA |
 | 190 | 2026-12-30 | Show video durations and identify motion photos on gallery thumbnails in Android 0.6.65 QA |
 | 189 | 2026-12-30 | Keep cached previews visible and recover stalled media in Android 0.6.64 QA |
