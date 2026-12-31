@@ -5,20 +5,26 @@ import { ZoomableImage } from "./ZoomableImage";
 
 /** Shared by the phone viewer and device files in the combined pager. */
 export function DevicePhotoSlide({ top, ...props }: ComponentProps<typeof ZoomableImage> & { top: number }) {
-  const [phase, setPhase] = useState<"waiting" | "visible" | "failed">("waiting");
-  const [revision, setRevision] = useState(0);
+  const [{ phase, revision }, setLoad] = useState<{
+    phase: "waiting" | "visible" | "failed"; revision: number;
+  }>({ phase: "waiting", revision: 0 });
+  const finish = (next: "visible" | "failed") => {
+    setLoad(load => load.revision === revision ? { revision, phase: next } : load);
+  };
   useEffect(() => {
     if (!props.active || phase !== "waiting") return;
-    const timer = setTimeout(() => setPhase("failed"), 8000);
+    const timer = setTimeout(() => {
+      setLoad(load => load.revision === revision && load.phase === "waiting" ? { revision, phase: "failed" } : load);
+    }, 8000);
     return () => clearTimeout(timer);
   }, [props.active, phase, revision]);
   return (
     <View style={{ width: props.width, height: props.height }}>
       <ZoomableImage {...props} memoryOnly revision={revision}
-        onDisplay={() => setPhase("visible")} onError={() => setPhase("failed")} />
+        onDisplay={() => finish("visible")} onError={() => finish("failed")} />
       {props.active && phase !== "visible" ? (
         <MediaRetry local loading={phase === "waiting"} failed={phase === "failed"} top={top}
-          onRetry={() => { setPhase("waiting"); setRevision(n => n + 1); }} />
+          onRetry={() => setLoad(load => ({ phase: "waiting", revision: load.revision + 1 }))} />
       ) : null}
     </View>
   );

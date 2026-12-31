@@ -1,3 +1,4 @@
+import { boundedPan } from "./viewerGestures";
 import { MotionPreview, type MotionSource } from "./MotionPreview";
 import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
@@ -66,8 +67,7 @@ export function ZoomableImage({
   const savedScale = useSharedValue(1);
   const translateX = useSharedValue(0);
   const translateY = useSharedValue(0);
-  const savedX = useSharedValue(0);
-  const savedY = useSharedValue(0);
+  const aspect = useSharedValue(0);
   const [zoomed, setZoomed] = useState(false);
 
   const pinch = Gesture.Pinch()
@@ -80,11 +80,12 @@ export function ZoomableImage({
         savedScale.value = 1;
         translateX.value = withTiming(0);
         translateY.value = withTiming(0);
-        savedX.value = 0;
-        savedY.value = 0;
         runOnJS(setZoomed)(false);
         return;
       }
+      const pos = boundedPan(translateX.value, translateY.value, scale.value, width, height, aspect.value);
+      translateX.value = pos.x;
+      translateY.value = pos.y;
       savedScale.value = scale.value;
       runOnJS(setZoomed)(true);
     });
@@ -93,13 +94,11 @@ export function ZoomableImage({
   const stop = () => setHeld(false);
   const pan = Gesture.Pan()
     .enabled(zoomed)
-    .onUpdate((e) => {
-      translateX.value = savedX.value + e.translationX;
-      translateY.value = savedY.value + e.translationY;
-    })
-    .onEnd(() => {
-      savedX.value = translateX.value;
-      savedY.value = translateY.value;
+    .onChange((e) => {
+      const pos = boundedPan(translateX.value + e.changeX, translateY.value + e.changeY,
+        scale.value, width, height, aspect.value);
+      translateX.value = pos.x;
+      translateY.value = pos.y;
     });
 
   const doubleTap = Gesture.Tap()
@@ -110,8 +109,6 @@ export function ZoomableImage({
         savedScale.value = 1;
         translateX.value = withTiming(0);
         translateY.value = withTiming(0);
-        savedX.value = 0;
-        savedY.value = 0;
         runOnJS(setZoomed)(false);
         return;
       }
@@ -122,13 +119,12 @@ export function ZoomableImage({
 
   const gesture = Gesture.Simultaneous(pinch, pan, doubleTap);
 
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: translateX.value },
-      { translateY: translateY.value },
-      { scale: scale.value },
-    ],
-  }));
+  // Re-clamp during a pinch, when the source resolves, and when the
+  // controls change the available viewport without a new pan event.
+  const animatedStyle = useAnimatedStyle(() => {
+    const pos = boundedPan(translateX.value, translateY.value, scale.value, width, height, aspect.value);
+    return { transform: [{ translateX: pos.x }, { translateY: pos.y }, { scale: scale.value }] };
+  });
 
   // A retained neighbour must not keep a zoomed-in crop on the next visit.
   if (!active && zoomed) setZoomed(false);
@@ -139,9 +135,7 @@ export function ZoomableImage({
     savedScale.set(1);
     translateX.set(0);
     translateY.set(0);
-    savedX.set(0);
-    savedY.set(0);
-  }, [active, scale, savedScale, translateX, translateY, savedX, savedY]);
+  }, [active, scale, savedScale, translateX, translateY]);
 
   return (
     <GestureDetector gesture={gesture}>
@@ -157,6 +151,9 @@ export function ZoomableImage({
             testID={testID}
             style={{ width, height }}
             source={source}
+            onLoad={({ source: loaded }) => {
+              if (loaded.width > 0 && loaded.height > 0) aspect.set(loaded.width / loaded.height);
+            }}
             onError={onError}
             onDisplay={onDisplay}
             priority={active ? "high" : "normal"}

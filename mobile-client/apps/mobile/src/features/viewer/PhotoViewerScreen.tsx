@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import { ActivityIndicator, Platform, Pressable, StatusBar, View, useWindowDimensions, type FlatList, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { usePagerDrag } from "./viewerGestures";
 import { ViewerPager } from "./ViewerPager";
 import { Image } from "expo-image";
 import { useTranslation } from "react-i18next";
@@ -211,6 +212,7 @@ export function PhotoViewerScreen() {
   const hash = current?.image_hash ?? null;
   const preview = previewIndex == null || restoreIndex != null ? undefined : slides[previewIndex];
   const scrubbing = !!preview;
+  const drag = usePagerDrag(listRef, width, slides, scrubbing || restoreIndex != null);
   const thumbnail = useCallback((slide: ViewerSlide, skipCache = false) => {
     const file = slide.local_uri ?? (!skipCache && slide.remote_id ? thumbPath(db, slide.remote_id) : null);
     return file ? { uri: file } : slide.image_hash && headers.Authorization
@@ -661,8 +663,15 @@ export function PhotoViewerScreen() {
         width={width}
         onLayout={onPagerLayout}
         onContentSizeChange={onPagerContentSizeChange}
-        onScrollBeginDrag={() => { selectedFrame.current = null; }}
-        onScroll={onPagerScroll}
+        onScrollBeginDrag={event => {
+          selectedFrame.current = null;
+          drag.onScrollBeginDrag?.(event);
+        }}
+        onScrollEndDrag={drag.onScrollEndDrag}
+        onScroll={event => {
+          drag.onScroll?.(event);
+          onPagerScroll(event);
+        }}
         scrollEventThrottle={16}
         keyExtractor={(s) => s.key}
         onViewableItemsChanged={onViewableItemsChanged}

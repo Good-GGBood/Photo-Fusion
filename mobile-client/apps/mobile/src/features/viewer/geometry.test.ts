@@ -1,7 +1,37 @@
+import { boundedPan, shortSwipeTarget } from "./viewerGestures";
 import { sheetGeometry, snapTarget } from "@/components/BottomSheet";
 import { containedRect, faceRect } from "./FaceOverlay";
 import { latToTileY, lonToTileX, mapsAppUrl, tileLayout, tileUrl } from "./MapPreview";
 import { parseEditableTimestamp, toEditableTimestamp } from "./timestamp";
+
+describe("photo gestures", () => {
+  it("assists one short swipe in either direction when the release velocity is lost", () => {
+    for (const width of [360, 411.42, 600]) {
+      expect(shortSwipeTarget(2 * width, 2.28 * width, 2.28 * width, 240, width, 5)).toBe(3);
+      expect(shortSwipeTarget(2 * width, 1.72 * width, 1.72 * width, 240, width, 5)).toBe(1);
+    }
+  });
+  it("leaves slight, slow, reversed, interrupted and full page drags to native paging", () => {
+    expect(shortSwipeTarget(400, 438, 438, 90, 400, 5)).toBeUndefined();
+    expect(shortSwipeTarget(400, 540, 540, 800, 400, 5)).toBeUndefined();
+    expect(shortSwipeTarget(400, 540, 680, 300, 400, 5)).toBeUndefined();
+    expect(shortSwipeTarget(470, 540, 540, 300, 400, 5)).toBeUndefined();
+    expect(shortSwipeTarget(400, 770, 770, 300, 400, 5)).toBeUndefined();
+    expect(shortSwipeTarget(0, -120, -120, 150, 400, 5)).toBeUndefined();
+    expect(shortSwipeTarget(800, 920, 920, 150, 400, 3)).toBeUndefined();
+  });
+  it("keeps a wide photo centred vertically and lets the user immediately reverse a pan at its edge", () => {
+    const edge = boundedPan(1000, -900, 2.5, 400, 700, 2);
+    expect(edge).toEqual({ x: 300, y: 0 });
+    expect(boundedPan(edge.x - 15, 50, 2.5, 400, 700, 2)).toEqual({ x: 285, y: 0 });
+    expect(boundedPan(-999, 999, 2.5, 400, 400, 2)).toEqual({ x: -300, y: 50 });
+  });
+  it("reclamps tall and undecoded images while zooming out and on viewport changes", () => {
+    expect(boundedPan(400, -2000, 2, 400, 700, 0.25)).toEqual({ x: 0, y: -350 });
+    expect(boundedPan(-400, 2000, 2, 400, 700, 0)).toEqual({ x: -200, y: 350 });
+    expect(boundedPan(400, -2000, 1, 400, 700, 0.25)).toEqual({ x: 0, y: 0 });
+  });
+});
 
 describe("bottom-sheet detents", () => {
   const geometry = sheetGeometry(844); // iPhone 14-ish
