@@ -162,6 +162,58 @@ describe("PhotoViewerScreen", () => {
     expect(ui.queryByTestId("viewer-media-retry")).toBeNull();
   });
 
+  it("retries a stale cache entry during a drag and ignores late failures after changing photos", async () => {
+    const items = [{ key: PHOTO_ID, photoId: PHOTO_ID, imageHash: "hashA" },
+      { key: "other", photoId: "other", imageHash: "hashB" }];
+    for (const item of items) {
+      recordThumb(t.db, { photoId: item.key, filePath: "file:///cache/" + item.imageHash, sizeBytes: 500, now: 1 });
+    }
+    globalThis.__mockSearchParams = { id: "hashA", vc: createViewerContext(items) };
+    const ui = renderWithDb(<PhotoViewerScreen />, t.db, onlineClient());
+    await waitFor(() => expect(globalThis.__mockViewerPagerScrollToIndex).toHaveBeenCalled());
+    const strip = ui.getByTestId("viewer-filmstrip-scroll");
+    const offset = (x: number) => ({ nativeEvent: { contentOffset: { x, y: 0 },
+      contentSize: { width: 396, height: 44 }, layoutMeasurement: { width: 360, height: 44 } } });
+    fireEvent(strip, "scrollBeginDrag", offset(0));
+    const image = () => ui.getByTestId("filmstrip-preview-image");
+    const source = (): unknown => image().props.source;
+    function isHandler(value: unknown): value is () => void { return typeof value === "function"; }
+    expect(source()).toHaveProperty("uri", "file:///cache/hashA");
+    const staleError: unknown = image().props.onError;
+    if (!isHandler(staleError)) throw new Error("Preview has no error handler");
+    fireEvent(image(), "error");
+    await waitFor(() => expect(source()).toHaveProperty("headers.Authorization", expect.stringContaining("viewer-test")));
+    expect(source()).toHaveProperty("uri", expect.stringContaining("hashA"));
+    fireEvent.scroll(strip, offset(36));
+    expect(source()).toHaveProperty("uri", "file:///cache/hashB");
+    act(() => staleError());
+    expect(source()).toHaveProperty("uri", "file:///cache/hashB");
+    fireEvent(image(), "error");
+    act(() => staleError());
+    expect(source()).toHaveProperty("uri", expect.stringContaining("hashB"));
+    expect(source()).toHaveProperty("headers.Authorization", expect.stringContaining("viewer-test"));
+    fireEvent(image(), "error");
+    expect(ui.getByTestId("filmstrip-preview-unavailable")).toBeTruthy();
+    fireEvent(strip, "scrollEndDrag", offset(36));
+    fireEvent(strip, "momentumScrollEnd", offset(36));
+    expect(ui.getByTestId("viewer-filmstrip-other")).toBeSelected();
+  });
+
+  it("ignores a delayed pager position with an outdated key or only a sliver of the previous photo", async () => {
+    const items = [{ key: PHOTO_ID, photoId: PHOTO_ID, imageHash: "hashA" },
+      { key: "other", photoId: "other", imageHash: "hashB" }];
+    globalThis.__mockSearchParams = { id: "hashB", vc: createViewerContext(items) };
+    const ui = renderWithDb(<PhotoViewerScreen />, t.db, onlineClient());
+    await waitFor(() => expect(ui.queryByTestId("viewer-anchor")).toBeNull());
+    const pager = ui.getByTestId("viewer-pager");
+    fireEvent(pager, "viewableItemsChanged", { viewableItems: [{ key: PHOTO_ID, index: 1 }] });
+    expect(ui.getByTestId("viewer-filmstrip-other")).toBeSelected();
+    fireEvent(pager, "viewableItemsChanged", { viewableItems: [{ key: PHOTO_ID, index: 0 }, { key: "other", index: 1 }] });
+    expect(ui.getByTestId("viewer-filmstrip-other")).toBeSelected();
+    fireEvent(pager, "viewableItemsChanged", { viewableItems: [{ key: PHOTO_ID, index: 0 }] });
+    expect(ui.getByTestId("viewer-filmstrip-" + PHOTO_ID)).toBeSelected();
+  });
+
   it("keeps both image views mounted when paging back and forth", async () => {
     const otherId = "22222222-2222-4222-8222-222222222222";
     seedRemotePhotos(t.db, [

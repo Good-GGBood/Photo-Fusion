@@ -71,7 +71,23 @@ export function rowToSlide(r: MergedTimelineRow): ViewerSlide {
     local_uri: r.local_uri,
     type: r.type,
     aspectRatio: r.aspect_ratio,
+    timestamp: r.timestamp,
+    fileName: r.file_name,
   };
+}
+
+// A sync can move a row past an already consumed cursor. Keep the existing
+// frame in place and advance the cursor over the full database page.
+function additionalSlides(slides: ViewerSlide[], rows: MergedTimelineRow[]) {
+  const seen = new Set(slides.map(slide => slide.key));
+  const added: ViewerSlide[] = [];
+  for (const row of rows) {
+    const key = timelineRowKey(row);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    added.push(rowToSlide(row));
+  }
+  return added;
 }
 
 /** Does this slide answer to the given route param? */
@@ -113,7 +129,7 @@ export function useViewerWindow({
     if (context !== undefined) {
       const slides = viewerContext(context, id);
       if (!slides?.length) return null;
-      const index = slides.findIndex(s => matchesId(s, seed?.remote_id ?? id));
+      const index = seed ? slides.findIndex(s => s.key === seed.key && matchesId(s, id)) : -1;
       return {
         slides, head: null, tail: null, atStart: true, atEnd: true,
         restoreIndex: index < 0 ? slides.findIndex(s => matchesId(s, id)) : index,
@@ -143,7 +159,8 @@ export function useViewerWindow({
   useEffect(() => {
     if (initial || context !== undefined) return;
     const frame = requestAnimationFrame(() => {
-      const anchor = id ? timelineCursorFor(db, id, browse) : null;
+      const identity = seed?.remote_id ?? seed?.local_id ?? id;
+      const anchor = identity ? timelineCursorFor(db, identity, browse) : null;
       if (!anchor) {
         // Not in the timeline at all: a hidden photo, a trashed one, a deep link
         // to something outside the visible set. One slide is the whole context.
@@ -166,14 +183,13 @@ export function useViewerWindow({
         direction: "newer",
       });
       const slides = [...newer.rows, ...older.rows].map(rowToSlide);
-      if (slides.length === 0) {
+      // A local asset can have a valid time but be excluded from the
+      // timeline. Neighbours alone are never proof of a matching slide.
+      const anchorIndex = slides.findIndex(s => matchesId(s, identity) && matchesId(s, id));
+      if (anchorIndex < 0) {
         setState((s) => ({ ...s, atStart: true, atEnd: true }));
         return;
       }
-      const anchorIndex = Math.max(
-        0,
-        slides.findIndex((s) => matchesId(s, id)),
-      );
       spent.current = new Set();
       setState({
         slides,
@@ -185,7 +201,7 @@ export function useViewerWindow({
       });
     });
     return () => cancelAnimationFrame(frame);
-  }, [db, id, context, browse, computerOnly, initial]);
+  }, [db, id, seed?.local_id, seed?.remote_id, context, browse, computerOnly, initial]);
 
   /* ---- extension ------------------------------------------------------ */
 
@@ -216,7 +232,7 @@ export function useViewerWindow({
             ? s
             : {
                 ...s,
-                slides: [...s.slides, ...page.rows.map(rowToSlide)],
+                slides: [...s.slides, ...additionalSlides(s.slides, page.rows)],
                 tail: page.nextCursor,
                 atEnd: page.nextCursor == null,
               },
@@ -238,17 +254,17 @@ export function useViewerWindow({
           cursor: head,
           direction: "newer",
         });
-        const added = page.rows.length;
+        const added = additionalSlides(slides, page.rows);
         setState((s) =>
           s.head !== head
             ? s
             : {
                 ...s,
-                slides: [...page.rows.map(rowToSlide), ...s.slides],
+                slides: [...added, ...s.slides],
                 head: page.nextCursor,
                 atStart: page.nextCursor == null,
-                // Everything shifted right by `added`; the pager must follow.
-                restoreIndex: added > 0 ? currentIndex + added : s.restoreIndex,
+                // Only genuinely new rows shift the native position.
+                restoreIndex: added.length ? currentIndex + added.length : s.restoreIndex,
               },
         );
       }

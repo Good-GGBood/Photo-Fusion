@@ -242,6 +242,47 @@ describe("useViewerWindow", () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
+  it("keeps a camera-roll item outside the timeline instead of selecting an unrelated neighbour", () => {
+    insertLocalAsset(t.db, { id: "outside", hash: null, createdAt: Date.UTC(2024, 0, 101) });
+    const { result } = renderWindow(t.db, { id: "outside" });
+    expect(result.current.slides.map(s => s.key)).toEqual(["outside"]);
+    expect(result.current.atStart && result.current.atEnd).toBe(true);
+  });
+
+  it.each([true, false])("does not insert a duplicate when sync moves a slide across a page boundary (prepend %s)", prepend => {
+    const { result, settle, rerender } = renderWindow(t.db, { id: id(100) });
+    settle();
+    const timestamp = Date.UTC(2024, 0, 1) + (prepend ? 126.5 : 74.5) * DAY;
+    seedRemotePhotos(t.db, [remotePhoto({ id: id(100), imageHash: "h100", timestamp })]);
+    const before = prepend ? 1 : 39;
+    const key = result.current.slides[before].key;
+    rerender({ currentIndex: before });
+    const { slides, restoreIndex } = result.current;
+    expect(slides.filter(s => s.key === id(100))).toHaveLength(1);
+    expect(slides[restoreIndex ?? before].key).toBe(key);
+    expect(slides).toHaveLength(60);
+    const pageEnd = slides[prepend ? 0 : slides.length - 1];
+    expect(pageEnd.timestamp).toBe(Date.UTC(2024, 0, 1) + (prepend ? 139 : 61) * DAY);
+  });
+
+  it("keeps the name and date while scrubbing into the next computer page", () => {
+    const timestamp = Date.UTC(2024, 0, 1) + 79 * DAY;
+    seedRemotePhotos(t.db, [remotePhoto({ id: id(79), imageHash: "h79", timestamp, fileName: "library.jpg" })]);
+    const { result, settle, rerender } = renderWindow(t.db, { id: id(100), windowToken: "expired" });
+    settle();
+    rerender({ currentIndex: 39 });
+    expect(result.current.slides[41]).toMatchObject({ key: id(79), timestamp, fileName: "library.jpg" });
+  });
+
+  it("selects the tapped local copy when two scoped slides share a hash", () => {
+    const context = createViewerContext(["left", "right"].map(key => ({
+      key, localUri: "ph://" + key, imageHash: "same",
+    })));
+    const seed = { key: "right", remote_id: null, local_id: "right", local_uri: "ph://right", type: "image", image_hash: "same" };
+    const { result } = renderWindow(t.db, { id: "same", seed, context });
+    expect(result.current.restoreIndex).toBe(1);
+  });
+
   it("opens a photo that is not in the timeline at all as a window of one", () => {
     seedRemotePhotos(t.db, [remotePhoto({ id: "hid", imageHash: "hidden-hash", hidden: true })]);
     const { result } = renderWindow(t.db, { id: "hidden-hash" });
