@@ -24,6 +24,7 @@ import { runSync } from "@/sync/run";
 import { studioFor } from "@/theme/palettes";
 import { titles } from "@/theme/StudioArt";
 import { useTheme } from "@/theme";
+import { createComputerWindow } from "@/features/viewer/context";
 import { photoRoute } from "@/features/viewer/route";
 import { LibraryMap } from "./LibraryMap";
 
@@ -63,7 +64,11 @@ export function TimelineScreen() {
     if (selection.active) { selection.toggle(item); return; }
     if (phone) { select(item.key); return; }
     const route = photoRoute(item, scope === "both" ? items : undefined);
-    if (scope === "library") route.params.computerOnly = "1";
+    if (scope === "library") {
+      route.params.computerOnly = "1";
+      const window = createComputerWindow(items, item, browse, more);
+      if (window) route.params.computerWindow = window;
+    }
     if (browseKey(browse) !== browseKey(initialBrowse)) route.params.browse = browseKey(browse);
     router.push(route);
   }

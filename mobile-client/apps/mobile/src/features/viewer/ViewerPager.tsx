@@ -1,13 +1,16 @@
-import { forwardRef, useCallback } from "react";
+import { forwardRef, useCallback, useState } from "react";
 import { FlatList, type FlatListProps } from "react-native";
 import type { ViewerSlide } from "@/db/queries/detail";
 
-type Props = Omit<FlatListProps<ViewerSlide>, "getItemLayout" | "horizontal" | "pagingEnabled" | "initialScrollIndex"> & { width: number };
+type Props = Omit<FlatListProps<ViewerSlide>, "getItemLayout" | "horizontal" | "pagingEnabled"> & { width: number };
 
 /** Equal-width pages have exact offsets and need no recycled-cell measurement. */
-export const ViewerPager = forwardRef<FlatList<ViewerSlide>, Props>(function ViewerPager({ width, ...props }, ref) {
+export const ViewerPager = forwardRef<FlatList<ViewerSlide>, Props>(function ViewerPager({ width, initialScrollIndex, ...props }, ref) {
+  // Seed the first native cell at the tapped photo. Later prepends use the
+  // measured scroll/restore path without resetting the initial range.
+  const [start] = useState(initialScrollIndex ?? 0);
   const getItemLayout = useCallback((_data: ArrayLike<ViewerSlide> | null | undefined, index: number) => ({ length: width, offset: width * index, index }), [width]);
-  return <FlatList {...props} ref={ref} horizontal pagingEnabled initialScrollIndex={0}
+  return <FlatList {...props} ref={ref} horizontal pagingEnabled initialScrollIndex={start}
     getItemLayout={getItemLayout} initialNumToRender={1} maxToRenderPerBatch={3}
     windowSize={5} removeClippedSubviews={false} showsHorizontalScrollIndicator={false} />;
 });

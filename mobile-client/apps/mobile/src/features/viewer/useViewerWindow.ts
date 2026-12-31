@@ -31,10 +31,8 @@ import {
 } from "@/db/queries/timeline";
 import type { MergedTimelineRow } from "@/db/types";
 import { parseBrowse } from "@/features/layout/browse";
-import { viewerContext } from "./context";
+import { computerWindow, HALF_WINDOW as HALF, viewerContext } from "./context";
 
-/** Slides loaded either side of the tapped photo. */
-const HALF = 20;
 /** Slides added each time a swipe approaches an edge. */
 const EXTEND = 20;
 /** How close to an edge a swipe gets before the window extends. */
@@ -92,6 +90,7 @@ export function useViewerWindow({
   currentIndex,
   context,
   computerOnly,
+  windowToken,
   browseKey,
 }: {
   id: string;
@@ -101,21 +100,36 @@ export function useViewerWindow({
   currentIndex: number;
   context?: string;
   computerOnly?: boolean;
+  windowToken?: string;
   browseKey?: string;
 }): ViewerWindow {
   const db = useDb();
   const [browse] = useState(() => parseBrowse(browseKey));
 
-  // First frame: the seed if the caller gave us one, otherwise one indexed
-  // row lookup. Either way this is O(1) and never touches the timeline.
+  // Both native lists mount with the tapped frame and its neighbours. An
+  // expired album/search snapshot must stay scoped to the selected slide.
+  // Only a computer timeline may fall back to reading its keyset from disk.
+  const [initial] = useState<State | null>(() => {
+    if (context !== undefined) {
+      const slides = viewerContext(context, id);
+      if (!slides?.length) return null;
+      const index = slides.findIndex(s => matchesId(s, seed?.remote_id ?? id));
+      return {
+        slides, head: null, tail: null, atStart: true, atEnd: true,
+        restoreIndex: index < 0 ? slides.findIndex(s => matchesId(s, id)) : index,
+      };
+    }
+    return computerOnly && windowToken ? computerWindow(windowToken, id, browse) : null;
+  });
   const [state, setState] = useState<State>(() => {
+    if (initial) return initial;
     const first = seed ?? (id ? viewerSlideById(db, id) : null);
     return {
       slides: first ? [first] : [],
       head: null,
       tail: null,
-      atStart: false,
-      atEnd: false,
+      atStart: context !== undefined,
+      atEnd: context !== undefined,
       restoreIndex: null,
     };
   });
@@ -124,27 +138,11 @@ export function useViewerWindow({
   // already spent (React re-runs effects, and a page can arrive mid-swipe).
   const spent = useRef<Set<string>>(new Set());
 
-  /* ---- the window itself, one frame after the photo ------------------- */
+  /* ---- deep links and evicted timeline windows ----------------------- */
 
   useEffect(() => {
+    if (initial || context !== undefined) return;
     const frame = requestAnimationFrame(() => {
-      if (context !== undefined) {
-        const slides = viewerContext(context, id);
-        if (slides?.length)
-          setState({
-            slides,
-            head: null,
-            tail: null,
-            atStart: true,
-            atEnd: true,
-            restoreIndex: Math.max(
-              0,
-              slides.findIndex((s) => matchesId(s, id)),
-            ),
-          });
-        else setState((s) => ({ ...s, atStart: true, atEnd: true }));
-        return;
-      }
       const anchor = id ? timelineCursorFor(db, id, browse) : null;
       if (!anchor) {
         // Not in the timeline at all: a hidden photo, a trashed one, a deep link
@@ -187,7 +185,7 @@ export function useViewerWindow({
       });
     });
     return () => cancelAnimationFrame(frame);
-  }, [db, id, context, browse, computerOnly]);
+  }, [db, id, context, browse, computerOnly, initial]);
 
   /* ---- extension ------------------------------------------------------ */
 

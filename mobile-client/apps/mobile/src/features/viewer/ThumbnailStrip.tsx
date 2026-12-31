@@ -28,7 +28,7 @@ export function FilmstripPreview({ source, device }: { source: ImageSource; devi
 
 const Thumbnail = memo(function Thumbnail({ item, index, total, selected, source, id, local, choose, offset }: {
   offset: Animated.Value; item: Frame; index: number; total: number; selected: boolean; id: string; local?: boolean;
-  source: (index: number) => ImageSource | undefined; choose: (index: number) => void;
+  source: (index: number, skipCache?: boolean) => ImageSource | undefined; choose: (index: number) => void;
 }) {
   // Drive the lens on the native scroll clock. The layout pitch never
   // changes, so enlarging the centre frame cannot displace the scroll target.
@@ -40,11 +40,15 @@ const Thumbnail = memo(function Thumbnail({ item, index, total, selected, source
     };
   }, [index, offset]);
   const image = useMemo(() => source(index), [source, index]);
+  const [badUri, setBadUri] = useState<string>();
+  const cachedFile = !local && !item.local_uri && image?.uri?.startsWith("file://") ? image.uri : undefined;
+  const fallback = cachedFile && badUri === cachedFile ? source(index, true) : undefined;
   return <Pressable testID={id + "-" + item.key} accessibilityRole="button"
     accessibilityState={{ selected }} accessibilityLabel={String(index + 1) + " / " + total}
     onPress={() => choose(index)} style={styles.cell}>
     <Animated.View style={{ transform: [{ scale: lens.scale }] }}>
-      <Image source={image} priority="low" transition={0} recyclingKey={item.key}
+      <Image source={fallback ?? image} priority={selected ? "high" : "normal"} transition={0} recyclingKey={item.key}
+        onError={cachedFile && !fallback ? () => setBadUri(cachedFile) : undefined}
         style={styles.image} contentFit="cover" cachePolicy={local || item.local_uri ? "memory" : "memory-disk"} />
       <Animated.View pointerEvents="none" style={[styles.focus, { opacity: lens.opacity }]} />
     </Animated.View>
@@ -66,7 +70,7 @@ function ScrollTrack({ offset, onOffset, ...props }: ComponentPropsWithRef<typeo
 export function ThumbnailStrip<T extends Frame>({
   slides, activeIndex, source, onSelect, onPreview, local, disabled = false,
 }: {
-  slides: T[]; activeIndex: number; source: (slide: T) => ImageSource | undefined;
+  slides: T[]; activeIndex: number; source: (slide: T, skipCache?: boolean) => ImageSource | undefined;
   onSelect: (index: number) => void; onPreview: (index: number | null) => void;
   local?: boolean; disabled?: boolean;
 }) {
@@ -75,6 +79,17 @@ export function ThumbnailStrip<T extends Frame>({
   const window = useWindowDimensions();
   const [width, setWidth] = useState(window.width);
   const edge = Math.max(0, (width - pitch) / 2);
+  // Mount only the visible frames and a small margin, even far into an
+  // album. A stable contentOffset prevents FlatList from aligning the first
+  // mounted item to the left after we have already centred the selected one.
+  const [start] = useState(() => {
+    const radius = Math.ceil(edge / pitch) + 2;
+    return {
+      first: Math.max(0, activeIndex - radius),
+      size: radius * 2 + 1,
+      offset: { x: Math.max(0, activeIndex) * pitch, y: 0 },
+    };
+  });
   const dragging = useRef(false);
   const released = useRef(false);
   const center = useRef(-1);
@@ -82,7 +97,7 @@ export function ThumbnailStrip<T extends Frame>({
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const previous = useRef<{ index: number; width: number; key?: string } | null>(null);
   const count = slides.length;
-  const sourceAt = useCallback((index: number) => source(slides[index]), [source, slides]);
+  const sourceAt = useCallback((index: number, skipCache?: boolean) => source(slides[index], skipCache), [source, slides]);
   const activeKey = slides[activeIndex]?.key;
   const id = local ? "local-filmstrip" : "viewer-filmstrip";
 
@@ -154,8 +169,8 @@ export function ThumbnailStrip<T extends Frame>({
       scrollEnabled={!disabled} showsHorizontalScrollIndicator={false}
       snapToInterval={pitch} decelerationRate="fast" bounces={false} overScrollMode="never"
       scrollEventThrottle={16} contentContainerStyle={{ paddingHorizontal: edge }}
-      keyExtractor={s => s.key} extraData={preview ?? activeIndex} initialNumToRender={local ? 16 : 41}
-      initialScrollIndex={local ? Math.max(0, activeIndex - Math.floor(edge / pitch)) : undefined}
+      keyExtractor={s => s.key} extraData={preview ?? activeIndex} initialNumToRender={start.size}
+      initialScrollIndex={start.first} contentOffset={start.offset}
       getItemLayout={(_, index) => ({ length: pitch, offset: edge + pitch * index, index })}
       onContentSizeChange={() => { if (!dragging.current) align(activeIndex, false); }}
       windowSize={5} onScrollBeginDrag={event => {

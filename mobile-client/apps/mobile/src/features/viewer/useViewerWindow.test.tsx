@@ -6,7 +6,9 @@ import { insertLocalAlbum, insertLocalAsset, remotePhoto, seedRemotePhotos } fro
 import type { ViewerSlide } from "@/db/queries/detail";
 import * as timeline from "@/db/queries/timeline";
 import { useViewerWindow } from "./useViewerWindow";
-import {createViewerContext,clearViewerContexts} from './context';
+import { createComputerWindow, createViewerContext, clearViewerContexts } from "./context";
+import { computerPage } from "@/features/timeline/computerPage";
+import { browseKey, initialBrowse } from "@/features/layout/browse";
 
 /**
  * The pager context used to be `timelinePage(db, { limit: 500 })` on mount: the
@@ -19,7 +21,7 @@ import {createViewerContext,clearViewerContexts} from './context';
 const DAY = 86_400_000;
 const N = 200;
 
-function renderWindow(db: TestDb["db"], args: { id: string; seed?: ViewerSlide | null; context?:string; browseKey?: string; deferInitialFrame?: boolean }) {
+function renderWindow(db: TestDb["db"], args: { id: string; seed?: ViewerSlide | null; context?: string; windowToken?: string; browseKey?: string; deferInitialFrame?: boolean }) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <DbProvider db={db} subscribe={() => () => {}}>
       {children}
@@ -27,7 +29,8 @@ function renderWindow(db: TestDb["db"], args: { id: string; seed?: ViewerSlide |
   );
   const view = renderHook(
     ({ currentIndex }: { currentIndex: number }) =>
-      useViewerWindow({ id: args.id, seed: args.seed ?? null, currentIndex,context:args.context, browseKey: args.browseKey }),
+      useViewerWindow({ id: args.id, seed: args.seed ?? null, currentIndex, context: args.context,
+        computerOnly: !!args.windowToken, windowToken: args.windowToken, browseKey: args.browseKey }),
     { wrapper, initialProps: { currentIndex: 0 } }
   );
   const frame = () => act(() => jest.advanceTimersByTime(20));
@@ -109,6 +112,59 @@ describe("useViewerWindow", () => {
     const {result}=renderWindow(t.db,{id:id(100),context:'expired'});
     expect(result.current.slides.map(s=>s.key)).toEqual([id(100)]);
     expect(result.current.atStart&&result.current.atEnd).toBe(true);
+  });
+
+  it.each([true, false])("starts from the computer grid and continues both ways (ascending %s)", ascending => {
+    const browse = { ...initialBrowse, ascending };
+    const grid = computerPage(t.db, browse);
+    const expected = computerPage(t.db, browse, undefined, N).items.map(item => item.key);
+    const tapped = grid.items[119];
+    const windowToken = createComputerWindow(grid.items, tapped, browse, !!grid.cursor);
+    expect(windowToken).toBeTruthy();
+    const page = jest.spyOn(timeline, "timelinePage");
+    try {
+      const { result, settle, rerender } = renderWindow(t.db, {
+        id: tapped.imageHash ?? tapped.key, windowToken, browseKey: browseKey(browse), deferInitialFrame: true,
+      });
+      const keys = () => result.current.slides.map(s => s.key);
+      expect(keys()).toEqual(expected.slice(99, 120));
+      expect(result.current.restoreIndex).toBe(20);
+      expect(page).not.toHaveBeenCalled();
+      settle();
+      expect(keys()).toEqual(expected.slice(99, 140));
+      rerender({ currentIndex: 0 });
+      expect(keys()).toEqual(expected.slice(79, 140));
+      expect(result.current.restoreIndex).toBe(20);
+    } finally { page.mockRestore(); }
+  });
+
+  it("uses added time and ID for undated, tied favourites beyond the computer page", () => {
+    seedRemotePhotos(t.db, Array.from({ length: 130 }, (_, i) => remotePhoto({
+      id: "fav-" + i, imageHash: "fav-hash-" + i, timestamp: null, addedOn: 120000, isFavorite: true,
+    })));
+    const browse = { ...initialBrowse, field: "added", filter: "favorite", ascending: true } as const;
+    const { items } = computerPage(t.db, browse);
+    const tapped = items[119];
+    const windowToken = createComputerWindow(items, tapped, browse, true);
+    const { result, settle } = renderWindow(t.db, {
+      id: tapped.imageHash ?? tapped.key, windowToken, browseKey: browseKey(browse), deferInitialFrame: true,
+    });
+    expect(result.current.slides[20].key).toBe(tapped.key);
+    settle();
+    expect(result.current.slides.map(s => s.key)).toEqual(
+      computerPage(t.db, browse, undefined, 200).items.slice(99).map(item => item.key),
+    );
+    expect(result.current.atEnd).toBe(true);
+  });
+
+  it("rebuilds an evicted computer window from the mirror without widening an album", () => {
+    const grid = computerPage(t.db, initialBrowse);
+    const tapped = grid.items[53];
+    const windowToken = createComputerWindow(grid.items, tapped, initialBrowse, true);
+    clearViewerContexts();
+    const { result } = renderWindow(t.db, { id: tapped.imageHash ?? tapped.key, windowToken });
+    expect(result.current.slides[20].key).toBe(tapped.key);
+    expect(result.current.slides).toHaveLength(41);
   });
 
   it("windows around the tapped photo instead of loading the timeline", () => {
