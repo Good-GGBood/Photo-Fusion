@@ -217,6 +217,11 @@ export function PhotoViewerScreen() {
       ? { uri: squareThumbnailSmallUrl(base, slide.image_hash), headers } : undefined;
   }, [base, db, headers]);
   const previewSource = useMemo(() => preview && thumbnail(preview), [preview, thumbnail]);
+  // A file may be evicted while the mirror still remembers its path. Only
+  // retry computer cache files, never a phone asset, against the server.
+  const previewFallback = useMemo(() =>
+    preview && !preview.local_uri && previewSource?.uri?.startsWith("file://")
+      ? thumbnail(preview, true) : undefined, [preview, previewSource, thumbnail]);
   const chooseFrame = useCallback((index: number) => {
     if (restoreIndex != null || !slides[index]) return;
     selectedFrame.current = slides[index].key;
@@ -231,14 +236,17 @@ export function PhotoViewerScreen() {
     }: {
       viewableItems: { key?: string | number | null; index?: number | null }[];
     }) => {
-      if (restoreIndex !== null) return;
-      const first = viewableItems[0];
-      if (selectedFrame.current && first?.key !== selectedFrame.current) return;
+      // Delayed native callbacks may still use the indices from before a
+      // prepend. Never change the action target on an ambiguous swipe.
+      if (restoreIndex !== null || viewableItems.length !== 1) return;
+      const { key, index } = viewableItems[0];
+      if (typeof index !== "number" || typeof key !== "string" || slides[index]?.key !== key) return;
+      if (selectedFrame.current && key !== selectedFrame.current) return;
       selectedFrame.current = null;
-      if (typeof first?.key === "string") setCurrentKey(first.key);
-      if (typeof first?.index === "number") setCurrentIndex(first.index);
+      setCurrentKey(key);
+      setCurrentIndex(index);
     },
-    [restoreIndex],
+    [restoreIndex, slides],
   );
 
   /**
@@ -660,7 +668,7 @@ export function PhotoViewerScreen() {
         onViewableItemsChanged={onViewableItemsChanged}
         renderItem={renderSlide}
       />
-      {previewSource && <FilmstripPreview source={previewSource} device={!!preview?.local_uri} />}
+      {previewSource && <FilmstripPreview source={previewSource} fallback={previewFallback} device={!!preview?.local_uri} />}
       {anchor ? (
         <View key={anchor.key} testID="viewer-anchor" pointerEvents="none"
           style={{ position: "absolute", width, height, backgroundColor: chromeVisible ? "#fff" : "#000", justifyContent: "center" }}>

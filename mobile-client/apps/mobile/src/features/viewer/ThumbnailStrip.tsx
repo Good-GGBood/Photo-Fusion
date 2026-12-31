@@ -1,5 +1,6 @@
 import { type ComponentPropsWithRef, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Animated, useAnimatedValue, Pressable, StyleSheet, View, useWindowDimensions, type NativeScrollEvent } from "react-native";
+import { Animated, useAnimatedValue, Pressable, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent } from "react-native";
+import { useTranslation } from "react-i18next";
 import { Image, type ImageSource } from "expo-image";
 import { stripHeight, viewerBlue } from "./ViewerChrome";
 
@@ -19,10 +20,26 @@ export function centerIndex(x: number, count: number) {
 
 // The pager stays on the last committed item while the finger moves. Only
 // this one downsampled image changes, without opening players or fetching detail.
-export function FilmstripPreview({ source, device }: { source: ImageSource; device: boolean }) {
+export function FilmstripPreview({ source, device, fallback }: {
+  source: ImageSource; device: boolean; fallback?: ImageSource;
+}) {
+  const { t } = useTranslation();
+  const [failure, setFailure] = useState<{ uri?: string; retried: boolean }>();
+  const failed = failure && failure.uri === source.uri;
+  const image = failed ? (failure.retried ? undefined : fallback) : source;
+  const displayedUri = useRef(image?.uri);
+  useLayoutEffect(() => { displayedUri.current = image?.uri; }, [image?.uri]);
   return <View testID="filmstrip-preview" pointerEvents="none" style={styles.preview}>
-    <Image source={source} contentFit="contain" priority="high" transition={0}
+    {image ? <Image testID="filmstrip-preview-image" source={image} contentFit="contain" priority="high"
+      transition={0} recyclingKey={image.uri} onError={() => {
+        if (displayedUri.current === image.uri) setFailure({ uri: source.uri, retried: !!failed });
+      }}
       cachePolicy={device ? "memory" : "memory-disk"} allowDownscaling style={StyleSheet.absoluteFill} />
+    : <View style={{ flex: 1, justifyContent: "center", padding: 24 }}>
+        <Text testID="filmstrip-preview-unavailable" style={{ color: "#64676e", textAlign: "center" }}>
+          {t(device ? "fusion.local.unavailable" : "fusion.media.failed")}
+        </Text>
+      </View>}
   </View>;
 }
 

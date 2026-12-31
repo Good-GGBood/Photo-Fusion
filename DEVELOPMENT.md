@@ -6,6 +6,7 @@
 
 | 序号 | 日期（UTC） | 变更 |
 | ---: | --- | --- |
+| 194 | 2026-12-31 | Keep the selected photo stable through filmstrip paging and cache failures in Android 0.6.69 QA |
 | 193 | 2026-12-31 | Show cached computer gallery neighbours on the first viewer render in Android 0.6.68 QA |
 | 192 | 2026-12-31 | Center the mobile filmstrip during taps and live scrubbing and move motion sharing into the send sheet for Android 0.6.67 QA |
 | 191 | 2026-12-30 | Unify phone and combined photo viewers with hold-to-play and lower-left media badges in Android 0.6.66 QA |
