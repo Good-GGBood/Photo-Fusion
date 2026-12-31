@@ -12,7 +12,9 @@ Tap to open an item, swipe between items, and pinch or double tap a photo to zoo
 
 ### Preview a motion photo
 
-In Photo Fusion Android QA 0.6.67, drag the filmstrip to preview the photo under its center as you move. Release to settle on a photo, or tap a thumbnail to center and open it. Swiping the large photo moves the strip too. The first and last photos can both sit in the center. Tap the main photo to hide or restore the controls. The available actions depend on the source and your account permissions.
+In Photo Fusion Android QA 0.6.68, opening a photo from **Computer** brings the nearby thumbnails into the viewer in the same order as the grid. The filmstrip loads more photos as you reach either end of the timeline. A single photo opens without a filmstrip. Uncached previews need a working connection to the computer.
+
+Drag the filmstrip to preview the photo under its center as you move. Release to settle on a photo, or tap a thumbnail to center and open it. Swiping the large photo moves the strip too. The first and last photos can both sit in the center. Tap the main photo to hide or restore the controls. The available actions depend on the source and your account permissions.
 
 The bottom left of a thumbnail shows a ring for motion photos or a play icon and duration for videos. Hold the body of the thumbnail for a muted preview. Open the photo and hold it at normal zoom to play with sound. Release to return to the still. To enter selection mode, hold the ring or an ordinary photo. Sending the moving part is optional.
 

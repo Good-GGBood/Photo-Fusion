@@ -95,15 +95,15 @@ import { useSettingsStore } from "@/stores/settings";
  * Device report: "clicking on a photo to open up a lightbox takes a while".
  * Nothing on the critical path to painting the tapped photo may touch the
  * timeline. The grid seeds the route with the slide it already has (`./route`),
- * so frame one is that photo and nothing else; the pager window (`useViewerWindow`),
- * the detail payload, the album rows and the neighbour prefetch all arrive after
- * it. See `useAfterFirstPaint` for what is deferred and why.
+ * along with the neighbours already in memory. Detail requests, album reads
+ * and big-image prefetch remain deferred.
  */
 export function PhotoViewerScreen() {
   const params = useLocalSearchParams<{
     id: string;
     vc?: string;
     computerOnly?: string;
+    computerWindow?: string;
     browse?: string;
     editTime?: string;
     timeReviewId?: string;
@@ -189,14 +189,14 @@ export function PhotoViewerScreen() {
   const ready = useAfterFirstPaint();
 
   // Pager context: a window of the timeline (mirror) *around* the tapped photo,
-  // remote and local rows alike, extended as the user swipes. Starts as the one
-  // seeded slide so the first frame owes the database nothing.
+  // extended as the user swipes. The first render reuses the grid window.
   const [currentIndex, setCurrentIndex] = useState(0);
   const { slides, restoreIndex, restored } = useViewerWindow({
     id: id ?? "",
     seed,
     currentIndex,
     computerOnly: params.computerOnly === "1",
+    windowToken: typeof params.computerWindow === "string" ? params.computerWindow : undefined,
     browseKey: typeof params.browse === "string" ? params.browse : undefined,
     context: typeof params.vc === "string" ? params.vc : undefined,
   });
@@ -211,8 +211,8 @@ export function PhotoViewerScreen() {
   const hash = current?.image_hash ?? null;
   const preview = previewIndex == null || restoreIndex != null ? undefined : slides[previewIndex];
   const scrubbing = !!preview;
-  const thumbnail = useCallback((slide: ViewerSlide) => {
-    const file = slide.local_uri ?? (slide.remote_id ? thumbPath(db, slide.remote_id) : null);
+  const thumbnail = useCallback((slide: ViewerSlide, skipCache = false) => {
+    const file = slide.local_uri ?? (!skipCache && slide.remote_id ? thumbPath(db, slide.remote_id) : null);
     return file ? { uri: file } : slide.image_hash && headers.Authorization
       ? { uri: squareThumbnailSmallUrl(base, slide.image_hash), headers } : undefined;
   }, [base, db, headers]);
@@ -648,6 +648,7 @@ export function PhotoViewerScreen() {
       <ViewerPager
         ref={listRef}
         testID="viewer-pager"
+        initialScrollIndex={restoreIndex ?? 0}
         data={slides}
         width={width}
         onLayout={onPagerLayout}

@@ -12,6 +12,8 @@ import { useVideoPlayer } from "expo-video";
 import { sql } from "drizzle-orm";
 import { recordThumb } from "@/sync/thumbs";
 import { tokenStorage } from "@/lib/tokenStorage";
+import { createComputerWindow, createViewerContext } from "./context";
+import { initialBrowse } from "@/features/layout/browse";
 import { PhotoViewerScreen } from "./PhotoViewerScreen";
 import { useSettingsStore } from "@/stores/settings";
 import { jsonResponse, makeMockClient, renderWithDb } from "@/test/test-utils";
@@ -266,6 +268,28 @@ describe("PhotoViewerScreen", () => {
    * all — the grid hands over the slide it was already drawing.
    */
   describe("first paint", () => {
+    it.each(["computer", "album"])("mounts the %s strip before pager layout or detail requests", kind => {
+      const rows = Array.from({ length: 80 }, (_, i) => ({
+        key: "grid-" + i, photoId: "grid-" + i, imageHash: "photo-" + i, timestamp: 5000 - i,
+      }));
+      const item = rows[55];
+      const params: Record<string, string> = kind === "computer"
+        ? { computerOnly: "1", computerWindow: createComputerWindow(rows, item, initialBrowse, true) ?? "" }
+        : { vc: createViewerContext(rows) };
+      globalThis.__mockSearchParams = { ...params, id: item.imageHash, sr: item.photoId, sh: item.imageHash };
+      globalThis.__mockViewerPagerDeferLayout = true;
+      try {
+        const ui = renderWithDb(<PhotoViewerScreen />, t.db);
+        expect(ui.getByTestId("viewer-filmstrip-grid-55")).toBeSelected();
+        expect(ui.getByTestId("viewer-filmstrip-grid-54")).toBeTruthy();
+        expect(ui.getByTestId("viewer-filmstrip-grid-56")).toBeTruthy();
+        expect(ui.queryByTestId("viewer-filmstrip-grid-0")).toBeNull();
+        expect(ui.getByTestId("viewer-image-photo-55")).toBeTruthy();
+      } finally {
+        delete globalThis.__mockViewerPagerDeferLayout;
+      }
+    });
+
     it("paints the tapped photo from the route params with an empty mirror", async () => {
       const empty = createTestDb();
       try {
@@ -310,11 +334,14 @@ describe("PhotoViewerScreen", () => {
         );
 
         await waitFor(() => expect(getByTestId("viewer-filmstrip-p100")).toBeTruthy());
-        await waitFor(() => expect(getByTestId("viewer-filmstrip-p120")).toBeTruthy()); // window edge
-        expect(getByTestId("viewer-filmstrip-p080")).toBeTruthy();
+        // Check the actual pager window boundaries. Off-screen strip cells
+        // need not mount until scrolled into view.
+        expect(getByTestId("viewer-filmstrip-p100")).toBeSelected();
+        expect(getByTestId("viewer-image-wh120")).toBeTruthy();
+        expect(getByTestId("viewer-image-wh80")).toBeTruthy();
         // …and not the rest of the library.
-        expect(queryByTestId("viewer-filmstrip-p199")).toBeNull();
-        expect(queryByTestId("viewer-filmstrip-p000")).toBeNull();
+        expect(queryByTestId("viewer-image-wh199")).toBeNull();
+        expect(queryByTestId("viewer-image-wh0")).toBeNull();
       } finally {
         await cleanupAsync();
         many.close();
@@ -338,10 +365,10 @@ describe("PhotoViewerScreen", () => {
       await waitFor(() => expect(scroll).toHaveBeenCalledWith({ index: 20, animated: false }));
       fireEvent(ui.getByTestId("viewer-pager"), "viewableItemsChanged", { viewableItems: [{ key: "p120", index: 0 }] });
       await act(async () => { await new Promise(resolve => setTimeout(resolve, 40)); });
-      expect(ui.queryByTestId("viewer-filmstrip-p140")).toBeNull();
+      expect(ui.queryByTestId("viewer-image-wh140")).toBeNull();
       fireEvent(ui.getByTestId("viewer-pager"), "scroll", { nativeEvent: { contentOffset: { x: 20 * Dimensions.get("window").width, y: 0 } } });
       fireEvent(ui.getByTestId("viewer-pager"), "viewableItemsChanged", { viewableItems: [{ key: "p120", index: 0 }] });
-      await waitFor(() => expect(ui.getByTestId("viewer-filmstrip-p140")).toBeTruthy());
+      await waitFor(() => expect(ui.getByTestId("viewer-image-wh140")).toBeTruthy());
     } finally { delete globalThis.__mockViewerPagerDeferScrollEvent; await ui.unmountAsync(); many.close(); }
   });
 
@@ -356,7 +383,7 @@ describe("PhotoViewerScreen", () => {
     globalThis.__mockSearchParams = { id: "lh40" };
     const ui = renderWithDb(<PhotoViewerScreen />, many.db);
     try {
-      await waitFor(() => expect(ui.getByTestId("viewer-filmstrip-p060")).toBeTruthy());
+      await waitFor(() => expect(ui.getByTestId("viewer-image-lh60")).toBeTruthy());
       expect(scroll).not.toHaveBeenCalled();
       const pager = ui.getByTestId("viewer-pager");
       fireEvent(pager, "viewableItemsChanged", { viewableItems: [{ key: "p060", index: 0 }] });
@@ -373,10 +400,10 @@ describe("PhotoViewerScreen", () => {
       fireEvent(pager, "scroll", { nativeEvent: { contentOffset: { x: 0, y: 0 } } });
       fireEvent(pager, "viewableItemsChanged", { viewableItems: [{ key: "p060", index: 0 }] });
       expect(ui.getByTestId("viewer-filmstrip-p040")).toBeSelected();
-      expect(ui.queryByTestId("viewer-filmstrip-p079")).toBeNull();
+      expect(ui.queryByTestId("viewer-image-lh79")).toBeNull();
       fireEvent(pager, "scroll", { nativeEvent: { contentOffset: { x: 20 * pageWidth, y: 0 } } });
       fireEvent(ui.getByTestId("viewer-pager"), "viewableItemsChanged", { viewableItems: [{ key: "p060", index: 0 }] });
-      await waitFor(() => expect(ui.getByTestId("viewer-filmstrip-p079")).toBeTruthy());
+      await waitFor(() => expect(ui.getByTestId("viewer-image-lh79")).toBeTruthy());
     } finally {
       delete globalThis.__mockViewerPagerDeferLayout;
       delete globalThis.__mockViewerPagerDeferContentSize;

@@ -1,4 +1,5 @@
 import { act, fireEvent, render } from "@testing-library/react-native";
+import { Image } from "expo-image";
 import { centerIndex, ThumbnailStrip } from "./ThumbnailStrip";
 
 const slides = Array.from({ length: 5 }, (_, i) => ({ key: String(i) }));
@@ -58,4 +59,26 @@ it("does not commit a stationary hold and handles a slow release with no momentu
   } finally {
     jest.useRealTimers();
   }
+});
+
+it("renders the selected neighbours immediately and retries a missing file with the remote thumbnail", () => {
+  const many = Array.from({ length: 500 }, (_, i) => ({ key: String(i) }));
+  const resolve = jest.fn((item: {key: string}, skipCache?: boolean) => ({
+    uri: (skipCache ? "https://example.invalid/thumb/" : "file:///cache/") + item.key,
+  }));
+  const ui = render(<ThumbnailStrip slides={many} activeIndex={310} source={resolve}
+    onSelect={jest.fn()} onPreview={jest.fn()} />);
+  expect(ui.getByTestId("viewer-filmstrip-309")).toBeTruthy();
+  expect(ui.getByTestId("viewer-filmstrip-310")).toBeSelected();
+  expect(ui.getByTestId("viewer-filmstrip-311")).toBeTruthy();
+  expect(ui.queryByTestId("viewer-filmstrip-0")).toBeNull();
+  const image = () => {
+    const node = ui.UNSAFE_getAllByType(Image).find(candidate => candidate.props.recyclingKey === "310");
+    if (!node) throw new Error("Missing selected thumbnail");
+    return node;
+  };
+  expect(image().props.source).toEqual({ uri: "file:///cache/310" });
+  fireEvent(image(), "error");
+  expect(image().props.source).toEqual({ uri: "https://example.invalid/thumb/310" });
+  expect(image().props.onError).toBeUndefined();
 });
