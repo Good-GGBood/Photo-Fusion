@@ -59,7 +59,8 @@ import { seedSlideFromParams } from "./route";
 import { PhotoInfoSheet } from "./PhotoInfoSheet";
 import { ViewerActionBar } from "./ViewerActionBar";
 import { SendPhotos } from "@/features/sharing/SendPhotos";
-import { ThumbnailStrip, ViewerTopBar, viewerBlue, viewerHeading, ViewerFooter, actionHeight, headerHeight, stripHeight } from "./ViewerChrome";
+import { FilmstripPreview, ThumbnailStrip } from "./ThumbnailStrip";
+import { ViewerTopBar, viewerBlue, viewerHeading, ViewerFooter, actionHeight, headerHeight, stripHeight } from "./ViewerChrome";
 import { DevicePhotoSlide } from "./DevicePhotoSlide";
 import { thumbPath } from "@/sync/thumbs";
 import { VideoSlide } from "./VideoSlide";
@@ -163,6 +164,8 @@ export function PhotoViewerScreen() {
   });
 
   const listRef = useRef<FlatList<ViewerSlide>>(null);
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
+  const selectedFrame = useRef<string | null>(null);
   const [pagerLoaded, setPagerLoaded] = useState(false);
   const onPagerLayout = useCallback(() => setPagerLoaded(true), []);
   const [pagerContentWidth, setPagerContentWidth] = useState(0);
@@ -206,6 +209,21 @@ export function PhotoViewerScreen() {
     [slides, currentKey, currentIndex, restoreIndex],
   );
   const hash = current?.image_hash ?? null;
+  const preview = previewIndex == null || restoreIndex != null ? undefined : slides[previewIndex];
+  const scrubbing = !!preview;
+  const thumbnail = useCallback((slide: ViewerSlide) => {
+    const file = slide.local_uri ?? (slide.remote_id ? thumbPath(db, slide.remote_id) : null);
+    return file ? { uri: file } : slide.image_hash && headers.Authorization
+      ? { uri: squareThumbnailSmallUrl(base, slide.image_hash), headers } : undefined;
+  }, [base, db, headers]);
+  const previewSource = useMemo(() => preview && thumbnail(preview), [preview, thumbnail]);
+  const chooseFrame = useCallback((index: number) => {
+    if (restoreIndex != null || !slides[index]) return;
+    selectedFrame.current = slides[index].key;
+    listRef.current?.scrollToIndex({ index, animated: false });
+    setCurrentKey(slides[index].key);
+    setCurrentIndex(index);
+  }, [restoreIndex, slides]);
 
   const onViewableItemsChanged = useCallback(
     ({
@@ -215,6 +233,8 @@ export function PhotoViewerScreen() {
     }) => {
       if (restoreIndex !== null) return;
       const first = viewableItems[0];
+      if (selectedFrame.current && first?.key !== selectedFrame.current) return;
+      selectedFrame.current = null;
       if (typeof first?.key === "string") setCurrentKey(first.key);
       if (typeof first?.index === "number") setCurrentIndex(first.index);
     },
@@ -238,6 +258,7 @@ export function PhotoViewerScreen() {
       finish: () => {
         if (!active) return;
         pendingRestore.current = null;
+        selectedFrame.current = null;
         setCurrentKey(slides[target]?.key);
         setCurrentIndex(target);
         restored();
@@ -448,7 +469,8 @@ export function PhotoViewerScreen() {
   const captureTime = useReactiveQuery(d => summary ? captureTimeSnapshot(d, summary.id) : null, [summary?.id], ["app_meta"]);
   const computerTimeLabel = captureTime ? (captureTime.wall_clock ? `${captureTime.wall_clock.replace("T", " ")} UTC${captureTime.utc_offset}` : t("viewer.withoutTimestamp")) : undefined;
   const timestamp = summary ? summary.timestamp : current?.timestamp ?? (local?.created_at || null);
-  const heading = viewerHeading(summary?.search_location || local?.name || current?.fileName, timestamp,
+  const heading = preview ? viewerHeading(preview.fileName, preview.timestamp, i18n.language, t("viewer.withoutTimestamp"))
+    : viewerHeading(summary?.search_location || local?.name || current?.fileName, timestamp,
     i18n.language, t("viewer.withoutTimestamp"), computerTimeLabel);
   const sheetOpen = detent !== "hidden";
   const controls = chromeVisible && !sheetOpen;
@@ -466,7 +488,7 @@ export function PhotoViewerScreen() {
 
   const renderSlide = useCallback(
     ({ item }: { item: ViewerSlide }) => {
-      const active = viewerFocused && item.key === current?.key;
+      const active = viewerFocused && !scrubbing && item.key === current?.key;
       const toggleChrome = () => setChromeVisible((v) => !v);
 
       if (item.type === "video" && item.local_uri) {
@@ -596,6 +618,7 @@ export function PhotoViewerScreen() {
     [
       current?.key,
       viewerFocused,
+      scrubbing,
       db,
       base,
       headers,
@@ -629,12 +652,14 @@ export function PhotoViewerScreen() {
         width={width}
         onLayout={onPagerLayout}
         onContentSizeChange={onPagerContentSizeChange}
+        onScrollBeginDrag={() => { selectedFrame.current = null; }}
         onScroll={onPagerScroll}
         scrollEventThrottle={16}
         keyExtractor={(s) => s.key}
         onViewableItemsChanged={onViewableItemsChanged}
         renderItem={renderSlide}
       />
+      {previewSource && <FilmstripPreview source={previewSource} device={!!preview?.local_uri} />}
       {anchor ? (
         <View key={anchor.key} testID="viewer-anchor" pointerEvents="none"
           style={{ position: "absolute", width, height, backgroundColor: chromeVisible ? "#fff" : "#000", justifyContent: "center" }}>
@@ -656,7 +681,7 @@ export function PhotoViewerScreen() {
           <Icon name="info" size={24} color={viewerBlue} />
         </Pressable>} />}
 
-      {controls && <ViewerFooter bottomInset={insets.bottom} sideInset={sideInset} actions={actions && <>
+      {controls && <ViewerFooter bottomInset={insets.bottom} sideInset={sideInset} scrubbing={scrubbing} actions={actions && <>
         {viewerFocused && canSend && current && (
           <SendPhotos iconOnly viewerTint={viewerBlue} motion={motion || !!hasCompanion}
             allowRemote={permissions.share} items={[{
@@ -681,16 +706,7 @@ export function PhotoViewerScreen() {
         />}
       </>}>
         {strip && <ThumbnailStrip slides={slides} activeIndex={slides.indexOf(current)}
-          source={slide => {
-            const file = slide.local_uri ?? (slide.remote_id ? thumbPath(db, slide.remote_id) : null);
-            return file ? { uri: file } : slide.image_hash && headers.Authorization
-              ? { uri: squareThumbnailSmallUrl(base, slide.image_hash), headers } : undefined;
-          }}
-          onSelect={index => {
-            listRef.current?.scrollToIndex({ index, animated: Math.abs(index - currentIndex) < 3 });
-            setCurrentKey(slides[index].key);
-            setCurrentIndex(index);
-          }} />}
+          disabled={restoreIndex != null} source={thumbnail} onPreview={setPreviewIndex} onSelect={chooseFrame} />}
       </ViewerFooter>}
 
       <PhotoInfoSheet

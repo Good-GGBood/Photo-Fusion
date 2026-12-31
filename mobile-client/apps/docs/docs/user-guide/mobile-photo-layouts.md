@@ -12,7 +12,7 @@ Tap to open an item, swipe between items, and pinch or double tap a photo to zoo
 
 ### Preview a motion photo
 
-Photo Fusion Android QA 0.6.66 uses the same photo header and filmstrip in the device and combined galleries. Tap a frame to jump to it. Tap the main photo to hide or restore the controls. The available actions depend on the source and your account permissions.
+In Photo Fusion Android QA 0.6.67, drag the filmstrip to preview the photo under its center as you move. Release to settle on a photo, or tap a thumbnail to center and open it. Swiping the large photo moves the strip too. The first and last photos can both sit in the center. Tap the main photo to hide or restore the controls. The available actions depend on the source and your account permissions.
 
 The bottom left of a thumbnail shows a ring for motion photos or a play icon and duration for videos. Hold the body of the thumbnail for a muted preview. Open the photo and hold it at normal zoom to play with sound. Release to return to the still. To enter selection mode, hold the ring or an ordinary photo. Sending the moving part is optional.
 
@@ -45,7 +45,9 @@ Check the selected computer, enter your account and password, then tap **Sign in
 
 In Photo Fusion Android QA 0.6.45, touch and hold an item in **Photos** or an album. Tap more pictures or videos in the order you want and choose **Send**. You can also tap the paper plane in the viewer. Select an app on the Android share sheet and confirm the recipient in that app. WeChat and QQ appear when the installed version accepts the selection. If a target does not accept mixed media, send photos and videos separately.
 
-For selections containing images, the **Motion** checkbox sits next to the send button. It starts unchecked and resets after sending or changing the selection. Tap **Send** directly to share a Motion Photo as a still without the clip or its audio. Separately selected videos keep their sound. Check **Motion** before sending to include motion and any recorded sound. A receiving app may show just the still image or compress the file.
+When viewing one Motion Photo, tap the share icon. **Send with motion** is off by default. Select it to include the video and sound, then tap **Send** to choose an app. Closing the sheet clears the choice. Ordinary photos and videos go straight to the system chooser.
+
+For multi-select selections containing images, the **Motion** checkbox sits next to the send button. It starts unchecked and resets after sending or changing the selection. Tap **Send** directly to share a Motion Photo as a still without the clip or its audio. Separately selected videos keep their sound. Check **Motion** before sending to include motion and any recorded sound. A receiving app may show just the still image or compress the file.
 
 The app recognizes embedded JPEG motion clips and HEIC or AVIF motion video boxes. It preserves supported embedded Motion Photos when motion is enabled. For a computer photo explicitly paired with a clip, it combines a JPEG and MP4 as one Android Motion Photo. Other compatible pairs are handed off as separate files. Independently listed device photos and videos are not paired by filename. Select both files to send both.
 
