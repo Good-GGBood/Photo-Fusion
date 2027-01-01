@@ -1,7 +1,7 @@
 import { fireEvent, waitFor } from "@testing-library/react-native";
 import { sql } from "drizzle-orm";
 import { ShareIntentScreen, parseSharedItems } from "./ShareIntentScreen";
-import { renderWithDb } from "@/test/test-utils";
+import { mockRouter, renderWithDb } from "@/test/test-utils";
 import { createTestDb, type TestDb } from "@/db/test-db";
 import { useAuthStore } from "@/stores/auth";
 import { useToastStore } from "@/stores/toasts";
@@ -43,6 +43,7 @@ describe("ShareIntentScreen", () => {
 
     await waitFor(() => expect(getByTestId("share-upload")).toBeTruthy());
     fireEvent.press(getByTestId("share-upload"));
+    expect(mockRouter().replace).toHaveBeenCalledWith("/profile/backup", { withAnchor: true });
 
     const count = t.db.get(sql`SELECT COUNT(*) AS c FROM upload_queue WHERE state = 'pending'`) as { c: number };
     expect(count.c).toBe(2);

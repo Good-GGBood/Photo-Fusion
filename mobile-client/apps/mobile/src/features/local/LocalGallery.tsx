@@ -13,15 +13,13 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { SourceSwitch, useSource } from "./SourceSwitch";
 import { MapGlyph } from "@/components/GalleryIcons";
-import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { TimelineList } from "@/components/TimelineList";
-import { ThemePicker } from "@/features/settings/ThemePicker";
 import { useBrowse } from "@/features/layout/useBrowse";
 import { LayoutPicker } from "@/features/layout/LayoutPicker";
 import { useAuthStore } from "@/stores/auth";
@@ -36,7 +34,7 @@ import { DeviceMap } from "@/features/places/DeviceMap";
 import { phoneTools, textRequest, SmartAlbums, VaultButton, usePhoneSearch, SearchReport, type Request } from "./PhoneSearch";
 import { LocalViewer } from "./LocalViewer";
 
-export type Page = "photos" | "albums" | "search" | "backup" | "profile";
+export type Page = "photos" | "albums" | "search";
 
 function Action({
   label,
@@ -538,12 +536,10 @@ export function DeviceBrowser({
 }
 
 export function LocalGallery({ page = "photos", initialSearch }: { page?: Page; initialSearch?: string }) {
-  const router = useRouter();
   const { t } = useTranslation();
   const theme = useTheme();
   const connected = useAuthStore((s) => s.status === "authenticated" && s.userId !== null);
   const [album, select] = useState<MediaAlbum>();
-  const connect = () => router.push("/login");
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: theme.background }}>
       {page !== "photos" && !(connected && page === "search") ? (
@@ -567,53 +563,15 @@ export function LocalGallery({ page = "photos", initialSearch }: { page?: Page; 
         {page === "albums" && !album && <SourceSwitch />}
         </View>
       ) : null}
-      {page === "backup" ? (
-        <View testID="offline-backup" style={{ alignItems: "center", padding: 32, gap: 14 }}>
-          <Ionicons name="cloud-upload-outline" size={40} color={theme.brand} />
-          <Text style={{ fontSize: 16, textAlign: "center", lineHeight: 24, color: theme.text }}>
-            {t("fusion.phone.backup")}
-          </Text>
-          <Action id="open-profile" label={t("tabs.profile")} onPress={() => router.navigate("/profile")} />
-        </View>
-      ) : page === "profile" ? (
-        <ScrollView contentContainerStyle={{ gap: 16, padding: 16 }}>
-          <View style={{ gap: 12, borderRadius: 18, padding: 18, backgroundColor: theme.card }}>
-            <Text style={{ color: theme.text, fontSize: 18, fontWeight: "700" }}>Photo Fusion</Text>
-            <Text style={{ color: theme.muted, lineHeight: 22 }}>
-              {t(connected ? "fusion.local.linked" : "fusion.local.private")}
-            </Text>
-            {!connected ? (
-              <Text style={{ color: theme.muted, lineHeight: 22 }}>{t("fusion.local.loginHelp")}</Text>
-            ) : null}
-            <Action primary id="local-account" onPress={connect} label={t("fusion.local.connect")} />
-          </View>
-          <Text style={{ color: theme.text, fontWeight: "700", fontSize: 17 }}>
-            {t("fusion.local.theme")}
-          </Text>
-          <ThemePicker />
-          <LanguageSwitcher />
-          <Action
-            label={t("fusion.local.settings")}
-            id="local-permissions"
-            onPress={() => void Linking.openSettings().catch(() => undefined)}
-          />
-          <Action
-            label={t("fusion.loginHelp")}
-            id="local-help"
-            onPress={() => router.push("/welcome")}
-          />
-        </ScrollView>
-      ) : (
-        <DeviceBrowser
-          key={page + "-" + (album?.id ?? "")}
-          searchPage={page === "search"}
-          initialSearch={initialSearch}
-          folders={page === "albums" && !album}
-          album={album}
-          select={select}
-          connected={connected}
-        />
-      )}
+      <DeviceBrowser
+        key={page + "-" + (album?.id ?? "")}
+        searchPage={page === "search"}
+        initialSearch={initialSearch}
+        folders={page === "albums" && !album}
+        album={album}
+        select={select}
+        connected={connected}
+      />
     </SafeAreaView>
   );
 }

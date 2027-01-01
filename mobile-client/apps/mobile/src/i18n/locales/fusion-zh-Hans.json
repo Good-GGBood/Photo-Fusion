@@ -1,4 +1,21 @@
 {
+  "hub": {
+    "models": "导入离线模型",
+    "back": "返回",
+    "backupTitle": "备份到电脑",
+    "backupHelp": "请先连接电脑，再选择要备份的相册。连接后不会自动开启备份。",
+    "computer": "电脑图库",
+    "phone": "手机图库",
+    "localOnly": "仅在本机浏览",
+    "transfer": "原片投递",
+    "library": "图库管理",
+    "preferences": "设置与帮助",
+    "appearance": "主题与语言",
+    "help": "连接帮助",
+    "logoutPrompt": "退出当前电脑账号？",
+    "on": "备份已开启",
+    "off": "备份未开启"
+  },
   "source": {
     "phone": "手机",
     "library": "电脑",
@@ -201,7 +218,7 @@
   "loginHelp": "连接帮助与更多选项",
   "transferLink": "向 Photo Fusion 电脑投递原片 →",
   "transferProfileLink": "向 Photo Fusion 电脑投递原片",
-  "transferSetup": "在电脑“整理中心”的原片接收器页面启动接收器，再填写下面的接收地址和投递码。自动备份请使用“备份”页。",
+  "transferSetup": "在电脑“整理中心”的原片接收器页面启动接收器，再填写下面的接收地址和投递码。自动备份请前往「我的 → 备份」。",
   "receiverPlaceholder": "电脑接收地址 https://…:8765",
   "codePlaceholder": "桌面显示的投递码",
   "checkConnection": "检查电脑连接",

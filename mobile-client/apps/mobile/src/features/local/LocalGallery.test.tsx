@@ -12,6 +12,9 @@ import { remotePhoto, seedRemotePhotos } from "@/db/__tests__/fixtures";
 import { createTestDb } from "@/db/test-db";
 import { SourceSwitch, nextTap, swipeScope } from "./SourceSwitch";
 import { LibraryTab, SourceProvider } from "./LibraryTab";
+import ProfileRoute from "@/app/(tabs)/profile";
+import BackupRoute from "@/app/(tabs)/profile/backup";
+import SettingsRoute from "@/app/(tabs)/profile/settings";
 import { LocalGallery } from "./LocalGallery";
 import { matchLocal, reader, toItem } from "./useDeviceGallery";
 
@@ -65,7 +68,7 @@ beforeEach(() => {
 });
 afterEach(() => expect(network).not.toHaveBeenCalled());
 
-test("guest search and backup stay in the shared tabs without a computer session", async () => {
+test("guest search and Profile backup help work without a computer session", async () => {
   const ui = mount("search");
   fireEvent.changeText(await ui.findByTestId("local-query"), "two");
   await ui.findByTestId("tile-device-two");
@@ -75,9 +78,11 @@ test("guest search and backup stay in the shared tabs without a computer session
   expect(ui.queryByTestId("local-tab-more")).toBeNull();
   ui.unmount();
   api.getPermissions.mockClear();
-  const backup = mount("backup");
+  const backup = renderWithProviders(<BackupRoute />, makeMockClient(network));
   expect(backup.getByTestId("offline-backup")).toBeTruthy();
   expect(backup.queryByTestId("local-account")).toBeNull();
+  fireEvent.press(backup.getByTestId("backup-connect"));
+  expect(mockRouter().push).toHaveBeenCalledWith("/login");
   expect(api.getPermissions).not.toHaveBeenCalled();
   expect(useAuthStore.getState().userId).toBeNull();
 });
@@ -125,11 +130,26 @@ test("launch without permission never prompts or scans until a user action", asy
   expect(ui.queryByTestId("local-connect")).toBeNull();
   expect(ui.queryByTestId("local-account")).toBeNull();
   ui.unmount();
-  ui = mount("profile");
+  ui = renderWithProviders(<ProfileRoute />, makeMockClient(network));
   fireEvent.press(ui.getByTestId("local-account"));
   expect(mockRouter().push).toHaveBeenCalledWith("/login");
   expect(useAuthStore.getState().userId).toBeNull();
 });
+test("guest Profile links to backup and settings without starting a scan or mounting the mirror", () => {
+  const ui = renderWithProviders(<ProfileRoute />, makeMockClient(network));
+  fireEvent.press(ui.getByTestId("profile-backup"));
+  expect(mockRouter().push).toHaveBeenCalledWith("/profile/backup");
+  fireEvent.press(ui.getByTestId("profile-settings-link"));
+  expect(mockRouter().push).toHaveBeenCalledWith("/profile/settings");
+  expect(ui.queryByTestId("sync-status-link")).toBeNull();
+  expect(ui.queryByTestId("logout-button")).toBeNull();
+  ui.unmount();
+  const settings = renderWithProviders(<SettingsRoute />, makeMockClient(network));
+  expect(settings.getByTestId("theme-system")).toBeTruthy();
+  expect(settings.getByTestId("welcome-language-en")).toBeTruthy();
+  expect(api.getPermissions).not.toHaveBeenCalled();
+});
+
 test("Photos starts with the library controls and only Profile offers Connect", async () => {
   let ui = mount();
   await ui.findByTestId("local-grid");
@@ -146,7 +166,7 @@ test("Photos starts with the library controls and only Profile offers Connect", 
   expect(ui.queryByTestId("local-connect")).toBeNull();
   expect(ui.queryByTestId("local-account")).toBeNull();
   ui.unmount();
-  ui = mount("profile");
+  ui = renderWithProviders(<ProfileRoute />, makeMockClient(network));
   expect(ui.queryByTestId("local-connect")).toBeNull();
   expect(ui.getAllByTestId("local-account")).toHaveLength(1);
   ui.unmount();

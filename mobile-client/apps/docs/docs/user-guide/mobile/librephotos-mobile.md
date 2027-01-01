@@ -103,7 +103,7 @@ your device.
 The app can back up new photos and videos from your phone's camera roll to your
 LibrePhotos server.
 
-1. Open the **Backup** tab.
+1. In Photo Fusion Android 0.6.76 QA, open **Profile → Backup**. Earlier versions have a **Backup** tab.
 2. Grant photo-library access when prompted. On iOS you can grant access to all
    photos or a limited selection — the app backs up whatever it is allowed to
    see.
@@ -124,7 +124,7 @@ Backup needs two things an admin sets up on the server:
 
 If either is missing, the server rejects the upload.
 
-The Backup tab shows progress and a per-item queue. Photos already on the server
+The Backup screen shows progress and a per-item queue. Photos already on the server
 (matched by content, so duplicates are never re-uploaded) are skipped. A backed-
 up photo's badge flips from *pending* to *synced* once the server confirms it.
 Backup continues in the background within the limits your phone's operating
