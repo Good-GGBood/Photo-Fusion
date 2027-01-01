@@ -165,6 +165,10 @@ test("granting selected photos renders the device timeline with no database or u
   expect(ui.queryByTestId("local-badge-device-one")).toBeNull();
   fireEvent.press(ui.getByTestId("tile-device-one"));
   expect(ui.getByTestId("local-filename").props.children).toBe("one.jpg");
+  const entry = () => ui.getByTestId("local-viewer-entrance");
+  expect(entry().props.pointerEvents).toBe("none");
+  fireEvent(ui.getByTestId("local-photo"), "display");
+  expect(entry().props.pointerEvents).toBe("auto");
   fireEvent.press(ui.getByTestId("local-close"));
   expect(ui.queryByTestId("local-viewer")).toBeNull();
 });

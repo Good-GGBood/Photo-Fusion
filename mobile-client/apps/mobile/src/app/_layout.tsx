@@ -1,7 +1,7 @@
 import "@/global.css";
 import "@/i18n";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { StatusBar } from "expo-status-bar";
 import { Stack } from "expo-router";
@@ -102,7 +102,9 @@ function RootNavigator() {
           <Stack.Screen name="fusion-transfer" />
           <Stack.Screen name="(tabs)" />
           <Stack.Protected guard={isAuthed}>
-            <Stack.Screen name="photo/[id]" options={{ presentation: "modal" }} />
+            <Stack.Screen name="photo/[id]" options={Platform.OS === "android"
+              ? { presentation: "transparentModal", animation: "none", contentStyle: { backgroundColor: "transparent" } }
+              : { presentation: "modal" }} />
             <Stack.Screen name="sharing" />
             <Stack.Screen name="memories" />
             <Stack.Screen name="share" options={{ presentation: "modal" }} />

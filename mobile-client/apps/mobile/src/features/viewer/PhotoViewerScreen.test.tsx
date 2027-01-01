@@ -26,7 +26,7 @@ import {
 } from "@/db/__tests__/fixtures";
 import { putPhotoDetail } from "@/db/queries/detail";
 import { notifyOutboxWrite } from "@/sync/triggers";
-import { Dimensions } from "react-native";
+import { Dimensions, Platform } from "react-native";
 import { containedRect } from "./FaceOverlay";
 import { useImagePixelSize } from "./useImagePixelSize";
 
@@ -152,7 +152,10 @@ describe("PhotoViewerScreen", () => {
     const ui = renderWithDb(<PhotoViewerScreen />, t.db, onlineClient());
     const preview = ui.getByTestId("viewer-image-hashA-preview");
     expect(preview.props.source).toEqual({ uri: "file:///cache/grid.jpg" });
+    const entrance = () => ui.getByTestId("viewer-entrance", { includeHiddenElements: true });
+    if (Platform.OS === "android") expect(entrance().props.pointerEvents).toBe("none");
     fireEvent(preview, "display");
+    await waitFor(() => expect(entrance().props.pointerEvents).toBe("auto"));
     const full = ui.getByTestId("viewer-image-hashA");
     fireEvent(full, "error", { error: "offline" });
     expect(ui.getByTestId("viewer-image-hashA-preview")).toBe(preview);
