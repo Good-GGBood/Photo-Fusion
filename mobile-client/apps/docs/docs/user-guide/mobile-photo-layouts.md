@@ -12,7 +12,9 @@ Tap to open an item, swipe between items, and pinch or double tap a photo to zoo
 
 ### Preview a motion photo
 
-In Photo Fusion Android QA 0.6.71, opening a photo from **Computer** brings the nearby thumbnails into the viewer in the same order as the grid. The filmstrip loads more photos as you reach either end of the timeline. A single photo opens without a filmstrip. If a cached thumbnail is missing while you drag, the app tries to fetch it from the connected computer. When the preview is unavailable, release to open the selected photo. The strip keeps your place if a sync changes the date of a photo already on screen.
+In Photo Fusion Android QA 0.6.72, opening a photo from **Computer** brings the nearby thumbnails into the viewer in the same order as the grid. The filmstrip loads more photos as you reach either end of the timeline. A single photo opens without a filmstrip. If a cached thumbnail is missing while you drag, the app tries to fetch it from the connected computer. When the preview is unavailable, release to open the selected photo. The strip keeps your place if a sync changes the date of a photo already on screen.
+
+Tap a thumbnail to center it. The current photo stays visible while the new preview loads. If that preview is unavailable or takes too long, the app opens the selected photo directly. You can tap another thumbnail or start dragging without waiting.
 
 Swipe left or right on the full-size photo to move one photo at a time. A short, quick swipe works in the phone, computer and combined libraries. Drag back before you lift your finger to stay on the current photo. When you zoom in, dragging stops at the edge of the photo. Zoom out to resume paging.
 

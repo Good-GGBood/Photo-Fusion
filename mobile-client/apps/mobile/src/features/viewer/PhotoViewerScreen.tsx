@@ -60,7 +60,10 @@ import { seedSlideFromParams } from "./route";
 import { PhotoInfoSheet } from "./PhotoInfoSheet";
 import { ViewerActionBar } from "./ViewerActionBar";
 import { SendPhotos } from "@/features/sharing/SendPhotos";
-import { FilmstripPreview, ThumbnailStrip, useFilmstripHandoff, useFilmstripOffset } from "./ThumbnailStrip";
+import {
+  FilmstripPosition, FilmstripPreview, TapPreview, ThumbnailStrip,
+  useFilmstripHandoff, useFilmstripNavigation, useFilmstripOffset,
+} from "./ThumbnailStrip";
 import { ViewerTopBar, viewerBlue, viewerHeading, ViewerFooter, actionHeight, headerHeight, stripHeight } from "./ViewerChrome";
 import { DevicePhotoSlide } from "./DevicePhotoSlide";
 import { thumbPath } from "@/sync/thumbs";
@@ -166,7 +169,6 @@ export function PhotoViewerScreen() {
 
   const listRef = useRef<FlatList<ViewerSlide>>(null);
   const { pending, waitFor, presented } = useFilmstripHandoff();
-  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
   const selectedFrame = useRef<string | null>(null);
   const [pagerLoaded, setPagerLoaded] = useState(false);
   const onPagerLayout = useCallback(() => setPagerLoaded(true), []);
@@ -211,15 +213,15 @@ export function PhotoViewerScreen() {
     [slides, currentKey, currentIndex, restoreIndex],
   );
   const hash = current?.image_hash ?? null;
-  const preview = previewIndex == null || restoreIndex != null ? undefined : slides[previewIndex];
-  const scrubbing = !!preview;
+  const stripIndex = slides.indexOf(current);
+  const { cursor, onPreview, onTap, tap, cancelTap, moving: scrubbing } =
+    useFilmstripNavigation(slides, stripIndex, restoreIndex != null || !viewerFocused);
   const drag = usePagerDrag(listRef, width, slides, scrubbing || restoreIndex != null);
   const thumbnail = useCallback((slide: ViewerSlide, skipCache = false) => {
     const file = slide.local_uri ?? (!skipCache && slide.remote_id ? thumbPath(db, slide.remote_id) : null);
     return file ? { uri: file } : slide.image_hash && headers.Authorization
       ? { uri: squareThumbnailSmallUrl(base, slide.image_hash), headers } : undefined;
   }, [base, db, headers]);
-  const stripIndex = slides.indexOf(current);
   const stripOffset = useFilmstripOffset(stripIndex);
   const chooseFrame = useCallback((index: number) => {
     if (restoreIndex != null || !slides[index]) return;
@@ -477,8 +479,7 @@ export function PhotoViewerScreen() {
   const captureTime = useReactiveQuery(d => summary ? captureTimeSnapshot(d, summary.id) : null, [summary?.id], ["app_meta"]);
   const computerTimeLabel = captureTime ? (captureTime.wall_clock ? `${captureTime.wall_clock.replace("T", " ")} UTC${captureTime.utc_offset}` : t("viewer.withoutTimestamp")) : undefined;
   const timestamp = summary ? summary.timestamp : current?.timestamp ?? (local?.created_at || null);
-  const heading = preview ? viewerHeading(preview.fileName, preview.timestamp, i18n.language, t("viewer.withoutTimestamp"))
-    : viewerHeading(summary?.search_location || local?.name || current?.fileName, timestamp,
+  const heading = viewerHeading(summary?.search_location || local?.name || current?.fileName, timestamp,
     i18n.language, t("viewer.withoutTimestamp"), computerTimeLabel);
   const sheetOpen = detent !== "hidden";
   const controls = chromeVisible && !sheetOpen;
@@ -665,6 +666,7 @@ export function PhotoViewerScreen() {
         onLayout={onPagerLayout}
         onContentSizeChange={onPagerContentSizeChange}
         onScrollBeginDrag={event => {
+          cancelTap();
           selectedFrame.current = null;
           drag.onScrollBeginDrag?.(event);
         }}
@@ -678,9 +680,12 @@ export function PhotoViewerScreen() {
         onViewableItemsChanged={onViewableItemsChanged}
         renderItem={renderSlide}
       />
-      {controls && strip && stripIndex >= 0 && restoreIndex == null && <FilmstripPreview waiting={pending === current?.key} slides={slides}
-        activeIndex={stripIndex} previewIndex={scrubbing ? previewIndex : null}
-        width={width} offset={stripOffset} source={thumbnail} />}
+      {controls && strip && stripIndex >= 0 && restoreIndex == null && <FilmstripPosition cursor={cursor}>{position =>
+        <FilmstripPreview waiting={pending === current?.key} slides={slides} activeIndex={stripIndex} previewIndex={position}
+          width={width} offset={stripOffset} source={thumbnail} />
+      }</FilmstripPosition>}
+      {tap && <TapPreview key={tap.key} item={slides[tap.index]} index={tap.index} source={thumbnail}
+        waiting={pending === tap.key} onSelect={chooseFrame} onDone={cancelTap} />}
       {anchor ? (
         <View key={anchor.key} testID="viewer-anchor" pointerEvents="none"
           style={{ position: "absolute", width, height, backgroundColor: chromeVisible ? "#fff" : "#000", justifyContent: "center" }}>
@@ -693,16 +698,22 @@ export function PhotoViewerScreen() {
       ) : null}
 
       </View>
-      {chromeVisible && <ViewerTopBar {...heading} topInset={insets.top} sideInset={sideInset}
-        onClose={() => goBackOr(router, "/(tabs)/photos")}
-        right={<Pressable testID="viewer-info" accessibilityLabel={t("viewer.info")} accessibilityRole="button"
-          accessibilityState={{ selected: sheetOpen }}
-          style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
-          onPress={() => setDetent(sheetOpen ? "hidden" : "peek")}>
-          <Icon name="info" size={24} color={viewerBlue} />
-        </Pressable>} />}
+      {chromeVisible && <FilmstripPosition cursor={cursor}>{position => {
+        const i = position ?? tap?.index;
+        const preview = i == null || restoreIndex != null ? undefined : slides[i];
+        const label = preview ? viewerHeading(preview.fileName, preview.timestamp,
+          i18n.language, t("viewer.withoutTimestamp")) : heading;
+        return <ViewerTopBar {...label} topInset={insets.top} sideInset={sideInset}
+          onClose={() => goBackOr(router, "/(tabs)/photos")}
+          right={<Pressable testID="viewer-info" accessibilityLabel={t("viewer.info")} accessibilityRole="button"
+            accessibilityState={{ selected: sheetOpen }}
+            style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+            onPress={() => setDetent(sheetOpen ? "hidden" : "peek")}>
+            <Icon name="info" size={24} color={viewerBlue} />
+          </Pressable>} />;
+      }}</FilmstripPosition>}
 
-      {controls && <ViewerFooter bottomInset={insets.bottom} sideInset={sideInset} scrubbing={scrubbing} actions={actions && <>
+      {controls && <ViewerFooter bottomInset={insets.bottom} sideInset={sideInset} scrubbing={scrubbing || !!tap} actions={actions && <>
         {viewerFocused && canSend && current && (
           <SendPhotos iconOnly viewerTint={viewerBlue} motion={motion || !!hasCompanion}
             allowRemote={permissions.share} items={[{
@@ -726,8 +737,8 @@ export function PhotoViewerScreen() {
           onRate={rate}
         />}
       </>}>
-        {strip && <ThumbnailStrip slides={slides} activeIndex={stripIndex} offset={stripOffset}
-          disabled={restoreIndex != null} source={thumbnail} onPreview={setPreviewIndex} onSelect={chooseFrame} />}
+        {strip && <ThumbnailStrip slides={slides} activeIndex={tap?.index ?? stripIndex} offset={stripOffset}
+          disabled={restoreIndex != null} source={thumbnail} onTap={onTap} onPreview={onPreview} onSelect={chooseFrame} />}
       </ViewerFooter>}
 
       <PhotoInfoSheet
