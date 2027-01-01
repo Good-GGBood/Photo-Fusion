@@ -1,5 +1,7 @@
-import { AppState, Platform, Pressable, type AppStateStatus } from "react-native";
+import { AppState, Dimensions, Platform, Pressable, type AppStateStatus } from "react-native";
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
+import { useSettingsStore } from "@/stores/settings";
+import { themes } from "@/theme";
 import { useAuthStore } from "@/stores/auth";
 import { makeMockClient, mockRouter, renderWithDb, renderWithProviders } from "@/test/test-utils";
 import type { MediaAsset, MediaPage, MediaProvider } from "@/sync/device/types";
@@ -169,6 +171,16 @@ test("granting selected photos renders the device timeline with no database or u
   expect(entry().props.pointerEvents).toBe("none");
   fireEvent(ui.getByTestId("local-photo"), "display");
   expect(entry().props.pointerEvents).toBe("auto");
+  const previous = useSettingsStore.getState().theme;
+  try {
+    act(() => useSettingsStore.setState({ theme: "tide" }));
+    expect(entry()).toHaveStyle({ backgroundColor: themes.tide.background });
+    expect(ui.getByTestId("viewer-top-bar")).toHaveStyle({ backgroundColor: themes.tide.card });
+    expect(ui.getByTestId("viewer-footer")).toHaveStyle({ backgroundColor: themes.tide.card });
+    expect(ui.getByTestId("local-filename")).toHaveStyle({ color: themes.tide.text });
+  } finally {
+    act(() => useSettingsStore.setState({ theme: previous }));
+  }
   fireEvent.press(ui.getByTestId("local-close"));
   expect(ui.queryByTestId("local-viewer")).toBeNull();
 });
@@ -282,7 +294,7 @@ test("Android supports multi-selection and viewer sending without an account", a
   }
 });
 
-test("a map picker survives an activity round trip and still drops revoked media", async () => {
+async function withAppState(run: (change: (value: AppStateStatus) => Promise<void>) => Promise<void>) {
   const listeners = new Set<(state: AppStateStatus) => void>();
   const sub = jest.spyOn(AppState, "addEventListener");
   const originalListener = sub.getMockImplementation();
@@ -293,6 +305,15 @@ test("a map picker survives an activity round trip and still drops revoked media
   });
   const state = (value: AppStateStatus) => act(async () => { listeners.forEach(callback => callback(value)); });
   try {
+    await run(state);
+  } finally {
+    if (originalListener) sub.mockImplementation(originalListener);
+    else sub.mockRestore();
+  }
+}
+
+test("a map picker survives an activity round trip and still drops revoked media", () =>
+  withAppState(async state => {
     const ui = mount();
     fireEvent.press(await ui.findByTestId("local-map"));
     const original = await ui.findByTestId("device-map");
@@ -308,11 +329,83 @@ test("a map picker survives an activity round trip and still drops revoked media
     await ui.findByTestId("local-allow");
     expect(ui.queryByTestId("device-map")).toBeNull();
     expect(api.getAssets).toHaveBeenCalledTimes(1);
-  } finally {
-    if (originalListener) sub.mockImplementation(originalListener);
-    else sub.mockRestore();
-  }
-});
+  }));
+
+test("short handoff keeps the actual swiped slide and defers insertions until close", () =>
+  withAppState(async state => {
+    const ui = mount();
+    fireEvent.press(await ui.findByTestId("tile-device-one"));
+    const pager = ui.getByTestId("local-viewer");
+    fireEvent(pager, "momentumScrollEnd", { nativeEvent: { contentOffset: { x: Dimensions.get("window").width } } });
+    expect(ui.getByTestId("local-filename")).toHaveTextContent("two.jpg");
+    api.getAssets.mockClear();
+    await state("inactive");
+    await state("background");
+    api.getAssets.mockResolvedValue(page("new", "one", "two"));
+    await state("active");
+    await state("active");
+    expect(api.getAssets).toHaveBeenCalledTimes(1);
+    expect(ui.getByTestId("local-viewer")).toBe(pager);
+    expect(ui.getByTestId("local-filename")).toHaveTextContent("two.jpg");
+    fireEvent.press(ui.getByTestId("local-close"));
+    await ui.findByTestId("tile-device-new");
+  }));
+
+test("search retains its second page and rechecks just the head on an unchanged resume", () =>
+  withAppState(async state => {
+    api.getAssets.mockImplementation(async query => query.after ? page("two") :
+      { ...page("one"), totalCount: 2, hasNextPage: true, endCursor: "one" });
+    const ui = mount("search");
+    fireEvent.changeText(await ui.findByTestId("local-query"), "two");
+    const tile = await ui.findByTestId("tile-device-two");
+    api.getAssets.mockClear();
+    await state("background");
+    await state("active");
+    expect(ui.getByTestId("local-query").props.value).toBe("two");
+    expect(ui.getByTestId("tile-device-two")).toBe(tile);
+    expect(api.getAssets).toHaveBeenCalledTimes(1);
+  }));
+
+test("multi-selection survives a quick interruption but expires from the first inactive event", () =>
+  withAppState(async state => {
+    const os = Platform.OS;
+    Object.defineProperty(Platform, "OS", { configurable: true, value: "android" });
+    try {
+      const ui = mount();
+      fireEvent(await ui.findByTestId("tile-device-one"), "longPress");
+      await state("background");
+      await state("active");
+      expect(ui.getByTestId("local-selection-count")).toHaveTextContent("1 selected");
+      const now = Date.now();
+      const clock = jest.spyOn(Date, "now").mockReturnValue(now);
+      try {
+        await state("inactive");
+        clock.mockReturnValue(now + 30 * 60_000);
+        await state("background");
+        await state("active");
+        expect(ui.queryByTestId("local-selection-count")).toBeNull();
+      } finally { clock.mockRestore(); }
+    } finally {
+      Object.defineProperty(Platform, "OS", { configurable: true, value: os });
+    }
+  }));
+
+test("a late probe cannot restore a viewer after permission is withdrawn", () =>
+  withAppState(async state => {
+    const ui = mount();
+    fireEvent.press(await ui.findByTestId("tile-device-one"));
+    let finish!: (value: MediaPage) => void;
+    api.getAssets.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    await state("background");
+    await state("active");
+    await state("background");
+    api.getPermissions.mockResolvedValue(blocked);
+    await state("active");
+    await act(async () => finish(page("private")));
+    expect(ui.queryByTestId("local-viewer")).toBeNull();
+    expect(ui.queryByTestId("tile-device-private")).toBeNull();
+    expect(ui.getByTestId("local-allow")).toBeTruthy();
+  }));
 
 test("tap, drag, cancel and persistence of the compact switch", () => {
   expect(swipeScope("phone", 80, 1)).toBe("both");

@@ -111,6 +111,9 @@ export const en = {
     // Video
     video: "Video",
     playVideo: "Play video",
+    pauseVideo: "Pause video",
+    seekVideo: "Playback position",
+    fullscreenVideo: "Full screen",
     // Honest states
     notSyncedYet: "Open this photo once while online to see its details here.",
     deferredNote: "Keywords, file versions and stacks are on the web for now.",

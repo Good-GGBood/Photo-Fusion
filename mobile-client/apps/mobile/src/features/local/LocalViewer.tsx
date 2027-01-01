@@ -9,11 +9,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { SendPhotos } from "@/features/sharing/SendPhotos";
 import { DevicePhotoSlide } from "@/features/viewer/DevicePhotoSlide";
+import { VideoSeeking } from "@/features/viewer/VideoTransport";
 import { VideoSlide } from "@/features/viewer/VideoSlide";
 import { useMotionPhoto } from "@/components/MediaBadge";
-import { MotionLabel, motionPosition } from "@/features/viewer/LivePhotoSlide";
+import { LivePhotoSlide, motionPosition } from "@/features/viewer/LivePhotoSlide";
 import {
-  ViewerTopBar, ViewerFooter, actionHeight, headerHeight, stripHeight, viewerBlue, viewerHeading,
+  ViewerTopBar, ViewerFooter, actionHeight, headerHeight, stripHeight, useViewerSurface, viewerHeading,
 } from "@/features/viewer/ViewerChrome";
 import {
   FilmstripPosition, FilmstripPreview, TapPreview, ThumbnailStrip,
@@ -57,27 +58,28 @@ function Slide({
       width={width}
       height={height}
       onTap={toggle}
+      chrome={controls}
       uri={item.localUri}
       headers={{}}
       posterUri={null}
       onError={fail}
     />
   ) : (
-    <View style={{ width, height }}>
-    <DevicePhotoSlide
-      key={item.localUri}
-      top={10}
-      active={active}
-      width={width}
-      height={height}
-      motion={motion ? { deviceId: item.deviceId } : undefined}
-      onPresented={onPresented}
-      testID="local-photo"
-      source={{ uri: item.localUri }}
-      onTap={toggle}
-    />
-    {motion && controls && <MotionLabel {...motionPosition(width, height, item.aspectRatio)} />}
-    </View>
+    <LivePhotoSlide width={width} height={height} visible={controls} motion={motion}
+      {...motionPosition(width, height, item.aspectRatio)}>
+      <DevicePhotoSlide
+        key={item.localUri}
+        top={10}
+        active={active}
+        width={width}
+        height={height}
+        motion={motion ? { deviceId: item.deviceId } : undefined}
+        onPresented={onPresented}
+        testID="local-photo"
+        source={{ uri: item.localUri }}
+        onTap={toggle}
+      />
+    </LivePhotoSlide>
   );
 }
 
@@ -107,6 +109,7 @@ export function LocalViewer({
     pager.current?.scrollToIndex({ index: next, animated: false });
     setIndex(next);
   }, [items, waitFor]);
+  const [seeking, lockPager] = useState(false);
   const [controls, setControls] = useState(true);
   const toggle = useCallback(() => setControls((show) => !show), []);
   const window = useWindowDimensions();
@@ -114,6 +117,7 @@ export function LocalViewer({
   const [{ width, height: available }, setSize] = useState({ width: window.width, height: window.height });
   const drag = usePagerDrag(pager, width, items, moving);
   const current = items[index];
+  const { theme, backgroundColor, barStyle } = useViewerSurface(controls, current?.type === "video");
   const entry = useViewerEntrance(current && current.type !== "video" ? current.key : null);
   const localId = current && deviceId(current);
   const motion = useMotionPhoto(current);
@@ -133,41 +137,43 @@ export function LocalViewer({
         }}
       >
         <Animated.View testID="local-viewer-entrance" pointerEvents={entry.waiting ? "none" : "auto"}
-          style={{ flex: 1, opacity: entry.opacity, backgroundColor: controls && current?.type !== "video" ? "#fff" : "#000" }}>
-        <StatusBar barStyle={controls ? "dark-content" : "light-content"} />
+          style={{ flex: 1, opacity: entry.opacity, backgroundColor }}>
+        <StatusBar barStyle={barStyle} />
         <View style={{ position: "absolute", left: 0, top, width, height }}>
-        <FlatList
-          ref={pager}
-          key={width}
-          testID="local-viewer"
-          data={items}
-          horizontal
-          pagingEnabled
-          {...drag}
-          onScrollBeginDrag={event => {
-            cancelTap();
-            drag.onScrollBeginDrag?.(event);
-          }}
-          showsHorizontalScrollIndicator={false}
-          initialScrollIndex={index}
-          getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
-          initialNumToRender={1}
-          windowSize={5}
-          maxToRenderPerBatch={3}
-          removeClippedSubviews={false}
-          keyExtractor={(item) => item.key}
-          onEndReached={loadMore}
-          onEndReachedThreshold={2}
-          onMomentumScrollEnd={(e) => {
-            const i = Math.round(e.nativeEvent.contentOffset.x / width);
-            if (items[i] && !moving) setIndex(i);
-          }}
-          renderItem={({ item, index: i }) => (
-            <Slide item={item} active={!moving && i === index} width={width} height={height} toggle={toggle}
-              onPresented={item.key === pending ? presented : i === index ? entry.presented : undefined}
-              motion={i === index && motion} controls={controls} />
-          )}
-        />
+        <VideoSeeking.Provider value={lockPager}>
+          <FlatList scrollEnabled={!seeking}
+            ref={pager}
+            key={width}
+            testID="local-viewer"
+            data={items}
+            horizontal
+            pagingEnabled
+            {...drag}
+            onScrollBeginDrag={event => {
+              cancelTap();
+              drag.onScrollBeginDrag?.(event);
+            }}
+            showsHorizontalScrollIndicator={false}
+            initialScrollIndex={index}
+            getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
+            initialNumToRender={1}
+            windowSize={5}
+            maxToRenderPerBatch={3}
+            removeClippedSubviews={false}
+            keyExtractor={(item) => item.key}
+            onEndReached={loadMore}
+            onEndReachedThreshold={2}
+            onMomentumScrollEnd={(e) => {
+              const i = Math.round(e.nativeEvent.contentOffset.x / width);
+              if (items[i] && !moving) setIndex(i);
+            }}
+            renderItem={({ item, index: i }) => (
+              <Slide item={item} active={!moving && i === index} width={width} height={height} toggle={toggle}
+                onPresented={item.key === pending ? presented : i === index ? entry.presented : undefined}
+                motion={i === index && motion} controls={controls} />
+            )}
+          />
+        </VideoSeeking.Provider>
         {controls && strip && current && (!entry.waiting || moving) && <FilmstripPosition cursor={cursor}>{position =>
           <FilmstripPreview local waiting={pending === current.key} slides={items} activeIndex={index}
             previewIndex={position} width={width} offset={stripOffset} source={deviceThumbnail} />
@@ -183,20 +189,20 @@ export function LocalViewer({
               i18n.language, shown.day || t("viewer.withoutTimestamp"));
             return <ViewerTopBar local {...heading} topInset={insets.top} sideInset={sideInset} onClose={dismiss}
               right={<Text testID="local-position" numberOfLines={1} adjustsFontSizeToFit
-                style={{ color: "#64676e", fontSize: 12, fontVariant: ["tabular-nums"] }}>
+                style={{ color: theme.muted, fontSize: 12, fontVariant: ["tabular-nums"] }}>
                 {shownIndex + 1} / {items.length}
               </Text>} />;
           }}</FilmstripPosition>
           <ViewerFooter bottomInset={insets.bottom} sideInset={sideInset} scrubbing={moving || !!tap} actions={<>
-            <SendPhotos items={[current]} iconOnly viewerTint={viewerBlue} motion={motion} />
+            <SendPhotos items={[current]} iconOnly viewerTint={theme.brand} motion={motion} />
             {phoneTools && !!similar && !!localId && (
               <Pressable testID="phone-similar" accessibilityRole="button" accessibilityLabel={t("fusion.phone.similar")}
                 onPress={() => similar(localId)}
                 style={{ width: 44, height: 44, justifyContent: "center", alignItems: "center" }}>
-                <Ionicons name="search-outline" size={23} color={viewerBlue} />
+                <Ionicons name="search-outline" size={23} color={theme.brand} />
               </Pressable>
             )}
-            <VaultButton item={current} tint={viewerBlue} />
+            <VaultButton item={current} tint={theme.brand} />
           </>}>
             {strip && <ThumbnailStrip local offset={stripOffset} slides={items} activeIndex={tap?.index ?? index}
               source={deviceThumbnail} onTap={onTap} onPreview={onPreview} onSelect={chooseFrame} />}

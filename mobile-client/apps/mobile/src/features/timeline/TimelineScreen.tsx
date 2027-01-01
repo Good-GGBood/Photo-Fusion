@@ -45,7 +45,7 @@ export function TimelineScreen() {
   const [map, setMap] = useState(false);
   const clear = selection.clear;
   const reset = useCallback(() => { clear(); select(undefined); }, [clear]);
-  const { items, device, loadMore, scope, more } = useMirrorTimeline(browse, reset);
+  const { items, device, loadMore, scope, more } = useMirrorTimeline(browse, reset, !!selected || selection.active || map);
   const phone = scope === "phone";
   const filtered = browse.filter !== "all";
   const [refreshing, setRefreshing] = useState(false);

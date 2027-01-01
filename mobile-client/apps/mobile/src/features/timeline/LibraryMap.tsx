@@ -30,7 +30,7 @@ export function LibraryMap({ device, close, both }: Props & { both: boolean }) {
   }, [close]);
   if (both) return <BothMap device={device} close={close} />;
   return <>
-    <DeviceMap items={device.items} suspended={device.busy && !device.items.length} loading={device.busy}
+    <DeviceMap items={device.items} suspended={device.suspended || (device.busy && !device.items.length)} loading={device.busy}
       more={device.more && !device.busy} next={device.next} onClose={close} onSelect={setGroup} />
     {!!chosen.length && <LocalViewer items={chosen} start={0} dismiss={() => setGroup(undefined)} loadMore={() => {}} />}
   </>;
@@ -68,7 +68,7 @@ function BothMap({ device, close }: Props) {
     };
     return { groups: mapGroups(visible), photos, items, cover, hashes };
   }, [db, device.items, hashes, disabled, query.data, hidden, base, online, token]);
-  return <DeviceMap items={data.items} suspended={device.busy && !device.items.length}
+  return <DeviceMap items={data.items} suspended={device.suspended || (device.busy && !device.items.length)}
     loading={device.busy || query.isFetching} more={device.more && !device.busy}
     next={device.next} onClose={close} extra={data.groups} cover={data.cover}
     onSelect={group => {

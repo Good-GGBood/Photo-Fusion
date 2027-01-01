@@ -65,9 +65,10 @@ import {
   FilmstripPosition, FilmstripPreview, TapPreview, ThumbnailStrip,
   useFilmstripHandoff, useFilmstripNavigation, useFilmstripOffset,
 } from "./ThumbnailStrip";
-import { ViewerTopBar, viewerBlue, viewerHeading, ViewerFooter, actionHeight, headerHeight, stripHeight } from "./ViewerChrome";
+import { ViewerTopBar, useViewerSurface, viewerHeading, ViewerFooter, actionHeight, headerHeight, stripHeight } from "./ViewerChrome";
 import { DevicePhotoSlide } from "./DevicePhotoSlide";
 import { thumbPath } from "@/sync/thumbs";
+import { VideoSeeking } from "./VideoTransport";
 import { VideoSlide } from "./VideoSlide";
 import { LivePhotoSlide, motionPosition } from "./LivePhotoSlide";
 import { FaceOverlay } from "./FaceOverlay";
@@ -135,6 +136,7 @@ export function PhotoViewerScreen() {
   const { width, height: available } = useWindowDimensions();
   const headers = useMemo(() => mediaHeaders(token), [token]);
 
+  const [seeking, lockPager] = useState(false);
   const [chromeVisible, setChromeVisible] = useState(true);
   const [sharingPhoto, setSharingPhoto] = useState<string | null>(null);
   const [viewerFocused, setViewerFocused] = useState(false);
@@ -215,6 +217,7 @@ export function PhotoViewerScreen() {
   );
   const hash = current?.image_hash ?? null;
   const stripIndex = slides.indexOf(current);
+  const { theme, backgroundColor, barStyle } = useViewerSurface(chromeVisible, current?.type === "video");
   const entry = useViewerEntrance(Platform.OS === "android" && current && current.type !== "video" ? current.key : null,
     restoreIndex != null);
   const firstPresented = entry.presented;
@@ -514,7 +517,7 @@ export function PhotoViewerScreen() {
             width={width}
             height={height}
             active={active && detent === "hidden"}
-            onTap={toggleChrome}
+            chrome={controls} onTap={toggleChrome}
           />
         );
       }
@@ -533,7 +536,7 @@ export function PhotoViewerScreen() {
               width={width}
               height={height}
               top={10}
-              onTap={toggleChrome}
+              chrome={controls} onTap={toggleChrome}
             />
           );
         return (
@@ -545,7 +548,7 @@ export function PhotoViewerScreen() {
             width={width}
             height={height}
             active={false}
-            onTap={toggleChrome}
+            chrome={controls} onTap={toggleChrome}
           />
         );
       }
@@ -660,32 +663,34 @@ export function PhotoViewerScreen() {
 
   return (
     <Animated.View testID="viewer-entrance" pointerEvents={entry.waiting ? "none" : "auto"}
-      style={{ flex: 1, opacity: entry.opacity, backgroundColor: chromeVisible && current?.type !== "video" ? "#fff" : "#000" }}>
-      <StatusBar barStyle={chromeVisible ? "dark-content" : "light-content"} />
+      style={{ flex: 1, opacity: entry.opacity, backgroundColor }}>
+      <StatusBar barStyle={barStyle} />
       <View style={{ position: "absolute", left: 0, top, width, height }}>
-      <ViewerPager
-        ref={listRef}
-        testID="viewer-pager"
-        initialScrollIndex={restoreIndex ?? 0}
-        data={slides}
-        width={width}
-        onLayout={onPagerLayout}
-        onContentSizeChange={onPagerContentSizeChange}
-        onScrollBeginDrag={event => {
-          cancelTap();
-          selectedFrame.current = null;
-          drag.onScrollBeginDrag?.(event);
-        }}
-        onScrollEndDrag={drag.onScrollEndDrag}
-        onScroll={event => {
-          drag.onScroll?.(event);
-          onPagerScroll(event);
-        }}
-        scrollEventThrottle={16}
-        keyExtractor={(s) => s.key}
-        onViewableItemsChanged={onViewableItemsChanged}
-        renderItem={renderSlide}
-      />
+      <VideoSeeking.Provider value={lockPager}>
+        <ViewerPager scrollEnabled={!seeking}
+          ref={listRef}
+          testID="viewer-pager"
+          initialScrollIndex={restoreIndex ?? 0}
+          data={slides}
+          width={width}
+          onLayout={onPagerLayout}
+          onContentSizeChange={onPagerContentSizeChange}
+          onScrollBeginDrag={event => {
+            cancelTap();
+            selectedFrame.current = null;
+            drag.onScrollBeginDrag?.(event);
+          }}
+          onScrollEndDrag={drag.onScrollEndDrag}
+          onScroll={event => {
+            drag.onScroll?.(event);
+            onPagerScroll(event);
+          }}
+          scrollEventThrottle={16}
+          keyExtractor={(s) => s.key}
+          onViewableItemsChanged={onViewableItemsChanged}
+          renderItem={renderSlide}
+        />
+      </VideoSeeking.Provider>
       {controls && strip && stripIndex >= 0 && restoreIndex == null && (!entry.waiting || scrubbing) && <FilmstripPosition cursor={cursor}>{position =>
         <FilmstripPreview waiting={pending === current?.key} slides={slides} activeIndex={stripIndex} previewIndex={position}
           width={width} offset={stripOffset} source={thumbnail} />
@@ -694,8 +699,8 @@ export function PhotoViewerScreen() {
         waiting={pending === tap.key} onSelect={chooseFrame} onDone={cancelTap} />}
       {anchor ? (
         <View key={anchor.key} testID="viewer-anchor" pointerEvents="none"
-          style={{ position: "absolute", width, height, backgroundColor: chromeVisible ? "#fff" : "#000", justifyContent: "center" }}>
-          <ActivityIndicator color="#888" />
+          style={{ position: "absolute", width, height, backgroundColor, justifyContent: "center" }}>
+          <ActivityIndicator color={chromeVisible ? theme.brand : "#fff"} />
           {anchorSource ? (
             <Image source={anchorSource} contentFit="contain" transition={0}
               style={{ position: "absolute", width, height }} cachePolicy={anchorFile ? "memory" : "disk"} />
@@ -715,13 +720,13 @@ export function PhotoViewerScreen() {
             accessibilityState={{ selected: sheetOpen }}
             style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
             onPress={() => setDetent(sheetOpen ? "hidden" : "peek")}>
-            <Icon name="info" size={24} color={viewerBlue} />
+            <Icon name="info" size={24} color={theme.brand} />
           </Pressable>} />;
       }}</FilmstripPosition>}
 
       {controls && <ViewerFooter bottomInset={insets.bottom} sideInset={sideInset} scrubbing={scrubbing || !!tap} actions={actions && <>
         {viewerFocused && canSend && current && (
-          <SendPhotos iconOnly viewerTint={viewerBlue} motion={motion || !!hasCompanion}
+          <SendPhotos iconOnly viewerTint={theme.brand} motion={motion || !!hasCompanion}
             allowRemote={permissions.share} items={[{
               photoId: current.remote_id, imageHash: current.image_hash,
               localUri: current.local_uri, type: current.type,

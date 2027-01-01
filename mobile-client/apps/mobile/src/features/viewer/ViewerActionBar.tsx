@@ -1,4 +1,5 @@
 import { Pressable, Text, View } from "react-native";
+import { useTheme } from "@/theme";
 import { useTranslation } from "react-i18next";
 import type { FusionAccountPermissions } from "@librephotos/api-client";
 import { Icon, type IconName } from "@/components/Icon";
@@ -20,7 +21,6 @@ import {
  *
  * The viewer footer owns the safe area and the common background.
  */
-import { viewerBlue } from "./ViewerChrome";
 
 export type ViewerActionBarProps = {
   permissions: FusionAccountPermissions;
@@ -121,6 +121,7 @@ function BarAction({
   testID: string;
 }) {
   const { t } = useTranslation();
+  const theme = useTheme();
   const available = action ? isViewerActionAvailable(action, isOnline) : true;
   return (
     <Pressable
@@ -139,9 +140,12 @@ function BarAction({
         opacity: available ? 1 : 0.4,
       }}
     >
-      <Icon name={icon} size={22} color={active ? "#b86b00" : viewerBlue} />
+      <View style={{ width: 32, height: 30, alignItems: "center", justifyContent: "center",
+        borderRadius: 12, backgroundColor: active ? theme.brand : "transparent" }}>
+        <Icon name={icon} size={22} color={active ? theme.onBrand : theme.brand} />
+      </View>
       {(!available || icon === "restore") && <Text numberOfLines={1} adjustsFontSizeToFit
-        style={{ color: viewerBlue, fontSize: 10 }}>{available ? label : t("offline.needsConnection")}</Text>}
+        style={{ color: theme.brand, fontSize: 10 }}>{available ? label : t("offline.needsConnection")}</Text>}
     </Pressable>
   );
 }

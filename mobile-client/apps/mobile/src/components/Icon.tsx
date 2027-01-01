@@ -60,6 +60,8 @@ export type IconName =
   | "expand"
   | "collapse"
   | "play"
+  | "pause"
+  | "fullscreen"
   | "file"
   | "sparkle";
 
@@ -111,6 +113,8 @@ const GLYPHS: Record<IconName, IoniconName> = {
   expand: "chevron-down",
   collapse: "chevron-up",
   play: "play",
+  pause: "pause",
+  fullscreen: "expand",
   file: "document-outline",
   sparkle: "sparkles-outline",
 };

@@ -15,20 +15,31 @@ export function videoTime(ms?: number | null) {
 const styles = StyleSheet.create({
   badge: {
     position: "absolute", flexDirection: "row", alignItems: "center", justifyContent: "center",
-    gap: 4, paddingHorizontal: 2, height: 22, borderRadius: 11, backgroundColor: "rgba(0,0,0,0.30)",
+    gap: 4, height: 22, borderRadius: 11,
   },
+  video: { paddingHorizontal: 2, backgroundColor: "rgba(0,0,0,0.30)" },
+  motion: { width: 22, backgroundColor: "transparent" },
   label: { color: "#fff", fontSize: 12, fontWeight: "500", fontVariant: ["tabular-nums"], includeFontPadding: false,
     paddingRight: 4, textShadowColor: "#0009", textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } },
 });
 
 type Props = { item: GridItem; inset: number; captionHeight: number; width: number };
 
-export function MotionGlyph({ color, size = 16 }: { color: string; size?: number }) {
+// One path for the ring and all 18 round dots. Keep the centre clear and
+// outline the strokes on busy photos without covering the image with a disc.
+const motionPath = "M12 5.8a6.2 6.2 0 1 0 0 12.4a6.2 6.2 0 1 0 0-12.4Z" +
+  Array.from({ length: 18 }, (_, i) => {
+    const angle = i * Math.PI / 9;
+    return `M${(11.99 + 10 * Math.sin(angle)).toFixed(2)} ${(12 - 10 * Math.cos(angle)).toFixed(2)}h.02`;
+  }).join("");
+
+export function MotionGlyph({ color, size = 16, outline = false }: {
+  color: string; size?: number; outline?: boolean;
+}) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 20 20">
-      <Circle cx={10} cy={10} r={9} stroke={color} strokeWidth={1.4} strokeDasharray="1.65 2.12" fill="none" />
-      <Circle cx={10} cy={10} r={5.9} stroke={color} strokeWidth={1.6} fill="none" />
-      <Circle cx={10} cy={10} r={3.1} fill={color} />
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      {outline && <Path d={motionPath} stroke="#000" strokeOpacity={.38} strokeWidth={3.35} strokeLinecap="round" fill="none" />}
+      <Path d={motionPath} stroke={color} strokeWidth={1.95} strokeLinecap="round" fill="none" />
     </Svg>
   );
 }
@@ -79,8 +90,8 @@ export function MediaBadge(props: Props & { motion: boolean }) {
   return (
     <View pointerEvents="none" testID={(video ? "video-badge-" : "live-badge-") + item.key}
       accessibilityLabel={time ? label + " " + time : label}
-      style={[styles.badge, { left: inset, bottom: inset + captionHeight }]}>
-      {video ? <VideoGlyph /> : <MotionGlyph color="#fff" size={18} />}
+      style={[styles.badge, video ? styles.video : styles.motion, { left: inset, bottom: inset + captionHeight }]}>
+      {video ? <VideoGlyph /> : <MotionGlyph color="#fff" size={20} outline />}
       {time && width >= (time.length > 5 ? 96 : 70) ?
         <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={styles.label}>{time}</Text> : null}
     </View>

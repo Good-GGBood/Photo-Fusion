@@ -1,6 +1,5 @@
-import { useVideoPlayer } from "expo-video";
-import { AppState, NativeModules, Platform } from "react-native";
-import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
+import { NativeModules, Platform } from "react-native";
+import { act, fireEvent, render } from "@testing-library/react-native";
 import { PhotoTile, type GridItem } from "./PhotoTile";
 import { videoTime } from "./MediaBadge";
 import { thumbPath } from "@/sync/thumbs";
@@ -71,7 +70,7 @@ it("shows the video time on the image, independently of captions and selection",
   expect(ui.getByTestId("video-badge-test")).toHaveStyle({ bottom: 59, left: 4 });
   expect(ui.getByTestId("select-mark-test")).toBeTruthy();
   ui.rerender(tile({ ...item, type: "motion_photo" }));
-  expect(ui.getByTestId("live-badge-test")).toHaveStyle({ bottom: 59, left: 4 });
+  expect(ui.getByTestId("live-badge-test")).toHaveStyle({ bottom: 59, left: 4, backgroundColor: "transparent" });
   expect(ui.queryByText("Motion")).toBeNull();
   expect(ui.queryByTestId("video-badge-test")).toBeNull();
   ui.rerender(tile(item));
@@ -123,62 +122,26 @@ it("does not apply a late Android motion result to a recycled image or changed f
   }
 });
 
-it("previews while held, releases the temporary clip, and preserves selection on the corner", async () => {
+it("selects motion photos anywhere on the tile without requesting a video", () => {
   const old = NativeModules.PhotoFusionSend;
-  const release = jest.fn();
-  const create = jest.fn(async () => ({ id: "test-preview", uri: "file:///cache/test.mp4" }));
+  const create = jest.fn();
   const select = jest.fn();
-  const previousState = AppState.currentState;
+  const open = jest.fn();
   try {
-    AppState.currentState = "active";
     Object.defineProperty(NativeModules, "PhotoFusionSend", { configurable: true,
-      value: { createMotionPreview: create, releaseMotionPreview: release } });
+      value: { createMotionPreview: create } });
     const tile = (selectionActive: boolean) => <PhotoTile deviceOnly headers={{}} serverAddress="" size={120}
-      onLongPress={select} selectionActive={selectionActive}
+      onLongPress={select} onPress={open} selectionActive={selectionActive}
       item={{ ...item, photoId: null, imageHash: null, live: true, localUri: "content://media/71", deviceId: "71" }} />;
     const ui = render(tile(false));
     const cell = ui.getByTestId("tile-test");
-    expect(create).not.toHaveBeenCalled();
     fireEvent(cell, "longPress", { nativeEvent: { locationX: 56, locationY: 53 } });
-    await ui.findByTestId("motion-preview-player");
-    const latest = jest.mocked(useVideoPlayer).mock.results.at(-1);
-    if (latest?.type !== "return") throw new Error("Expected the held photo to have a video player");
-    const player = latest.value;
-    expect(player.muted).toBe(true);
-    await waitFor(() => expect(player.play).toHaveBeenCalled());
-    expect(select).not.toHaveBeenCalled();
-    fireEvent(cell, "pressOut");
-    expect(ui.queryByTestId("motion-hold")).toBeNull();
-    expect(release).toHaveBeenCalledWith("test-preview");
-    expect(player.release).toHaveBeenCalled();
     fireEvent(cell, "longPress", { nativeEvent: { locationX: 11, locationY: 106 } });
-    expect(select).toHaveBeenCalledTimes(1);
     ui.rerender(tile(true));
     fireEvent(cell, "longPress");
-    expect(select).toHaveBeenCalledTimes(2);
-    expect(create).toHaveBeenCalledTimes(1);
-    ui.unmount();
-  } finally {
-    AppState.currentState = previousState;
-    Object.defineProperty(NativeModules, "PhotoFusionSend", { configurable: true, value: old });
-  }
-});
-
-it("does not play a file that finished preparing after release", async () => {
-  const old = NativeModules.PhotoFusionSend;
-  const release = jest.fn();
-  let resolve!: (file: { id: string; uri: string }) => void;
-  const create = () => new Promise<{ id: string; uri: string }>(done => { resolve = done; });
-  try {
-    Object.defineProperty(NativeModules, "PhotoFusionSend", { configurable: true,
-      value: { createMotionPreview: create, releaseMotionPreview: release } });
-    const ui = render(<PhotoTile deviceOnly headers={{}} serverAddress="" size={120}
-      item={{ ...item, photoId: null, imageHash: null, live: true, deviceId: "72", localUri: "content://media/72" }} />);
-    const cell = ui.getByTestId("tile-test");
-    fireEvent(cell, "longPress");
-    fireEvent(cell, "touchCancel");
-    await act(async () => resolve({ id: "late", uri: "file:///cache/late.mp4" }));
-    await waitFor(() => expect(release).toHaveBeenCalledWith("late"));
+    expect(select).toHaveBeenCalledTimes(3);
+    expect(open).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
     expect(ui.queryByTestId("motion-hold")).toBeNull();
     ui.unmount();
   } finally {

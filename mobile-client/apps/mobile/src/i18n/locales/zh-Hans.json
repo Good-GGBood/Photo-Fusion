@@ -90,6 +90,9 @@
     "makePrivate": "取消公开",
     "video": "视频",
     "playVideo": "播放视频",
+    "pauseVideo": "暂停视频",
+    "seekVideo": "播放进度",
+    "fullscreenVideo": "全屏播放",
     "notSyncedYet": "联网打开这张照片后，即可在此查看详情。",
     "deferredNote": "关键词、文件版本和照片堆栈目前可在网页端查看。"
   },

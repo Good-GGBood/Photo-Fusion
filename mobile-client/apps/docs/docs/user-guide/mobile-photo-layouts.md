@@ -22,7 +22,13 @@ Swipe left or right on the full-size photo to move one photo at a time. A short,
 
 Drag the filmstrip slowly. As the center moves between two thumbnails, the two photos slide across the viewer together. Hold to pause between them, or drag back to reverse the movement. Release to settle on the closest photo when scrolling stops. You can also tap a thumbnail to center and open it. Swiping the large photo moves the strip too. The first and last photos can both sit in the center. Tap the main photo to hide or restore the controls. The available actions depend on the source and your account permissions.
 
-The bottom left of a thumbnail shows a ring for motion photos or a play icon and duration for videos. Hold the body of the thumbnail for a muted preview. Open the photo and hold it at normal zoom to play with sound. Release to return to the still. To enter selection mode, hold the ring or an ordinary photo. Sending the moving part is optional.
+In Android 0.6.74 QA, the viewer, controls and filmstrip follow the gallery theme. Hide the controls to view the photo against black.
+
+Switch apps or lock your screen briefly. When you come back within 30 minutes, the gallery checks media access and keeps your place, including the current slide and selection, if the app is still running and the items are still accessible. If Android clears the app or your access changes, the gallery may reload. Private albums still lock.
+
+On Android, tap the video to bring back its controls. Tap the play or pause button, or drag the progress bar and release to seek. A paused clip stays paused after seeking. Swipe across the picture to turn the page. Playback stops when you leave the app. A computer video may ask you to tap to resume.
+
+A dotted ring at the bottom left marks a motion photo. Video thumbnails show a play icon and duration. Hold anywhere on a thumbnail to select it in galleries that support multiple selection. To play a motion photo with sound, open it and hold the photo at normal zoom. The motion badge hides during playback. Release to return to the still and its badge. Sending the moving part is optional.
 
 A computer-only clip needs a connection. On Android, local preview needs a readable embedded clip of at most 64 MiB, free cache space and a supported video codec. The app releases the temporary video when the preview closes.
 

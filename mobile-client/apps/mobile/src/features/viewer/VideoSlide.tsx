@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
-import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { AppState, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useTranslation } from "react-i18next";
+import { VideoTransport } from "./VideoTransport";
 import { Icon } from "@/components/Icon";
 
 /**
@@ -34,6 +35,7 @@ export function VideoSlide({
   onReady,
   onFirstFrame,
   onBackground,
+  chrome,
   fullscreenEnabled = true,
   initialPosition = 0,
 }: {
@@ -49,6 +51,7 @@ export function VideoSlide({
   onError?: (position: number) => void;
   onReady?: () => void;
   onFirstFrame?: () => void;
+  chrome?: boolean;
   onBackground?: (position: number) => void;
   fullscreenEnabled?: boolean;
   initialPosition?: number;
@@ -79,6 +82,7 @@ export function VideoSlide({
       onReady={onReady}
       onFirstFrame={onFirstFrame}
       posterUri={posterUri}
+      chrome={chrome}
       onBackground={onBackground}
       fullscreenEnabled={fullscreenEnabled}
       initialPosition={initialPosition}
@@ -160,6 +164,7 @@ function ActiveVideo({
   onReady,
   onFirstFrame,
   onBackground,
+  chrome,
   fullscreenEnabled,
   initialPosition,
 }: {
@@ -173,14 +178,18 @@ function ActiveVideo({
   onError?: (position: number) => void;
   onReady?: () => void;
   onFirstFrame?: () => void;
+  chrome?: boolean;
   onBackground?: (position: number) => void;
   fullscreenEnabled: boolean;
   initialPosition: number;
   posterUri: string | null;
 }) {
+  const video = useRef<VideoView>(null);
+  const custom = Platform.OS === "android" && chrome !== undefined && !!onTap;
   const [started, setStarted] = useState(false);
   const player = useVideoPlayer({ uri, headers }, (instance) => {
     instance.loop = false;
+    if (custom) instance.timeUpdateEventInterval = 0.25;
     instance.staysActiveInBackground = false;
     if (Number.isFinite(initialPosition) && initialPosition > 0) instance.currentTime = initialPosition;
   });
@@ -212,17 +221,16 @@ function ActiveVideo({
   }, [player, onEnd, onError, onReady, onBackground]);
 
   return (
-    <Pressable
-      onPress={onTap}
-      style={{ width, height, alignItems: "center", justifyContent: "center" }}
-    >
+    <View style={{ width, height }}>
       <VideoView
+        ref={video}
+        pointerEvents={custom ? "none" : "auto"}
         testID={testID}
         player={player}
         onFirstFrameRender={() => { setStarted(true); onFirstFrame?.(); }}
         style={{ width, height }}
         contentFit="contain"
-        nativeControls
+        nativeControls={!custom}
         fullscreenOptions={{ enable: fullscreenEnabled }}
         allowsPictureInPicture={false}
       />
@@ -231,6 +239,8 @@ function ActiveVideo({
           <PosterImage posterUri={posterUri} headers={headers} width={width} height={height} />
         </View>
       ) : null}
-    </Pressable>
+      {custom && <VideoTransport player={player} chrome={chrome} toggleChrome={onTap}
+        fullscreen={() => { void video.current?.enterFullscreen().catch(() => {}); }} />}
+    </View>
   );
 }
