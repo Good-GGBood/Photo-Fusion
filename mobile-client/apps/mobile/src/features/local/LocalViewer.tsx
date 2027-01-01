@@ -1,5 +1,5 @@
 import { deviceId, VaultButton, phoneTools } from "./PhoneSearch";
-import { useCallback, useRef, useState } from "react";
+import { memo, useCallback, useRef, useState } from "react";
 import { usePagerDrag } from "@/features/viewer/viewerGestures";
 import { useViewerEntrance } from "@/features/viewer/useViewerEntrance";
 import { Animated, FlatList, Modal, Pressable, StatusBar, Text, View, useWindowDimensions } from "react-native";
@@ -24,7 +24,7 @@ import type { DeviceItem } from "./useDeviceGallery";
 
 function deviceThumbnail(item: DeviceItem) { return { uri: item.localUri }; }
 
-function Slide({
+const Slide = memo(function Slide({
   item,
   active,
   width,
@@ -81,7 +81,7 @@ function Slide({
       />
     </LivePhotoSlide>
   );
-}
+});
 
 export function LocalViewer({
   items,
@@ -99,22 +99,22 @@ export function LocalViewer({
   const { t, i18n } = useTranslation();
   const pager = useRef<FlatList<DeviceItem>>(null);
   const [index, setIndex] = useState(start);
-  const { pending, waitFor, presented } = useFilmstripHandoff();
+  const { pending, waitFor, presented, onOffset } = useFilmstripHandoff();
   const stripOffset = useFilmstripOffset(index);
   const { cursor, onPreview, onTap, tap, cancelTap, moving } = useFilmstripNavigation(items, index);
+  const window = useWindowDimensions();
+  const [{ width, height: available }, setSize] = useState({ width: window.width, height: window.height });
   const chooseFrame = useCallback((next: number) => {
     const item = items[next];
     if (!item) return;
-    waitFor(item.type === "video" ? null : item.key);
+    waitFor(item.type === "video" ? null : item.key, next * width);
     pager.current?.scrollToIndex({ index: next, animated: false });
     setIndex(next);
-  }, [items, waitFor]);
+  }, [items, waitFor, width]);
   const [seeking, lockPager] = useState(false);
   const [controls, setControls] = useState(true);
   const toggle = useCallback(() => setControls((show) => !show), []);
-  const window = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const [{ width, height: available }, setSize] = useState({ width: window.width, height: window.height });
   const drag = usePagerDrag(pager, width, items, moving);
   const current = items[index];
   const { theme, backgroundColor, barStyle } = useViewerSurface(controls, current?.type === "video");
@@ -149,8 +149,15 @@ export function LocalViewer({
             horizontal
             pagingEnabled
             {...drag}
+            onScroll={event => {
+              drag.onScroll?.(event);
+              onOffset(event.nativeEvent.contentOffset.x);
+            }}
+            scrollEventThrottle={32}
+            overScrollMode="never"
             onScrollBeginDrag={event => {
               cancelTap();
+              waitFor(null);
               drag.onScrollBeginDrag?.(event);
             }}
             showsHorizontalScrollIndicator={false}
@@ -158,7 +165,8 @@ export function LocalViewer({
             getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
             initialNumToRender={1}
             windowSize={5}
-            maxToRenderPerBatch={3}
+            maxToRenderPerBatch={2}
+            updateCellsBatchingPeriod={24}
             removeClippedSubviews={false}
             keyExtractor={(item) => item.key}
             onEndReached={loadMore}

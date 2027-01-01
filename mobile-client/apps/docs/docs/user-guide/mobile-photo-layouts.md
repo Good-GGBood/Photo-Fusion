@@ -16,17 +16,17 @@ On Android 0.6.73 QA, tap a photo or motion photo in the grid. The grid stays vi
 
 Opening a photo from **Computer** brings the nearby thumbnails into the viewer in the same order as the grid. The filmstrip loads more photos as you reach either end of the timeline. A single photo opens without a filmstrip. If a cached thumbnail is missing while you drag, the app tries to fetch it from the connected computer. When the preview is unavailable, release to open the selected photo. The strip keeps your place if a sync changes the date of a photo already on screen.
 
-Tap a thumbnail to center it. The current photo stays visible while the new preview loads. If that preview is unavailable or takes too long, the app opens the selected photo directly. You can tap another thumbnail or start dragging without waiting.
+Tap a thumbnail to center it. The current photo stays visible while the new preview loads. The preview covers the change of page until the photo is in place. If that preview is unavailable or takes too long, the app opens the selected photo directly. You can tap another thumbnail or start dragging without waiting.
 
 Swipe left or right on the full-size photo to move one photo at a time. A short, quick swipe works in the phone, computer and combined libraries. Drag back before you lift your finger to stay on the current photo. When you zoom in, dragging stops at the edge of the photo. Zoom out to resume paging.
 
 Drag the filmstrip slowly. As the center moves between two thumbnails, the two photos slide across the viewer together. Hold to pause between them, or drag back to reverse the movement. Release to settle on the closest photo when scrolling stops. You can also tap a thumbnail to center and open it. Swiping the large photo moves the strip too. The first and last photos can both sit in the center. Tap the main photo to hide or restore the controls. The available actions depend on the source and your account permissions.
 
-In Android 0.6.74 QA, the viewer, controls and filmstrip follow the gallery theme. Hide the controls to view the photo against black.
+In Android 0.6.75 QA, the viewer, controls and filmstrip follow the gallery theme. Hide the controls to view the photo against black.
 
 Switch apps or lock your screen briefly. When you come back within 30 minutes, the gallery checks media access and keeps your place, including the current slide and selection, if the app is still running and the items are still accessible. If Android clears the app or your access changes, the gallery may reload. Private albums still lock.
 
-On Android, tap the video to bring back its controls. Tap the play or pause button, or drag the progress bar and release to seek. A paused clip stays paused after seeking. Swipe across the picture to turn the page. Playback stops when you leave the app. A computer video may ask you to tap to resume.
+On Android, tap the video to bring back its controls. Tap the play or pause button, or tap the timeline to jump to a different time. As you drag the slider, the clock follows your finger and the picture updates at intervals. Release to seek to the final position. A playing clip resumes and a paused clip stays paused. Swipe across the picture to turn the page. Playback stops when you leave the app. A computer video may ask you to tap to resume.
 
 A dotted ring at the bottom left marks a motion photo. Video thumbnails show a play icon and duration. Hold anywhere on a thumbnail to select it in galleries that support multiple selection. To play a motion photo with sound, open it and hold the photo at normal zoom. The motion badge hides during playback. Release to return to the still and its badge. Sending the moving part is optional.
 

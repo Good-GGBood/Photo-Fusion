@@ -6,6 +6,7 @@
 
 | 序号 | 日期（UTC） | 变更 |
 | ---: | --- | --- |
+| 200 | 2027-01-01 | Stabilize filmstrip taps, photo swipes and video seeking on Android 0.6.75 QA |
 | 199 | 2027-01-01 | Keep gallery position on return and fix Android video controls, viewer themes and motion badges (0.6.74 QA) |
 | 198 | 2027-01-01 | Keep the Android photo grid visible until the selected still is ready (0.6.73 QA) |
 | 197 | 2027-01-01 | Keep photos visible on filmstrip taps and reduce drag redraws in Android 0.6.72 QA |

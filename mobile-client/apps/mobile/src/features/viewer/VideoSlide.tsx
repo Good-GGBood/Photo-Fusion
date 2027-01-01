@@ -189,7 +189,7 @@ function ActiveVideo({
   const [started, setStarted] = useState(false);
   const player = useVideoPlayer({ uri, headers }, (instance) => {
     instance.loop = false;
-    if (custom) instance.timeUpdateEventInterval = 0.25;
+    if (custom) instance.timeUpdateEventInterval = 0.125;
     instance.staysActiveInBackground = false;
     if (Number.isFinite(initialPosition) && initialPosition > 0) instance.currentTime = initialPosition;
   });

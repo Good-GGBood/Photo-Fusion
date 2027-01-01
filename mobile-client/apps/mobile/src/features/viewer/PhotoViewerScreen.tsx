@@ -1,4 +1,5 @@
 import {
+  memo,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -171,7 +172,7 @@ export function PhotoViewerScreen() {
   });
 
   const listRef = useRef<FlatList<ViewerSlide>>(null);
-  const { pending, waitFor, presented } = useFilmstripHandoff();
+  const { pending, waitFor, presented, onOffset } = useFilmstripHandoff();
   const selectedFrame = useRef<string | null>(null);
   const [pagerLoaded, setPagerLoaded] = useState(false);
   const onPagerLayout = useCallback(() => setPagerLoaded(true), []);
@@ -187,12 +188,13 @@ export function PhotoViewerScreen() {
   const onPagerScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const offset = event.nativeEvent.contentOffset.x;
     lastPagerOffset.current = offset;
+    onOffset(offset);
     const pending = pendingRestore.current;
     if (pending) {
       pending.nativeConfirmed = Math.abs(offset - pending.offset) < 1;
       if (pending.nativeConfirmed && pending.completed) pending.finish();
     }
-  }, []);
+  }, [onOffset]);
   const ready = useAfterFirstPaint();
 
   // Pager context: a window of the timeline (mirror) *around* the tapped photo,
@@ -229,15 +231,20 @@ export function PhotoViewerScreen() {
     return file ? { uri: file } : slide.image_hash && headers.Authorization
       ? { uri: squareThumbnailSmallUrl(base, slide.image_hash), headers } : undefined;
   }, [base, db, headers]);
+  // A square grid thumbnail crops the edges. For a tap, match the full
+  // page's aspect and cache key, falling back to the tile when offline.
+  const tapSource = useCallback((slide: ViewerSlide, fallback = false) =>
+    !fallback && slide.type !== "video" && slide.image_hash && !slide.local_uri && headers.Authorization
+      ? sourceFor(slide, base, headers) : thumbnail(slide), [base, headers, thumbnail]);
   const stripOffset = useFilmstripOffset(stripIndex);
   const chooseFrame = useCallback((index: number) => {
     if (restoreIndex != null || !slides[index]) return;
-    waitFor(slides[index].type === "video" ? null : slides[index].key);
+    waitFor(slides[index].type === "video" ? null : slides[index].key, index * width);
     selectedFrame.current = slides[index].key;
     listRef.current?.scrollToIndex({ index, animated: false });
     setCurrentKey(slides[index].key);
     setCurrentIndex(index);
-  }, [restoreIndex, slides, waitFor]);
+  }, [restoreIndex, slides, waitFor, width]);
 
   const onViewableItemsChanged = useCallback(
     ({
@@ -502,156 +509,19 @@ export function PhotoViewerScreen() {
   const hasCompanion = hash && detail.detail?.image_hash === hash && !detail.detail.video &&
     detail.detail.embedded_media.some(m => m.type === "video");
 
+  const toggleChrome = useCallback(() => setChromeVisible(v => !v), []);
   const renderSlide = useCallback(
     ({ item }: { item: ViewerSlide }) => {
       const active = viewerFocused && !scrubbing && item.key === current?.key;
-      const toggleChrome = () => setChromeVisible((v) => !v);
-
-      if (item.type === "video" && item.local_uri) {
-        return (
-          <VideoSlide
-            testID={`viewer-video-${item.key}`}
-            uri={item.local_uri}
-            headers={{}}
-            posterUri={null}
-            width={width}
-            height={height}
-            active={active && detent === "hidden"}
-            chrome={controls} onTap={toggleChrome}
-          />
-        );
-      }
-      if (item.type === "video" && item.image_hash && !item.local_uri) {
-        const cached = item.remote_id ? thumbPath(db, item.remote_id) : null;
-        const posterUri = cached?.startsWith("file://") ? cached : squareThumbnailUrl(base, item.image_hash);
-        if (active && detent === "hidden")
-          return (
-            <RemoteVideoSlide
-              key={base + item.key}
-              base={base}
-              hash={item.image_hash}
-              uri={videoUrl(base, item.image_hash)}
-              posterUri={posterUri}
-              headers={headers}
-              width={width}
-              height={height}
-              top={10}
-              chrome={controls} onTap={toggleChrome}
-            />
-          );
-        return (
-          <VideoSlide
-            testID={`viewer-video-${item.image_hash}`}
-            uri={videoUrl(base, item.image_hash)}
-            posterUri={posterUri}
-            headers={headers}
-            width={width}
-            height={height}
-            active={false}
-            chrome={controls} onTap={toggleChrome}
-          />
-        );
-      }
-
-      const slideDetail =
-        active && item.image_hash && detail.detail?.image_hash === item.image_hash
-          ? detail.detail
-          : undefined;
-      const face =
-        highlightedFace != null
-          ? slideDetail?.people?.find((p) => p.face_id === highlightedFace)
-          : undefined;
-
-      const imageProps = {
-        onPresented: item.key === pending ? presented : active ? firstPresented : undefined,
-        motion: active && detent === "hidden" && (motion || hasCompanion)
-          ? { deviceId: item.local_uri ? deviceId : undefined, hash: item.image_hash, base } : undefined,
-        testID: `viewer-image-${item.image_hash ?? item.key}`,
-        width,
-        height,
-        onTap: toggleChrome,
-        source: sourceFor(
-          item,
-          base,
-          headers,
-          isAnimated(slideDetail?.image_path),
-        ),
-        overlay:
-          face && item.image_hash ? (
-            <FaceOverlay
-              testID="viewer-face-overlay"
-              location={face.location}
-              faceSpace={{
-                uri: bigThumbnailUrl(base, item.image_hash),
-                headers,
-              }}
-              boxWidth={width}
-              boxHeight={height}
-            />
-          ) : null,
-      };
-      // Paging changes focus, never the parent or key of a loaded image.
-      // Replacing it here drops the native drawable even on a disk cache hit.
-      const image =
-        item.image_hash && !item.local_uri ? (
-          <RemotePhotoSlide
-            key={JSON.stringify([base, item.key, item.image_hash])}
-            base={base}
-            hash={item.image_hash}
-            cachedUri={item.remote_id ? thumbPath(db, item.remote_id) : null}
-            active={active}
-            top={10}
-            {...imageProps}
-          />
-        ) : (
-          <DevicePhotoSlide key={item.local_uri ?? item.key} active={active} top={10} {...imageProps} />
-        );
-      // Use the resource's own ID and require detail identity to match this slide.
-      // A late detail response must never play the previous photo's companion.
-      const clip =
-        slideDetail && detent === "hidden" && !slideDetail.video
-          ? slideDetail.embedded_media.find(
-              (m) =>
-                m.type === "video" &&
-                /^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9]+)?$/.test(m.id) &&
-                m.id.length <= 256,
-            )
-          : undefined;
-      return (
-        <LivePhotoSlide
-          base={base}
-          photoHash={item.image_hash}
-          uri={clip ? embeddedMediaUrl(base, clip.id) : undefined}
-          width={width}
-          height={height}
-          {...motionPosition(width, height, item.aspectRatio)}
-          motion={active && motion}
-          visible={controls}
-        >
-          {image}
-        </LivePhotoSlide>
-      );
+      return <GalleryPage item={item} active={active} db={db} base={base} headers={headers}
+        width={width} height={height} controls={controls} toggleChrome={toggleChrome}
+        detent={detent} landing={item.key === pending} onPresented={item.key === pending ? presented : active ? firstPresented : undefined}
+        slideDetail={active && item.image_hash && detail.detail?.image_hash === item.image_hash ? detail.detail : undefined}
+        highlightedFace={active ? highlightedFace : null} deviceId={active ? deviceId : undefined}
+        motion={active && motion} hasCompanion={active && !!hasCompanion} />;
     },
-    [
-      current?.key,
-      viewerFocused,
-      scrubbing,
-      pending,
-      presented,
-      firstPresented,
-      db,
-      base,
-      headers,
-      width,
-      height,
-      highlightedFace,
-      detail.detail,
-      detent,
-      controls,
-      motion,
-      hasCompanion,
-      deviceId,
-    ],
+    [current?.key, viewerFocused, scrubbing, pending, presented, firstPresented, db, base, headers,
+      width, height, highlightedFace, detail.detail, detent, controls, motion, hasCompanion, deviceId, toggleChrome],
   );
 
   // The expanded window can draw its first row before scrollToIndex is
@@ -677,6 +547,7 @@ export function PhotoViewerScreen() {
           onContentSizeChange={onPagerContentSizeChange}
           onScrollBeginDrag={event => {
             cancelTap();
+            waitFor(null);
             selectedFrame.current = null;
             drag.onScrollBeginDrag?.(event);
           }}
@@ -685,7 +556,8 @@ export function PhotoViewerScreen() {
             drag.onScroll?.(event);
             onPagerScroll(event);
           }}
-          scrollEventThrottle={16}
+          scrollEventThrottle={restoreIndex != null ? 16 : 32}
+          overScrollMode="never"
           keyExtractor={(s) => s.key}
           onViewableItemsChanged={onViewableItemsChanged}
           renderItem={renderSlide}
@@ -695,7 +567,7 @@ export function PhotoViewerScreen() {
         <FilmstripPreview waiting={pending === current?.key} slides={slides} activeIndex={stripIndex} previewIndex={position}
           width={width} offset={stripOffset} source={thumbnail} />
       }</FilmstripPosition>}
-      {tap && <TapPreview key={tap.key} item={slides[tap.index]} index={tap.index} source={thumbnail}
+      {tap && <TapPreview key={tap.key} item={slides[tap.index]} index={tap.index} source={tapSource}
         waiting={pending === tap.key} onSelect={chooseFrame} onDone={cancelTap} />}
       {anchor ? (
         <View key={anchor.key} testID="viewer-anchor" pointerEvents="none"
@@ -881,6 +753,141 @@ export function PhotoViewerScreen() {
 function isAnimated(paths: readonly string[] | undefined): boolean {
   return !!paths?.some((path) => path.toLowerCase().endsWith(".gif"));
 }
+
+// Keep neighbouring native image and gesture views intact. Metadata, flags
+// and the info sheet can change independently of a stationary neighbour.
+const GalleryPage = memo(function GalleryPage({
+  item, active, db, base, headers, width, height, controls, toggleChrome, detent, landing, onPresented,
+  slideDetail, highlightedFace, deviceId, motion, hasCompanion,
+}: {
+  item: ViewerSlide; active: boolean; db: ReturnType<typeof useDb>; base: string;
+  headers: Record<string, string>; width: number; height: number; controls: boolean;
+  toggleChrome: () => void; detent: SheetDetent; landing: boolean; onPresented?: () => void;
+  slideDetail?: ReturnType<typeof usePhotoDetail>["detail"]; highlightedFace: number | null;
+  deviceId?: string; motion: boolean; hasCompanion: boolean;
+}) {
+  if (item.type === "video" && item.local_uri) {
+    return (
+      <VideoSlide
+        testID={`viewer-video-${item.key}`}
+        uri={item.local_uri}
+        headers={{}}
+        posterUri={null}
+        width={width}
+        height={height}
+        active={active && detent === "hidden"}
+        chrome={controls} onTap={toggleChrome}
+      />
+    );
+  }
+  if (item.type === "video" && item.image_hash && !item.local_uri) {
+    const cached = item.remote_id ? thumbPath(db, item.remote_id) : null;
+    const posterUri = cached?.startsWith("file://") ? cached : squareThumbnailUrl(base, item.image_hash);
+    if (active && detent === "hidden")
+      return (
+        <RemoteVideoSlide
+          key={base + item.key}
+          base={base}
+          hash={item.image_hash}
+          uri={videoUrl(base, item.image_hash)}
+          posterUri={posterUri}
+          headers={headers}
+          width={width}
+          height={height}
+          top={10}
+          chrome={controls} onTap={toggleChrome}
+        />
+      );
+    return (
+      <VideoSlide
+        testID={`viewer-video-${item.image_hash}`}
+        uri={videoUrl(base, item.image_hash)}
+        posterUri={posterUri}
+        headers={headers}
+        width={width}
+        height={height}
+        active={false}
+        chrome={controls} onTap={toggleChrome}
+      />
+    );
+  }
+
+  const face =
+    highlightedFace != null
+      ? slideDetail?.people?.find((p) => p.face_id === highlightedFace)
+      : undefined;
+
+  const imageProps = {
+    onPresented,
+    motion: active && detent === "hidden" && (motion || hasCompanion)
+      ? { deviceId: item.local_uri ? deviceId : undefined, hash: item.image_hash, base } : undefined,
+    testID: `viewer-image-${item.image_hash ?? item.key}`,
+    width,
+    height,
+    onTap: toggleChrome,
+    source: sourceFor(
+      item,
+      base,
+      headers,
+      isAnimated(slideDetail?.image_path),
+    ),
+    overlay:
+      face && item.image_hash ? (
+        <FaceOverlay
+          testID="viewer-face-overlay"
+          location={face.location}
+          faceSpace={{
+            uri: bigThumbnailUrl(base, item.image_hash),
+            headers,
+          }}
+          boxWidth={width}
+          boxHeight={height}
+        />
+      ) : null,
+  };
+  // Paging changes focus, never the parent or key of a loaded image.
+  // Replacing it here drops the native drawable even on a disk cache hit.
+  const image =
+    item.image_hash && !item.local_uri ? (
+      <RemotePhotoSlide
+        key={JSON.stringify([base, item.key, item.image_hash])}
+        base={base}
+        hash={item.image_hash}
+        landing={landing}
+        cachedUri={item.remote_id ? thumbPath(db, item.remote_id) : null}
+        active={active}
+        top={10}
+        {...imageProps}
+      />
+    ) : (
+      <DevicePhotoSlide key={item.local_uri ?? item.key} active={active} top={10} {...imageProps} />
+    );
+  // Use the resource's own ID and require detail identity to match this slide.
+  // A late detail response must never play the previous photo's companion.
+  const clip =
+    slideDetail && detent === "hidden" && !slideDetail.video
+      ? slideDetail.embedded_media.find(
+          (m) =>
+            m.type === "video" &&
+            /^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9]+)?$/.test(m.id) &&
+            m.id.length <= 256,
+        )
+      : undefined;
+  return (
+    <LivePhotoSlide
+      base={base}
+      photoHash={item.image_hash}
+      uri={clip ? embeddedMediaUrl(base, clip.id) : undefined}
+      width={width}
+      height={height}
+      {...motionPosition(width, height, item.aspectRatio)}
+      motion={active && motion}
+      visible={controls}
+    >
+      {image}
+    </LivePhotoSlide>
+  );
+});
 
 /**
  * Local-first image source: the camera-roll file when we have it (instant, no

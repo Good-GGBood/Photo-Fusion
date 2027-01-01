@@ -130,6 +130,21 @@ it("keeps the same images mounted across midpoints, reversal and handoff with a 
   expect(ui.queryByTestId("filmstrip-preview", { includeHiddenElements: true })).toBeNull();
 });
 
+it("holds the preview until both the photo and the pager are in place in either order", () => {
+  const { result } = renderHook(useFilmstripHandoff);
+  act(() => result.current.waitFor("b", 720));
+  act(() => result.current.presented());
+  act(() => result.current.onOffset(360));
+  expect(result.current.pending).toBe("b");
+  act(() => result.current.onOffset(719.8));
+  expect(result.current.pending).toBeNull();
+  act(() => result.current.waitFor("a", 0));
+  act(() => result.current.onOffset(0));
+  expect(result.current.pending).toBe("a");
+  act(() => result.current.presented());
+  expect(result.current.pending).toBeNull();
+});
+
 it("retains the landing preview beyond the old timeout and ignores late presentation of another key", () => {
   jest.useFakeTimers();
   try {

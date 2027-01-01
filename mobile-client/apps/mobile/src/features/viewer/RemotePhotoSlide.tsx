@@ -15,9 +15,9 @@ type Load = {
 };
 
 /** The cached tile and the large photo are independent native requests. */
-export function RemotePhotoSlide({ base, hash, active, source, cachedUri, width, height, top, onTap, motion, overlay, testID, onPresented }: {
+export function RemotePhotoSlide({ base, hash, active, source, cachedUri, width, height, top, onTap, motion, overlay, testID, landing, onPresented }: {
   base: string; hash: string; active: boolean; source: ImageSource; cachedUri?: string | null;
-  width: number; height: number; top: number; onTap: () => void; motion?: MotionSource; overlay?: ReactNode; testID: string; onPresented?: () => void;
+  width: number; height: number; top: number; onTap: () => void; motion?: MotionSource; overlay?: ReactNode; testID: string; landing?: boolean; onPresented?: () => void;
 }) {
   const client = useApiClient();
   const [state, setState] = useState<Load>({ revision: 0, phase: "waiting" });
@@ -27,8 +27,10 @@ export function RemotePhotoSlide({ base, hash, active, source, cachedUri, width,
   const attempt = useRef(0);
   const { revision, phase } = state;
   useEffect(() => {
-    if (active && (previewVisible || phase === "visible" || phase === "failed")) onPresented?.();
-  }, [active, phase, previewVisible, onPresented]);
+    // The filmstrip already covers the pager. Avoid flashing a square crop
+    // between that preview and its matching full-aspect image.
+    if (active && ((!landing && previewVisible) || phase === "visible" || phase === "failed")) onPresented?.();
+  }, [active, phase, previewVisible, landing, onPresented]);
   const headers = state.headers && source.headers === state.previousHeaders ? state.headers : source.headers;
   const authorized = !!headers?.Authorization;
   const file = cachedUri?.startsWith("file://") && cachedUri !== badFile ? cachedUri : null;
