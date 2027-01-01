@@ -58,7 +58,7 @@ function groupDays(items: GridItem[], width: number, layout: Layout, density: De
 
 /** Both gallery variants use bounded FlashList rows, with optional full-width day headings. */
 export function TimelineList({
-  memory, scope, registerTop,
+  memory, scope, registerTop, keepAnchor = !!scope,
   grouped = true,
   deviceOnly = false,
   items,
@@ -78,6 +78,7 @@ export function TimelineList({
   keyboardShouldPersistTaps,
 }: {
   memory?: TimelinePositions;
+  keepAnchor?: boolean;
   scope?: string;
   registerTop?: (fn: () => void) => () => void;
   items: GridItem[];
@@ -124,19 +125,40 @@ export function TimelineList({
   }
   const activeScope = useRef(scope);
   const lastSample = useRef(0);
+  const viewport = useRef<{ key: string; offset: number; first?: string; header: boolean } | null>(null);
+  useLayoutEffect(() => {
+    const saved = viewport.current;
+    if (!keepAnchor || scope !== activeScope.current || !rows.length) {
+      viewport.current = null;
+      return;
+    }
+    // Appending does not disturb the first row. A camera capture or a
+    // mirror update can regroup the entire day and change every row key.
+    if (!saved || saved.first === rows[0]?.key) return;
+    const index = rows.findIndex(row => row.kind === "header"
+      ? saved.header && row.items[0]?.key === saved.key
+      : row.cells.some(cell => cell.item.key === saved.key));
+    saved.first = rows[0]?.key;
+    if (index >= 0) void list.current?.scrollToIndex({ index, animated: false, viewOffset: saved.offset });
+  }, [keepAnchor, rows, scope]);
   useLayoutEffect(() => {
     activeScope.current = scope;
     lastSample.current = 0;
   }, [scope]);
   function remember(offset: number, settled = false) {
-    if (!scope || !memory || !list.current || scope !== activeScope.current) return;
+    if (!keepAnchor || !list.current || scope !== activeScope.current) return;
     const now = Date.now();
     if (!settled && offset > 1 && now - lastSample.current < 80) return;
     lastSample.current = now;
-    const row = rows[list.current.getFirstVisibleIndex()];
+    const index = list.current.getFirstVisibleIndex();
+    const row = rows[index];
     if (!row) return;
     const anchor = row.kind === "header" ? row.items[0] : row.cells[0]?.item;
-    if (anchor) memory.remember(scope, { key: anchor.key, day: anchor.day ?? "", top: offset <= 1 });
+    viewport.current = offset > 1 && anchor ? {
+      key: anchor.key, first: rows[0]?.key, header: row.kind === "header",
+      offset: offset - (list.current.getLayout?.(index)?.y ?? offset),
+    } : null;
+    if (anchor && scope) memory?.remember(scope, { key: anchor.key, day: anchor.day ?? "", top: offset <= 1 });
   }
   useEffect(() => registerTop?.(() => list.current?.scrollToTop({ animated: true })), [registerTop]);
   // Section headers used to print the raw `bucket_day` key ("2026-07-24").
@@ -152,7 +174,7 @@ export function TimelineList({
       initialScrollIndex={position.initial || undefined}
       // The gallery owns its anchors. When phone permission is rechecked on
       // return, pinning the first computer photo would hide newer phone rows.
-      maintainVisibleContentPosition={scope ? { disabled: true } : undefined}
+      maintainVisibleContentPosition={keepAnchor ? { disabled: true } : undefined}
       key={(studio ?? "") + layout + density + "-" + position.generation}
       testID={testID}
       keyboardShouldPersistTaps={keyboardShouldPersistTaps}

@@ -15,6 +15,7 @@ import { tokenStorage } from "@/lib/tokenStorage";
 import { createComputerWindow, createViewerContext } from "./context";
 import { initialBrowse } from "@/features/layout/browse";
 import { PhotoViewerScreen } from "./PhotoViewerScreen";
+import { themes } from "@/theme";
 import { useSettingsStore } from "@/stores/settings";
 import { jsonResponse, makeMockClient, renderWithDb } from "@/test/test-utils";
 import { createTestDb, type TestDb } from "@/db/test-db";
@@ -156,6 +157,15 @@ describe("PhotoViewerScreen", () => {
     if (Platform.OS === "android") expect(entrance().props.pointerEvents).toBe("none");
     fireEvent(preview, "display");
     await waitFor(() => expect(entrance().props.pointerEvents).toBe("auto"));
+    const previous = useSettingsStore.getState().theme;
+    try {
+      act(() => useSettingsStore.setState({ theme: "apricot" }));
+      expect(entrance()).toHaveStyle({ backgroundColor: themes.apricot.background });
+      expect(ui.getByTestId("viewer-top-bar")).toHaveStyle({ backgroundColor: themes.apricot.card });
+      expect(ui.getByTestId("viewer-title")).toHaveStyle({ color: themes.apricot.text });
+    } finally {
+      act(() => useSettingsStore.setState({ theme: previous }));
+    }
     const full = ui.getByTestId("viewer-image-hashA");
     fireEvent(full, "error", { error: "offline" });
     expect(ui.getByTestId("viewer-image-hashA-preview")).toBe(preview);

@@ -1,7 +1,8 @@
 import { MotionPreview } from "./MotionPreview";
 import { viewerHeading } from "./ViewerChrome";
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
-import { AppState, View } from "react-native";
+import { ZoomableImage } from "./ZoomableImage";
+import { AppState, NativeModules, View } from "react-native";
 import { useVideoPlayer } from "expo-video";
 import { LivePhotoSlide, motionPosition } from "./LivePhotoSlide";
 import { renderWithProviders, makeMockClient, jsonResponse } from "@/test/test-utils";
@@ -202,4 +203,85 @@ it("falls back to a missing date instead of displaying the Unix epoch for an emp
   expect(viewerHeading("one.jpg", 0, "en", "Unknown")).toEqual({ title: "one.jpg", subtitle: "Unknown" });
   expect(viewerHeading("one.jpg", null, "en", "Unknown").subtitle).toBe("Unknown");
   expect(viewerHeading("one.jpg", 0, "en", "Unknown", "1970 UTC")).toEqual({ title: "one.jpg", subtitle: "1970 UTC" });
+});
+
+it.each([true, false])("hides only the held slide's badge and restores it on release (companion %s)", async companion => {
+  const view = (held: boolean) => (
+    <LivePhotoSlide base={BASE} photoHash="hashA" width={360} height={480} top={9} motion
+      uri={companion ? BASE + "/media/embedded_media/actual_resource_motion" : undefined}>
+      <View testID="still-photo" />
+      {held && <MotionPreview hash="hashA" base={BASE} stop={jest.fn()} />}
+    </LivePhotoSlide>
+  );
+  const ui = renderWithProviders(view(false), makeMockClient(async () => jsonResponse(detail)));
+  const badge = companion ? "viewer-live-toggle" : "viewer-motion-label";
+  const still = ui.getByTestId("still-photo");
+  expect(ui.getByTestId(badge)).toBeTruthy();
+  ui.rerender(view(true));
+  expect(ui.queryByTestId(badge)).toBeNull();
+  await ui.findByTestId("motion-preview-player");
+  expect(ui.queryByTestId(badge)).toBeNull();
+  ui.rerender(view(false));
+  expect(ui.getByTestId(badge)).toBeTruthy();
+  expect(ui.getByTestId("still-photo")).toBe(still);
+  expect(ui.queryByTestId("motion-hold")).toBeNull();
+});
+
+it("plays a local motion photo only in the viewer and restores its mark on press out", async () => {
+  const old = NativeModules.PhotoFusionSend;
+  const release = jest.fn();
+  const create = jest.fn(async () => ({ id: "clip", uri: "file:///cache/clip.mp4" }));
+  try {
+    Object.defineProperty(NativeModules, "PhotoFusionSend", { configurable: true,
+      value: { createMotionPreview: create, releaseMotionPreview: release } });
+    const ui = renderWithProviders(
+      <LivePhotoSlide width={360} height={480} top={9} motion>
+        <ZoomableImage active width={360} height={480} testID="still-image" motion={{ deviceId: "71" }}
+          source={{ uri: "content://media/71" }} />
+      </LivePhotoSlide>, makeMockClient(async () => jsonResponse(detail)));
+    const still = ui.getByTestId("still-image");
+    expect(create).not.toHaveBeenCalled();
+    fireEvent(still, "longPress");
+    await ui.findByTestId("motion-preview-player");
+    const player = lastPlayer();
+    expect(player.muted).toBe(false);
+    expect(player.play).toHaveBeenCalled();
+    expect(ui.queryByTestId("viewer-motion-label")).toBeNull();
+    fireEvent(still, "pressOut");
+    expect(ui.queryByTestId("motion-hold")).toBeNull();
+    expect(ui.getByTestId("viewer-motion-label")).toBeTruthy();
+    expect(ui.getByTestId("still-image")).toBe(still);
+    expect(release).toHaveBeenCalledWith("clip");
+    expect(player.release).toHaveBeenCalled();
+    ui.unmount();
+  } finally {
+    Object.defineProperty(NativeModules, "PhotoFusionSend", { configurable: true, value: old });
+  }
+});
+
+it("does not play a file that finished preparing after release", async () => {
+  const old = NativeModules.PhotoFusionSend;
+  const release = jest.fn();
+  let resolve!: (file: { id: string; uri: string }) => void;
+  const create = () => new Promise<{ id: string; uri: string }>(done => { resolve = done; });
+  try {
+    Object.defineProperty(NativeModules, "PhotoFusionSend", { configurable: true,
+      value: { createMotionPreview: create, releaseMotionPreview: release } });
+    const ui = renderWithProviders(
+      <LivePhotoSlide width={360} height={480} top={9} motion>
+        <ZoomableImage active width={360} height={480} testID="still-image" motion={{ deviceId: "72" }}
+          source={{ uri: "content://media/72" }} />
+      </LivePhotoSlide>, makeMockClient(async () => jsonResponse(detail)));
+    const cell = ui.getByTestId("still-image");
+    fireEvent(cell, "longPress");
+    expect(ui.queryByTestId("viewer-motion-label")).toBeNull();
+    fireEvent(cell, "touchCancel");
+    expect(ui.getByTestId("viewer-motion-label")).toBeTruthy();
+    await act(async () => resolve({ id: "late", uri: "file:///cache/late.mp4" }));
+    await waitFor(() => expect(release).toHaveBeenCalledWith("late"));
+    expect(ui.queryByTestId("motion-hold")).toBeNull();
+    ui.unmount();
+  } finally {
+    Object.defineProperty(NativeModules, "PhotoFusionSend", { configurable: true, value: old });
+  }
 });

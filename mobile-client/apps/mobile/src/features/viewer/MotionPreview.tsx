@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useState } from "react";
 import { ActivityIndicator, AppState, NativeModules, StyleSheet, View } from "react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { embeddedMediaUrl, endpoints, mediaHeaders, useApiClient } from "@librephotos/api-client";
@@ -8,12 +8,22 @@ import { Icon } from "@/components/Icon";
 
 export type MotionSource = { deviceId?: string; base?: string; hash?: string | null };
 type Source = { uri: string; headers?: Record<string, string> };
-type PreviewProps = MotionSource & { tile?: boolean; stop: () => void };
+type PreviewProps = MotionSource & { stop: () => void };
+
+// Scoped to a single pager cell. Releasing, cancelling, losing focus and
+// backgrounding all unmount the preview and restore that cell's badge.
+export const MotionHoldContext = createContext<((held: boolean) => void) | null>(null);
 
 // A player only exists while a live item is being held. Mount the remote
 // branch separately so the offline phone gallery needs no API provider.
 export function MotionPreview(props: PreviewProps) {
   const { stop } = props;
+  const setHeld = useContext(MotionHoldContext);
+  useLayoutEffect(() => {
+    if (!setHeld) return;
+    setHeld(true);
+    return () => setHeld(false);
+  }, [setHeld]);
   useEffect(() => {
     const sub = AppState.addEventListener("change", state => { if (state !== "active") stop(); });
     return () => sub.remove();
@@ -42,10 +52,10 @@ function DeviceClip(props: PreviewProps & { deviceId: string }) {
     };
   }, [props.deviceId]);
   if (source === null && props.hash && props.base) return <ComputerClip {...props} hash={props.hash} base={props.base} />;
-  return source ? <Player source={source} tile={props.tile} /> : <Hint failed={source === null} />;
+  return source ? <Player source={source} /> : <Hint failed={source === null} />;
 }
 
-function ComputerClip({ base, hash, tile }: PreviewProps & { base: string; hash: string }) {
+function ComputerClip({ base, hash }: PreviewProps & { base: string; hash: string }) {
   const client = useApiClient();
   const [source, setSource] = useState<Source | null>();
   useEffect(() => {
@@ -64,7 +74,7 @@ function ComputerClip({ base, hash, tile }: PreviewProps & { base: string; hash:
     void resolve().then(result => { if (active) setSource(result); }).catch(() => { if (active) setSource(null); });
     return () => { active = false; };
   }, [client, hash, base]);
-  return source ? <Player source={source} tile={tile} /> : <Hint failed={source === null} />;
+  return source ? <Player source={source} /> : <Hint failed={source === null} />;
 }
 
 function Hint({ failed }: { failed: boolean }) {
@@ -75,11 +85,11 @@ function Hint({ failed }: { failed: boolean }) {
   </View>;
 }
 
-function Player({ source, tile }: { source: Source; tile?: boolean }) {
+function Player({ source }: { source: Source }) {
   const [ready, setReady] = useState(false);
   const player = useVideoPlayer(source, instance => {
     instance.loop = true;
-    instance.muted = !!tile;
+    instance.muted = false;
   });
   const [error, setError] = useState(() => player.status === "error");
   useEffect(() => {
@@ -93,7 +103,7 @@ function Player({ source, tile }: { source: Source; tile?: boolean }) {
   if (error) return <Hint failed />;
   return <>
     <VideoView testID="motion-preview-player" player={player} nativeControls={false}
-      surfaceType="textureView" allowsPictureInPicture={false} contentFit={tile ? "cover" : "contain"}
+      surfaceType="textureView" allowsPictureInPicture={false} contentFit="contain"
       onFirstFrameRender={() => setReady(true)} style={[StyleSheet.absoluteFill, { opacity: ready ? 1 : 0 }]} />
     {!ready && <Hint failed={false} />}
   </>;

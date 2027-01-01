@@ -2,16 +2,19 @@ import { type ComponentPropsWithRef, type ReactNode, memo, useSyncExternalStore,
 import { Animated, useAnimatedValue, Pressable, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Image, type ImageSource } from "expo-image";
-import { stripHeight, viewerBlue } from "./ViewerChrome";
+import { useTheme, type ThemeColors } from "@/theme";
+import { studioFor } from "@/theme/palettes";
+import { stripHeight } from "./ViewerChrome";
 
 const pitch = 36;
+const frameRadius = { tide: 0, wisteria: 8, celadon: 6, apricot: 2 };
 type Frame = { key: string; local_uri?: string | null };
 const styles = StyleSheet.create({
-  strip: { height: stripHeight, backgroundColor: "#fff" },
+  strip: { height: stripHeight },
   cell: { width: pitch, height: stripHeight, alignItems: "center", justifyContent: "center" },
-  image: { width: pitch - 5, height: 34, borderRadius: 3, backgroundColor: "#e4e6ea" },
-  focus: { ...StyleSheet.absoluteFill, borderRadius: 3, borderWidth: 1.25, borderColor: viewerBlue },
-  preview: { ...StyleSheet.absoluteFill, backgroundColor: "#fff", overflow: "hidden" },
+  image: { width: pitch - 5, height: 34 },
+  focus: { ...StyleSheet.absoluteFill, borderWidth: 1.25 },
+  preview: { ...StyleSheet.absoluteFill, overflow: "hidden" },
 });
 
 export function centerIndex(x: number, count: number) {
@@ -81,6 +84,7 @@ export function TapPreview<T extends Frame>({ item, index, source, local, waitin
   item: T; index: number; source: (item: T, skipCache?: boolean) => ImageSource | undefined;
   local?: boolean; waiting: boolean; onSelect: (index: number) => void; onDone: () => void;
 }) {
+  const theme = useTheme();
   const device = !!local || !!item.local_uri;
   const [retry, setRetry] = useState(false);
   const image = useMemo(() => source(item, retry), [item, retry, source]);
@@ -111,7 +115,7 @@ export function TapPreview<T extends Frame>({ item, index, source, local, waitin
   }, [index, onDone, onSelect, opacity, state, waiting]);
 
   return <Animated.View pointerEvents="none" testID="filmstrip-tap"
-    style={[styles.preview, { opacity: state === "ready" || state === "committed" ? opacity : 0 }]}>
+    style={[styles.preview, { backgroundColor: theme.background, opacity: state === "ready" || state === "committed" ? opacity : 0 }]}>
     {image?.uri && <Image key={image.uri} testID="filmstrip-tap-image" style={StyleSheet.absoluteFill}
       source={image} contentFit="contain" priority="high" transition={0} allowDownscaling
       cachePolicy={device ? "memory" : "memory-disk"}
@@ -151,9 +155,9 @@ export function pageTranslation(index: number, width: number, first: boolean, la
   };
 }
 
-const PreviewPage = memo(function PreviewPage({ index, first, last, width, offset, sourceAt, device, center }: {
+const PreviewPage = memo(function PreviewPage({ index, first, last, width, offset, sourceAt, device, center, muted }: {
   index: number; first: boolean; last: boolean; width: number; offset: Animated.Value;
-  sourceAt: (index: number, skipCache?: boolean) => ImageSource | undefined; device: boolean; center: boolean;
+  sourceAt: (index: number, skipCache?: boolean) => ImageSource | undefined; device: boolean; center: boolean; muted: string;
 }) {
   const { t } = useTranslation();
   const x = useMemo(() => offset.interpolate(pageTranslation(index, width, first, last)),
@@ -173,7 +177,7 @@ const PreviewPage = memo(function PreviewPage({ index, first, last, width, offse
       }}
       cachePolicy={device ? "memory" : "memory-disk"} allowDownscaling style={StyleSheet.absoluteFill} />
     : <View style={{ flex: 1, justifyContent: "center", padding: 24 }}>
-        <Text testID={center ? "filmstrip-preview-unavailable" : undefined} style={{ color: "#64676e", textAlign: "center" }}>
+        <Text testID={center ? "filmstrip-preview-unavailable" : undefined} style={{ color: muted, textAlign: "center" }}>
           {t(device ? "fusion.local.unavailable" : "fusion.media.failed")}
         </Text>
       </View>}
@@ -184,6 +188,7 @@ export function FilmstripPreview<T extends Frame>({ slides, activeIndex, preview
   slides: T[]; activeIndex: number; previewIndex: number | null; width: number; offset: Animated.Value;
   source: (slide: T, skipCache?: boolean) => ImageSource | undefined; local?: boolean; waiting?: boolean;
 }) {
+  const theme = useTheme();
   const center = previewIndex ?? activeIndex;
   const dragging = previewIndex != null;
   const opacity = useAnimatedValue(0);
@@ -215,16 +220,17 @@ export function FilmstripPreview<T extends Frame>({ slides, activeIndex, preview
   const first = Math.max(0, anchor - 3);
   const end = Math.min(slides.length, anchor + 4);
   return <Animated.View pointerEvents="none" testID={dragging ? "filmstrip-preview" : undefined}
-    accessibilityElementsHidden style={[styles.preview, { opacity }]}>
+    accessibilityElementsHidden style={[styles.preview, { backgroundColor: theme.background, opacity }]}>
     {slides.slice(first, end).map((item, i) => (
-      <PreviewPage key={item.key} index={first + i} sourceAt={sourceAt} device={!!local || !!item.local_uri}
+      <PreviewPage key={item.key} index={first + i} sourceAt={sourceAt} muted={theme.muted} device={!!local || !!item.local_uri}
         width={width} offset={offset} first={i === 0} last={first + i === end - 1}
         center={dragging && first + i === center} />
     ))}
   </Animated.View>;
 }
 
-const Thumbnail = memo(function Thumbnail({ item, index, total, activeIndex, cursor, source, id, local, choose, offset }: {
+const Thumbnail = memo(function Thumbnail({ item, index, total, activeIndex, cursor, source, id, local, choose, offset, theme, radius }: {
+  theme: ThemeColors; radius: number;
   offset: Animated.Value; item: Frame; index: number; total: number; activeIndex: number; cursor: Cursor; id: string; local?: boolean;
   source: (index: number, skipCache?: boolean) => ImageSource | undefined; choose: (index: number) => void;
 }) {
@@ -248,8 +254,8 @@ const Thumbnail = memo(function Thumbnail({ item, index, total, activeIndex, cur
     <Animated.View style={{ transform: [{ scale: lens.scale }] }}>
       <Image source={fallback ?? image} priority={selected ? "high" : "normal"} transition={0} recyclingKey={item.key}
         onError={cachedFile && !fallback ? () => setBadUri(cachedFile) : undefined}
-        style={styles.image} contentFit="cover" cachePolicy={local || item.local_uri ? "memory" : "memory-disk"} />
-      <Animated.View pointerEvents="none" style={[styles.focus, { opacity: lens.opacity }]} />
+        style={[styles.image, { borderRadius: radius, backgroundColor: theme.border }]} contentFit="cover" cachePolicy={local || item.local_uri ? "memory" : "memory-disk"} />
+      <Animated.View pointerEvents="none" style={[styles.focus, { opacity: lens.opacity, borderRadius: radius, borderColor: theme.brand }]} />
     </Animated.View>
   </Pressable>;
 });
@@ -273,6 +279,9 @@ export function ThumbnailStrip<T extends Frame>({
   onSelect: (index: number) => void; onTap?: (index: number) => void; onPreview: (index: number | null) => void;
   local?: boolean; disabled?: boolean; offset: Animated.Value;
 }) {
+  const theme = useTheme();
+  const studio = studioFor(theme);
+  const radius = studio ? frameRadius[studio] : 3;
   const list = useRef<Animated.FlatList<Frame>>(null);
   const window = useWindowDimensions();
   const [width, setWidth] = useState(window.width);
@@ -362,7 +371,7 @@ export function ThumbnailStrip<T extends Frame>({
   }, [afterScroll, update]);
 
   if (count <= 1) return null;
-  return <View testID={id} style={styles.strip} onLayout={e => {
+  return <View testID={id} style={[styles.strip, { backgroundColor: theme.background }]} onLayout={e => {
     const measured = e.nativeEvent.layout.width;
     if (measured > 0) setWidth(measured);
   }}>
@@ -394,7 +403,7 @@ export function ThumbnailStrip<T extends Frame>({
         update(event.nativeEvent.contentOffset.x);
         settle();
       }}
-      renderItem={({ index }) => <Thumbnail offset={offset} id={id} item={slides[index]} index={index} total={count}
+      renderItem={({ index }) => <Thumbnail theme={theme} radius={radius} offset={offset} id={id} item={slides[index]} index={index} total={count}
         activeIndex={activeIndex} cursor={selection} source={sourceAt} local={local} choose={choose} />}
     />
   </View>;

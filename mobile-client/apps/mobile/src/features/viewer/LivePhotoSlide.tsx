@@ -1,25 +1,29 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { useTheme } from "@/theme";
 import { useTranslation } from "react-i18next";
 import { embeddedMediaUrl, endpoints, mediaHeaders, useApiClient } from "@librephotos/api-client";
+import { MotionHoldContext } from "./MotionPreview";
 import { MotionGlyph } from "@/components/MediaBadge";
 import { tokenStorage } from "@/lib/tokenStorage";
 import { serverAddress } from "@/lib/apiClient";
 import { VideoSlide } from "./VideoSlide";
 
-type SlideProps = { base: string; width: number; height: number; top: number; left?: number; visible?: boolean; motion?: boolean };
+type SlideProps = { width: number; height: number; top: number; left?: number; visible?: boolean; motion?: boolean };
 
 /** Keep the still mounted while clip metadata arrives or focus moves away. */
-export function LivePhotoSlide({ uri, photoHash, children, ...props }: SlideProps & {
+export function LivePhotoSlide({ uri, base, photoHash, children, ...props }: SlideProps & {
   uri?: string;
-  photoHash: string | null;
+  base?: string;
+  photoHash?: string | null;
   children: ReactNode;
 }) {
+  const [held, setHeld] = useState(false);
   return <View style={{ width: props.width, height: props.height }}>
-    {children}
-    {uri && photoHash ? (
-      <LivePhotoControls key={JSON.stringify([props.base, photoHash, uri])}
-        {...props} uri={uri} photoHash={photoHash} />
+    <MotionHoldContext.Provider value={setHeld}>{children}</MotionHoldContext.Provider>
+    {held ? null : uri && photoHash && base ? (
+      <LivePhotoControls key={JSON.stringify([base, photoHash, uri])}
+        {...props} base={base} uri={uri} photoHash={photoHash} />
     ) : props.motion && props.visible !== false ? (
       <MotionLabel top={props.top} left={props.left} />
     ) : null}
@@ -37,11 +41,12 @@ export function motionPosition(width: number, height: number, ratio?: number | n
 }
 
 function Mark() {
+  const theme = useTheme();
   const { t } = useTranslation();
   return <View style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 6,
-    height: 24, borderRadius: 5, backgroundColor: "rgba(250,250,250,0.85)" }}>
-    <MotionGlyph color="#45474a" />
-    <Text maxFontSizeMultiplier={1.2} style={{ color: "#424447", fontSize: 13, fontWeight: "500" }}>
+    height: 24, borderRadius: 5, backgroundColor: theme.card + "ed" }}>
+    <MotionGlyph color={theme.brand} />
+    <Text maxFontSizeMultiplier={1.2} style={{ color: theme.text, fontSize: 13, fontWeight: "500" }}>
       {t("fusion.sendPhotos.motion")}
     </Text>
   </View>;
@@ -55,7 +60,7 @@ export function MotionLabel({ top, left = 9 }: { top: number; left?: number }) {
 
 /** Only the visible, focused photo with a confirmed clip owns a player. */
 function LivePhotoControls({ uri, base, photoHash, width, height, top, left = 9, visible = true }: SlideProps & {
-  uri: string; photoHash: string;
+  base: string; uri: string; photoHash: string;
 }) {
   const { t } = useTranslation();
   const client = useApiClient();

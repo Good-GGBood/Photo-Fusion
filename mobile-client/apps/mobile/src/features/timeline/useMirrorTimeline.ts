@@ -10,13 +10,13 @@ export { rowToItem } from "./computerPage";
 
 type Snapshot = { version: ReturnType<typeof useTableVersion>; key: string; page: ComputerPage };
 
-export function useMirrorTimeline(browse = initialBrowse, reset: () => void) {
+export function useMirrorTimeline(browse = initialBrowse, reset: () => void, holding = false) {
   const key = browseKey(browse);
   const source = useSource();
   const scope = source?.scope ?? "library";
   const version = useTableVersion("remote_photo");
   const [window, saveWindow] = useState<Snapshot>();
-  const device = useDeviceGallery(undefined, false, false, reset, browse, !!source && browse.filter !== "favorite");
+  const device = useDeviceGallery(undefined, false, false, reset, browse, !!source && browse.filter !== "favorite", holding);
   // Appending is a single keyset read. A changed mirror or sort invalidates
   // the cursor, so rebuild the visible prefix only on those changes.
   const page = useMemo(() => {

@@ -6,9 +6,9 @@ import { MediaRetry } from "./MediaRetry";
 import { prepareMedia } from "./prepareMedia";
 
 /** Only mounted for a visible remote video. Freeze headers during playback. */
-export function RemoteVideoSlide({ base, hash, uri, posterUri, headers, width, height, top, onTap }: {
+export function RemoteVideoSlide({ base, hash, uri, posterUri, headers, width, height, top, chrome = true, onTap }: {
   base: string; hash: string; uri: string; posterUri: string; headers: Record<string, string>;
-  width: number; height: number; top: number; onTap: () => void;
+  width: number; height: number; top: number; chrome?: boolean; onTap: () => void;
 }) {
   const client = useApiClient();
   const [session, setSession] = useState<Record<string, string> | null>(null);
@@ -55,7 +55,7 @@ export function RemoteVideoSlide({ base, hash, uri, posterUri, headers, width, h
   }, []);
   return <View style={{ width, height }}>
     <VideoSlide uri={uri} posterUri={posterUri} headers={session ?? headers} width={width} height={height}
-      active={session !== null} testID={`viewer-video-${hash}`} onTap={session ? onTap : loading ? undefined : () => void prepare()}
+      active={session !== null} chrome={chrome} testID={`viewer-video-${hash}`} onTap={session ? onTap : loading ? undefined : () => void prepare()}
       onFirstFrame={() => setLoading(false)} onError={fail} onBackground={background} initialPosition={position} />
     {!session || loading ? <MediaRetry loading={loading} failed={failed} onRetry={() => void prepare()} top={top} /> : null}
   </View>;

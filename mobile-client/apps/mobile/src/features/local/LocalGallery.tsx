@@ -169,15 +169,15 @@ export function DeviceBrowser({
   }, []);
   const reset = useCallback(() => {
     setSelected(undefined);
+    setMapIds([]);
     clearSelection();
   }, [clearSelection]);
   const { browse, change } = useBrowse("device");
   // Keep the picker mounted while its new cursor rechecks permission.
-  // useDeviceGallery still clears every tile and stops the previous reader.
   const [changingOrder, setChangingOrder] = useState(false);
   const filtered = !folders && browse.filter !== "all";
   const gallery = useDeviceGallery(album?.id, showFolders, !!needle || !!request, reset,
-    searchPage || smartAlbum ? undefined : browse);
+    searchPage || smartAlbum ? undefined : browse, true, !!selected || selection.active || !!mapIds.length);
   const submit = (next?: Request) => {
     Keyboard.dismiss();
     if (!next) return;
@@ -317,7 +317,7 @@ export function DeviceBrowser({
     const ids = new Set(mapIds);
     const chosen = items.filter(item => ids.has(item.key));
     return <>
-      <DeviceMap items={items} suspended={holdMap} loading={gallery.busy} more={gallery.more && !gallery.busy && !gallery.failed}
+      <DeviceMap items={items} suspended={gallery.suspended || holdMap} loading={gallery.busy} more={gallery.more && !gallery.busy && !gallery.failed}
         next={gallery.next} onSelect={group => setMapIds(group.ids)}
         onClose={() => { setShowMap(false); setMapIds([]); }} />
       {chosen.length > 0 && <LocalViewer items={chosen} start={0} dismiss={() => setMapIds([])} loadMore={() => {}} />}
@@ -503,6 +503,7 @@ export function DeviceBrowser({
             accessToken={null}
             items={items}
             testID="local-grid"
+            keepAnchor={!openSearch && !request}
             onRefresh={gallery.refresh}
             refreshing={gallery.busy && !items.length}
             onEndReached={gallery.next}

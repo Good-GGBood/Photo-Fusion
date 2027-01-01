@@ -6,6 +6,7 @@
 
 | 序号 | 日期（UTC） | 变更 |
 | ---: | --- | --- |
+| 199 | 2027-01-01 | Keep gallery position on return and fix Android video controls, viewer themes and motion badges (0.6.74 QA) |
 | 198 | 2027-01-01 | Keep the Android photo grid visible until the selected still is ready (0.6.73 QA) |
 | 197 | 2027-01-01 | Keep photos visible on filmstrip taps and reduce drag redraws in Android 0.6.72 QA |
 | 196 | 2027-01-01 | Slide adjacent photos with the filmstrip and retain previews until display in Android 0.6.71 QA |

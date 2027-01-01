@@ -1,3 +1,6 @@
+import { themes } from "@/theme";
+import { useSettingsStore } from "@/stores/settings";
+import { useViewerSurface } from "./ViewerChrome";
 import { Animated, View } from "react-native";
 import { act, fireEvent, render, renderHook } from "@testing-library/react-native";
 import { Image } from "expo-image";
@@ -216,4 +219,35 @@ it("retries an evicted computer preview and falls through to normal error handli
     expect(done).toHaveBeenCalledTimes(1);
     ui.unmount();
   } finally { jest.useRealTimers(); }
+});
+
+it("follows the selected theme during taps and scrubs, reserving black for immersive mode and video", () => {
+  const previous = useSettingsStore.getState().theme;
+  const offset = new Animated.Value(0);
+  const ui = render(<View>
+    <ThumbnailStrip offset={offset} slides={slides} activeIndex={0} source={source}
+      onSelect={jest.fn()} onPreview={jest.fn()} />
+    <FilmstripPreview slides={slides} activeIndex={0} previewIndex={1} width={360} offset={offset} source={source} />
+    <TapPreview item={slides[1]} index={1} source={source} waiting={false} onSelect={jest.fn()} onDone={jest.fn()} />
+  </View>);
+  const surface = renderHook(() => ({
+    photo: useViewerSurface(true, false), video: useViewerSurface(true, true), hidden: useViewerSurface(false, false),
+  }));
+  try {
+    for (const name of ["dark", "light", "wisteria", "celadon", "tide", "apricot"] as const) {
+      act(() => useSettingsStore.setState({ theme: name }));
+      const theme = themes[name];
+      expect(surface.result.current.photo.backgroundColor).toBe(theme.background);
+      expect(surface.result.current.photo.barStyle).toBe(theme.scheme === "dark" ? "light-content" : "dark-content");
+      expect(surface.result.current.video.backgroundColor).toBe("#000");
+      expect(surface.result.current.hidden).toMatchObject({ backgroundColor: "#000", barStyle: "light-content" });
+      for (const id of ["viewer-filmstrip", "filmstrip-preview", "filmstrip-tap"]) {
+        expect(ui.getByTestId(id, { includeHiddenElements: true })).toHaveStyle({ backgroundColor: theme.background });
+      }
+    }
+  } finally {
+    act(() => useSettingsStore.setState({ theme: previous }));
+    ui.unmount();
+    surface.unmount();
+  }
 });
