@@ -175,7 +175,7 @@ describe("PhotoViewerScreen", () => {
     const offset = (x: number) => ({ nativeEvent: { contentOffset: { x, y: 0 },
       contentSize: { width: 396, height: 44 }, layoutMeasurement: { width: 360, height: 44 } } });
     fireEvent(strip, "scrollBeginDrag", offset(0));
-    const image = () => ui.getByTestId("filmstrip-preview-image");
+    const image = () => ui.getByTestId("filmstrip-preview-image", { includeHiddenElements: true });
     const source = (): unknown => image().props.source;
     function isHandler(value: unknown): value is () => void { return typeof value === "function"; }
     expect(source()).toHaveProperty("uri", "file:///cache/hashA");
@@ -193,7 +193,7 @@ describe("PhotoViewerScreen", () => {
     expect(source()).toHaveProperty("uri", expect.stringContaining("hashB"));
     expect(source()).toHaveProperty("headers.Authorization", expect.stringContaining("viewer-test"));
     fireEvent(image(), "error");
-    expect(ui.getByTestId("filmstrip-preview-unavailable")).toBeTruthy();
+    expect(ui.getByTestId("filmstrip-preview-unavailable", { includeHiddenElements: true })).toBeTruthy();
     fireEvent(strip, "scrollEndDrag", offset(36));
     fireEvent(strip, "momentumScrollEnd", offset(36));
     expect(ui.getByTestId("viewer-filmstrip-other")).toBeSelected();

@@ -221,3 +221,25 @@ it("uses actual transport single-flight JWT refresh for concurrent image/video p
   expect(results).toEqual([{ Authorization: `Bearer ${fresh}` }, { Authorization: `Bearer ${fresh}` }]);
   expect(fetcher.mock.calls.filter(call => String(call[0]).includes("token/refresh"))).toHaveLength(1);
 });
+
+it("releases the scrub preview only when the active photo can replace it", () => {
+  const ready = jest.fn();
+  const slide = (active: boolean) => <RemotePhotoSlide {...props} active={active} testID="photo"
+    cachedUri="file:///cache/one" source={{ uri: base + "/media/thumbnails_big/hashA.webp" }} onPresented={ready} />;
+  const ui = renderWithProviders(slide(false), makeMockClient(jest.fn(async () => jsonResponse({}, 404))));
+  expect(ready).not.toHaveBeenCalled();
+  fireEvent(ui.getByTestId("photo-preview"), "display");
+  expect(ready).not.toHaveBeenCalled();
+  ui.rerender(slide(true));
+  expect(ready).toHaveBeenCalledTimes(1);
+});
+
+it("keeps the phone preview while decoding and reveals a failed photo's retry control", () => {
+  const ready = jest.fn();
+  const ui = renderWithProviders(<DevicePhotoSlide active top={90} width={390} height={844}
+    source={{ uri: "content://media/test" }} testID="file" onPresented={ready} />, makeMockClient(jest.fn(async () => jsonResponse({}, 404))));
+  expect(ready).not.toHaveBeenCalled();
+  fireEvent(ui.getByTestId("file"), "error");
+  expect(ready).toHaveBeenCalledTimes(1);
+  expect(ui.getByTestId("viewer-media-retry")).toBeTruthy();
+});

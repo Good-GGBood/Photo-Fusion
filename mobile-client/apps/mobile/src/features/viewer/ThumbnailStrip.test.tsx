@@ -1,6 +1,7 @@
-import { act, fireEvent, render } from "@testing-library/react-native";
+import { Animated } from "react-native";
+import { act, fireEvent, render, renderHook } from "@testing-library/react-native";
 import { Image } from "expo-image";
-import { centerIndex, ThumbnailStrip } from "./ThumbnailStrip";
+import { centerIndex, FilmstripPreview, pageTranslation, ThumbnailStrip, useFilmstripHandoff } from "./ThumbnailStrip";
 
 const slides = Array.from({ length: 5 }, (_, i) => ({ key: String(i) }));
 const source = (slide: {key: string}) => ({ uri: "file:///sample-" + slide.key });
@@ -15,7 +16,7 @@ it("snaps to the nearest centre and clamps both ends", () => {
 
 it("follows the finger and momentum, commits once and ignores programmatic scroll events", () => {
   const commit = jest.fn(), preview = jest.fn();
-  const ui = render(<ThumbnailStrip slides={slides} activeIndex={1} source={source}
+  const ui = render(<ThumbnailStrip offset={new Animated.Value(0)} slides={slides} activeIndex={1} source={source}
     onSelect={commit} onPreview={preview} />);
   const list = ui.getByTestId("viewer-filmstrip-scroll");
   fireEvent.scroll(list, event(0));
@@ -41,7 +42,7 @@ it("does not commit a stationary hold and handles a slow release with no momentu
   jest.useFakeTimers();
   try {
     const commit = jest.fn(), preview = jest.fn();
-    const ui = render(<ThumbnailStrip local slides={slides} activeIndex={2} source={source}
+    const ui = render(<ThumbnailStrip offset={new Animated.Value(0)} local slides={slides} activeIndex={2} source={source}
       onSelect={commit} onPreview={preview} />);
     const list = ui.getByTestId("local-filmstrip-scroll");
     fireEvent(list, "scrollBeginDrag", event(72));
@@ -66,7 +67,7 @@ it("renders the selected neighbours immediately and retries a missing file with 
   const resolve = jest.fn((item: {key: string}, skipCache?: boolean) => ({
     uri: (skipCache ? "https://example.invalid/thumb/" : "file:///cache/") + item.key,
   }));
-  const ui = render(<ThumbnailStrip slides={many} activeIndex={310} source={resolve}
+  const ui = render(<ThumbnailStrip offset={new Animated.Value(0)} slides={many} activeIndex={310} source={resolve}
     onSelect={jest.fn()} onPreview={jest.fn()} />);
   expect(ui.getByTestId("viewer-filmstrip-309")).toBeTruthy();
   expect(ui.getByTestId("viewer-filmstrip-310")).toBeSelected();
@@ -81,4 +82,66 @@ it("renders the selected neighbours immediately and retries a missing file with 
   fireEvent(image(), "error");
   expect(image().props.source).toEqual({ uri: "https://example.invalid/thumb/310" });
   expect(image().props.onError).toBeUndefined();
+});
+
+// Use the same native interpolation configuration that drives the actual page transforms.
+it("slides both neighbours through the viewport without jumping at the selection boundary", () => {
+  const offset = new Animated.Value(0);
+  const a = offset.interpolate(pageTranslation(1, 360, false, false));
+  const b = offset.interpolate(pageTranslation(2, 360, false, false));
+  const ui = render(<><Animated.View testID="a" style={{ transform: [{ translateX: a }] }} />
+    <Animated.View testID="b" style={{ transform: [{ translateX: b }] }} /></>);
+  for (const x of [36,45,54,63,72,63,54,45,36]) {
+    act(() => offset.setValue(x));
+    const left = (36 - x) * 11;
+    expect(ui.getByTestId("a")).toHaveStyle({ transform: [{ translateX: left }] });
+    expect(ui.getByTestId("b")).toHaveStyle({ transform: [{ translateX: left + 396 }] });
+  }
+  expect(pageTranslation(0, 720, true, false).outputRange).toEqual([0, 0, -760]);
+  expect(pageTranslation(4, 720, false, true).outputRange).toEqual([760, 0, 0]);
+});
+
+it("keeps the same images mounted across midpoints, reversal and handoff with a bounded window", () => {
+  const offset = new Animated.Value(3600);
+  const many = Array.from({length: 500}, (_, i) => ({ key: String(i) }));
+  const view = (activeIndex: number, previewIndex: number | null) =>
+    <FilmstripPreview width={360} offset={offset} activeIndex={activeIndex} previewIndex={previewIndex}
+      slides={many} source={source} local />;
+  const ui = render(view(100, null));
+  // Visual previews duplicate the accessible, selected filmstrip button.
+  const images = () => ui.UNSAFE_getAllByType(Image);
+  const frame = (i: number) => images().find(n => n.props.recyclingKey === "file:///sample-" + i);
+  expect(images()).toHaveLength(3);
+  const a = frame(100), b = frame(101);
+  expect(a).toBeDefined();
+  expect(b).toBeDefined();
+  for (const i of [100,101,100,101]) {
+    ui.rerender(view(100, i));
+    expect(images()).toHaveLength(7);
+    expect(ui.getByTestId("filmstrip-preview", { includeHiddenElements: true })).toBeTruthy();
+    expect(frame(100) === a && frame(101) === b).toBe(true);
+    expect(ui.getByTestId("filmstrip-preview-image", { includeHiddenElements: true }).props.source).toEqual({uri: "file:///sample-" + i});
+  }
+  ui.rerender(view(101, null));
+  expect(frame(101) === b).toBe(true);
+  expect(ui.queryByTestId("filmstrip-preview", { includeHiddenElements: true })).toBeNull();
+});
+
+it("retains the landing preview beyond the old timeout and ignores late presentation of another key", () => {
+  jest.useFakeTimers();
+  try {
+    const { result } = renderHook(useFilmstripHandoff);
+    act(() => result.current.waitFor("a"));
+    const old = result.current.presented;
+    act(() => result.current.waitFor("b"));
+    act(() => { old(); jest.advanceTimersByTime(400); });
+    expect(result.current.pending).toBe("b");
+    act(() => result.current.presented());
+    expect(result.current.pending).toBeNull();
+    act(() => result.current.waitFor("c"));
+    act(() => jest.advanceTimersByTime(2100));
+    expect(result.current.pending).toBeNull();
+  } finally {
+    jest.useRealTimers();
+  }
 });

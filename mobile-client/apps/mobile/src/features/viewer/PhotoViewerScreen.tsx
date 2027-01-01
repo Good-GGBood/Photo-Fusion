@@ -60,7 +60,7 @@ import { seedSlideFromParams } from "./route";
 import { PhotoInfoSheet } from "./PhotoInfoSheet";
 import { ViewerActionBar } from "./ViewerActionBar";
 import { SendPhotos } from "@/features/sharing/SendPhotos";
-import { FilmstripPreview, ThumbnailStrip } from "./ThumbnailStrip";
+import { FilmstripPreview, ThumbnailStrip, useFilmstripHandoff, useFilmstripOffset } from "./ThumbnailStrip";
 import { ViewerTopBar, viewerBlue, viewerHeading, ViewerFooter, actionHeight, headerHeight, stripHeight } from "./ViewerChrome";
 import { DevicePhotoSlide } from "./DevicePhotoSlide";
 import { thumbPath } from "@/sync/thumbs";
@@ -165,6 +165,7 @@ export function PhotoViewerScreen() {
   });
 
   const listRef = useRef<FlatList<ViewerSlide>>(null);
+  const { pending, waitFor, presented } = useFilmstripHandoff();
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
   const selectedFrame = useRef<string | null>(null);
   const [pagerLoaded, setPagerLoaded] = useState(false);
@@ -218,19 +219,16 @@ export function PhotoViewerScreen() {
     return file ? { uri: file } : slide.image_hash && headers.Authorization
       ? { uri: squareThumbnailSmallUrl(base, slide.image_hash), headers } : undefined;
   }, [base, db, headers]);
-  const previewSource = useMemo(() => preview && thumbnail(preview), [preview, thumbnail]);
-  // A file may be evicted while the mirror still remembers its path. Only
-  // retry computer cache files, never a phone asset, against the server.
-  const previewFallback = useMemo(() =>
-    preview && !preview.local_uri && previewSource?.uri?.startsWith("file://")
-      ? thumbnail(preview, true) : undefined, [preview, previewSource, thumbnail]);
+  const stripIndex = slides.indexOf(current);
+  const stripOffset = useFilmstripOffset(stripIndex);
   const chooseFrame = useCallback((index: number) => {
     if (restoreIndex != null || !slides[index]) return;
+    waitFor(slides[index].type === "video" ? null : slides[index].key);
     selectedFrame.current = slides[index].key;
     listRef.current?.scrollToIndex({ index, animated: false });
     setCurrentKey(slides[index].key);
     setCurrentIndex(index);
-  }, [restoreIndex, slides]);
+  }, [restoreIndex, slides, waitFor]);
 
   const onViewableItemsChanged = useCallback(
     ({
@@ -557,6 +555,7 @@ export function PhotoViewerScreen() {
           : undefined;
 
       const imageProps = {
+        onPresented: item.key === pending ? presented : undefined,
         motion: active && detent === "hidden" && (motion || hasCompanion)
           ? { deviceId: item.local_uri ? deviceId : undefined, hash: item.image_hash, base } : undefined,
         testID: `viewer-image-${item.image_hash ?? item.key}`,
@@ -629,6 +628,8 @@ export function PhotoViewerScreen() {
       current?.key,
       viewerFocused,
       scrubbing,
+      pending,
+      presented,
       db,
       base,
       headers,
@@ -677,7 +678,9 @@ export function PhotoViewerScreen() {
         onViewableItemsChanged={onViewableItemsChanged}
         renderItem={renderSlide}
       />
-      {previewSource && <FilmstripPreview source={previewSource} fallback={previewFallback} device={!!preview?.local_uri} />}
+      {controls && strip && stripIndex >= 0 && restoreIndex == null && <FilmstripPreview waiting={pending === current?.key} slides={slides}
+        activeIndex={stripIndex} previewIndex={scrubbing ? previewIndex : null}
+        width={width} offset={stripOffset} source={thumbnail} />}
       {anchor ? (
         <View key={anchor.key} testID="viewer-anchor" pointerEvents="none"
           style={{ position: "absolute", width, height, backgroundColor: chromeVisible ? "#fff" : "#000", justifyContent: "center" }}>
@@ -723,7 +726,7 @@ export function PhotoViewerScreen() {
           onRate={rate}
         />}
       </>}>
-        {strip && <ThumbnailStrip slides={slides} activeIndex={slides.indexOf(current)}
+        {strip && <ThumbnailStrip slides={slides} activeIndex={stripIndex} offset={stripOffset}
           disabled={restoreIndex != null} source={thumbnail} onPreview={setPreviewIndex} onSelect={chooseFrame} />}
       </ViewerFooter>}
 

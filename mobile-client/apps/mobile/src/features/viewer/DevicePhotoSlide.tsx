@@ -4,10 +4,13 @@ import { MediaRetry } from "./MediaRetry";
 import { ZoomableImage } from "./ZoomableImage";
 
 /** Shared by the phone viewer and device files in the combined pager. */
-export function DevicePhotoSlide({ top, ...props }: ComponentProps<typeof ZoomableImage> & { top: number }) {
+export function DevicePhotoSlide({ top, onPresented, ...props }: ComponentProps<typeof ZoomableImage> & { top: number; onPresented?: () => void }) {
   const [{ phase, revision }, setLoad] = useState<{
     phase: "waiting" | "visible" | "failed"; revision: number;
   }>({ phase: "waiting", revision: 0 });
+  useEffect(() => {
+    if (props.active && phase !== "waiting") onPresented?.();
+  }, [props.active, phase, onPresented]);
   const finish = (next: "visible" | "failed") => {
     setLoad(load => load.revision === revision ? { revision, phase: next } : load);
   };
