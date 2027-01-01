@@ -15,9 +15,9 @@ type Load = {
 };
 
 /** The cached tile and the large photo are independent native requests. */
-export function RemotePhotoSlide({ base, hash, active, source, cachedUri, width, height, top, onTap, motion, overlay, testID }: {
+export function RemotePhotoSlide({ base, hash, active, source, cachedUri, width, height, top, onTap, motion, overlay, testID, onPresented }: {
   base: string; hash: string; active: boolean; source: ImageSource; cachedUri?: string | null;
-  width: number; height: number; top: number; onTap: () => void; motion?: MotionSource; overlay?: ReactNode; testID: string;
+  width: number; height: number; top: number; onTap: () => void; motion?: MotionSource; overlay?: ReactNode; testID: string; onPresented?: () => void;
 }) {
   const client = useApiClient();
   const [state, setState] = useState<Load>({ revision: 0, phase: "waiting" });
@@ -26,6 +26,9 @@ export function RemotePhotoSlide({ base, hash, active, source, cachedUri, width,
   const alive = useRef(false);
   const attempt = useRef(0);
   const { revision, phase } = state;
+  useEffect(() => {
+    if (active && (previewVisible || phase === "visible" || phase === "failed")) onPresented?.();
+  }, [active, phase, previewVisible, onPresented]);
   const headers = state.headers && source.headers === state.previousHeaders ? state.headers : source.headers;
   const authorized = !!headers?.Authorization;
   const file = cachedUri?.startsWith("file://") && cachedUri !== badFile ? cachedUri : null;

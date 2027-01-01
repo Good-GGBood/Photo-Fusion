@@ -14,7 +14,7 @@ import { MotionLabel, motionPosition } from "@/features/viewer/LivePhotoSlide";
 import {
   ViewerTopBar, ViewerFooter, actionHeight, headerHeight, stripHeight, viewerBlue, viewerHeading,
 } from "@/features/viewer/ViewerChrome";
-import { FilmstripPreview, ThumbnailStrip } from "@/features/viewer/ThumbnailStrip";
+import { FilmstripPreview, ThumbnailStrip, useFilmstripHandoff, useFilmstripOffset } from "@/features/viewer/ThumbnailStrip";
 import type { DeviceItem } from "./useDeviceGallery";
 
 function deviceThumbnail(item: DeviceItem) { return { uri: item.localUri }; }
@@ -27,6 +27,7 @@ function Slide({
   toggle,
   motion,
   controls,
+  onPresented,
 }: {
   item: DeviceItem;
   active: boolean;
@@ -35,6 +36,7 @@ function Slide({
   toggle: () => void;
   motion: boolean;
   controls: boolean;
+  onPresented?: () => void;
 }) {
   const [failed, setFailed] = useState(false);
   const fail = useCallback(() => setFailed(true), []);
@@ -65,6 +67,7 @@ function Slide({
       width={width}
       height={height}
       motion={motion ? { deviceId: item.deviceId } : undefined}
+      onPresented={onPresented}
       testID="local-photo"
       source={{ uri: item.localUri }}
       onTap={toggle}
@@ -90,12 +93,17 @@ export function LocalViewer({
   const { t, i18n } = useTranslation();
   const pager = useRef<FlatList<DeviceItem>>(null);
   const [index, setIndex] = useState(start);
+  const { pending, waitFor, presented } = useFilmstripHandoff();
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
+  const stripOffset = useFilmstripOffset(index);
   const preview = previewIndex == null ? undefined : items[previewIndex];
   const chooseFrame = useCallback((next: number) => {
+    const item = items[next];
+    if (!item) return;
+    waitFor(item.type === "video" ? null : item.key);
     pager.current?.scrollToIndex({ index: next, animated: false });
     setIndex(next);
-  }, []);
+  }, [items, waitFor]);
   const [controls, setControls] = useState(true);
   const toggle = useCallback(() => setControls((show) => !show), []);
   const window = useWindowDimensions();
@@ -148,10 +156,12 @@ export function LocalViewer({
           }}
           renderItem={({ item, index: i }) => (
             <Slide item={item} active={!preview && i === index} width={width} height={height} toggle={toggle}
+              onPresented={item.key === pending ? presented : undefined}
               motion={i === index && motion} controls={controls} />
           )}
         />
-        {preview && <FilmstripPreview source={deviceThumbnail(preview)} device />}
+        {controls && strip && current && <FilmstripPreview local waiting={pending === current.key} slides={items} activeIndex={index}
+          previewIndex={preview ? previewIndex : null} width={width} offset={stripOffset} source={deviceThumbnail} />}
         </View>
         {controls && current ? <>
           <ViewerTopBar local {...heading} topInset={insets.top} sideInset={sideInset} onClose={dismiss}
@@ -170,7 +180,7 @@ export function LocalViewer({
             )}
             <VaultButton item={current} tint={viewerBlue} />
           </>}>
-            {strip && <ThumbnailStrip local slides={items} activeIndex={index}
+            {strip && <ThumbnailStrip local offset={stripOffset} slides={items} activeIndex={index}
               source={deviceThumbnail} onPreview={setPreviewIndex} onSelect={chooseFrame} />}
           </ViewerFooter>
         </> : null}
