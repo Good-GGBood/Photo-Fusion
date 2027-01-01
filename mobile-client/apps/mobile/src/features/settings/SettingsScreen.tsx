@@ -325,7 +325,7 @@ export function SettingsScreen() {
           </Text>
           <Pressable
             testID="settings-open-backup"
-            onPress={() => router.push("/backup")}
+            onPress={() => router.push("/profile/backup")}
             style={{ paddingVertical: 12 }}
           >
             <Text style={{ color: theme.brand, fontWeight: "600" }}>

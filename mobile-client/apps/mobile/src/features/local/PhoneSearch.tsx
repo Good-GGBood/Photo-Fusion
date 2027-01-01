@@ -122,31 +122,46 @@ export function SmartAlbums({ select, ocr }: { select: (request: Request) => voi
   </ScrollView>;
 }
 
+export function useModelImport() {
+  const { t } = useTranslation();
+  const [importing, setImporting] = useState(false);
+  async function importModels() {
+    if (importing || !bridge) return;
+    setImporting(true);
+    try {
+      if (await bridge.importPack()) Alert.alert(t("fusion.phone.ready"));
+    } catch {
+      Alert.alert(t("fusion.phone.invalid"));
+    } finally { setImporting(false); }
+  }
+  return { importing, importModels };
+}
+
 function Pack({ mode, retry }: { mode: Mode; retry: () => void }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const [mirror, setMirror] = useState("");
-  const [busy, setBusy] = useState(false);
+  const { importing, importModels } = useModelImport();
+  const [downloading, setDownloading] = useState(false);
+  const busy = importing || downloading;
   const direct = mode !== "cn";
-  const get = async (download: boolean) => {
+  const download = async () => {
     if (busy || !bridge) return;
-    setBusy(true);
+    setDownloading(true);
     try {
-      const ready = download ? await bridge.download(mode,mirror.trim()) : await bridge.importPack();
-      if (ready && download) retry();
-      if (ready && !download) Alert.alert(t("fusion.phone.ready"));
+      if (await bridge.download(mode, mirror.trim())) retry();
     } catch {
       Alert.alert(t("fusion.phone.invalid"));
-    } finally { setBusy(false); }
+    } finally { setDownloading(false); }
   };
   return <View style={{ paddingHorizontal: 16, gap: 6 }}>
     <Text style={{ color: theme.muted }}>{t(busy ? "fusion.phone.getting" : "fusion.phone.pack")}</Text>
     {!direct && <TextInput style={{ color: theme.text, minHeight: 44 }} placeholderTextColor={theme.muted}
       placeholder={t("fusion.phone.mirror")} value={mirror} autoCapitalize="none" onChangeText={setMirror} />}
     {!busy && <View style={{ flexDirection: "row", gap: 8 }}>
-      <Chip id="model-import" text={t("fusion.phone.import")} onPress={() => void get(false)} />
+      <Chip id="model-import" text={t("fusion.phone.import")} onPress={() => void importModels()} />
       {(direct || /^https:\/\/[^/]/i.test(mirror.trim())) &&
-        <Chip id="model-download" text={t("fusion.phone.get")} onPress={() => void get(true)} />}
+        <Chip id="model-download" text={t("fusion.phone.get")} onPress={() => void download()} />}
     </View>}
   </View>;
 }
@@ -171,12 +186,16 @@ export function SearchReport({ state, request, retry }: {
   </>;
 }
 
+export function openPhoneVault(onError: () => void, id = "") {
+  void bridge?.vault(id).catch(onError);
+}
+
 export function VaultButton({ item, tint }: { item?: DeviceItem; tint?: string }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const id = item && deviceId(item);
   if (!phoneTools || (item && !id)) return null;
-  const open = () => void bridge?.vault(id ?? "").catch(() => Alert.alert(t("fusion.local.unavailable")));
+  const open = () => openPhoneVault(() => Alert.alert(t("fusion.local.unavailable")), id || "");
   const label = t(item ? "fusion.phone.save" : "fusion.phone.vault");
   return <Pressable accessibilityLabel={label} accessibilityRole="button" testID={item ? "private-copy" : "vault"}
     style={{ minWidth: 44, minHeight: 44, flexDirection: "row", gap: 8, alignItems: "center",

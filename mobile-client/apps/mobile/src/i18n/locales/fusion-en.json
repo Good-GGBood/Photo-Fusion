@@ -1,4 +1,21 @@
 {
+  "hub": {
+    "models": "Import offline models",
+    "back": "Back",
+    "backupTitle": "Back up to your computer",
+    "backupHelp": "Connect to your computer, then choose which albums to back up. Connecting alone does not turn on backup.",
+    "computer": "Computer library",
+    "phone": "Phone library",
+    "localOnly": "On this device only",
+    "transfer": "Send originals",
+    "library": "Library",
+    "preferences": "Settings and help",
+    "appearance": "Theme and language",
+    "help": "Connection help",
+    "logoutPrompt": "Sign out of this computer account?",
+    "on": "Backup enabled",
+    "off": "Backup off"
+  },
   "source": {
     "phone": "Phone",
     "library": "PC",
@@ -201,7 +218,7 @@
   "loginHelp": "Connection help and more",
   "transferLink": "Send originals to your Photo Fusion computer →",
   "transferProfileLink": "Send originals to your Photo Fusion computer",
-  "transferSetup": "Start the original-file receiver in the desktop Organize Center and enter its receiver address and transfer code here. Use the Backup tab for automatic backups.",
+  "transferSetup": "Start the original-file receiver in the desktop Organize Center and enter its receiver address and transfer code here. For automatic backups, go to Profile → Backup.",
   "receiverPlaceholder": "Computer receiver address https://…:8765",
   "codePlaceholder": "Delivery code shown on your computer",
   "checkConnection": "Check computer connection",

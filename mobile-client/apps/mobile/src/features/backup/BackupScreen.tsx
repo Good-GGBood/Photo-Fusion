@@ -1,5 +1,5 @@
 /**
- * Backup tab (doc 03 §5). All state is read from SQLite via live queries so the
+ * Backup settings and queue under Profile. All state is read from SQLite via live queries so the
  * screen updates as the sync engine writes: overall queue status, the global
  * toggles (enable / wifi-only / charging-only), the per-album selection list
  * with counts, and the live upload queue. Actions lazily import sync/run (which
@@ -9,6 +9,7 @@
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { ProfileHeader } from "@/features/profile/ProfileHeader";
 import { useTranslation } from "react-i18next";
 import { useDb, useReactiveQuery } from "@/db/provider";
 import { useAuthStore } from "@/stores/auth";
@@ -180,14 +181,8 @@ export function BackupScreen() {
       style={{ flex: 1, backgroundColor: theme.background }}
       edges={["top"]}
     >
+      <ProfileHeader title={t("backup.title")} id="backup" />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
-        <Text
-          testID="backup-title"
-          style={{ fontSize: 22, fontWeight: "700", color: theme.text }}
-        >
-          {t("backup.title")}
-        </Text>
-
         <Text
           testID="backup-account-access"
           style={{ color: theme.muted, fontSize: 13 }}

@@ -11,7 +11,7 @@ import { useTheme } from "@/theme";
 import { GallerySyncBanner } from "@/components/GallerySyncBanner";
 
 /**
- * Bottom tabs: Photos, Albums, Search, Backup, Profile (matches doc 01).
+ * Bottom tabs: Photos, Albums, Search, Profile. Backup belongs to Profile.
  *
  * Two device-run bugs are fixed here and are easy to reintroduce:
  *
@@ -51,9 +51,7 @@ export default function TabsLayout() {
               borderWidth: 1, borderColor: theme.border, overflow: "hidden" } : {}),
             ...(studio === "celadon" ? { borderTopLeftRadius: 20, borderTopRightRadius: 20 } : {}),
           },
-          // Five tabs on a 375pt-wide iPhone: shrink the label a touch and never
-          // let it wrap, so "Backup"/"Profile" stay fully readable.
-          tabBarLabelStyle: { fontSize: 10, marginBottom: 2 },
+          tabBarLabelStyle: { fontSize: 11, marginBottom: 2 },
           tabBarLabelPosition: "below-icon",
           tabBarAllowFontScaling: false,
         }}
@@ -83,14 +81,6 @@ export default function TabsLayout() {
             title: t("tabs.search"),
             tabBarLabel: t("tabs.search"),
             tabBarIcon: tabIcon("search", "search-outline"),
-          }}
-        />
-        <Tabs.Screen
-          name="backup"
-          options={{
-            title: t("tabs.backup"),
-            tabBarLabel: t("tabs.backup"),
-            tabBarIcon: tabIcon("cloud-upload", "cloud-upload-outline"),
           }}
         />
         <Tabs.Screen

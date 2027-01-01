@@ -1,8 +1,22 @@
-import { TabStack } from "@/features/local/LibraryTab";
+import { Stack } from "expo-router";
+import { useAuthStore } from "@/stores/auth";
 
 export const unstable_settings = { initialRouteName: "index" };
 
-/** Profile tab stack: the hub (index) plus the Sync status screen. */
+// Local settings and backup help are safe without a mirror. Keep database
+// consumers behind the same account boundary even on a cold deep link.
 export default function ProfileLayout() {
-  return <TabStack page="profile" />;
+  const connected = useAuthStore(s => s.status === "authenticated" && s.userId !== null);
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="index" />
+      <Stack.Screen name="backup" />
+      <Stack.Screen name="settings" />
+      <Stack.Protected guard={connected}>
+        <Stack.Screen name="sync" />
+        <Stack.Screen name="faces" />
+        <Stack.Screen name="server" />
+      </Stack.Protected>
+    </Stack>
+  );
 }

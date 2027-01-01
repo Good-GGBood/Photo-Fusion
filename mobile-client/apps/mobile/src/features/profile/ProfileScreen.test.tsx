@@ -1,6 +1,6 @@
-import { waitFor } from "@testing-library/react-native";
+import { fireEvent, waitFor } from "@testing-library/react-native";
 import { ProfileScreen } from "./ProfileScreen";
-import { renderWithDb, makeMockClient, jsonResponse } from "@/test/test-utils";
+import { mockRouter, renderWithDb, makeMockClient, jsonResponse } from "@/test/test-utils";
 import { createTestDb, type TestDb } from "@/db/test-db";
 import { seedRemotePhotos, remotePhoto } from "@/db/__tests__/fixtures";
 import { useAuthStore } from "@/stores/auth";
@@ -38,6 +38,28 @@ describe("ProfileScreen", () => {
       expect(getByTestId("profile-settings-link")).toBeTruthy();
       expect(getByTestId("profile-faces-link")).toBeTruthy();
     });
+  });
+
+  it("keeps backup and sync separate, offers phone settings and shows connection help inline", () => {
+    const ui = renderWithDb(<ProfileScreen />, t.db, client(false));
+    for (const [id, path] of [
+      ["profile-backup", "/profile/backup"], ["sync-status-link", "/profile/sync"],
+      ["profile-fusion-transfer", "/fusion-transfer"], ["profile-appearance", "/profile/settings"],
+      ["profile-sharing-link", "/sharing"], ["profile-licenses", "/licenses"],
+    ] as const) {
+      fireEvent.press(ui.getByTestId(id));
+      expect(mockRouter().push).toHaveBeenLastCalledWith(path);
+    }
+    expect(ui.getByTestId("profile-backup")).toHaveStyle({ flex: 1, alignItems: "center" });
+    expect(ui.getByTestId("sync-status-link")).toHaveStyle({ flex: 1 });
+    expect(ui.getByTestId("profile-fusion-transfer")).toHaveStyle({ flex: 1 });
+    expect(ui.getByTestId("local-permissions")).toHaveStyle({ flexDirection: "row" });
+    expect(ui.queryByTestId("local-account")).toBeNull();
+    const help = ui.getByTestId("local-help");
+    fireEvent.press(help);
+    expect(help).toHaveProp("accessibilityState", { expanded: true });
+    fireEvent.press(help);
+    expect(help).toHaveProp("accessibilityState", { expanded: false });
   });
 
   it("offers read-only computer analysis jobs to both normal and superuser accounts", async () => {
