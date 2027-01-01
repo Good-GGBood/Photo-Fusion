@@ -1,7 +1,8 @@
 import { deviceId, VaultButton, phoneTools } from "./PhoneSearch";
 import { useCallback, useRef, useState } from "react";
 import { usePagerDrag } from "@/features/viewer/viewerGestures";
-import { FlatList, Modal, Pressable, StatusBar, Text, View, useWindowDimensions } from "react-native";
+import { useViewerEntrance } from "@/features/viewer/useViewerEntrance";
+import { Animated, FlatList, Modal, Pressable, StatusBar, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Ionicons } from "@expo/vector-icons";
@@ -113,6 +114,7 @@ export function LocalViewer({
   const [{ width, height: available }, setSize] = useState({ width: window.width, height: window.height });
   const drag = usePagerDrag(pager, width, items, moving);
   const current = items[index];
+  const entry = useViewerEntrance(current && current.type !== "video" ? current.key : null);
   const localId = current && deviceId(current);
   const motion = useMotionPhoto(current);
   const sideInset = Math.max(insets.left, insets.right);
@@ -121,14 +123,17 @@ export function LocalViewer({
   const bottom = controls ? insets.bottom + actionHeight + (strip ? stripHeight : 0) : 0;
   const height = Math.max(1, available - top - bottom);
   return (
-    <Modal visible statusBarTranslucent navigationBarTranslucent animationType="fade" onRequestClose={dismiss}>
+    <Modal visible statusBarTranslucent navigationBarTranslucent transparent animationType="none" onRequestClose={dismiss}>
       <GestureHandlerRootView
-        style={{ flex: 1, backgroundColor: controls && current?.type !== "video" ? "#fff" : "#000" }}
+        style={{ flex: 1 }}
         onLayout={({ nativeEvent: { layout } }) => {
           if (layout.width > 0 && layout.height > 0)
-            setSize({ width: layout.width, height: layout.height });
+            setSize(previous => previous.width === layout.width && previous.height === layout.height
+              ? previous : { width: layout.width, height: layout.height });
         }}
       >
+        <Animated.View testID="local-viewer-entrance" pointerEvents={entry.waiting ? "none" : "auto"}
+          style={{ flex: 1, opacity: entry.opacity, backgroundColor: controls && current?.type !== "video" ? "#fff" : "#000" }}>
         <StatusBar barStyle={controls ? "dark-content" : "light-content"} />
         <View style={{ position: "absolute", left: 0, top, width, height }}>
         <FlatList
@@ -146,7 +151,7 @@ export function LocalViewer({
           showsHorizontalScrollIndicator={false}
           initialScrollIndex={index}
           getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
-          initialNumToRender={2}
+          initialNumToRender={1}
           windowSize={5}
           maxToRenderPerBatch={3}
           removeClippedSubviews={false}
@@ -159,11 +164,11 @@ export function LocalViewer({
           }}
           renderItem={({ item, index: i }) => (
             <Slide item={item} active={!moving && i === index} width={width} height={height} toggle={toggle}
-              onPresented={item.key === pending ? presented : undefined}
+              onPresented={item.key === pending ? presented : i === index ? entry.presented : undefined}
               motion={i === index && motion} controls={controls} />
           )}
         />
-        {controls && strip && current && <FilmstripPosition cursor={cursor}>{position =>
+        {controls && strip && current && (!entry.waiting || moving) && <FilmstripPosition cursor={cursor}>{position =>
           <FilmstripPreview local waiting={pending === current.key} slides={items} activeIndex={index}
             previewIndex={position} width={width} offset={stripOffset} source={deviceThumbnail} />
         }</FilmstripPosition>}
@@ -197,6 +202,7 @@ export function LocalViewer({
               source={deviceThumbnail} onTap={onTap} onPreview={onPreview} onSelect={chooseFrame} />}
           </ViewerFooter>
         </> : null}
+        </Animated.View>
       </GestureHandlerRootView>
     </Modal>
   );

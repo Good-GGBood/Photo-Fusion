@@ -6,7 +6,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { ActivityIndicator, Platform, Pressable, StatusBar, View, useWindowDimensions, type FlatList, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { useViewerEntrance } from "./useViewerEntrance";
+import { ActivityIndicator, Animated, Platform, Pressable, StatusBar, View, useWindowDimensions, type FlatList, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { usePagerDrag } from "./viewerGestures";
 import { ViewerPager } from "./ViewerPager";
 import { Image } from "expo-image";
@@ -214,6 +215,9 @@ export function PhotoViewerScreen() {
   );
   const hash = current?.image_hash ?? null;
   const stripIndex = slides.indexOf(current);
+  const entry = useViewerEntrance(Platform.OS === "android" && current && current.type !== "video" ? current.key : null,
+    restoreIndex != null);
+  const firstPresented = entry.presented;
   const { cursor, onPreview, onTap, tap, cancelTap, moving: scrubbing } =
     useFilmstripNavigation(slides, stripIndex, restoreIndex != null || !viewerFocused);
   const drag = usePagerDrag(listRef, width, slides, scrubbing || restoreIndex != null);
@@ -556,7 +560,7 @@ export function PhotoViewerScreen() {
           : undefined;
 
       const imageProps = {
-        onPresented: item.key === pending ? presented : undefined,
+        onPresented: item.key === pending ? presented : active ? firstPresented : undefined,
         motion: active && detent === "hidden" && (motion || hasCompanion)
           ? { deviceId: item.local_uri ? deviceId : undefined, hash: item.image_hash, base } : undefined,
         testID: `viewer-image-${item.image_hash ?? item.key}`,
@@ -631,6 +635,7 @@ export function PhotoViewerScreen() {
       scrubbing,
       pending,
       presented,
+      firstPresented,
       db,
       base,
       headers,
@@ -654,7 +659,8 @@ export function PhotoViewerScreen() {
     : anchor?.image_hash && headers.Authorization ? { uri: squareThumbnailUrl(base, anchor.image_hash), headers } : null;
 
   return (
-    <View style={{ flex: 1, backgroundColor: chromeVisible && current?.type !== "video" ? "#fff" : "#000" }}>
+    <Animated.View testID="viewer-entrance" pointerEvents={entry.waiting ? "none" : "auto"}
+      style={{ flex: 1, opacity: entry.opacity, backgroundColor: chromeVisible && current?.type !== "video" ? "#fff" : "#000" }}>
       <StatusBar barStyle={chromeVisible ? "dark-content" : "light-content"} />
       <View style={{ position: "absolute", left: 0, top, width, height }}>
       <ViewerPager
@@ -680,7 +686,7 @@ export function PhotoViewerScreen() {
         onViewableItemsChanged={onViewableItemsChanged}
         renderItem={renderSlide}
       />
-      {controls && strip && stripIndex >= 0 && restoreIndex == null && <FilmstripPosition cursor={cursor}>{position =>
+      {controls && strip && stripIndex >= 0 && restoreIndex == null && (!entry.waiting || scrubbing) && <FilmstripPosition cursor={cursor}>{position =>
         <FilmstripPreview waiting={pending === current?.key} slides={slides} activeIndex={stripIndex} previewIndex={position}
           width={width} offset={stripOffset} source={thumbnail} />
       }</FilmstripPosition>}
@@ -862,7 +868,7 @@ export function PhotoViewerScreen() {
         }}
         onCancel={() => setPickingAlbum(false)}
       />
-    </View>
+    </Animated.View>
   );
 }
 
