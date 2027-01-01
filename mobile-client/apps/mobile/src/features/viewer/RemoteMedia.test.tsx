@@ -222,6 +222,17 @@ it("uses actual transport single-flight JWT refresh for concurrent image/video p
   expect(fetcher.mock.calls.filter(call => String(call[0]).includes("token/refresh"))).toHaveLength(1);
 });
 
+it("waits for the uncropped computer image behind a filmstrip selection", () => {
+  const ready = jest.fn();
+  const ui = renderWithProviders(<RemotePhotoSlide {...props} active landing testID="photo"
+    cachedUri="file:///cache/one" source={{ uri: base + "/media/thumbnails_big/hashA.webp" }} onPresented={ready} />,
+    makeMockClient(jest.fn(async () => jsonResponse({}, 404))));
+  fireEvent(ui.getByTestId("photo-preview"), "display");
+  expect(ready).not.toHaveBeenCalled();
+  fireEvent(ui.getByTestId("photo"), "display");
+  expect(ready).toHaveBeenCalledTimes(1);
+});
+
 it("releases the scrub preview only when the active photo can replace it", () => {
   const ready = jest.fn();
   const slide = (active: boolean) => <RemotePhotoSlide {...props} active={active} testID="photo"

@@ -1,6 +1,6 @@
 import { boundedPan } from "./viewerGestures";
 import { MotionPreview, type MotionSource } from "./MotionPreview";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { Image, type ImageSource } from "expo-image";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -70,54 +70,56 @@ export function ZoomableImage({
   const aspect = useSharedValue(0);
   const [zoomed, setZoomed] = useState(false);
 
-  const pinch = Gesture.Pinch()
-    .onUpdate((e) => {
-      scale.value = Math.min(MAX_SCALE, Math.max(1, savedScale.value * e.scale));
-    })
-    .onEnd(() => {
-      if (scale.value <= 1.01) {
-        scale.value = withTiming(1);
-        savedScale.value = 1;
-        translateX.value = withTiming(0);
-        translateY.value = withTiming(0);
-        runOnJS(setZoomed)(false);
-        return;
-      }
-      const pos = boundedPan(translateX.value, translateY.value, scale.value, width, height, aspect.value);
-      translateX.value = pos.x;
-      translateY.value = pos.y;
-      savedScale.value = scale.value;
-      runOnJS(setZoomed)(true);
-    });
-
   const [held, setHeld] = useState(false);
   const stop = () => setHeld(false);
-  const pan = Gesture.Pan()
-    .enabled(zoomed)
-    .onChange((e) => {
-      const pos = boundedPan(translateX.value + e.changeX, translateY.value + e.changeY,
-        scale.value, width, height, aspect.value);
-      translateX.value = pos.x;
-      translateY.value = pos.y;
-    });
+  const gesture = useMemo(() => {
+    const pinch = Gesture.Pinch()
+      .onUpdate((e) => {
+        scale.set(Math.min(MAX_SCALE, Math.max(1, savedScale.value * e.scale)));
+      })
+      .onEnd(() => {
+        if (scale.value <= 1.01) {
+          scale.set(withTiming(1));
+          savedScale.set(1);
+          translateX.set(withTiming(0));
+          translateY.set(withTiming(0));
+          runOnJS(setZoomed)(false);
+          return;
+        }
+        const pos = boundedPan(translateX.value, translateY.value, scale.value, width, height, aspect.value);
+        translateX.set(pos.x);
+        translateY.set(pos.y);
+        savedScale.set(scale.value);
+        runOnJS(setZoomed)(true);
+      });
 
-  const doubleTap = Gesture.Tap()
-    .numberOfTaps(2)
-    .onEnd(() => {
-      if (scale.value > 1.01) {
-        scale.value = withTiming(1);
-        savedScale.value = 1;
-        translateX.value = withTiming(0);
-        translateY.value = withTiming(0);
-        runOnJS(setZoomed)(false);
-        return;
-      }
-      scale.value = withTiming(DOUBLE_TAP_SCALE);
-      savedScale.value = DOUBLE_TAP_SCALE;
-      runOnJS(setZoomed)(true);
-    });
+    const pan = Gesture.Pan()
+      .enabled(zoomed)
+      .onChange((e) => {
+        const pos = boundedPan(translateX.value + e.changeX, translateY.value + e.changeY,
+          scale.value, width, height, aspect.value);
+        translateX.set(pos.x);
+        translateY.set(pos.y);
+      });
 
-  const gesture = Gesture.Simultaneous(pinch, pan, doubleTap);
+    const doubleTap = Gesture.Tap()
+      .numberOfTaps(2)
+      .onEnd(() => {
+        if (scale.value > 1.01) {
+          scale.set(withTiming(1));
+          savedScale.set(1);
+          translateX.set(withTiming(0));
+          translateY.set(withTiming(0));
+          runOnJS(setZoomed)(false);
+          return;
+        }
+        scale.set(withTiming(DOUBLE_TAP_SCALE));
+        savedScale.set(DOUBLE_TAP_SCALE);
+        runOnJS(setZoomed)(true);
+      });
+
+    return Gesture.Simultaneous(pinch, pan, doubleTap);
+  }, [aspect, height, savedScale, scale, translateX, translateY, width, zoomed]);
 
   // Re-clamp during a pinch, when the source resolves, and when the
   // controls change the available viewport without a new pan event.

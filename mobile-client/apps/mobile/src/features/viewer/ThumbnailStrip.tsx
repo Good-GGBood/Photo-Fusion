@@ -90,7 +90,10 @@ export function TapPreview<T extends Frame>({ item, index, source, local, waitin
   const image = useMemo(() => source(item, retry), [item, retry, source]);
   const [phase, setState] = useState<"loading" | "ready" | "failed" | "committed">("loading");
   const state = phase === "loading" && !image?.uri ? "failed" : phase;
-  const opacity = useAnimatedValue(1);
+  // Do not crossfade the entire opaque layer over its identical destination.
+  // On Android the background and image can receive alpha separately, which
+  // shows a flash of the background halfway through an otherwise static swap.
+  const visible = state === "ready" || state === "committed";
   useEffect(() => {
     if (state !== "loading") return;
     const timer = setTimeout(() => setState(s => s === "loading" ? "failed" : s), 1100);
@@ -107,41 +110,58 @@ export function TapPreview<T extends Frame>({ item, index, source, local, waitin
       });
       return () => cancelAnimationFrame(frame);
     } else if (state === "committed" && !waiting) {
-      let mounted = true;
-      const fade = Animated.timing(opacity, { toValue: 0, duration: 85, useNativeDriver: true, isInteraction: false });
-      fade.start(({ finished }) => { if (finished && mounted) onDone(); });
-      return () => { mounted = false; fade.stop(); };
+      // Leave the cover in place until the native scroll and the drawable
+      // have both arrived, then remove it on a frame boundary.
+      const frame = requestAnimationFrame(onDone);
+      return () => cancelAnimationFrame(frame);
     }
-  }, [index, onDone, onSelect, opacity, state, waiting]);
+  }, [index, onDone, onSelect, state, waiting]);
 
-  return <Animated.View pointerEvents="none" testID="filmstrip-tap"
-    style={[styles.preview, { backgroundColor: theme.background, opacity: state === "ready" || state === "committed" ? opacity : 0 }]}>
+  return <View pointerEvents="none" testID="filmstrip-tap"
+    style={[styles.preview, { backgroundColor: theme.background, opacity: visible ? 1 : 0 }]}>
     {image?.uri && <Image key={image.uri} testID="filmstrip-tap-image" style={StyleSheet.absoluteFill}
       source={image} contentFit="contain" priority="high" transition={0} allowDownscaling
       cachePolicy={device ? "memory" : "memory-disk"}
       onDisplay={() => setState(s => s === "loading" ? "ready" : s)}
       onError={() => {
         if (state !== "loading") return;
-        if (!retry && !device && image.uri?.startsWith("file://")) setRetry(true);
+        if (!retry && !device) setRetry(true);
         else setState("failed");
       }} />}
-  </Animated.View>;
+  </View>;
 }
 
 // A distant pager cell may not be mounted when scrolling ends. Only let
 // the chosen cell release its preview, even if another photo finishes late.
 export function useFilmstripHandoff() {
-  const [pending, waitFor] = useState<string | null>(null);
+  const [pending, setPending] = useState<string | null>(null);
+  const target = useRef<{ key: string; x?: number; drawn: boolean; landed: boolean } | null>(null);
+  const lastX = useRef<number | undefined>(undefined);
+  const waitFor = useCallback((key: string | null, x?: number) => {
+    target.current = key ? { key, x, drawn: false,
+      landed: x == null || (lastX.current != null && Math.abs(lastX.current - x) < 1) } : null;
+    setPending(key);
+  }, []);
+  const onOffset = useCallback((x: number) => {
+    lastX.current = x;
+    const page = target.current;
+    if (!page || page.x == null) return;
+    page.landed = Math.abs(page.x - x) < 1;
+    if (page.landed && page.drawn) waitFor(null);
+  }, [waitFor]);
   const presented = useCallback(() => {
-    waitFor(current => current === pending ? null : current);
-  }, [pending]);
+    const page = target.current;
+    if (!page || page.key !== pending) return;
+    page.drawn = true;
+    if (page.landed) waitFor(null);
+  }, [pending, waitFor]);
   useEffect(() => {
     if (pending == null) return;
     // Never cover retry UI indefinitely if native image delivery stalls.
-    const timer = setTimeout(presented, 2000);
+    const timer = setTimeout(() => waitFor(null), 2000);
     return () => clearTimeout(timer);
-  }, [pending, presented]);
-  return { pending, waitFor, presented };
+  }, [pending, waitFor]);
+  return { pending, waitFor, presented, onOffset };
 }
 
 export function pageTranslation(index: number, width: number, first: boolean, last: boolean) {
@@ -202,14 +222,7 @@ export function FilmstripPreview<T extends Frame>({ slides, activeIndex, preview
     }
     if (!visible.current || waiting) return;
     visible.current = false;
-    const handoff = Animated.timing(opacity, {
-      toValue: 0, duration: 95, useNativeDriver: true, isInteraction: false,
-    });
-    handoff.start();
-    return () => {
-      handoff.stop();
-      opacity.setValue(0);
-    };
+    opacity.setValue(0);
   }, [dragging, key, opacity, waiting]);
 
   // Keep seven pages warm across touch-down and release. Move the window
@@ -229,12 +242,12 @@ export function FilmstripPreview<T extends Frame>({ slides, activeIndex, preview
   </Animated.View>;
 }
 
-const Thumbnail = memo(function Thumbnail({ item, index, total, activeIndex, cursor, source, id, local, choose, offset, theme, radius }: {
+const Thumbnail = memo(function Thumbnail({ item, index, total, selectedByPager, cursor, source, id, local, choose, offset, theme, radius }: {
   theme: ThemeColors; radius: number;
-  offset: Animated.Value; item: Frame; index: number; total: number; activeIndex: number; cursor: Cursor; id: string; local?: boolean;
+  offset: Animated.Value; item: Frame; index: number; total: number; selectedByPager: boolean; cursor: Cursor; id: string; local?: boolean;
   source: (index: number, skipCache?: boolean) => ImageSource | undefined; choose: (index: number) => void;
 }) {
-  const selected = useSyncExternalStore(cursor.subscribe, () => (cursor.read() ?? activeIndex) === index);
+  const selected = useSyncExternalStore(cursor.subscribe, () => cursor.read() == null ? selectedByPager : cursor.read() === index);
   // Drive the lens on the native scroll clock. The layout pitch never
   // changes, so enlarging the centre frame cannot displace the scroll target.
   const lens = useMemo(() => {
@@ -404,7 +417,7 @@ export function ThumbnailStrip<T extends Frame>({
         settle();
       }}
       renderItem={({ index }) => <Thumbnail theme={theme} radius={radius} offset={offset} id={id} item={slides[index]} index={index} total={count}
-        activeIndex={activeIndex} cursor={selection} source={sourceAt} local={local} choose={choose} />}
+        selectedByPager={index === activeIndex} cursor={selection} source={sourceAt} local={local} choose={choose} />}
     />
   </View>;
 }

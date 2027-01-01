@@ -48,6 +48,38 @@ test("Android transport owns pause, wake, replay and accessible seeking without 
     fireEvent(bar, "responderRelease", { nativeEvent: { locationX: 160 } });
     expect(player.currentTime).toBe(12);
     expect(player.play).toHaveBeenCalledTimes(1);
+    // A late sample or an end notification from before the seek must not
+    // snap the clock back. Releasing again uses the last screen coordinate.
+    act(() => {
+      player.emit("timeUpdate", { currentTime: 3 });
+      player.emit("playToEnd");
+    });
+    expect(ui.getByTestId("video-clock")).toHaveTextContent("0:12");
+    fireEvent(bar, "responderGrant", { nativeEvent: { pageX: 240, locationX: 160 } });
+    act(() => jest.advanceTimersByTime(135));
+    fireEvent(bar, "responderMove", { nativeEvent: { pageX: 140, locationX: 190 } });
+    expect(player.currentTime).toBeCloseTo(4.5);
+    expect(player.scrubbingModeOptions.scrubbingModeEnabled).toBe(true);
+    fireEvent(bar, "responderRelease", { nativeEvent: { pageX: 114, locationX: 190 } });
+    expect(player.currentTime).toBeCloseTo(2.55);
+    expect(player.scrubbingModeOptions.scrubbingModeEnabled).toBe(false);
+    act(() => player.emit("timeUpdate", { currentTime: 12 }));
+    expect(ui.getByTestId("video-clock")).toHaveTextContent("0:02");
+    fireEvent(bar, "responderGrant", { nativeEvent: { locationX: 40 } });
+    act(() => jest.advanceTimersByTime(125));
+    fireEvent(bar, "responderMove", { nativeEvent: { locationX: 120 } });
+    expect(player.currentTime).toBe(9);
+    fireEvent(bar, "responderTerminate");
+    expect(player.currentTime).toBeCloseTo(2.55);
+    expect(player.scrubbingModeOptions.scrubbingModeEnabled).toBe(false);
+    Object.assign(player, { playing: true });
+    act(() => {
+      jest.advanceTimersByTime(1100);
+      player.emit("timeUpdate", { currentTime: 3.65 });
+    });
+    expect(ui.getByTestId("video-clock")).toHaveTextContent("0:03");
+    Object.assign(player, { playing: false });
+    act(() => jest.advanceTimersByTime(2100));
     act(() => player.emit("playToEnd"));
     fireEvent.press(ui.getByTestId("video-toggle"));
     expect(player.currentTime).toBe(0);
