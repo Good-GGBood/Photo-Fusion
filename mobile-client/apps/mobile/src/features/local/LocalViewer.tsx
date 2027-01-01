@@ -14,7 +14,10 @@ import { MotionLabel, motionPosition } from "@/features/viewer/LivePhotoSlide";
 import {
   ViewerTopBar, ViewerFooter, actionHeight, headerHeight, stripHeight, viewerBlue, viewerHeading,
 } from "@/features/viewer/ViewerChrome";
-import { FilmstripPreview, ThumbnailStrip, useFilmstripHandoff, useFilmstripOffset } from "@/features/viewer/ThumbnailStrip";
+import {
+  FilmstripPosition, FilmstripPreview, TapPreview, ThumbnailStrip,
+  useFilmstripHandoff, useFilmstripNavigation, useFilmstripOffset,
+} from "@/features/viewer/ThumbnailStrip";
 import type { DeviceItem } from "./useDeviceGallery";
 
 function deviceThumbnail(item: DeviceItem) { return { uri: item.localUri }; }
@@ -94,9 +97,8 @@ export function LocalViewer({
   const pager = useRef<FlatList<DeviceItem>>(null);
   const [index, setIndex] = useState(start);
   const { pending, waitFor, presented } = useFilmstripHandoff();
-  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
   const stripOffset = useFilmstripOffset(index);
-  const preview = previewIndex == null ? undefined : items[previewIndex];
+  const { cursor, onPreview, onTap, tap, cancelTap, moving } = useFilmstripNavigation(items, index);
   const chooseFrame = useCallback((next: number) => {
     const item = items[next];
     if (!item) return;
@@ -109,7 +111,7 @@ export function LocalViewer({
   const window = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [{ width, height: available }, setSize] = useState({ width: window.width, height: window.height });
-  const drag = usePagerDrag(pager, width, items, !!preview);
+  const drag = usePagerDrag(pager, width, items, moving);
   const current = items[index];
   const localId = current && deviceId(current);
   const motion = useMotionPhoto(current);
@@ -118,9 +120,6 @@ export function LocalViewer({
   const top = controls ? insets.top + headerHeight : 0;
   const bottom = controls ? insets.bottom + actionHeight + (strip ? stripHeight : 0) : 0;
   const height = Math.max(1, available - top - bottom);
-  const shown = preview ?? current;
-  const heading = viewerHeading(shown?.location || shown?.fileName, shown?.timestamp,
-    i18n.language, shown?.day || t("viewer.withoutTimestamp"));
   return (
     <Modal visible statusBarTranslucent navigationBarTranslucent animationType="fade" onRequestClose={dismiss}>
       <GestureHandlerRootView
@@ -140,6 +139,10 @@ export function LocalViewer({
           horizontal
           pagingEnabled
           {...drag}
+          onScrollBeginDrag={event => {
+            cancelTap();
+            drag.onScrollBeginDrag?.(event);
+          }}
           showsHorizontalScrollIndicator={false}
           initialScrollIndex={index}
           getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
@@ -152,24 +155,34 @@ export function LocalViewer({
           onEndReachedThreshold={2}
           onMomentumScrollEnd={(e) => {
             const i = Math.round(e.nativeEvent.contentOffset.x / width);
-            if (items[i] && !preview) setIndex(i);
+            if (items[i] && !moving) setIndex(i);
           }}
           renderItem={({ item, index: i }) => (
-            <Slide item={item} active={!preview && i === index} width={width} height={height} toggle={toggle}
+            <Slide item={item} active={!moving && i === index} width={width} height={height} toggle={toggle}
               onPresented={item.key === pending ? presented : undefined}
               motion={i === index && motion} controls={controls} />
           )}
         />
-        {controls && strip && current && <FilmstripPreview local waiting={pending === current.key} slides={items} activeIndex={index}
-          previewIndex={preview ? previewIndex : null} width={width} offset={stripOffset} source={deviceThumbnail} />}
+        {controls && strip && current && <FilmstripPosition cursor={cursor}>{position =>
+          <FilmstripPreview local waiting={pending === current.key} slides={items} activeIndex={index}
+            previewIndex={position} width={width} offset={stripOffset} source={deviceThumbnail} />
+        }</FilmstripPosition>}
+        {tap && <TapPreview local key={tap.key} item={items[tap.index]} index={tap.index} source={deviceThumbnail}
+          waiting={pending === tap.key} onSelect={chooseFrame} onDone={cancelTap} />}
         </View>
         {controls && current ? <>
-          <ViewerTopBar local {...heading} topInset={insets.top} sideInset={sideInset} onClose={dismiss}
-            right={<Text testID="local-position" numberOfLines={1} adjustsFontSizeToFit
-              style={{ color: "#64676e", fontSize: 12, fontVariant: ["tabular-nums"] }}>
-              {(previewIndex ?? index) + 1} / {items.length}
-            </Text>} />
-          <ViewerFooter bottomInset={insets.bottom} sideInset={sideInset} scrubbing={!!preview} actions={<>
+          <FilmstripPosition cursor={cursor}>{position => {
+            const shownIndex = position ?? tap?.index ?? index;
+            const shown = items[shownIndex] ?? current;
+            const heading = viewerHeading(shown.location || shown.fileName, shown.timestamp,
+              i18n.language, shown.day || t("viewer.withoutTimestamp"));
+            return <ViewerTopBar local {...heading} topInset={insets.top} sideInset={sideInset} onClose={dismiss}
+              right={<Text testID="local-position" numberOfLines={1} adjustsFontSizeToFit
+                style={{ color: "#64676e", fontSize: 12, fontVariant: ["tabular-nums"] }}>
+                {shownIndex + 1} / {items.length}
+              </Text>} />;
+          }}</FilmstripPosition>
+          <ViewerFooter bottomInset={insets.bottom} sideInset={sideInset} scrubbing={moving || !!tap} actions={<>
             <SendPhotos items={[current]} iconOnly viewerTint={viewerBlue} motion={motion} />
             {phoneTools && !!similar && !!localId && (
               <Pressable testID="phone-similar" accessibilityRole="button" accessibilityLabel={t("fusion.phone.similar")}
@@ -180,8 +193,8 @@ export function LocalViewer({
             )}
             <VaultButton item={current} tint={viewerBlue} />
           </>}>
-            {strip && <ThumbnailStrip local offset={stripOffset} slides={items} activeIndex={index}
-              source={deviceThumbnail} onPreview={setPreviewIndex} onSelect={chooseFrame} />}
+            {strip && <ThumbnailStrip local offset={stripOffset} slides={items} activeIndex={tap?.index ?? index}
+              source={deviceThumbnail} onTap={onTap} onPreview={onPreview} onSelect={chooseFrame} />}
           </ViewerFooter>
         </> : null}
       </GestureHandlerRootView>

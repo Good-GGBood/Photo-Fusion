@@ -1,7 +1,7 @@
-import { Animated } from "react-native";
+import { Animated, View } from "react-native";
 import { act, fireEvent, render, renderHook } from "@testing-library/react-native";
 import { Image } from "expo-image";
-import { centerIndex, FilmstripPreview, pageTranslation, ThumbnailStrip, useFilmstripHandoff } from "./ThumbnailStrip";
+import { centerIndex, FilmstripPreview, pageTranslation, ThumbnailStrip, useFilmstripHandoff, TapPreview, useFilmstripNavigation } from "./ThumbnailStrip";
 
 const slides = Array.from({ length: 5 }, (_, i) => ({ key: String(i) }));
 const source = (slide: {key: string}) => ({ uri: "file:///sample-" + slide.key });
@@ -111,7 +111,7 @@ it("keeps the same images mounted across midpoints, reversal and handoff with a 
   // Visual previews duplicate the accessible, selected filmstrip button.
   const images = () => ui.UNSAFE_getAllByType(Image);
   const frame = (i: number) => images().find(n => n.props.recyclingKey === "file:///sample-" + i);
-  expect(images()).toHaveLength(3);
+  expect(images()).toHaveLength(7);
   const a = frame(100), b = frame(101);
   expect(a).toBeDefined();
   expect(b).toBeDefined();
@@ -144,4 +144,76 @@ it("retains the landing preview beyond the old timeout and ignores late presenta
   } finally {
     jest.useRealTimers();
   }
+});
+
+it("keeps the viewer out of intermediate cursor updates and cancels a tap when dragging", () => {
+  let renders = 0;
+  const { result } = renderHook(() => {
+    renders++;
+    return useFilmstripNavigation(slides, 0);
+  });
+  act(() => result.current.onTap(3));
+  expect(result.current.tap?.key).toBe("3");
+  act(() => result.current.onPreview(0));
+  expect(result.current.tap).toBeNull();
+  const start = renders;
+  for (const i of [1,2,3,4,2,1]) {
+    act(() => result.current.onPreview(i));
+    expect(result.current.cursor.read()).toBe(i);
+  }
+  expect(renders).toBe(start);
+  act(() => result.current.onPreview(null));
+  expect(result.current.moving).toBe(false);
+});
+
+it("resolves only entering pages and keeps all seven previews warm at touch down", () => {
+  const offset = new Animated.Value(360);
+  const many = Array.from({ length: 40 }, (_, i) => ({ key: String(i) }));
+  const resolve = jest.fn(source);
+  const view = (index: number | null) =>
+    <FilmstripPreview width={360} offset={offset} activeIndex={9} previewIndex={index}
+      slides={many} source={resolve} />;
+  const ui = render(view(null));
+  expect(resolve).toHaveBeenCalledTimes(7);
+  for (const i of [9,10,9,8,9]) ui.rerender(view(i));
+  expect(resolve).toHaveBeenCalledTimes(7);
+  ui.rerender(view(11));
+  expect(resolve).toHaveBeenCalledTimes(10);
+});
+
+it("keeps the current page until the tapped image displays, cancelling an earlier tap", () => {
+  jest.useFakeTimers();
+  try {
+    const commit = jest.fn(), done = jest.fn();
+    const view = (index: number) => <View><TapPreview key={index} item={slides[index]} index={index}
+      source={source} waiting onSelect={commit} onDone={done} /></View>;
+    const ui = render(view(4));
+    expect(commit).not.toHaveBeenCalled();
+    fireEvent(ui.getByTestId("filmstrip-tap-image"), "display");
+    ui.rerender(view(2));
+    act(() => jest.advanceTimersByTime(80));
+    expect(commit).not.toHaveBeenCalled();
+    fireEvent(ui.getByTestId("filmstrip-tap-image"), "display");
+    act(() => jest.advanceTimersByTime(80));
+    expect(commit.mock.calls).toEqual([[2]]);
+    expect(done).not.toHaveBeenCalled();
+    ui.unmount();
+  } finally { jest.useRealTimers(); }
+});
+
+it("retries an evicted computer preview and falls through to normal error handling if it stalls", () => {
+  jest.useFakeTimers();
+  try {
+    const commit = jest.fn(), done = jest.fn();
+    const resolve = (_: { key: string }, skip?: boolean) => ({ uri: skip ? "https://example.invalid/thumb" : "file:///missing" });
+    const ui = render(<TapPreview item={slides[1]} index={1} source={resolve} waiting={false}
+      onSelect={commit} onDone={done} />);
+    fireEvent(ui.getByTestId("filmstrip-tap-image"), "error");
+    expect(ui.getByTestId("filmstrip-tap-image").props.source).toEqual({ uri: "https://example.invalid/thumb" });
+    expect(commit).not.toHaveBeenCalled();
+    act(() => jest.advanceTimersByTime(1200));
+    expect(commit.mock.calls).toEqual([[1]]);
+    expect(done).toHaveBeenCalledTimes(1);
+    ui.unmount();
+  } finally { jest.useRealTimers(); }
 });

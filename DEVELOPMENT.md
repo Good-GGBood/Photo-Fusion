@@ -6,6 +6,7 @@
 
 | 序号 | 日期（UTC） | 变更 |
 | ---: | --- | --- |
+| 197 | 2027-01-01 | Keep photos visible on filmstrip taps and reduce drag redraws in Android 0.6.72 QA |
 | 196 | 2027-01-01 | Slide adjacent photos with the filmstrip and retain previews until display in Android 0.6.71 QA |
 | 195 | 2026-12-31 | Improve Android swipe paging and bound zoomed photos in 0.6.70 QA |
 | 194 | 2026-12-31 | Keep the selected photo stable through filmstrip paging and cache failures in Android 0.6.69 QA |
